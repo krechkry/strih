@@ -397,14 +397,14 @@ extension Project {
 
     /// Clips and layers there are to put together: Stack is offered from two, whatever they are (Krystof 2026-12-24:
     /// "mělo by stačit 2 jakékoliv media"). Sounds don't go into a Stack.
-    var stackableCount: Int { clips.count + overlays.count }
+    var stackableCount: Int { footage.count + overlays.count }
 
     /// The new Stack the picked clips and layers make, nil when they can't: the clips and every clip between them, or
     /// two layers or more on their own. A picked layer that sits elsewhere than over the picked clips takes the clips
     /// between in as well (`reached`), so any two things make a Stack; `dropped`: layers over no clip at all.
     func stackOf(_ ids: Set<UUID>) -> (stack: ClipStack, reached: Bool, dropped: Int)? {
         let picked = overlays.filter { ids.contains($0.id) }
-        let idx = clips.indices.filter { ids.contains(clips[$0].id) }
+        let idx = clips.indices.filter { ids.contains(clips[$0].id) && !clips[$0].isGap }
         guard var a = idx.min(), var b = idx.max() else {
             guard picked.count >= 2 else { return nil }
             var st = ClipStack(clipIDs: [])

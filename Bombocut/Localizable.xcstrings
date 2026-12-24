@@ -3160,12 +3160,82 @@
         }
       }
     },
-    "Add a clip to start": {
+    "Close gap": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přidej první klip"
+            "value": "Zavřít mezeru"
+          }
+        }
+      }
+    },
+    "Empty place": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prázdné místo"
+          }
+        }
+      }
+    },
+    "Empty project": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prázdný projekt"
+          }
+        }
+      }
+    },
+    "Add a clip, text or GIF to start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začni klipem, textem nebo GIFem"
+          }
+        }
+      }
+    },
+    "Tap an empty place on the timeline to select it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na prázdné místo v timeline, ať je vybrané."
+          }
+        }
+      }
+    },
+    "No empty place on the timeline now. One is there when a text or GIF starts the video or ends it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď na timeline žádné prázdné místo není. Je tam, když video začíná nebo končí textem nebo GIFem."
+          }
+        }
+      }
+    },
+    "Select an empty place first: tap it on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber prázdné místo: ťukni na něj na timeline."
+          }
+        }
+      }
+    },
+    "Tip: drag a text or GIF in front of your first clip or past the last one, and the video starts or ends with it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: přetáhni text nebo GIF před první klip nebo za poslední a video jím začne nebo skončí."
           }
         }
       }

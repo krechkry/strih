@@ -85,7 +85,7 @@ enum CrossCopy {
 
     /// Every item on the timeline (clips, layers, Stacks).
     static func all(in p: Project) -> [ItemRef] {
-        p.clips.map { .clip($0.id) } + p.overlays.map { .overlay($0.id) } + p.stacks.map { .stack($0.id) }
+        p.footage.map { .clip($0.id) } + p.overlays.map { .overlay($0.id) } + p.stacks.map { .stack($0.id) }
     }
 
     /// The property of `ref` at timeline time `time`.

@@ -1159,7 +1159,8 @@ extension Project {
         }
         func fits(_ c: Clip) -> Bool { src >= c.inPoint - 0.02 && src <= c.outPoint + 0.02 }
         var pick = clips.firstIndex { $0.id == id && fits($0) }
-        if pick == nil {
+        // (gaps have no footage: one is never a piece of another)
+        if pick == nil, media != Clip.gapFile {
             pick = clips.indices.filter { clips[$0].mediaFile == media && fits(clips[$0]) }
                 .min { abs($0 - oldIndex) < abs($1 - oldIndex) }
         }

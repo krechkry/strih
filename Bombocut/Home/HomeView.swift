@@ -448,7 +448,19 @@ struct HomeView: View {
 
     private var newProjectCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("New project").font(.title3.weight(.semibold))
+            HStack {
+                Text("New project").font(.title3.weight(.semibold))
+                Spacer()
+                // no clip yet: the video begins with a text, picture or GIF (iOS 1.6 05)
+                Button { createEmpty() } label: {
+                    Label("Empty project", systemImage: "plus.square.dashed")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .padding(.horizontal, 10).frame(height: 32)
+                        .background(Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
             HStack(spacing: 10) {
                 Button { showGallery = true } label: {
                     Label("Photos", systemImage: "photo.on.rectangle")
@@ -605,6 +617,14 @@ struct HomeView: View {
         naming = p
     }
 
+    /// A project with nothing in it, named like the others, open to edit.
+    private func createEmpty() {
+        let p = Project(name: store.nextName())
+        store.save(p)
+        newName = ""
+        naming = p
+    }
+
     /// Opens a project; with Sync projects on, only after a quick look at iCloud (deleted or newer on another
     /// device).
     private func open(_ p: Project) {
@@ -686,7 +706,7 @@ private struct ProjectRow: View {
 
     /// Clips and size; how many of its videos aren't on this device yet, when some aren't.
     private var detail: Text {
-        let base = Text(verbatim: String(format: loc(project.clips.count == 1 ? "%lld clip" : "%lld clips"), project.clips.count) + " · " + size)
+        let base = Text(verbatim: String(format: loc(project.footage.count == 1 ? "%lld clip" : "%lld clips"), project.footage.count) + " · " + size)
             .foregroundStyle(Theme.muted)
         if project.isSealed { return base + Text(verbatim: " · " + loc("View only")).foregroundStyle(Theme.accent) }
         let missing = project.missingFiles
@@ -703,7 +723,7 @@ private struct ProjectRow: View {
                     .transition(.scale.combined(with: .opacity))
             }
             Group {
-                if let c = project.clips.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
+                if let c = project.footage.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
                     Image(uiImage: img).resizable().scaledToFill()
                 } else {
                     Theme.panel2

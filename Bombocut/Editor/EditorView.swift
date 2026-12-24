@@ -955,7 +955,7 @@ struct EditorView: View {
         if model.selectedAudioIndex != nil { return { model.selectAudio(nil) } }
         if model.selectedOverlayIndex != nil { return { model.selectOverlay(nil) } }
         if model.captionsSelected, model.project.captions != nil { return { model.captionsSelected = false } }
-        if model.selectedIndex != nil { return { model.selectedClipID = nil } }
+        if model.selectedIndex != nil || model.selectedGap != nil { return { model.selectedClipID = nil } }
         return nil
     }
 
@@ -967,7 +967,7 @@ struct EditorView: View {
         if model.selectedAudioIndex != nil { return { model.deleteAudio() } }
         if model.selectedOverlayIndex != nil { return { model.deleteOverlay() } }
         if model.captionsSelected, model.project.captions != nil { return { confirmRemoveCaptions = true } }
-        if model.selectedIndex != nil { return { model.deleteSelected() } }
+        if model.selectedIndex != nil || model.canCloseGap { return { model.deleteSelected() } }
         return nil
     }
 
@@ -1142,6 +1142,8 @@ struct EditorView: View {
                     } else {
                         stackTools(model.project.stacks[k])
                     }
+                } else if model.selectedGap != nil {
+                    gapTools
                 } else if let i = model.selectedIndex {
                     let clip = model.project.clips[i]
                     if let st = model.project.stack(of: clip.id) {
@@ -1249,7 +1251,7 @@ struct EditorView: View {
                         model.pause()
                         if model.project.captions == nil { sheet = .captions } else { model.startCaptionTrackPick() }
                     }
-                    if !model.project.clips.isEmpty {
+                    if model.project.hasFootage {
                         ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
                     }
                     ToolButton(icon: "aspectratio", label: "Aspect") { sheet = .canvas }
@@ -1266,6 +1268,17 @@ struct EditorView: View {
         }
         // a new selection starts the bar from its left end, never where the last one was scrolled to
         .id(toolbarKey)
+    }
+
+    /// A selected empty place on the main track (iOS 1.6 05): it closes, or something goes over it.
+    @ViewBuilder
+    private var gapTools: some View {
+        if model.canCloseGap {
+            ToolButton(icon: "arrow.right.and.line.vertical.and.arrow.left", label: "Close gap") { model.closeSelectedGap() }
+        }
+        ToolButton(icon: "textformat", label: "Text") { model.pause(); model.addText() }
+        if pro { ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true } }
+        ToolButton(icon: "face.smiling", label: "GIFs") { model.pause(); showStickers = true }
     }
 
     /// A selected sound on the sound lane.

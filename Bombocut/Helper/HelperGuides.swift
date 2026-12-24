@@ -290,6 +290,10 @@ extension HelperStep {
         case "stack":
             text = "Tap a Stack on the timeline to select it."
             anchor = HelperAnchor.editorClips
+        case "gap":
+            text = "Tap an empty place on the timeline to select it."
+            anchor = HelperAnchor.editorClips
+            missing = "No empty place on the timeline now. One is there when a text or GIF starts the video or ends it."
         case "adjustment":
             text = "Tap an adjustment layer on the timeline to select it."
             anchor = HelperAnchor.editorLayers

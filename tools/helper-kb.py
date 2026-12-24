@@ -44,12 +44,15 @@ CONTEXTS = {
     "stack": {"until": "Open stack",
               "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
               "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."},
+    "gap": {"until": "Close gap",
+            "en": "Select an empty place on the timeline, then find it in the tools at the bottom.",
+            "cs": "Vyber prázdné místo v timeline a najdeš ho v nástrojích dole."},
     "adjustment": {"until": "Opacity",
                    "en": "Select an adjustment layer on the timeline, then find it in the tools at the bottom.",
                    "cs": "Vyber vrstvu úprav v timeline a najdeš ho v nástrojích dole."},
 }
 # When a tool is in several bars, the guide goes to the first of these.
-PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment"]
+PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment", "gap"]
 # What each tool (and the panel it opens) does, in a sentence or two. Only what is really in the app (1.4.1):
 # check against the panel when a tool changes. The Sound library line stays generic (its insides are reworked).
 TOOLS = {
@@ -132,7 +135,8 @@ TOOLS = {
              "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
              "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
     "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
-    "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
+    "Text": ("Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
+             "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."),
     "Stack": ("Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",
               "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na)."),
     "Overlay": ("Puts a picture or video on a layer above your clips.", "Dá obrázek nebo video do vrstvy nad klipy."),
@@ -152,6 +156,8 @@ TOOLS = {
     "Beats": ("Finds the beats of the song so clip edges, texts and captions snap to them.",
               "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),
     "Opacity": ("How strong the adjustment layer is.", "Jak silná je vrstva úprav."),
+    "Close gap": ("Closes the empty place in front of the first clip or after the last one. What comes after it moves up, the text or GIF over it stays.",
+                  "Zavře prázdné místo před prvním klipem nebo za posledním. Co je za ním, se posune, text nebo GIF nad ním zůstane."),
     "Open stack": ("Opens the Stack to change the clips inside.", "Otevře Stack, abys mohl upravit klipy uvnitř."),
     "Layers": ("What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a Stack or take something out.",
                "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Když klip podržíš, až zavibruje, a přejedeš prstem, přidáš jich víc naráz. Jinak se do skupiny přidávat ani z ní ubírat nedá."),
@@ -268,6 +274,8 @@ def tool_occurrences():
             sections.append((i, None))
         elif "private func soundTools" in l:
             sections.append((i, "sound"))
+        elif "private var gapTools" in l:
+            sections.append((i, "gap"))
         elif "private var adjustmentTools" in l:
             sections.append((i, "adjustment"))
         elif "private func stackTools" in l:

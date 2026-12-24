@@ -118,7 +118,7 @@ enum Analyzer {
             guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the stack.") }
             // as the preview and a usual export show it; twice as often when there is quicker footage in it
             var quick = false
-            for file in Set(sub.clips.map(\.mediaFile)) where !quick {
+            for file in Set(sub.footage.map(\.mediaFile)) where !quick {
                 let track = try? await AVURLAsset(url: Paths.mediaURL(file)).loadTracks(withMediaType: .video).first
                 quick = ((try? await track?.load(.nominalFrameRate)) ?? 0) > 35
             }

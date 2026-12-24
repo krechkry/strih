@@ -458,7 +458,7 @@ struct Clip: Identifiable, Codable, Hashable {
 
     /// Files this clip needs: its own, the original of a reversed clip, and everything inside a Stack.
     var allMediaFiles: [String] {
-        [mediaFile] + (reversed.map { [$0.mediaFile] } ?? []) + (stack ?? []).flatMap(\.allMediaFiles)
+        (isGap ? [] : [mediaFile]) + (reversed.map { [$0.mediaFile] } ?? []) + (stack ?? []).flatMap(\.allMediaFiles)
     }
 
     var retime: Retime { Retime(self) }

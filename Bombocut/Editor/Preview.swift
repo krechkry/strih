@@ -689,7 +689,7 @@ struct PreviewArea: View {
         ZStack {
             Color.black
             if model.project.clips.isEmpty {
-                Text("Add a clip to start").foregroundStyle(Theme.muted)
+                Text("Add a clip, text or GIF to start").foregroundStyle(Theme.muted)
             } else {
                 PlayerLayerView(player: model.player)
                 if let l = model.live, let img = l.frame {

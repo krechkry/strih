@@ -200,7 +200,7 @@ final class Exporter: @unchecked Sendable {
                             : missing.contains { $0.effects == nil } ? loc("Cleaning up speech…") : loc("Making the sound effects…"))
         await SpeechCleanup.shared.prepare(project)
         await work?.done(0)
-        await work?.working(1, String(format: loc("%lld clips, effects, captions and sound"), project.clips.count))
+        await work?.working(1, String(format: loc("%lld clips, effects, captions and sound"), project.footage.count))
         let built = try await CompositionBuilder.build(project: project,
                                                        renderSize: CGSize(width: w, height: h),
                                                        fps: settings.fps, endCard: endCard, light: light, hdr: hdr)

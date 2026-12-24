@@ -262,13 +262,17 @@ final class EditorModel: ObservableObject {
     private var clearLiveGen: Int?
 
     var duration: Double { project.duration }
-    var selectedIndex: Int? { project.clips.firstIndex { $0.id == selectedClipID } }
+    /// The selected clip. Not an empty place on the main track: that one can only be closed (`selectedGap`).
+    var selectedIndex: Int? { project.clips.firstIndex { $0.id == selectedClipID && !$0.isGap } }
+    /// The selected empty place on the main track (iOS 1.6 05).
+    var selectedGap: Clip? { project.clips.first { $0.id == selectedClipID && $0.isGap } }
 
     init(project: Project, store: ProjectStore) {
         var project = MusicFeature.opening(project)   // Music off: robo songs of older projects leave
         project.normalizeOverlays()   // older projects: every overlay gets its row
         project.migratePins()         // older pins named a clip: now its footage
         self.project = project
+        self.settled = project
         self.store = store
         // iCloud sync never swaps or removes the project while it's open here (Bombo's practice project is not
         // the user's: the user's own editor under it keeps these)
@@ -698,7 +702,7 @@ final class EditorModel: ObservableObject {
     func rebuild() {
         // heavy clips (4K, 10-bit, ProRes) get a light copy for the preview; each one ready builds again
         Proxies.shared.changed = { [weak self] in self?.backgroundReady() }
-        Proxies.shared.want(project.clips.map(\.mediaFile) + project.overlays.compactMap { o -> String? in
+        Proxies.shared.want(project.footage.map(\.mediaFile) + project.overlays.compactMap { o -> String? in
             if case .video(let file, _, _) = o.kind { return file }
             return nil
         })
@@ -836,10 +840,24 @@ final class EditorModel: ObservableObject {
         if panelCanRedo != r { panelCanRedo = r }
     }
 
+    /// The project as it was last saved: what an edit changed is worked out against it (`Project.settleGaps`).
+    private var settled: Project
+
+    /// The empty places at the ends (and under titles between clips) follow the layers over them (iOS 1.6 05). True when
+    /// the main track changed with it, so the video has to be built again. The playhead stays on the same moment.
+    private func settle() -> Bool {
+        let clips = project.clips
+        let shift = project.settleGaps(from: settled)
+        if abs(shift) > 1e-9 { currentTime = max(0, currentTime + shift) }
+        return clips != project.clips
+    }
+
     private func commit() {
+        _ = settle()
         project.normalizeOverlays()
         project.cleanStacks()
         project.modified = Date()
+        settled = project
         store.save(project)
         canUndo = !undoStack.isEmpty
         canRedo = !redoStack.isEmpty
@@ -866,16 +884,18 @@ final class EditorModel: ObservableObject {
     }
 
     private func commitLook() {
+        let longer = settle()
         project.normalizeOverlays()
         project.cleanStacks()
         project.modified = Date()
+        settled = project
         store.save(project)
         canUndo = !undoStack.isEmpty
         canRedo = !redoStack.isEmpty
         updatePanelUndo()
         publishLook()
         // motion blur switched on or off: the video needs (or no longer needs) the neighbouring frames
-        if neighbourSet != builtNeighbours { rebuild() }
+        if longer || neighbourSet != builtNeighbours { rebuild() }
         checkPinFootage()
     }
 
@@ -917,6 +937,7 @@ final class EditorModel: ObservableObject {
         guard let prev = undoStack.popLast() else { return }
         redoStack.append(project)
         project = prev
+        settled = prev   // as it was: nothing to settle
         live = nil
         commit()
     }
@@ -925,13 +946,14 @@ final class EditorModel: ObservableObject {
         guard let next = redoStack.popLast() else { return }
         undoStack.append(project)
         project = next
+        settled = next
         live = nil
         commit()
     }
 
     /// Older projects have no stored source aspect; look it up once (no undo step, no rebuild).
     private func fillMissingAspects() async {
-        let files = Set(project.clips.filter { $0.aspect == nil }.map(\.mediaFile))
+        let files = Set(project.footage.filter { $0.aspect == nil }.map(\.mediaFile))
         guard !files.isEmpty else { return }
         var found: [String: Double] = [:]
         for f in files {
@@ -951,7 +973,8 @@ final class EditorModel: ObservableObject {
     /// with the text, overlays, sound and captions that belong to it.
     func addClips(_ clips: [Clip]) {
         guard !clips.isEmpty else { return }
-        let k = nearestCut(to: currentTime)
+        // the first clip of a video that began with a text or a GIF: after it (iOS 1.6 05)
+        let k = project.hasFootage ? nearestCut(to: currentTime) : project.clips.count
         mutate { p in p.clips.insert(contentsOf: clips, at: k) }
         selectedClipID = clips[0].id
         scrub(to: project.clipStarts[k])
@@ -971,7 +994,7 @@ final class EditorModel: ObservableObject {
     /// Splits the clip under the playhead at the playhead.
     func split() {
         let t = currentTime
-        guard let hit = project.clipIndex(at: t) else { return }
+        guard let hit = project.clipIndex(at: t), !project.clips[hit.index].isGap else { return }
         let i = hit.index
         let c = project.clips[i]
         let src = c.retime.source(atLocal: t - hit.start)
@@ -1013,7 +1036,7 @@ final class EditorModel: ObservableObject {
         let cut = onFrame(t)
         var p = project
         var did = false
-        if let hit = p.clipIndex(at: t) {
+        if let hit = p.clipIndex(at: t), !p.clips[hit.index].isGap {
             let c = p.clips[hit.index]
             if let (a, b) = Self.clipHalves(c, at: c.retime.source(atLocal: t - hit.start)) {
                 p.clips[hit.index] = a
@@ -1081,7 +1104,7 @@ final class EditorModel: ObservableObject {
     /// Freeze frame: the frame under the playhead held for 2 seconds, put in between the two halves of its clip.
     func freezeFrame() {
         let t = currentTime
-        guard !freezing, let hit = project.clipIndex(at: t) else { return }
+        guard !freezing, let hit = project.clipIndex(at: t), !project.clips[hit.index].isGap else { return }
         let i = hit.index
         let c = project.clips[i]
         let src = min(max(c.retime.source(atLocal: t - hit.start), c.inPoint), c.outPoint - 0.001)
@@ -1144,11 +1167,28 @@ final class EditorModel: ObservableObject {
     /// Delete the selected clip; the view stays on the cut it leaves (the clips around it join there),
     /// not on the old time, which now shows some other moment of the video.
     func deleteSelected() {
+        if selectedGap != nil { closeSelectedGap(); return }
         guard let i = selectedIndex else { return }
         mutate { $0.clips.remove(at: i) }
         selectedClipID = nil
         let cut = i < project.clips.count ? project.clipStarts[i] : duration
         scrub(to: min(max(0, cut), duration))
+    }
+
+    /// An empty place can close while there is a clip in the video (a video of layers only is as long as they are).
+    var canCloseGap: Bool { selectedGap != nil && project.hasFootage }
+
+    /// The selected empty place goes: what comes after it moves up, the layers over it stay (iOS 1.6 05).
+    func closeSelectedGap() {
+        guard canCloseGap, let g = selectedGap, let k = project.clips.firstIndex(where: { $0.id == g.id }) else { return }
+        let from = project.clipStarts[k], to = from + g.duration, now = currentTime
+        pushUndo(project)
+        project.closeGap(g.id)
+        selectedClipID = nil
+        if now > from { currentTime = max(from, now - (to - from)) }
+        commit()
+        scrub(to: min(currentTime, lastFrameTime))
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
     func duplicateSelected() {
@@ -1208,7 +1248,7 @@ final class EditorModel: ObservableObject {
         }
         // tap 1 selects, tap 2 opens its quick tools, tap 3 deselects
         if selectedClipID == id {
-            if quickMenuClipID == id { selectedClipID = nil } else { quickMenuClipID = id }
+            if quickMenuClipID == id || project.clips[i].isGap { selectedClipID = nil } else { quickMenuClipID = id }
             return
         }
         selectedClipID = id
@@ -1260,7 +1300,7 @@ final class EditorModel: ObservableObject {
         live = nil
         let A = project.canvas.aspect
         mutateLook { p in
-            for i in p.clips.indices {
+            for i in p.clips.indices where !p.clips[i].isGap {
                 var c = p.clips[i]
                 let a = c.aspect ?? A
                 let fitB = Clip.baseFraction(aspect: a, fill: false, canvasAspect: A)
@@ -1915,7 +1955,7 @@ final class EditorModel: ObservableObject {
     /// Pick the clips the captions should listen to (the captions panel comes back afterwards).
     func startCaptionPick() {
         pause()
-        let preset = captionClipsLive ?? (selectedClipID.map { [$0] } ?? [])
+        let preset = captionClipsLive ?? (selectedIndex.map { [project.clips[$0].id] } ?? [])
         pick = PickSession(kind: .captions, source: UUID(), picked: preset)
     }
 
@@ -2258,12 +2298,12 @@ final class EditorModel: ObservableObject {
         if let st = selectedStack, let r = project.stackRange(st) {
             // a Stack: the cut into it (or its own way in when it opens the video)
             transitionAtStart = true
-            transitionCut = r.lowerBound > 0 ? r.lowerBound - 1 : nil
+            transitionCut = project.isCut(r.lowerBound - 1) ? r.lowerBound - 1 : nil
             openTransitionPanel = true
             return
         }
-        if let i = selectedIndex, project.clips.count > 1 {
-            openTransition(cut: i + 1 < project.clips.count ? i : i - 1)
+        if let i = selectedIndex, project.isCut(i) || project.isCut(i - 1) {
+            openTransition(cut: project.isCut(i) ? i : i - 1)
         } else {
             transitionCut = nil
             transitionAtStart = true
@@ -2277,7 +2317,7 @@ final class EditorModel: ObservableObject {
     }
 
     func openTransition(cut k: Int) {
-        guard k >= 0, k + 1 < project.clips.count else { return }
+        guard project.isCut(k) else { return }
         pause()
         transitionEdge = nil
         // keep the selection when it is one of the two clips (switching between a clip's two cuts)
@@ -2328,16 +2368,15 @@ final class EditorModel: ObservableObject {
         if let st = selectedStack, let r = project.stackRange(st), let (a, b) = selectedSpan {
             cutDurationEnded()
             transitionAtStart = start
-            let n = project.clips.count
-            transitionCut = start ? (r.lowerBound > 0 ? r.lowerBound - 1 : nil) : (r.upperBound + 1 < n ? r.upperBound : nil)
+            let k = start ? r.lowerBound - 1 : r.upperBound
+            transitionCut = project.isCut(k) ? k : nil
             pause()
             scrub(to: start ? a : max(a, b - 1.0 / 30))
             return
         }
         guard let i = selectedIndex else { return }
-        let n = project.clips.count
-        if start && i > 0 { openTransition(cut: i - 1); return }
-        if !start && i + 1 < n { openTransition(cut: i); return }
+        let k = start ? i - 1 : i
+        if project.isCut(k) { openTransition(cut: k); return }
         cutDurationEnded()
         transitionCut = nil
         transitionAtStart = start
@@ -2497,7 +2536,7 @@ final class EditorModel: ObservableObject {
     func applyCutToAll() {
         guard let k = transitionCut, let c = cutTransition(k), project.clips.count > 2 else { return }
         mutate { p in
-            for i in 1..<p.clips.count { p.clips[i].cut = c }
+            for i in 1..<p.clips.count where p.isCut(i - 1) { p.clips[i].cut = c }
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
@@ -2671,7 +2710,7 @@ final class EditorModel: ObservableObject {
             trackPick = true
             return
         }
-        guard let hit = project.clipIndex(at: currentTime) else { return }
+        guard let hit = project.clipIndex(at: currentTime), !project.clips[hit.index].isGap else { return }
         pause()
         if selectedIndex == nil || !playheadInSelected { selectedClipID = project.clips[hit.index].id }
         pickPhase = .select
@@ -3772,6 +3811,7 @@ final class EditorModel: ObservableObject {
     func laneTrimEnded() {
         if laneTrim != nil, let e = layerEdge, let o = project.overlays.first(where: { $0.id == e.id }) {
             laneAuto = 0   // the strip follows the playhead to the edge instead of staying where it scrolled
+            if e.leading ? o.start < 0 : o.end > duration { edgeBeyond = e.leading }
             scrub(to: e.leading ? o.start : min(o.end, duration) - 0.001)
         }
         laneTrim = nil
@@ -3780,6 +3820,8 @@ final class EditorModel: ObservableObject {
 
     /// The layer whose edge the preview follows (kept while the precise popup is open).
     private var layerEdge: (id: UUID, leading: Bool)?
+    /// The trimmed edge (true: the head) was let go outside the video as long as it was until then.
+    private var edgeBeyond: Bool?
 
     private func endLayerEdge() {
         guard layerEdge != nil else { return }
@@ -3816,14 +3858,15 @@ final class EditorModel: ObservableObject {
         guard preciseTrim == nil, let lt = laneTrim, let s = overlayTimingSnapshot,
               let o0 = s.overlays.first(where: { $0.id == lt.id }),
               let o = project.overlays.first(where: { $0.id == lt.id }) else { return }
-        // how far each end can go: the start not before 0 (a video not before its footage), the end not past the
-        // video's end or the footage's
-        var earliest = 0.0
+        // how far each end can go: a video not past its footage, an adjustment layer not past the video; the others may
+        // start before the first clip and end after the last one
+        let free = o0.holdsVideo, longestLayer = 600.0
+        var earliest = free ? o0.end - longestLayer : 0
         if case .video(_, _, let inPoint) = o0.kind {
             let back = o0.curveRetime.map { $0.local(atSource: inPoint) } ?? inPoint / max(o0.speed, 0.05)
-            earliest = max(0, o0.start - back)
+            earliest = max(earliest, o0.start - back)
         }
-        let longest = lt.leading ? o0.end - earliest : min(o0.maxDuration ?? .infinity, max(0.2, duration - o0.start))
+        let longest = lt.leading ? o0.end - earliest : min(o0.maxDuration ?? .infinity, free ? longestLayer : max(0.2, duration - o0.start))
         preciseSnapshot = s
         overlayTimingSnapshot = nil
         laneTrim = nil
@@ -3845,6 +3888,7 @@ final class EditorModel: ObservableObject {
         endLayerEdge()
         // the playhead goes to the trimmed end (set first: the rebuild after a video layer keeps it there)
         currentTime = p.leading ? onFrame(max(0, o0.end - l)) : min(o0.start + l, duration) - 0.001
+        if p.leading ? o0.end - l < 0 : o0.start + l > duration { edgeBeyond = p.leading }
         overlayTimingCore(p.id, start: p.leading ? o0.end - l : o0.start, duration: l, done: true)
     }
 
@@ -3859,7 +3903,7 @@ final class EditorModel: ObservableObject {
     /// Can the edge of this clip roll (is there a clip on the other side of it)?
     func canRoll(_ id: UUID, leading: Bool) -> Bool {
         guard let i = project.clips.firstIndex(where: { $0.id == id }) else { return false }
-        return leading ? i > 0 : i < project.clips.count - 1
+        return project.isCut(leading ? i - 1 : i)   // (an empty place next to it has nothing to give)
     }
 
     /// Hold a clip's edge handle still, then drag: the cut between it and its neighbour slides.
@@ -3869,7 +3913,7 @@ final class EditorModel: ObservableObject {
         guard preciseTrim == nil else { return false }
         guard let i = project.clips.firstIndex(where: { $0.id == id }) else { return false }
         let l = leading ? i - 1 : i, r = l + 1
-        guard l >= 0, r < project.clips.count else { return false }
+        guard project.isCut(l) else { return false }
         pause()
         trimSnapshot = project
         rollOriginal = (left: project.clips[l], right: project.clips[r])
@@ -4588,8 +4632,8 @@ final class EditorModel: ObservableObject {
             guard let st = project.stacks.first(where: { $0.id == source }) else { return [] }
             return project.overlays.filter { project.layerFits($0, in: st) }.map(\.id)
         }
-        if kind == .stack { return project.clips.map(\.id) + project.overlays.map(\.id) }
-        if kind == .cut { return project.clips.dropFirst().map(\.id) }
+        if kind == .stack { return project.footage.map(\.id) + project.overlays.map(\.id) }
+        if kind == .cut { return project.clips.indices.dropFirst().filter { project.isCut($0 - 1) }.map { project.clips[$0].id } }
         if kind.forOverlays {
             let src = project.overlays.first { $0.id == source }
             return project.overlays.filter { o in
@@ -4612,9 +4656,9 @@ final class EditorModel: ObservableObject {
         if kind == .mask, let s = project.clips.first(where: { $0.id == source }),
            let m = s.mask, m.kind.painted, m.picks != nil {
             // a painted cut-out only fits the same footage
-            return project.clips.filter { $0.mediaFile == s.mediaFile }.map(\.id)
+            return project.footage.filter { $0.mediaFile == s.mediaFile }.map(\.id)
         }
-        return project.clips.map(\.id)
+        return project.footage.map(\.id)
     }
 
     /// What one "Apply to" did (iOS 1.4.1): how many of the targets really changed and how many could take it.
@@ -4814,7 +4858,7 @@ final class EditorModel: ObservableObject {
         switch CrossCopy.ref(id, in: project) {
         case .stack?: return project.stacks.count
         case .overlay?: return project.overlays.filter { $0.isAdjustment == project.overlays.first { $0.id == id }?.isAdjustment }.count
-        case .clip?: return project.clips.count
+        case .clip?: return project.footage.count
         case nil: return project.audio.count
         }
     }
@@ -4940,7 +4984,7 @@ final class EditorModel: ObservableObject {
             return
         }
         // a Stack: all the clips (layers are tapped in one by one); with one clip or none the layers too
-        let clips = project.clips.map(\.id)
+        let clips = project.footage.map(\.id)
         let all = p.kind == .stack && clips.count > 1 ? clips : pickable(p.kind, source: p.source)
         p.picked = Set(all).subtracting([p.source])
         pick = p
@@ -5032,10 +5076,21 @@ final class EditorModel: ObservableObject {
         return exactOnly ? t : Self.frameFloor(t)
     }
 
+    /// Where a new layer goes: at the playhead, as long as it likes but not past the end of the video. With the playhead
+    /// on the very end it goes after everything and the video gets longer by it, and in an empty project it is the
+    /// beginning (iOS 1.6 05).
+    func newLayerPlace(at time: Double? = nil, length: Double) -> (start: Double, duration: Double) {
+        let t = time ?? currentTime
+        if duration <= 0 { return (0, length) }
+        if t >= lastFrameTime - 1e-3 { return (duration, length) }
+        let start = onFrame(min(t, max(0, duration - 0.5)))
+        return (start, min(length, max(0.5, duration - start)))
+    }
+
     /// Text overlay at the playhead (3 s). A pasted text comes in as it is, without opening the keyboard.
     func addText(_ text: String? = nil) {
-        let start = onFrame(min(currentTime, max(0, duration - 0.5)))
-        var o = Overlay(kind: .text(text ?? loc("Text")), start: start, duration: min(Defaults.layerLength, max(0.5, duration - start)))
+        let at = newLayerPlace(length: Defaults.layerLength)
+        var o = Overlay(kind: .text(text ?? loc("Text")), start: at.start, duration: at.duration)
         focusNewText = text == nil
         o.transform.y = -0.15
         mutateLook { p in
@@ -5049,8 +5104,8 @@ final class EditorModel: ObservableObject {
 
     /// A Bombo sticker at the playhead (3 s), lime, a bit smaller than the canvas, selected (1.5).
     func addSticker(_ sticker: Sticker) {
-        let start = onFrame(min(currentTime, max(0, duration - 0.5)))
-        var o = Overlay(kind: .sticker(sticker.id, color: .lime), start: start, duration: min(3, max(0.5, duration - start)))
+        let at = newLayerPlace(length: 3)
+        var o = Overlay(kind: .sticker(sticker.id, color: .lime), start: at.start, duration: at.duration)
         o.aspect = 1
         o.transform.scale = 0.5
         mutateLook { p in
@@ -5063,6 +5118,7 @@ final class EditorModel: ObservableObject {
 
     /// Adjustment layer at the playhead (Defaults.layerLength), on top of whatever it covers, panel open on Adjust.
     func addAdjustment() {
+        guard duration > 0 else { return }   // nothing under it
         let start = onFrame(min(currentTime, max(0, duration - 0.5)))
         let o = Overlay(kind: .adjustment, start: start, duration: min(Defaults.layerLength, max(0.5, duration - start)))
         mutateLook { p in
@@ -5076,12 +5132,13 @@ final class EditorModel: ObservableObject {
     /// Picture or video from Photos, placed at the playhead. `filter`: the conversion of a video shot in LOG.
     func addMediaOverlay(url: URL, isVideo: Bool, at time: Double? = nil, fitCanvas: Bool = false,
                          blend: BlendMode = .normal, asset: String? = nil, filter: LookFilter? = nil) async {
-        let start = onFrame(min(time ?? currentTime, max(0, duration - 0.5)))
+        let when = time ?? currentTime
         var o: Overlay
         if isVideo {
             guard let info = try? await Media.probe(url), info.duration > 0.05 else { return }
+            let at = newLayerPlace(at: when, length: info.duration)
             o = Overlay(kind: .video(file: url.lastPathComponent, sourceDuration: info.duration, inPoint: 0),
-                        start: start, duration: min(info.duration, max(0.5, duration - start)))
+                        start: at.start, duration: min(info.duration, at.duration))
             if info.size.height > 0 { o.aspect = info.size.width / info.size.height }
             if fitCanvas { o.transform.scale = 1 / 0.7 }   // same size as a fitted clip
             o.blend = blend
@@ -5095,9 +5152,9 @@ final class EditorModel: ObservableObject {
             let made = try? await GifVideo.make(from: url)
             hideNote()
             guard let gif = made, let info = try? await Media.probe(gif.url), info.duration > 0.05 else { return }
-            let room = max(0.5, duration - start)
-            o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: start,
-                        duration: GifLoop.startLength(loop: gif.loop, atLeast: min(Defaults.layerLength, room), most: room))
+            let at = newLayerPlace(at: when, length: info.duration)
+            o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: at.start,
+                        duration: GifLoop.startLength(loop: gif.loop, atLeast: min(Defaults.layerLength, at.duration), most: at.duration))
             o.loop = gif.loop
             o.volume = 0
             if gif.size.height > 0 { o.aspect = gif.size.width / gif.size.height }
@@ -5106,7 +5163,8 @@ final class EditorModel: ObservableObject {
             mutate { p in var n = new; p.placeNewOverlay(&n); p.overlays.append(n) }
         } else {
             guard let img = UIImage(contentsOfFile: url.path) else { return }
-            o = Overlay(kind: .image(file: url.lastPathComponent), start: start, duration: min(Defaults.layerLength, max(0.5, duration - start)))
+            let at = newLayerPlace(at: when, length: Defaults.layerLength)
+            o = Overlay(kind: .image(file: url.lastPathComponent), start: at.start, duration: at.duration)
             if img.size.height > 0 { o.aspect = img.size.width / img.size.height }
             o.asset = asset
             let new = o
@@ -5235,8 +5293,12 @@ final class EditorModel: ObservableObject {
         // starting at the playhead shows on the frame there
         let before = overlayTimingSnapshot?.overlays.first(where: { $0.id == id })
         let moving = before.map { abs($0.duration - duration) < 1e-6 } ?? true
-        var s0 = TimelineSnap.place(start: min(max(0, start), max(0, self.duration - 0.2)), length: moving ? duration : nil,
-                                    clipEdges: clipEdgeTimes, kept: before?.start, fps: Self.fps)
+        // a text, picture, video or GIF may go in front of the first clip and past the last one, the video begins and
+        // ends with it then (iOS 1.6 05, `Project.settleGaps` when the finger lets go); an adjustment layer stays inside
+        let free = o.holdsVideo
+        let lowest = free ? -Clip.gapLength : 0
+        var s0 = TimelineSnap.place(start: free ? start : min(max(0, start), max(0, self.duration - 0.2)), length: moving ? duration : nil,
+                                    clipEdges: clipEdgeTimes, kept: before?.start, fps: Self.fps, lowest: lowest)
         // a head trim keeps the end where it was
         if let snap = overlayTimingSnapshot?.overlays.first(where: { $0.id == id }), abs(start + duration - snap.end) < 0.02,
            abs(start - snap.start) > 1e-6 {
@@ -5256,7 +5318,7 @@ final class EditorModel: ObservableObject {
             d = max(0.2, snap.end - s0)
             if let m = o.maxDuration { d = min(d, m) }
         }
-        o.duration = min(d, max(0.2, self.duration - s0))
+        o.duration = free ? d : min(d, max(0.2, self.duration - s0))
         o.start = s0
         // trimming the head keeps keyframes on the same moments; moving the whole block takes them along
         if let snap = overlayTimingSnapshot?.overlays.first(where: { $0.id == id }), !snap.keys.isEmpty {
@@ -5271,7 +5333,24 @@ final class EditorModel: ObservableObject {
             if let s = overlayTimingSnapshot, s != project { pushUndo(s) }
             overlayTimingSnapshot = nil
             if video { commit() } else { commitLook() }
+            // an edge trimmed out over the video's old start or end: the playhead goes to it now that it is there
+            if let leading = edgeBeyond, let o = project.overlays.first(where: { $0.id == id }) {
+                scrub(to: leading ? o.start : min(o.end, self.duration) - 0.001)
+            }
+            edgeBeyond = nil
         }
+    }
+
+    /// Empty places a dragged layer is about to open in front of the first clip and after the last one: shown on the
+    /// main track while the finger is down.
+    var openingGaps: [ClosedRange<Double>] {
+        guard let base = clipLift?.base ?? overlayTimingSnapshot else { return [] }
+        let id = clipLift?.overlayID ?? project.overlays.first { o in base.overlays.first { $0.id == o.id }.map { $0.start != o.start || $0.end != o.end } ?? false }?.id
+        guard let o = project.overlays.first(where: { $0.id == id }), o.holdsVideo else { return [] }
+        var out: [ClosedRange<Double>] = []
+        if o.start < -Project.gapMin { out.append(o.start...0) }
+        if o.end > duration + Project.gapMin { out.append(duration...o.end) }
+        return out
     }
 
     /// Fingers on the preview move the selected overlay when the playhead is on it.
@@ -5522,7 +5601,8 @@ final class EditorModel: ObservableObject {
         if selectedStackID != nil { stackTransformBegan(); return }
         if captionsSelected { captionTransformBegan(); return }
         if selectedIndex != nil && !playheadInSelected { return }
-        guard !fullscreen, trim == nil, let found = project.clipIndex(at: currentTime) else { return }
+        guard !fullscreen, trim == nil, let found = project.clipIndex(at: currentTime),
+              selectedIndex != nil || !project.clips[found.index].isGap else { return }
         // the selected clip wins at a cut between two clips
         let hit = selectedIndex.map { (index: $0, start: project.clipStarts[$0]) } ?? (index: found.index, start: found.start)
         pause()
@@ -6016,6 +6096,16 @@ extension EditorModel {
         guard let e = edges.min(by: { abs($0 - t) < abs($1 - t) }), abs(e - t) < snapReach else { return nil }
         return e
     }
+
+    /// A layer moved out over the video's start or end: held there first, then on past it (iOS 1.6 05).
+    func pastEnds(start: Double, length: Double) -> Double {
+        TimelineSnap.past(start: start, length: length, end: duration, hold: endHold)
+    }
+
+    /// The same for one edge being trimmed.
+    func pastEnds(_ t: Double) -> Double { TimelineSnap.past(t, end: duration, hold: endHold) }
+
+    private var endHold: Double { TimelineSnap.holdPoints / Double(max(pxPerSec, 1)) }
 
     func setSnap(_ t: Double?, clip: Bool = false) {
         if let t, snapTime.map({ abs($0 - t) > 1e-6 }) ?? true {
@@ -6804,7 +6894,7 @@ extension EditorModel {
     /// The finger moved `dt` seconds sideways since the swipe began: the overlay's start, snapped.
     func liftMove(by dt: Double) {
         guard let l = clipLift else { return }
-        let s = snapMove(start: l.overlay.start + dt, length: l.overlay.duration, .overlay, id: l.overlayID)
+        let s = snapMove(start: pastEnds(start: l.overlay.start + dt, length: l.overlay.duration), length: l.overlay.duration, .overlay, id: l.overlayID)
         placeLift(at: s)
     }
 
@@ -6828,8 +6918,7 @@ extension EditorModel {
         guard let l = clipLift else { return }
         var p = l.base
         var n = l.overlay
-        n.start = TimelineSnap.place(start: min(max(0, start), max(0, p.duration - 0.2)), length: n.duration,
-                                     clipEdges: clipEdgeTimes, fps: Self.fps)
+        n.start = TimelineSnap.place(start: start, length: n.duration, clipEdges: clipEdgeTimes, fps: Self.fps, lowest: -Clip.gapLength)
         p.placeNewOverlay(&n)
         p.overlays.append(n)
         project = p

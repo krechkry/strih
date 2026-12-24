@@ -139,7 +139,7 @@ struct CaptionsSheet: View {
                 Text("Listens to this clip only. Captions on the other clips stay as they are.")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if model.project.clips.count > 1 && phase == nil {
+            } else if model.project.footage.count > 1 && phase == nil {
                 listenTo
             }
 

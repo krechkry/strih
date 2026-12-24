@@ -1048,8 +1048,8 @@
     "cs": "Text"
    },
    "text": {
-    "en": "Adds a text of your own over the video.",
-    "cs": "Přidá vlastní text přes video."
+    "en": "Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
+    "cs": "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
@@ -1059,7 +1059,8 @@
    "context": "none",
    "until": "tool.Text",
    "contexts": [
-    "none"
+    "none",
+    "gap"
    ],
    "pro": false
   },
@@ -1105,7 +1106,8 @@
    "context": "none",
    "until": "tool.Text",
    "contexts": [
-    "none"
+    "none",
+    "gap"
    ],
    "pro": true
   },
@@ -1128,7 +1130,8 @@
    "context": "none",
    "until": "tool.Text",
    "contexts": [
-    "none"
+    "none",
+    "gap"
    ],
    "pro": false
   },
@@ -1290,6 +1293,29 @@
    "until": "tool.Text",
    "contexts": [
     "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Close gap",
+   "kind": "tool",
+   "title": {
+    "en": "Close gap",
+    "cs": "Zavřít mezeru"
+   },
+   "text": {
+    "en": "Closes the empty place in front of the first clip or after the last one. What comes after it moves up, the text or GIF over it stays.",
+    "cs": "Zavře prázdné místo před prvním klipem nebo za posledním. Co je za ním, se posune, text nebo GIF nad ním zůstane."
+   },
+   "where": {
+    "en": "Select an empty place on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber prázdné místo v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Close gap",
+   "context": "gap",
+   "until": "tool.Close gap",
+   "contexts": [
+    "gap"
    ],
    "pro": false
   },
@@ -2255,6 +2281,21 @@
    "text": {
     "en": "Like a look you made in Adjust? Save it as your own filter and find it in the Mine tab.",
     "cs": "Líbí se ti look z Úprav? Ulož ho jako vlastní filtr a najdeš ho v záložce Moje."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.drag-a-text-or-gif-in-front-of-your-first-clip-o",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Drag a text or GIF in front of your first clip or past the last one, and the video starts or ends with it.",
+    "cs": "Přetáhni text nebo GIF před první klip nebo za poslední a video jím začne nebo skončí."
    },
    "where": null,
    "anchor": null,
