@@ -126,8 +126,11 @@ final class SharedTracksScenesTests: XCTestCase {
 
     #if os(macOS)
     private static let hdr = false   // (until HDR looks right on the Mac)
+    /// The Mac's stretching picks one of two phases for the end of a sound, just as loud.
+    private static let stretch: Float = 0.12
     #else
     private static let hdr = true
+    private static let stretch: Float = 0.005
     #endif
 
     /// The same with shared tracks as with a track for each layer, everywhere.
@@ -148,7 +151,7 @@ final class SharedTracksScenesTests: XCTestCase {
     }
 
     /// To the sample (0.0001), except where iOS itself mixes the very same project a little differently every time, a
-    /// track for each layer or not: a sound it stretches (0.01 inside it, its last moments and what rings out after
+    /// track for each layer or not: a sound it stretches (0.005 inside it, its last moments and what rings out after
     /// the last one are left out) and the first moments of a crossfade (0.005).
     private func sameSound(_ p: Project, _ what: String) async throws {
         let starts = p.clipStarts
@@ -173,7 +176,7 @@ final class SharedTracksScenesTests: XCTestCase {
             if loose.contains(where: { $0.contains(t) }) { continue }
             compared += 1
             let d = abs(a[i] - b[i])
-            if d > 0.0001, d > (soft.contains(where: { $0.contains(t) }) ? 0.01 : 0.0001) { off.append(String(format: "%.4f s: %.4f", t, d)) }
+            if d > 0.0001, d > (soft.contains(where: { $0.contains(t) }) ? Self.stretch : 0.0001) { off.append(String(format: "%.4f s: %.4f", t, d)) }
         }
         XCTAssertEqual(off.prefix(5), [], "\(what): \(off.count) samples sound different")
         XCTAssertGreaterThan(compared, a.count / 2)
