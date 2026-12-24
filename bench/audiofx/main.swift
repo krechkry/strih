@@ -46,11 +46,11 @@ func write(_ s: Sound, _ path: String) throws {
 
 func db(_ v: Double) -> String { String(format: "%.1f", v) }
 
-/// The samples to listen to: file name, the name said out loud, the effect.
+/// The samples to listen to: file name, the name said out loud, the effect. 02 was a mosquito that wasn't picked; the
+/// others keep the numbers Krystof heard them under.
 let samples: [(file: String, say: String, fx: AudioFXItem)] = [
-    ("01-komar-1", "Komár jedna", AudioFXItem(.mosquito)),
-    ("02-komar-2", "Komár dva", AudioFXItem(.mosquitoFlutter)),
-    ("03-komar-3", "Komár tři", AudioFXItem(.mosquitoSynth)),
+    ("01-komar", "Komár", AudioFXItem(.mosquito)),
+    ("03-bzucak", "Bzučák", AudioFXItem(.buzzer)),
     ("04-fried", "Fried", AudioFXItem(.fried)),
     ("05-fried-naplno", "Fried naplno", AudioFXItem(.fried, amount: 1, second: 0.8)),
     ("06-echo", "Echo", AudioFXItem(.echo)),

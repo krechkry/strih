@@ -1,9 +1,9 @@
 import Foundation
 
-// Effects that change who is speaking: the mosquito, higher and lower, the robot.
+// Effects that change who is speaking: the mosquito, the buzzer, higher and lower, the robot.
 
 /// A voice like a mosquito at your ear: high, thin, nasal, buzzing, snapped hard onto the notes of its own key.
-/// Three ways to get there, to pick from.
+/// Two effects made of the same parts, both picked by Krystof (2026-12-24): the mosquito is still a voice, the buzzer a machine.
 enum Mosquito {
     /// The key and the pitch of the voice.
     nonisolated private static func listen(_ mono: [Float], rate: Double) -> (track: Autotune.PitchTrack, key: MusicKey, middle: Double)? {
@@ -56,8 +56,8 @@ enum Mosquito {
         }
     }
 
-    /// 1: the voice itself, far up and hard tuned, with a small head.
-    nonisolated static func hardTuned(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
+    /// Mosquito: the voice itself, far up and hard tuned, with a small head.
+    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
         let mono = FXMath.mono(s)
         if let v = listen(mono, rate: rate) {
             let to = notes(v, target: v.middle * pow(FXMath.glide(300, 560, b) / v.middle, 0.35 + 0.65 * a))
@@ -69,35 +69,8 @@ enum Mosquito {
         buzz(&s.r, rate: rate, drive: 0.8 + 1.6 * a)
     }
 
-    /// 2: a thin voice that flutters fast, like wings beating.
-    nonisolated static func flutter(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
-        let mono = FXMath.mono(s)
-        let beat = 26.0
-        if let v = listen(mono, rate: rate) {
-            let to = notes(v, target: v.middle * pow(FXMath.glide(230, 400, b) / v.middle, 0.35 + 0.65 * a))
-            let hop = Double(v.track.hop) / rate
-            var ratio = [Double](repeating: 1, count: to.count)
-            for i in to.indices where v.track.f0[i] > 0 {
-                let t = Double(i) * hop + Double(s.start) / rate
-                let wobble = 0.9 * a * sin(2 * .pi * beat * t) + 0.35 * a * sin(2 * .pi * 5.3 * t)
-                ratio[i] = to[i] / v.track.f0[i] * pow(2, wobble / 12)
-            }
-            (s.l, s.r) = VoiceShift.run(s, mono: mono, rate: rate, track: v.track, ratio: ratio, throat: 1 + 0.5 * a)
-        }
-        nasal(&s, rate: rate, low: 250 + 300 * a, amount: a, top: 11_000)
-        buzz(&s.l, rate: rate, drive: 0.6 + 0.9 * a)
-        buzz(&s.r, rate: rate, drive: 0.6 + 0.9 * a)
-        // the wings: the level beats with the pitch, and a faster buzz rides on it
-        let depth = 0.45 * a, ring = 0.35 * a
-        for i in 0..<s.count {
-            let t = Double(i + s.start) / rate
-            let g = 1 - depth * (0.5 + 0.5 * sin(2 * .pi * beat * t)) - ring * (0.5 + 0.5 * sin(2 * .pi * 187 * t))
-            s.l[i] *= Float(g); s.r[i] *= Float(g)
-        }
-    }
-
-    /// 3: a saw synth in the place of the vocal cords, shaped into words by the voice (vocoder).
-    nonisolated static func synth(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
+    /// Buzzer: a saw synth in the place of the vocal cords, shaped into words by the voice (vocoder).
+    nonisolated static func buzzer(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
         let n = s.count
         var mono = FXMath.mono(s)
         guard let v = listen(mono, rate: rate) else {

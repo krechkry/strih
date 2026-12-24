@@ -542,8 +542,9 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Mac: panel s režimy a gyro (test gyra je hotový, Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
   - [ ] Android: přepsat motor podle `shared/parity/stabilizer.json`. Do té doby projekt z 1.6 stabilizuje postaru
 - [ ] Audio FX: nová sekce efektů na zvuk, Autotune v ní bude jen jeden z nich (Krystof 2026-12-24, starší plán AUD-00). Efekty, návrh obrazovky, zapojení a čísla: [audio-fx.md](audio-fx.md)
-  - [x] 15 efektů v kódu a testy (iOS 1.6 02, 2026-12-24, větev `ios-16-02-audiofx`, do `v1.6` zatím nesloučeno). V appce ještě nejsou. Ukázky k poslechu a kresba obrazovky jsou v `assets/nahledy/audio-fx-2026-12/` (mimo git)
-  - [ ] Krystof: poslechnout ukázky, vybrat jednoho ze tří Komárů, říct, které efekty chce a co změnit, schválit jméno Audio FX a obrazovku. K tomu poslat reelsko, podle kterého se Komár doladí
+  - [x] 16 efektů v kódu a testy (iOS 1.6 02, 2026-12-24, větev `ios-16-02-audiofx`, do `v1.6` zatím nesloučeno). V appce ještě nejsou. Ukázky k poslechu a kresba obrazovky jsou v `assets/nahledy/audio-fx-2026-12/` (mimo git)
+  - [x] Komár: ze tří pokusů zůstávají dva (Krystof 2026-12-24: "1 + 3 jsou super. Zachovej oba."), jmenují se Komár (Mosquito) a Bzučák (Buzzer)
+  - [ ] Krystof: říct, které z ostatních efektů chce a co změnit, schválit jméno Audio FX a obrazovku. Když pošle reelsko, Komár se podle něj ještě doladí
   - [ ] Zapojit do projektu, náhledu a exportu, včetně dozvuku za koncem klipu a omezení u dlouhých souborů, kvůli paměti (postup je v audio-fx.md)
   - [ ] Obrazovka: jedno tlačítko místo Autotune
   - [ ] Změřit rychlost a paměť na iPhonu (zatím jen Mac Studio)

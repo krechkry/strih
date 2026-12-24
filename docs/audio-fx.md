@@ -1,6 +1,6 @@
 # Audio FX (1.6, AUD-00)
 
-Nová sekce efektů na zvuk. Autotune v ní bude jen jeden z nich. Stav 2026-12-24: **efekty jsou hotové v kódu a mají ukázky k poslechu, v appce ještě nejsou.** Obrazovka se staví, až Krystof vybere.
+Nová sekce efektů na zvuk. Autotune v ní bude jen jeden z nich. Stav 2026-12-24: **efekty jsou hotové v kódu a mají ukázky k poslechu, v appce ještě nejsou.** Krystof 2026-12-24 vybral ze tří Komárů dva ("1 + 3 jsou super. Zachovej oba."), k ostatním efektům, jménu a obrazovce se ještě nevyjádřil. Obrazovka se staví až potom.
 
 - Ukázky a kresba obrazovky: `assets/nahledy/audio-fx-2026-12/` (mimo git, začni souborem `00-vsechny-za-sebou.m4a`)
 - Kód: `Bombocut/Engine/AudioFX/`, testy `Tests/AudioFXTests.swift`, zkoušení na Macu bez simulátoru `bench/audiofx/run.sh`
@@ -12,7 +12,8 @@ Každý má jeden hlavní posuvník a nejvýš jeden další.
 | Efekt | Anglicky | Hlavní posuvník | Druhý posuvník | Co dělá |
 |---|---|---|---|---|
 | Autotune | Autotune | Vocoder | Robo, tónina | Beze změny, jen dostane dlaždici |
-| Komár | Mosquito | Síla | Výška | Vysoký nosový bzučivý hlas natvrdo na tónech. Tři pokusy, zůstane jeden |
+| Komár | Mosquito | Síla | Výška | Tvůj hlas jako komár u ucha: malý, vysoký, nosový, natvrdo na tónech |
+| Bzučák | Buzzer | Síla | Výška | Místo hlasivek bzučí syntezátor a tvoje slova ho tvarují |
 | Fried | Fried | Síla | Basy | Přebuzené do krajnosti, ale stejně hlasité jako předtím |
 | Echo | Echo | Síla | Čas (0,07 až 0,75 s) | Opakování zleva doprava |
 | Reverb | Reverb | Síla | Velikost: pokoj, hala, kostel | Dozvuk místnosti |
@@ -28,7 +29,7 @@ Každý má jeden hlavní posuvník a nejvýš jeden další.
 | Koktání | Stutter | Síla | Délka kousku | Začátky slov se zaseknou, žádné slovo se neztratí a zvuk zůstane v čase |
 | Výpadek proudu | Power cut | Jak dlouho to trvá | | Na konci klipu se zvuk zpomalí a zastaví |
 
-Větrák, Koktání a Výpadek proudu jsou tři nápady navíc. Jména, hlasy ani nahrávky skutečných lidí do appky, textů ani gitu nepatří.
+Komár a Bzučák jsou v ukázkách pod čísly 01 a 03 (říká se jim tam Komár jedna a Komár tři), 02 se nepoužije. Větrák, Koktání a Výpadek proudu jsou tři nápady navíc. Jména, hlasy ani nahrávky skutečných lidí do appky, textů ani gitu nepatří.
 
 ## Obrazovka (návrh, čeká na schválení)
 
@@ -37,7 +38,7 @@ Větrák, Koktání a Výpadek proudu jsou tři nápady navíc. Jména, hlasy an
 - Uvnitř **mřížka dlaždic po třech**, stejná jako u Efektů na obraz: ťuknutí zapne a hned kousek přehraje, další ťuknutí vypne. Víc zapnutých má čísla a tlačítko Pořadí. Nahoře Vše, Hlas, Prostor, Zařízení a srdíčko.
 - **Posuvníky jsou rovnou nahoře**, vždycky toho efektu, na který se ťuklo naposledy. Nejsou schované pod Upravit, protože jsou nejvýš dva.
 - Každý efekt si pamatuje poslední nastavení (platí i pro efekty na obraz).
-- Hlas, Prostor, Zařízení: Hlas = Autotune, Komár, Výška hlasu, Robot, Větrák, Koktání. Prostor = Echo, Reverb, Pod vodou, Za zdí, 8D. Zařízení = Fried, Telefon, Megafon, Kazeta, Výpadek proudu.
+- Hlas, Prostor, Zařízení: Hlas = Autotune, Komár, Bzučák, Výška hlasu, Robot, Větrák, Koktání. Prostor = Echo, Reverb, Pod vodou, Za zdí, 8D. Zařízení = Fried, Telefon, Megafon, Kazeta, Výpadek proudu.
 
 ## Jak se to zapojí do appky (další krok)
 
@@ -51,14 +52,14 @@ Větrák, Koktání a Výpadek proudu jsou tři nápady navíc. Jména, hlasy an
 
 ## Čísla (Mac Studio, 2026-12-24)
 
-- **Rychlost na minutě stereo zvuku:** nejrychlejší Výpadek proudu 0,03 s, Echo 0,09 s, Fried 0,18 s, Reverb 0,18 až 0,25 s, Komár 0,42 až 0,59 s, nejpomalejší Výška hlasu nahoru 0,64 s. Klip, který z té minuty hraje jen 10 s, vyjde nejvýš asi na 1 s. Na iPhonu neměřeno.
+- **Rychlost na minutě stereo zvuku:** nejrychlejší Výpadek proudu 0,03 s, Echo 0,09 s, Fried 0,18 s, Reverb 0,18 až 0,25 s, Komár 0,42 s, Bzučák 0,44 s, nejpomalejší Výška hlasu nahoru 0,64 s. Klip, který z té minuty hraje jen 10 s, vyjde nejvýš asi na 1 s. Na iPhonu neměřeno.
 - **Hlasitost** na třech hlasech (minus 13,8, minus 17,2 a minus 10,1 LUFS): výchozí i nejvyšší síla se od originálu liší nejvýš o 0,2 LU. Výjimky: Robot na hlasitém zpěvu o 0,5 LU tišší, Výpadek proudu na nejvyšší sílu o 0,45 LU tišší (konec klipu utichne).
 - **Špičky** nikdy nad minus 1 dB. Fried má špičky kolem minus 9 až minus 13 dB, tedy níž než originál.
 - Extrémně nahlas zmasterovaný vstup (kolem minus 9 LUFS): 8D a Větrák jsou naplno až o 3,6 LU tišší, protože se nesmí přebudit.
-- Komár 1 a 3 drží tón kolem 330 až 400 Hz, Komár 1 je od tónu 2 až 9 centů.
+- Komár i Bzučák drží tón kolem 330 až 400 Hz, Komár je od tónu 2 až 9 centů.
 
 ## Neověřeno
 
-- Efekty zatím nikdo neslyšel, jen čísla, testy a spektrogramy. Rozhodne Krystofovo ucho.
+- Krystof ukázky slyšel 2026-12-24 a vybral Komára a Bzučáka. K ostatním efektům ještě nic neřekl.
 - Nic neběželo na iPhonu ani v simulátoru, neznáme rychlost ani paměť v telefonu.
-- Android a Mac: kód je čistá matematika (jen Foundation). Komár a Robot si k tomu berou hledání tónů, Vocoder a Robo z Autotune. Mac si soubory vezme, jak jsou. Android je musí přepsat a ověřit proti společným číslům, ta se udělají až po výběru.
+- Android a Mac: kód je čistá matematika (jen Foundation). Komár, Bzučák a Robot si k tomu berou hledání tónů, Vocoder a Robo z Autotune. Mac si soubory vezme, jak jsou. Android je musí přepsat a ověřit proti společným číslům, ta se udělají až po výběru.

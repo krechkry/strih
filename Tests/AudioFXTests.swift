@@ -238,9 +238,9 @@ final class AudioFXTests: XCTestCase {
         }
     }
 
-    func testMosquitoBuzzesHighOnTheNotes() {
+    func testMosquitoAndBuzzerBuzzHigh() {
         let x = speech(seconds: 4, hz: 120)
-        for kind in [AudioFXKind.mosquito, .mosquitoSynth] {
+        for kind in [AudioFXKind.mosquito, .buzzer] {
             let y = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind)])
             XCTAssertGreaterThan(middlePitch(y.l), 260, "\(kind)")
         }

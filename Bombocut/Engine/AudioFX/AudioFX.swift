@@ -9,8 +9,8 @@ import Foundation
 
 /// The effects. Names in files: never rename a case, only add.
 enum AudioFXKind: String, Codable, CaseIterable, Hashable, Sendable {
-    // three candidates for the mosquito voice; one stays once Krystof picks it
-    case mosquito, mosquitoFlutter, mosquitoSynth
+    /// The mosquito is the voice itself, tiny and hard tuned; the buzzer a synth that speaks instead of it.
+    case mosquito, buzzer
     case fried
     case echo, reverb, pitch
     case phone, megaphone, underwater, wall, robot, tape, orbit
@@ -19,7 +19,7 @@ enum AudioFXKind: String, Codable, CaseIterable, Hashable, Sendable {
     /// Where a new one starts: strong enough to hear at once what it is.
     var defaults: (amount: Double, second: Double) {
         switch self {
-        case .mosquito, .mosquitoFlutter, .mosquitoSynth: return (0.8, 0.5)
+        case .mosquito, .buzzer: return (0.8, 0.5)
         case .fried: return (0.7, 0.5)
         case .echo: return (0.5, 0.4)
         case .reverb: return (0.5, 0.5)
@@ -167,7 +167,7 @@ enum AudioFX {
         /// It overdrives: soft edges don't stay soft.
         var bends: Bool {
             switch item.kind {
-            case .mosquito, .mosquitoFlutter, .mosquitoSynth, .fried, .phone, .tape: return true
+            case .mosquito, .buzzer, .fried, .phone, .tape: return true
             case .megaphone: return part != .street
             default: return false
             }
@@ -203,9 +203,8 @@ enum AudioFX {
         let rings = step.placed ? ringing(item) : 0
         s.ring(min(max(0, Int(rate * longestTail) - (s.count - s.body)), Int(rate * rings)))
         switch item.kind {
-        case .mosquito: Mosquito.hardTuned(&s, rate: rate, amount: a, height: b)
-        case .mosquitoFlutter: Mosquito.flutter(&s, rate: rate, amount: a, height: b)
-        case .mosquitoSynth: Mosquito.synth(&s, rate: rate, amount: a, height: b)
+        case .mosquito: Mosquito.apply(&s, rate: rate, amount: a, height: b)
+        case .buzzer: Mosquito.buzzer(&s, rate: rate, amount: a, height: b)
         case .fried: Fried.apply(&s, rate: rate, amount: a, bass: b, loudness: loudness)
         case .echo: Echo.apply(&s, rate: rate, amount: a, time: b)
         case .reverb: Room.apply(&s, rate: rate, amount: a, size: b)

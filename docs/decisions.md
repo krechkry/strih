@@ -8,6 +8,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Autotune se nestěhuje.** Zůstává uložený, kde byl, se stejným kódem i hotovými soubory, takže staré projekty zní stejně. V nové sekci dostane jen dlaždici a je vždycky první v pořadí.
 - **Klip se neprodlouží.** Co doznívá po jeho konci, se vrací zvlášť a bude hrát přes to, co následuje. Na konci videa se měkce usekne.
 - **Dva druhy výpočtu:** efekty bez dozvuku z celého souboru (střih bez švu, ořez bez čekání), efekty s dozvukem jen z kousku, který klip hraje, aby se do něj neozvalo vystřižené slovo.
+- **Komár a Bzučák:** ze tří pokusů Krystof nechal dva ("1 + 3 jsou super. Zachovej oba."). Komár (Mosquito) je pořád tvůj hlas, jen malý a vysoký. Bzučák (Buzzer) je stroj, který mluví místo tebe. Druhý pokus je z kódu pryč.
 - **Tři nápady navíc:** Větrák, Koktání, Výpadek proudu. Vybrané proto, že je člověk pozná hned.
 - **Návrh jména Audio FX** česky i anglicky (čeká na Krystofa): Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
 
