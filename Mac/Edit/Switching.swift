@@ -374,6 +374,23 @@ extension Project {
         let cams = rig.parts.filter { !$0.isMic && $0.at != nil }
         var by: [String: Int] = [:]
         for c in cams.sorted(by: { $0.number < $1.number }) { if !c.wide, let v = c.voice, by[v] == nil { by[v] = c.number } }
-        return Switching.shots(.init(said: onTimeline(said), cameras: by, wide: Array(Set(cams.filter(\.wide).map(\.number))).sorted(), length: duration, pace: pace, runs: rigRuns))
+        let runs = rigRuns, wide = Array(Set(cams.filter(\.wide).map(\.number))).sorted()
+        return inCuts(Switching.shots(.init(said: onTimeline(said), cameras: by, wide: wide, length: duration, pace: pace, runs: runs)), runs)
+    }
+    /// Beside a cut of the talk a change of the camera would be a flash of a few frames: it happens in the cut.
+    static let besideCut = 0.4
+    private func inCuts(_ list: [RigShot], _ runs: [Int: [ClosedRange<Double>]]) -> [RigShot] {
+        var out = list
+        let cuts = rigSpans.map(\.from).filter { $0 > 0.01 }
+        for k in out.indices.dropFirst() {
+            let t = out[k].from
+            guard let c = cuts.min(by: { abs($0 - t) < abs($1 - t) }), c != t, abs(c - t) < Self.besideCut else { continue }
+            guard abs(out[k - 1].to - t) < 0.02, c - out[k - 1].from > 1, out[k].to - c > 1 else { continue }
+            // (whoever is seen longer has to have a picture there)
+            let longer = c > t ? out[k - 1].camera : out[k].camera, a = min(c, t), b = max(c, t)
+            guard runs[longer]?.contains(where: { $0.lowerBound <= a + 0.001 && $0.upperBound >= b - 0.001 }) == true else { continue }
+            (out[k - 1].to, out[k].from) = (c, c)
+        }
+        return out
     }
 }

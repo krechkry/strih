@@ -431,10 +431,12 @@ private struct BySpeaker: View {
                 go(L("Try again", "Zkusit znovu"))
             default:
                 if !voices.isEmpty {
-                    if !job.unsure.isEmpty {
-                        Text(L("I don't know who is on camera \(list(job.unsure)). Pick it, then switch.", "Nevím, kdo je na kameře \(list(job.unsure)). Vyber to a pak přepni.")).font(.system(size: 12.5)).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
+                    // (Claude may have said it meanwhile)
+                    let open = job.unsure.filter { on($0) == .none }
+                    if !open.isEmpty {
+                        Text(L("I don't know who is on camera \(list(open)). Pick it, then switch.", "Nevím, kdo je na kameře \(list(open)). Vyber to a pak přepni.")).font(.system(size: 12.5)).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
                     }
-                    VStack(alignment: .leading, spacing: 5) { ForEach(cams, id: \.self) { c in row(c, voices, job.unsure.contains(c)) } }
+                    VStack(alignment: .leading, spacing: 5) { ForEach(cams, id: \.self) { c in row(c, voices, open.contains(c)) } }
                 }
                 Choice(pick: Binding { job.pace } set: { job.pace = $0 }, all: [(.calm, L("Calm", "Klidně")), (.normal, L("Normal", "Normálně")), (.lively, L("Lively", "Svižně"))])
                 go(again ? L("Change them again by who speaks", "Přepnout znovu podle mluvčích") : L("Change by who speaks", "Přepnout podle toho, kdo mluví"))

@@ -144,6 +144,33 @@ final class SwitchingTests: XCTestCase {
         XCTAssertEqual(once, p.rigShots)
     }
 
+    /// A change of the camera a few frames beside a cut would flash: it lies in the cut.
+    func testNoFlashBesideACut() {
+        var p = RigTests.project()
+        for k in p.rig!.parts.indices { p.rig!.parts[k].voice = ["c1": "m1", "c2": "m2"][p.rig!.parts[k].file]; p.rig!.parts[k].wide = p.rig!.parts[k].number == 3 && !p.rig!.parts[k].isMic }
+        let said = Self.talk(600, 5).map { Speaking(who: $0.who == "m0" ? "m1" : "m2", from: $0.from, to: $0.to) }
+        // cut a moment beside where the cameras change
+        var q = p
+        XCTAssertTrue(q.switchCameras(said, pace: .normal))
+        let changes = q.rigShots.dropFirst().map(\.from).filter { $0 > 20 && $0 < 580 }
+        let gone: [ClosedRange<Double>] = stride(from: 0, to: changes.count, by: 3).map { k in
+            let t = changes[k], beside = [0.04, 0.12, -0.08, 0.3][k / 3 % 4]
+            return (t + beside - 2)...(t + beside)
+        }
+        XCTAssertGreaterThan(gone.count, 3)
+        p.cutThrough(gone)
+        XCTAssertTrue(p.switchCameras(said, pace: .normal))
+        let cuts = p.rigSpans.map(\.from).filter { $0 > 0.01 }, shots = p.rigShots, runs = p.rigRuns
+        var inside = 0
+        for (a, b) in zip(shots, shots.dropFirst()) {
+            let far = cuts.map { abs($0 - b.from) }.min()!
+            if far < 0.02 { inside += 1 }
+            let both = [a.camera, b.camera].allSatisfy { n in runs[n]!.contains { $0.lowerBound < b.from - 0.5 && $0.upperBound > b.from + 0.5 } }
+            if both { XCTAssertFalse(far > 0.02 && far < Project.besideCut - 0.02, "a flash at \(b.from), \(far) from a cut") }
+        }
+        XCTAssertGreaterThan(inside, 2)
+    }
+
     /// Who is on which camera, from how the mouths move and what the files are called.
     func testWhoIsOnWhichCamera() {
         let two = [RigTalk.Voice(id: "a", name: "Mikrofon Eva", seconds: 400), .init(id: "b", name: "Mikrofon Jan", seconds: 300)]
