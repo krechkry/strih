@@ -71,7 +71,7 @@ final class TimelineView: NSView {
     private let films = CALayer()
     /// Where each side is scrolled, when not all of its tracks fit.
     private let bars = [CALayer(), CALayer()]
-    private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer()
+    private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer(), voice = VoiceBand()
     private var boxes: [UUID: Box] = [:]
     private let joins = CALayer(), plus = JoinButton(), ghost = CALayer(), slipLine = CALayer(), slipPill = SlipPill()
     private var joinBands: [JoinBand] = []
@@ -106,6 +106,7 @@ final class TimelineView: NSView {
         // (each side ends at the line, what is scrolled doesn't go over it)
         for l in [upper, lower] { l.masksToBounds = true; board.addSublayer(l) }
         for l in [films, joins, cutLine, plus] as [CALayer] { upper.addSublayer(l) }
+        lower.addSublayer(voice)
         board.addSublayer(divide)
         for l in bars { l.actions = Box.still; l.cornerRadius = 1.5; l.isHidden = true; board.addSublayer(l) }
         board.addSublayer(rulerLayer)
@@ -453,6 +454,7 @@ final class TimelineView: NSView {
         let h = x(s.stage.time).rounded()
         playhead.frame = CGRect(x: h - 0.75, y: 4, width: 1.5, height: bounds.height - 4)
         playhead.isHidden = h < -8 || h > wide + 8
+        voice.show(s.stage.time, window?.backingScaleFactor ?? 2, x: x, room: side(true), row: { l in rows.first { $0.kind == .sound(l) }.map { CGRect(x: 0, y: top($0), width: 0, height: $0.h) } }, end: rows.last.map { top($0) + $0.h } ?? 0)
         // (while it plays none of them is the one that would be changed)
         for b in keyed { b.light(s.stage.playing ? nil : x(s.stage.time) - b.frame.minX, near: CGFloat(0.025 * px)) }
     }

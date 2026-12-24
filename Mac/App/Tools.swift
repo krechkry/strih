@@ -36,7 +36,7 @@ enum Tool: String, CaseIterable {
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, fill, shape, keyframes
     case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
-    case soundOut, speech, volume, silence, fades, beats, addSound, library, mix
+    case soundOut, speech, volume, silence, fades, beats, addSound, library, voice, mix
     case freeze, reverse, copyOver
     case off, trash
 
@@ -80,6 +80,7 @@ enum Tool: String, CaseIterable {
         case .soundOut: "Sound from video"
         case .addSound: "Add sound"
         case .library: "Sound library"
+        case .voice: "Voiceover"
         case .mix: "Auto Mix"
         case .off: "Disable"
         case .trash: "Delete"
@@ -137,6 +138,7 @@ enum Tool: String, CaseIterable {
         case .soundOut: "waveform.badge.plus"
         case .addSound, .mix: "music.note"
         case .library: "folder"
+        case .voice: "mic"
         case .off: "eye.slash"
         case .trash: "trash"
         }
@@ -149,7 +151,7 @@ enum Tool: String, CaseIterable {
         case .text, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
         case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
-        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
+        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .mix: .sound
         case .off, .trash: .other
         }
     }
@@ -200,6 +202,7 @@ enum Tool: String, CaseIterable {
         case .soundOut: L("The sound as a thing of its own on a sound track", "Zvuk zvlášť na zvukové stopě")
         case .addSound: L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu")
         case .library: L("Free music and sounds", "Hudba a zvuky zadarmo")
+        case .voice: L("Speak into the microphone while the video plays", "Namluvit hlas do mikrofonu, zatímco video hraje")
         case .mix: L("Voices equally loud, music quieter under them", "Hlasy stejně nahlas, hudba pod nimi tišeji")
         case .off: L("Stays on the timeline, but isn't seen or heard", "Zůstane na timeline, ale není vidět ani slyšet")
         case .trash: L("Out of the video. The footage stays on the left.", "Pryč z videa. Záběr zůstane vlevo.")
@@ -243,6 +246,7 @@ enum Tool: String, CaseIterable {
         case .soundOut: "detach separate audio odpojit oddelit"
         case .addSound: "music audio import hudba pisnicka mp3"
         case .library: "free music songs hudba pisnicky zdarma"
+        case .voice: "record recording microphone mic narration komentar nahravat nahrat mikrofon namluvit dabing"
         case .mix: "ducking loudness hlasitost vyrovnat"
         case .trash: "remove trash kos odstranit pryc vymazat"
         default: ""
@@ -301,7 +305,7 @@ extension Session {
         case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
-        case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
+        case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library, .voice] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
         }
     }
     func clipTools(_ some: [Clip]) -> [Tool] {
@@ -325,6 +329,7 @@ extension Session {
         case .layer: n > 0
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
+        case .voice: p.duration > 0.3
         default: n > 0 || !p.overlays.isEmpty || !p.audio.isEmpty
         }
     }
@@ -399,6 +404,7 @@ extension Session {
         case .gifs: openGifs()
         case .shape: shaping = true
         case .back, .mix: openWhole(t)
+        case .voice: if opened == .voice, Voice.shared.isOpen { Voice.shared.toggle() } else { openWhole(t) }
         case .silence where kind == .none: openWhole(t)
         case .zoom, .key, .mask, .blur, .speech, .fades, .beats, .silence: add(t); point(t)
         default: point(t)
