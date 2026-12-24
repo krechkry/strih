@@ -140,32 +140,38 @@ struct PinPath {
         guard let pin = o.pin, let media = p.pinMedia(pin),
               let first = pin.samples.first, let last = pin.samples.last else { return (nil, nil) }
         let clips = p.clips
-        guard !clips.isEmpty else { return (nil, nil) }
         let starts = p.clipStarts
         func plays(_ c: Clip) -> Bool { c.mediaFile == media && !c.still && c.stack == nil }
+        // Mac 2.0: a clip on a higher track shows footage too, the highest one with this footage counts
+        // (its own state only once, it isn't in `LookStore`)
+        let ups: [(clip: Clip, start: Double, state: LookState)] = p.overlays.filter { $0.id != o.id && $0.clip != nil && !$0.isOff }
+            .sorted { ($0.track ?? 0) < ($1.track ?? 0) }
+            .compactMap { u in u.asClip(canvas: A).flatMap { plays($0) ? ($0, u.start, state($0)) : nil } }
+        guard !clips.isEmpty || !ups.isEmpty else { return (nil, nil) }
 
         var path = PinPath()
         path.position = pin.position
         path.rotation = pin.rotation
         path.scale = pin.scale
         var missing = PinMissing()
-        var used: Int?
+        var used: (clip: Clip, state: LookState)?
         let step = 1.0 / 30
         var now = o.start
         var j = 0
         while true {
             // the clip showing at `now` (in a crossfade, the one before up to its middle)
             while j + 1 < clips.count, now >= (starts[j + 1] + starts[j] + clips[j].duration) / 2 { j += 1 }
-            let c = clips[j]
-            let local = now - starts[j]
-            if plays(c), local >= -0.001, local <= c.duration + 0.001 {
+            let up = ups.first { now >= $0.start - 0.001 && now <= $0.start + $0.clip.duration + 0.001 }
+            if let c = up?.clip ?? (clips.isEmpty ? nil : clips[j]), case let local = now - (up?.start ?? starts[j]),
+               plays(c), local >= -0.001, local <= c.duration + 0.001 {
+                let look = up?.state ?? state(c)
                 let lc = min(max(local, 0), c.duration)
                 let s = c.retime.source(atLocal: lc)
                 if s < first.t - OverlayPin.slack {
                     missing.low = min(missing.low ?? s, s)
                 } else if s > last.t + OverlayPin.slack {
                     missing.high = max(missing.high ?? s, s)
-                } else if let q = point(pin, source: s, local: lc, clip: c, state: state(c), aspect: A) {
+                } else if let q = point(pin, source: s, local: lc, clip: c, state: look, aspect: A) {
                     var angle = q.a
                     // no jumps where the angle passes ±180°
                     if let prev = path.a.last { angle = prev + remainder(angle - prev, 2 * .pi) }
@@ -174,7 +180,7 @@ struct PinPath {
                     path.y.append(q.y)
                     path.a.append(angle)
                     path.z.append(q.z)
-                    if used == nil { used = j }
+                    if used == nil { used = (c, look) }
                 }
             }
             if now >= o.end { break }
@@ -184,14 +190,15 @@ struct PinPath {
         guard !path.t.isEmpty, let u = used else { return (nil, miss) }
 
         // the picked frame, through a clip that shows it (else through the first one under the overlay)
-        let shows = clips.firstIndex { c in
+        func shows(_ c: Clip) -> Bool {
             guard plays(c) else { return false }
             let l = c.retime.local(atSource: pin.ref)
             return l >= -0.001 && l <= c.duration + 0.001
         }
-        let rc = clips[shows ?? u]
+        let shown: (clip: Clip, state: LookState) = ups.first { shows($0.clip) }.map { ($0.clip, $0.state) } ?? clips.first(where: shows).map { ($0, state($0)) } ?? u
+        let rc = shown.clip
         let rl = min(max(rc.retime.local(atSource: pin.ref), 0), rc.duration)
-        guard let r = point(pin, source: pin.ref, local: rl, clip: rc, state: state(rc), aspect: A) else { return (nil, miss) }
+        guard let r = point(pin, source: pin.ref, local: rl, clip: rc, state: shown.state, aspect: A) else { return (nil, miss) }
         // its angle on the same turn as the path's
         let a0 = path.a[0]
         path.ref = (r.x, r.y, a0 + remainder(r.a - a0, 2 * .pi), r.z)

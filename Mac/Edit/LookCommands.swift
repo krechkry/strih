@@ -137,12 +137,23 @@ extension Project {
             (overlays[k].transform.x, overlays[k].transform.y) = (x - 0.5, y - 0.5)
 
         case let .mix(state): mix(state)
+        case let .tempo(t):
+            if let t { try between(t.bpm, ProjectTempo.range.lowerBound, ProjectTempo.range.upperBound, "bpm") }
+            tempo = t
+        case let .beats(id, note):
+            let k = try soundAt(id)
+            guard note.map(BeatGrid.notes.contains) ?? true else { throw EditError("marks are 1, 2, 4, 8 or 16") }
+            (audio[k].beatsOn, audio[k].beatNote) = (note == nil ? nil : true, note == 4 ? nil : note)
         case let .canvas(c):
             guard c.ratioW > 0, c.ratioH > 0 else { throw EditError("the shape has to be like 9:16") }
             // (names keep their edge and their look in the new shape)
             let dress = nameDress
             canvas = c
             if let dress { dressNames(dress) }
+        case let .size(side, fps):
+            guard side.map({ VideoSize.sides.contains($0) }) ?? true else { throw EditError("the size is \(VideoSize.sides.map { "\($0)p" }.joined(separator: ", ")) or auto") }
+            if let fps { try between(fps, 10, 120, "fps") }
+            pick(size: side, fps: fps)
 
         default: return false
         }

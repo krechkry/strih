@@ -702,7 +702,9 @@ struct ProjectDoc: Codable {
         var p = new
         lookAtFirst()
         // (an app that lost them never knew them. Only the Mac takes a timeline out)
-        if p.timelines == nil, project.hasMoreTimelines { p.timelines = project.timelines }
+        if p.timelines == nil, project.timelines != nil { p.timelines = project.timelines }
+        // (what it is made in is picked only on the Mac, too)
+        if p.videoSize == nil { p.videoSize = project.videoSize }
         // (the iPhone doesn't move the parts of the video along)
         p.holdParts(since: project)
         let when = p.modified

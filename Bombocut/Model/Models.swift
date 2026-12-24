@@ -791,6 +791,8 @@ struct Project: Identifiable, Codable, Hashable {
     var parts: [VideoPart]?
     /// The other timelines of the project (Mac 2.0, see Timelines); nil when it has only one.
     var timelines: Timelines?
+    /// How big the finished video is and how many frames a second it has, where somebody said so (Mac 2.0, see Timelines).
+    var videoSize: VideoSize?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -863,7 +865,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case extra, id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange, tracks, rig, parts, timelines
+        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange, tracks, rig, parts, timelines, videoSize
         case format, needs
     }
 
@@ -907,6 +909,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let rig { try c.encode(rig, forKey: .rig) }
         if let parts, !parts.isEmpty { try c.encode(parts, forKey: .parts) }
         if let timelines { try c.encode(timelines, forKey: .timelines) }
+        if let videoSize { try c.encode(videoSize, forKey: .videoSize) }
     }
 
     init(from d: Decoder) throws {
@@ -948,6 +951,7 @@ struct Project: Identifiable, Codable, Hashable {
         rig = try? c.decodeIfPresent(Rig.self, forKey: .rig)
         parts = try? c.decodeIfPresent([VideoPart].self, forKey: .parts)
         timelines = try? c.decodeIfPresent(Timelines.self, forKey: .timelines)
+        videoSize = try? c.decodeIfPresent(VideoSize.self, forKey: .videoSize)
         extra = try c.decode(Extra.self, forKey: .extra)
         // something this version can't do: only to look at, and saved back exactly as it was
         let format = c.contains(.format) ? ((try? c.decode(Int.self, forKey: .format)) ?? ProjectFormat.current + 1) : 1

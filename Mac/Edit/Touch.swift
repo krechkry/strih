@@ -83,6 +83,7 @@ extension Project {
         for (id, v) in s0 where s1[id] != v { out.insert(.sound(id)) }
         for id in s1.keys where s0[id] == nil { out.insert(.sound(id)) }
 
+        if videoSize != old.videoSize { out.insert(.project) }
         if canvas != old.canvas || background != old.background || captionTracks.map(\.style) != old.captionTracks.map(\.style)
             || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name || parts?.map({ [$0.name, String($0.color)] }) != old.parts?.map({ [$0.name, String($0.color)] }) || autoMix?.settings != old.autoMix?.settings { out.insert(.project) }
         return out
@@ -160,19 +161,19 @@ extension EditCommand {
         case let .caption(l, _), let .deleteCaption(l): [.line(l)]
         case let .addText(_, _, c, _, _), let .addPicture(_, c, _): [.clip(c, .gone)]
         case let .lowerThird(t): [.clip(t.clip, .gone)]
-        case let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _): [.layer(l)]
+        case let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .stick(l, _), let .area(l, _, _): [.layer(l)]
         case let .range(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
-        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .composite(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
+        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .crop(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
         case let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look)]
         case let .layer(_, s): [.clip(s.first, .gone), .clip(s.last, .gone)]
         case let .addSound(_, c, _): [.clip(c, .gone)]
         case let .moveSound(s, c, _): [.sound(s), .clip(c, .gone)]
-        case let .sound(s, _), let .deleteSound(s): [.sound(s)]
-        case .captions, .captionStyle, .nameStyle, .canvas: [.project]
+        case let .sound(s, _), let .deleteSound(s), let .beats(s, _): [.sound(s)]
+        case .captions, .captionStyle, .nameStyle, .canvas, .size: [.project]
         case let .parts(l): Set(l.map { .clip($0.clip, .gone) })
         case let .over(x): [.clip(x.clip, .gone)]
         case let .clean(l): Set(l.map { .footage($0.media, $0.from, $0.to) })
-        case .mix, .tidy, .cameras, .show, .hear, .onCamera, .kind: []
+        case .mix, .tempo, .tidy, .cameras, .show, .hear, .onCamera, .kind: []
         }
     }
 
@@ -194,17 +195,18 @@ extension EditCommand {
         switch self {
         case .cut: []
         case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _), let .range(c, _, _), let .filter(c, _), let .adjust(c, _),
-             let .effects(c, _), let .composite(c, _, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
+             let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .crop(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
         case let .moveSound(s, c, _): [s, c]
         case let .lowerThird(t): [t.clip]
         case let .layer(_, s): [s.first, s.last]
         case let .move(c, after): Set([c] + (after.map { [$0] } ?? []))
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
-        case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
+        case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .stick(l, _), let .area(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
+        case let .beats(l, _): [l]
         case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
         case let .over(x): [x.clip]
         case let .parts(l): Set(l.map(\.clip))
-        case .captionStyle, .nameStyle, .canvas, .mix, .tidy, .cameras, .show, .hear, .onCamera, .kind, .clean: []
+        case .captionStyle, .nameStyle, .canvas, .size, .mix, .tempo, .tidy, .cameras, .show, .hear, .onCamera, .kind, .clean: []
         }
     }
 }

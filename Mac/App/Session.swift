@@ -75,6 +75,11 @@ final class Session {
     var slipping = false { didSet { if slipping, !oldValue { pickedKeys = [] } } }
     /// The crop is dragged or a color is clicked in the picture.
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
+    /// What is being marked and followed in the picture (Following.swift).
+    var follow: Follow?
+    /// Places that things stick to being followed further, and stretches that were tried already.
+    @ObservationIgnored var pinning = false
+    @ObservationIgnored var pinsTried: Set<String> = []
     /// The clip whose chroma key shows in black and white.
     var matte: UUID? { didSet { if matte != oldValue { tellPicture() } } }
     /// Files selected in the panel, or folders there: never both.
@@ -280,7 +285,7 @@ final class Session {
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in ([s.p] + s.doc.project.videos).flatMap(\.soundSources).compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
-        stage.changes.append { [weak self] in if let self, stage.playing { inPicture = nil } }
+        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil } else { fillPins() } } }
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)

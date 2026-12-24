@@ -159,6 +159,9 @@ struct Rows<Content: View>: View {
                         // (a section that was closed is open by then)
                         try? await Task.sleep(for: .milliseconds(140))
                         withAnimation(.easeOut(duration: 0.2)) { r.scrollTo(t, anchor: .top) }
+                        // (what came in above it meanwhile has pushed it away)
+                        try? await Task.sleep(for: .milliseconds(320))
+                        withAnimation(.easeOut(duration: 0.15)) { r.scrollTo(t, anchor: .top) }
                     }
                 }
         }

@@ -52,6 +52,37 @@ final class TimelinesTests: XCTestCase {
         XCTAssertNil(p.drop(p.id), "the last one stays")
     }
 
+    func testTheOnlyOneCanHaveAName() throws {
+        var p = Project(name: "Rozhovor")
+        let was = p
+        p.call(timeline: p.id, "Film")
+        XCTAssertEqual(p.timelines?.row.map(\.name), ["Film"])
+        XCTAssertFalse(p.hasMoreTimelines)
+        XCTAssertEqual(try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(p)), p)
+        p.call(timeline: p.id, "Na výšku", named: false)
+        XCTAssertEqual(p, was, "without a name of its own nothing is written down")
+    }
+
+    /// The size and frame rate belong to one timeline, and a project where nobody picked any is saved as it always was.
+    func testSizeOfEach() throws {
+        var (p, short, _) = project()
+        XCTAssertFalse(String(data: try ProjectCoder.encode(p), encoding: .utf8)!.contains("videoSize"))
+        p.videoSize = VideoSize(side: 2160, fps: 50)
+        p.hold(short)
+        XCTAssertNil(p.videoSize)
+        p.videoSize = VideoSize(side: nil, fps: 60)
+        p.holdFirst()
+        XCTAssertEqual(p.videoSize?.side, 2160)
+        let back = try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(p))
+        XCTAssertEqual(back, p)
+        XCTAssertEqual(back.holding(short)?.videoSize?.fps, 60)
+        XCTAssertNil(VideoSize(side: nil, fps: nil))
+        // nonsense in a file is no size
+        let bad = try JSONDecoder().decode(VideoSize.self, from: Data(#"{"side":-3,"fps":"x"}"#.utf8))
+        XCTAssertNil(bad.side)
+        XCTAssertNil(bad.fps)
+    }
+
     func testFileRoundTrip() throws {
         let (p, _, _) = project()
         let back = try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(p))

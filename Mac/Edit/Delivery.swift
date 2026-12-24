@@ -68,7 +68,7 @@ enum Delivery {
         /// One that goes through where files are limited to 30 MB (messages, a chat with a model on the phone).
         case mobile
         case hd = "1080p"
-        /// As big as the footage, up to 4K.
+        /// As big as the timeline is set to, or as the footage, up to 4K.
         case full
 
         static var names: String { allCases.map(\.rawValue).joined(separator: ", ") }
@@ -161,9 +161,9 @@ enum Delivery {
         if p.mixIsOld, let m = p.autoMix {
             try p.apply(.mix(try await Mixing.again(p, m, spoken: doc.spoken)))
         }
-        let (short, fps) = await footage(of: p)
+        let from = await footage(of: p), fps = p.videoSize?.fps ?? from.fps, big = p.videoSize?.side ?? VideoSize.most(from.short)
         let small = size == .mobile ? try fit(p.duration, shape: p.canvas, fps: fps) : nil
-        let side = small?.side ?? (size == .preview ? 720 : size == .hd ? 1080 : min(2160, max(1080, short))), shape = p.canvas.size(shortSide: side)
+        let side = small?.side ?? (size == .preview ? 720 : size == .hd ? 1080 : big), shape = p.canvas.size(shortSide: side)
         var s = ExportSettings(width: Int(shape.width), height: Int(shape.height), fps: fps, hevc: small != nil || (size == .full && side > 1080))
         s.bitrateMbps = small?.mbps ?? Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
         let to = folder ?? Self.folder(of: doc)
@@ -188,19 +188,28 @@ enum Delivery {
     }
 
     /// The shorter side of the biggest footage, and the frame rate most of the video was shot in.
-    static func footage(of p: Project) async -> (short: Int, fps: Double) {
-        var short = 0, played: [Double: Double] = [:], seen: [String: (Int, Double)] = [:]
-        for c in p.clips where !c.still {
-            if seen[c.mediaFile] == nil {
-                guard let t = try? await AVURLAsset(url: Paths.mediaURL(c.mediaFile)).loadTracks(withMediaType: .video).first, let (s, f) = try? await t.load(.naturalSize, .nominalFrameRate) else { continue }
-                seen[c.mediaFile] = (Int(min(s.width, s.height)), Double(f))
-            }
-            guard let (s, f) = seen[c.mediaFile] else { continue }
-            short = max(short, s)
-            // 50 and 60 fps are there to be slowed down, the video itself runs at half of it
-            let common = [23.976, 24, 25, 29.97, 30].min { abs($0 - f) < abs($1 - f) }!, rate = f > 100 ? (f.truncatingRemainder(dividingBy: 25) < 1 ? 25.0 : 30.0) : f > 40 ? (abs(f - 50) < 2 ? 25.0 : 30.0) : common
-            played[rate, default: 0] += c.duration
-        }
-        return (short == 0 ? 1080 : short, played.max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }?.key ?? 30)
+    static func footage(of p: Project) async -> Facts { VideoSize.facts(p, await seen(in: p)) }
+
+    /// The same, or nil while some of the footage can't be read: then nobody knows.
+    static func known(_ p: Project) async -> Facts? {
+        let some = await seen(in: p)
+        return VideoSize.files(p).isSubset(of: some.keys) ? VideoSize.facts(p, some) : nil
     }
+
+    /// How big the files of a project are and how fast they run. A file is opened again only when it is another one.
+    static func seen(in p: Project) async -> [String: Facts] {
+        var out: [String: Facts] = [:]
+        for f in VideoSize.files(p) {
+            let u = Paths.mediaURL(f).resolvingSymlinksInPath(), now = try? FileManager.default.attributesOfItem(atPath: u.path)
+            let mark = "\(u.path) \((now?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) \(now?[.size] ?? 0)"
+            if let k = measured[f], k.mark == mark { out[f] = k.facts; continue }
+            measured[f] = nil
+            guard let t = try? await AVURLAsset(url: Paths.mediaURL(f)).loadTracks(withMediaType: .video).first, let (s, r) = try? await t.load(.naturalSize, .nominalFrameRate) else { continue }
+            let facts: Facts = (Int(min(s.width, s.height)), Double(r))
+            measured[f] = (mark, facts)
+            out[f] = facts
+        }
+        return out
+    }
+    private static var measured: [String: (mark: String, facts: Facts)] = [:]
 }
