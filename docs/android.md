@@ -214,6 +214,15 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
 - [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
+## Převzít z iOS 1.6: Úpravy na LOG záběrech (iOS 1.6 04, 2026-12-24)
+Na iPhonu je to na `v1.6`. Rozhodnutí a důvody: [decisions.md](decisions.md).
+Dokud to Android nemá, projekt z iPhonu otevře a pole `math` a `log` v něm nechá (neznámá pole přežijí), jen Úpravy na LOG klipu nakreslí postaru, takže vypadají jinak než na iPhonu.
+- [ ] **Výpočet** (`Model/LogCurve.swift`, hlavně `LogMath`): přepsat do Kotlinu a shodu hlídat proti `shared/parity/loggrade.json`. `curves` jsou křivky Apple Logu a S-Log3 tam a zpátky, `output` celé Úpravy na logu, `beforeFilter` to, co jde do LOG filtru nebo LUTu. Sytost a HSL pak až po něm, stejně jako u běžného záběru (`colors.json`).
+- [ ] **Vykreslení** (`Engine/LogGrade.swift`): shader světla scény v plovoucí čárce, pak tabulka tónů pro rozsah -0,5 až 2. Nic mezi kroky neuříznout na 0 až 1, jinak se přepal nevrátí.
+- [ ] **Projekt:** `math` v Úpravách (chybí = starý výpočet, zapsat 2 jen u nastavených barev), `log` na klipu a vrstvě (`appleLog`, `sLog3`, `sGamut3`), srovnání po každé úpravě (`Effects.settle`): jeden starý keyframe = celý klip postaru.
+- [ ] **Přesnost:** Apple Log číst v 10 bitech jako S-Log3 a kopii pro náhled dělat desetibitovou (dnes je na Androidu osmibitová i u S-Log3).
+- Rychlá kontrola proti iPhonu: záběr s přepáleným oknem, LOG filtr, Expozice -100. Venku se musí vrátit kresba.
+
 ## Převzít z iOS 1.6: Audio FX (iOS 1.6 02, 2026-12-24)
 
 Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze ztráty (`KeepUnknown`, hlídají to `shared/parity/projects.json` a `shared/projects`), jen v něm efekty nehrají. Jak to má fungovat, je v [audio-fx.md](audio-fx.md).

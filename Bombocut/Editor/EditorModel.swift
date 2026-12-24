@@ -305,6 +305,7 @@ final class EditorModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        project.fillLogs()
         LookStore.shared.update(project.clips)
         CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
@@ -706,6 +707,7 @@ final class EditorModel: ObservableObject {
             if case .video(let file, _, _) = o.kind { return file }
             return nil
         })
+        findLogs()
         // speech settings without their cleaned sound yet: make it, then build again with it
         let speechWork = SpeechCleanup.shared.missing(in: project)
         if !speechWork.isEmpty {
@@ -856,6 +858,8 @@ final class EditorModel: ObservableObject {
         _ = settle()
         project.normalizeOverlays()
         project.cleanStacks()
+        project.settleLooks()
+        project.fillLogs()
         project.modified = Date()
         settled = project
         store.save(project)
@@ -887,6 +891,7 @@ final class EditorModel: ObservableObject {
         let longer = settle()
         project.normalizeOverlays()
         project.cleanStacks()
+        project.settleLooks()
         project.modified = Date()
         settled = project
         store.save(project)
@@ -965,6 +970,23 @@ final class EditorModel: ObservableObject {
             project.clips[i].aspect = found[project.clips[i].mediaFile]
         }
         store.save(project)
+    }
+
+    private var lookingForLogs = false
+
+    /// Projects from before iOS 1.6 (and layers) don't say which log their videos were shot in: look it up in the files,
+    /// in the background (no undo step). Adjust set in an older version stays as it was, see `Effects.settle`.
+    private func findLogs() {
+        let files = project.filesWithoutLog
+        guard !lookingForLogs, !files.isEmpty else { return }
+        lookingForLogs = true
+        Task(priority: .utility) {
+            await LogFiles.look(files)
+            lookingForLogs = false
+            guard project.fillLogs() else { return }
+            store.save(project)
+            publishLook()
+        }
     }
 
     // MARK: Clip operations
@@ -1113,11 +1135,12 @@ final class EditorModel: ObservableObject {
         Task {
             defer { freezing = false }
             guard let frame = try? await StillVideo.frame(of: Paths.mediaURL(c.mediaFile), at: src),
-                  let video = try? await StillVideo.make(from: frame) else { return }
+                  let video = try? await StillVideo.make(from: frame, deep: c.log != nil) else { return }
             var still = StillVideo.clip(video, size: CGSize(width: frame.width, height: frame.height), duration: StillVideo.defaultDuration)
             // it looks like the frame it came from
             still.staticLook = c.look(atSource: src)
             still.filter = c.filter
+            still.log = c.log
             still.fill = c.fill
             still.mask = c.mask
             still.volume = 0
@@ -5620,7 +5643,7 @@ final class EditorModel: ObservableObject {
         liveSource = src
         liveGrabber.grab(file: c.mediaFile, at: src) { [weak self] img in
             guard let self, self.live?.clipID == c.id else { return }
-            self.live?.frame = EffectsRenderer.still(img, look.effects)
+            self.live?.frame = EffectsRenderer.still(img, look.effects, c.filter, log: c.log)
         }
     }
 
@@ -6952,6 +6975,7 @@ extension EditorModel {
         o.transform = placed(first.transform)
         o.opacity = first.opacity
         o.effects = first.effects
+        o.log = c.log
         o.fxs = c.fxs   // its effects come along (layers take every effect a clip has, iOS 1.4.1)
         // and what Audio FX does to its sound, for when it is turned up (the Speech settings stay with the clip)
         o.audioFX = c.audioFX
@@ -7450,6 +7474,40 @@ extension EditorModel {
     func othersHaveFilter(_ kind: ApplyKind) -> Bool {
         if kind == .overlayFilter { return project.overlays.contains { $0.id != selectedOverlayID && $0.takesFilter && $0.filter != nil } }
         return project.clips.contains { $0.id != selectedClipID && $0.filter != nil }
+    }
+
+    /// What the filter tiles are made with besides that frame: on log footage its Adjust, which goes before the filter and
+    /// decides a lot there (a flat log picture a stop darker is another picture after a LUT). Nothing on ordinary
+    /// footage, or with Adjust from an older version: the tiles show the filters alone, as they always did.
+    /// `isLog`: the frame is a log picture (the file or the filter on it says so), see `LogGrade.frame`.
+    var filterTileLook: (effects: Effects, log: LogCurve?, isLog: Bool) {
+        var e = Effects(), filter: LookFilter?, log: LogCurve?
+        if let k = selectedStackIndex {
+            e = project.stacks[k].look(at: stackLocal(k)).effects
+            filter = project.stacks[k].filter
+            log = project.log(of: project.stacks[k])
+        } else if let oi = selectedOverlayIndex {
+            guard project.overlays[oi].isMedia else { return (Effects(), nil, false) }
+            e = project.overlays[oi].effects
+            filter = project.overlays[oi].filter
+            log = project.overlays[oi].log
+        } else if let i = selectedIndex {
+            e = lookAtPlayhead(i).effects
+            filter = project.clips[i].filter
+            log = project.clips[i].log
+        }
+        let isLog = LogCurve.of(filter, file: log) != nil
+        guard isLog, !e.countsOldWay else { return (Effects(), log, isLog) }
+        var colors = Effects()
+        for p in LookParam.basic where p != .opacity {
+            var l = Look(); l.effects = colors
+            var from = Look(); from.effects = e
+            p.set(&l, p.get(from))
+            colors = l.effects
+        }
+        colors.curve = e.curve; colors.curveR = e.curveR; colors.curveG = e.curveG; colors.curveB = e.curveB
+        colors.hslHue = e.hslHue; colors.hslSat = e.hslSat; colors.hslLum = e.hslLum
+        return (colors, log, true)
     }
 
     /// The picture the filter tiles show: the selected clip's (or the clip under the playhead in a Stack, or the

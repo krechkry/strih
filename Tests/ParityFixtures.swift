@@ -118,6 +118,7 @@ final class ParityFixtures: XCTestCase {
         a.id = u(10); a.inPoint = 1; a.outPoint = 7; a.volume = 0.8; a.fill = true; a.aspect = 9.0 / 16
         a.speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.5, v: 4), SpeedPoint(t: 1, v: 1)]
         a.effects.exposure = 0.2; a.effects.curve = [0, 0.05, 0.5, 0.55, 1, 1]
+        a.effects.math = 1   // Adjust from before iOS 1.6 (`math` 2 is in loggrade.json, Android doesn't write it yet)
         a.keyframes = [Keyframe(id: u(11), t: 2, look: Look(), ease: .smooth),
                        Keyframe(id: u(12), t: 5, look: Look(transform: ClipTransform(x: 0.1, y: -0.2, scale: 1.5, rotation: 0.3), opacity: 0.7, effects: Effects()), ease: .bezier, easeDir: .out)]
         a.fadeIn = 0.5
@@ -153,7 +154,7 @@ final class ParityFixtures: XCTestCase {
         vid.speech = { var f = SpeechFX(); f.autotune = AutotuneFX(); return f }()
         vid.audioFX = [AudioFXItem(.phone)]
         var adj = Overlay(kind: .adjustment, start: 0, duration: 5)
-        adj.id = u(90); adj.track = 2; adj.effects.saturation = -1
+        adj.id = u(90); adj.track = 2; adj.effects.saturation = -1; adj.effects.math = 1
         p.overlays = [t, img, vid, adj]
         var song = AudioItem(file: "song.m4a", name: "Song", sourceDuration: 180, start: 0, duration: 9)
         song.id = u(100); song.inPoint = 30; song.fadeOut = 2; song.beatsOn = true
@@ -164,6 +165,7 @@ final class ParityFixtures: XCTestCase {
                                     cues: [CaptionCue(id: u(110), start: 0.2, end: 1.1, text: "Ahoj lidi", words: words)],
                                     style: CaptionStyle(), templateID: nil)]
         p.background = [0.1, 0.2, 0.3]
+        p.settleLooks()   // as after every edit in the app: the keyframes count like their clip
         return p
     }
 
@@ -361,7 +363,7 @@ final class ParityFixtures: XCTestCase {
             ctx.render(out, toBitmap: &buf, rowBytes: n * 4, bounds: CGRect(x: 0, y: 0, width: n, height: 1), format: .RGBA8, colorSpace: space)
             return (0..<n).map { [Int(buf[$0 * 4]), Int(buf[$0 * 4 + 1]), Int(buf[$0 * 4 + 2])] }
         }
-        func fx(_ set: (inout Effects) -> Void) -> Effects { var e = Effects(); set(&e); return e }
+        func fx(_ set: (inout Effects) -> Void) -> Effects { var e = Effects(); set(&e); e.math = 1; return e }
         let cases: [(String, Effects)] = [
             ("none", Effects()),
             ("exposure+0.5", fx { $0.exposure = 0.5 }), ("exposure-0.5", fx { $0.exposure = -0.5 }),
@@ -374,6 +376,57 @@ final class ParityFixtures: XCTestCase {
             ("combo", fx { $0.exposure = 0.2; $0.contrast = 0.3; $0.saturation = -0.4; $0.temperature = 0.3; $0.shadows = 0.4 }),
         ]
         try write(ColorFixture(input: colors, cases: cases.map { ColorCase(name: $0.0, effects: $0.1, output: render($0.1)) }), "colors.json")
+    }
+
+    // MARK: Adjust on log footage (iOS 1.6): LogMath, what the picture is before the LOG filter or LUT
+
+    struct LogCurveCase: Codable { var curve: String; var lights: [Double]; var signals: [Double]; var backToLight: [Double] }
+    /// `output`: nothing converts the picture, the whole Adjust is in it. `beforeFilter`: a LOG filter or a color LUT
+    /// comes next, Saturation and HSL wait until after it and are counted like on ordinary footage (colors.json).
+    struct LogGradeCase: Codable {
+        var name: String, curve: String, effects: Effects
+        var output: [[Double]], beforeFilter: [[Double]]
+    }
+    struct LogGradeFixture: Codable { var curves: [LogCurveCase]; var input: [[Double]]; var cases: [LogGradeCase] }
+
+    func testWriteLogGrade() throws {
+        /// Six decimals: the same on every machine.
+        func short(_ v: Double) -> Double { (v * 1_000_000).rounded() / 1_000_000 }
+        let lights: [Double] = [0, 0.001, 0.005, 0.01, 0.01125, 0.02, 0.045, 0.09, 0.18, 0.36, 0.9, 1.8, 4, 10]
+        let curves = LogCurve.allCases.map { c in
+            LogCurveCase(curve: c.rawValue, lights: lights, signals: lights.map { short(c.signal($0)) },
+                         backToLight: lights.map { short(c.light(c.signal($0))) })
+        }
+        let greys: [[Double]] = (0...20).map { i in [Double](repeating: Double(i) / 20, count: 3) }
+        let input: [[Double]] = greys + [[0.62, 0.35, 0.32], [0.35, 0.6, 0.33], [0.3, 0.38, 0.62], [0.9, 0.45, 0.4], [0.55, 0.47, 0.42]]
+        func fx(_ set: (inout Effects) -> Void) -> Effects { var e = Effects(); set(&e); return e }
+        let looks: [(String, Effects)] = [
+            ("exposure+1", fx { $0.exposure = 1 }), ("exposure+0.5", fx { $0.exposure = 0.5 }),
+            ("exposure-0.5", fx { $0.exposure = -0.5 }), ("exposure-1", fx { $0.exposure = -1 }),
+            ("temperature+0.6", fx { $0.temperature = 0.6 }), ("temperature-1", fx { $0.temperature = -1 }),
+            ("tint+0.6", fx { $0.tint = 0.6 }), ("tint-0.6", fx { $0.tint = -0.6 }),
+            ("contrast+0.6", fx { $0.contrast = 0.6 }), ("contrast-0.6", fx { $0.contrast = -0.6 }),
+            ("saturation+0.7", fx { $0.saturation = 0.7 }), ("saturation-1", fx { $0.saturation = -1 }),
+            ("shadows+0.8", fx { $0.shadows = 0.8 }), ("shadows-0.8", fx { $0.shadows = -0.8 }),
+            ("highlights+0.8", fx { $0.highlights = 0.8 }), ("highlights-0.8", fx { $0.highlights = -0.8 }),
+            ("curves", fx { $0.curve = [0, 0.1, 0.2, 0.55, 0.8, 0.9]; $0.curveR = [0, 0.3, 0.5, 0.7, 1] }),
+            ("combo", fx { $0.exposure = 0.6; $0.contrast = 0.3; $0.saturation = -0.4; $0.temperature = 0.3; $0.shadows = 0.4; $0.highlights = -0.7 }),
+        ]
+        var cases: [LogGradeCase] = []
+        for curve in LogCurve.allCases {
+            for (name, e) in looks {
+                func run(_ e: Effects) -> [[Double]] {
+                    let m = LogMath(e, curve)
+                    return input.map { c in
+                        let v = m.value(LogMath.RGB(c[0], c[1], c[2]))
+                        return [short(v.x), short(v.y), short(v.z)]
+                    }
+                }
+                cases.append(LogGradeCase(name: name, curve: curve.rawValue, effects: e, output: run(e),
+                                          beforeFilter: run(e.halves(converted: true).before)))
+            }
+        }
+        try write(LogGradeFixture(curves: curves, input: input, cases: cases), "loggrade.json")
     }
 
     // MARK: Captions: CaptionCutter (lines from timed words) and restyle after an edit

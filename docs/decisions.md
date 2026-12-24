@@ -2,8 +2,8 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-24: Timeline začíná a končí čímkoliv (iOS 1.6 05, čeká na Krystofův souhlas s chováním)
-- Krystof: "měli bychom mít možnost u iOS (i Android) verze moct začít a končit timeline např. overlay, text i gif. Teď to nejde." A "musí fungovat sync s ios verzí, tzn. že si nesmí protiřečit funkce". Schváleno "Ano, postav".
+## 2026-12-24: Timeline začíná a končí čímkoliv (iOS 1.6 05)
+- Krystof: "měli bychom mít možnost u iOS (i Android) verze moct začít a končit timeline např. overlay, text i gif. Teď to nejde." A "musí fungovat sync s ios verzí, tzn. že si nesmí protiřečit funkce". Schváleno "Ano, postav", hotové chování podle obrázků **schváleno Krystofem 2026-12-24** (přes INBOX: "Ano do 1.6").
 - **Stejný zápis jako na Macu:** prázdné místo je vypnutý klip se souborem `gap` (`Bombocut/Model/Gap.swift`, na Macu `ProjectDoc.swift` a `Cuts.swift`). Nic nového ve formátu projektu, starší verze (1.5.x) projekt otevře, prázdné místo hraje jako pozadí, jen u něj píše chybějící klip.
 - **Klipy na sebe dál navazují.** Střih, zkrácení, smazání ani přesun klipu mezeru nikdy neudělá.
 - **Mezeru dělá jen vrstva, kterou někdo přetáhne nebo natáhne ven.** U začátku a konce se vrstva nejdřív zastaví (44 bodů tahu) a pustí se dál, až když se táhne dál. Rychlé přitažení textu na začátek tak nic neposune.
@@ -15,6 +15,32 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Nový text na úplném konci** (playhead na posledním snímku) přijde za poslední klip. Jinde se vejde do videa jako dřív.
 - **Prázdný projekt** na Domů. První klip se pak přidá za titul, ne pod něj.
 - **Skládání videa se neměnilo,** mezeru už přehrát umělo (náhradní obraz jako u chybějícího klipu, vypnutý, takže je vidět jen pozadí).
+
+## 2026-12-24: Úpravy na LOG záběrech (iOS 1.6 04)
+- Zadání z INBOXu: Úpravy u LOG záběru mají pracovat s celým rozsahem původních 10bitových dat, i když je na klipu filtr nebo LUT. Efekty mají dál pracovat s převedeným obrazem. **Schváleno Krystofem 2026-12-24** (přes INBOX: "Ano, do 1.6") podle obrázků expozice a teploty před a po. Tabule okno, stůl, odstín a vše dohromady neviděl, leží s ostatními v `assets/nahledy/log-upravy-2026-12/` (mimo git).
+- **Kdy platí:** klip, Stack a video ve vrstvě, o kterých appka ví, že jsou v logu: Apple Log ze značky souboru, S-Log3 z údajů kamery, nebo LOG filtr na klipu. Filtr má přednost před souborem. Jen v logu, ne na běžném Rec.709 záběru.
+
+| Nástroj | Kde se počítá | Proč |
+|---|---|---|
+| Expozice | světlo scény, před LUTem | log se rozbalí, vynásobí 2^EV a zabalí zpátky, takže +1 EV je přesně jedna clona. Posuvník 50 = 1 EV, 100 = 2 EV, jako dřív u běžného záběru |
+| Teplota, Odstín | světlo scény, v barvách kamery | je to vyvážení bílé. Celý posuvník = krok mezi 6500 K a 3500 K (žárovka proti dennímu světlu). +100 vrátí přesně to, co udělalo -100 |
+| Kontrast | log, kolem 18 % šedé | šedá karta zůstane na místě, světla ani stíny se neuříznou |
+| Světla, Stíny | log, přes celý rozsah | stejné tvary jako u běžného záběru, ale natažené od černé po nejjasnější věc, kterou kamera umí. Horní konec se hýbe s Expozicí |
+| Křivky | log, před LUTem, rozsah ohnutý tak, že 18 % šedá je na 0,46 | body v editoru křivek sedí na tónech jako u běžného obrazu. Za konci křivka pokračuje, nic neuřízne |
+| Sytost, HSL | až po převodu, na hotových barvách | porovnáno na záběrech: před LUTem modrá obrazovka přešla do tyrkysové se šumem a oranžový vozík do červené, HSL nemělo v šedivém logu co vybírat. Bez převodního filtru se počítají na logu |
+
+- **Vlastní `.cube`** na klipu známém jako log se bere jako převod, takže Úpravy jdou před něj. Černobílý LUT ne, po něm nejsou barvy. Barevné looky appky a LUT na běžném záběru jsou beze změny.
+- **Uložené looky ("Moje"):** uložené před 1.6 se počítají postaru, uložené v 1.6 stejně jako Úpravy.
+- **Beze změny:** efekty, zrno, viněta, záře, LOG filtry a vrstva úprav nad timeline (dostane hotový obraz).
+- **Staré projekty:** pole `math` v Úpravách. Chybí = Úpravy ze starší verze = starý výpočet. Zapíše se `2`, jen když jsou nějaké barvy nastavené, takže klip bez Úprav má v souboru přesně to co dřív. Stačí jeden starý keyframe a celý klip zůstane postaru, aby mezi keyframy nic neskočilo. Resetovat všechny úpravy = nový výpočet. Zkopírovaný vzhled si svůj výpočet nese s sebou.
+- **Pole `log`** na klipu a vrstvě říká, v čem je záběr natočený. U starších projektů se doplní samo při otevření.
+- **Apple Log v plné přesnosti:** jde stejnou cestou jako S-Log3 (`DeepFrameCompositor`, 16bitový float). Běžné klipy ve stejném projektu zůstávají v 8 bitech a jsou na bit stejné. Lehčí export je dál v 8 bitech.
+- **Kopie pro náhled:** nové desetibitové mají příponu `.deep.proxy.mov`. Osmibitové kopie LOG záběrů se udělají znovu na pozadí, stará hraje, dokud nová není hotová, a uklidí se při dalším spuštění.
+- **Opraveno cestou:** HDR export četl Apple Log jako HLG (barvy vedle až o 27 z 255 i se samotným LOG filtrem). Zmrazený snímek, miniatury filtrů a obraz pod prstem při přesunu klipu mají u logu stejné barvy jako přehrávání.
+- **Co se u klipu bez Úprav pohne:** S-Log3 nic, ověřeno na bit na čtyřech záběrech z FX30. Apple Log s LUTem se může lišit o 1 z 255, protože má víc přesnosti než dřív. V HDR exportu se Apple Log změní víc, to je ta oprava výš.
+- **Rychlost (Mac Studio, simulátor):** před a po je to stejné. Vykreslování pro náhled i export, snímků za sekundu, medián z osmi měření: S-Log3 ve 4K s Úpravami 247 a 246, Apple Log ve 4K 285 a 304, Apple Log v 1080p 418 a 431. Samotný krok Úprav stojí ve 4K 0,2 ms na snímek, dřív asi 1 ms. Bez zápisu souboru.
+- **Paměť:** snímek Apple Logu ve 4K má 66 MB místo 33 (stejně jako S-Log3 od 1.5.2). Export hlídá volnou paměť jako dosud a radši skončí s nabídkou lehčího exportu, než aby spadl. Na 4GB iPhonu to změřené není.
+- **Neověřeno:** skutečný iPhone (rychlost, paměť), skutečný záběr v Apple Logu (na Macu žádný není, zkoušeno na vyrobeném souboru se správnou značkou) a Apple Log v ProRes (simulátor ProRes nepřehraje). Pozpátku přehraný klip je dál v 8 bitech. Syté barvy v HDR exportu se od náhledu liší až o 13 z 255, i bez Úprav, šedé a pleť do 4.
 
 ## 2026-12-24: Skupina z jakýchkoliv dvou médií (iOS 1.6 05)
 - Krystof: "nejde udělat Skupinu pokud nemám dva main clips, což je blbost, mělo by stačit 2 jakékoliv media."

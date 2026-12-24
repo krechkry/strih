@@ -336,6 +336,7 @@ final class OverlayRenderer: @unchecked Sendable {
         for c in fxs.compactMap(\.censorRendered) {
             base = LiveCensor.shared.apply(base, c, key: memo, at: seen, size: size, preview: preview).cropped(to: frame)
         }
+        // (always like on ordinary footage: it works on the finished picture under it)
         var img = FilterRenderer.apply(EffectsRenderer.color(base, o.effects), o.filter)
         img = EffectsRenderer.canvas(img, fx, size: size, frame: Int((t * 30).rounded())).cropped(to: frame)
         if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: local, size: size, preview: preview,
@@ -652,7 +653,7 @@ final class OverlayRenderer: @unchecked Sendable {
             }
         }
         let filter = o.isMedia ? o.filter : nil
-        out = FilterRenderer.apply(EffectsRenderer.color(out, o.effects), filter)
+        out = LogGrade.apply(out, o.effects, filter, log: o.log)
         var fx = FilterRenderer.effects(o.effects, filter)
         let grain = fx.grain
         fx.grain = 0

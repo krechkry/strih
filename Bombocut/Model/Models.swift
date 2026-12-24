@@ -389,6 +389,7 @@ struct Clip: Identifiable, Codable, Hashable {
     var crop: CropRect?            // crop of its own picture (soft edge, rounded corners)
     var stack: [Clip]?             // a Stack: the clips it was made of (rendered into `mediaFile`), back on Unstack
     var filter: LookFilter?        // a look from the Filters gallery, after Adjust
+    var log: LogCurve?             // the log its footage was shot in: Adjust counts in the light of the scene
     var key: ChromaKey?            // chroma key: a green / blue screen made see-through
     var spinTrigger: SpinTrigger?  // Spin-That-Shit trigger: spins where the phrase is said (source seconds)
     var desqueeze: Double?         // anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it
@@ -445,7 +446,7 @@ struct Clip: Identifiable, Codable, Hashable {
         LookState(fill: fill, look: staticLook, keyframes: keyframes,
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
-                  filter: filter, key: key,
+                  filter: filter, log: log, key: key,
                   spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fxs: fxs)
     }
 
@@ -500,7 +501,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, audioFX
+        case fadeIn, fadeOut, filter, log, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, audioFX
     }
 
     var isOff: Bool { disabled == true }
@@ -541,6 +542,7 @@ struct Clip: Identifiable, Codable, Hashable {
         stack = try? c.decodeIfPresent([Clip].self, forKey: .stack)
         crop = try? c.decodeIfPresent(CropRect.self, forKey: .crop)
         filter = try? c.decodeIfPresent(LookFilter.self, forKey: .filter)
+        log = try? c.decodeIfPresent(LogCurve.self, forKey: .log)
         key = try? c.decodeIfPresent(ChromaKey.self, forKey: .key)
         spinTrigger = try? c.decodeIfPresent(SpinTrigger.self, forKey: .spinTrigger)
         desqueeze = try? c.decodeIfPresent(Double.self, forKey: .desqueeze)
@@ -557,6 +559,7 @@ struct Clip: Identifiable, Codable, Hashable {
         }
         effects.motionBlur = 0
         for i in keyframes.indices { keyframes[i].look.effects.motionBlur = 0 }
+        Effects.settle(&effects, &keyframes)
         // projects from before the switch: on when an amount was set
         motionBlurOn = savedOn ?? (motionBlur > 0.001)
         if motionBlur < 0.001 { motionBlur = 0.5 }
