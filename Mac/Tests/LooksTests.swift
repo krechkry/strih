@@ -26,7 +26,20 @@ final class LooksTests: XCTestCase {
         p.eachLook([up]) { $0.blend = .screen; $0.effects.saturation = 1.5 }
         XCTAssertEqual(p.overlays.first { $0.id == up }?.blend, .screen)
         XCTAssertEqual(p.clipAnywhere(up)?.effects.saturation, 1.5)
-        XCTAssertNil(p.looks([a])[0].blend, "nothing lies under the first track")
+        // the first track mixes with the background
+        XCTAssertEqual(p.looks([a])[0].blend, .normal)
+        XCTAssertNil(p.clips[0].blend)
+        p.eachLook([a]) { $0.blend = .multiply }
+        XCTAssertEqual(p.clips[0].blend, .multiply)
+        XCTAssertEqual(p.looks([a])[0].blend, .multiply)
+        p.eachLook([a]) { $0.blend = .normal }
+        XCTAssertNil(p.clips[0].blend, "as if it never had one")
+        // an adjustment layer has no picture to mix
+        let over = p.coat(1...3, new: UUID())
+        p.eachLook([over]) { $0.blend = .screen; $0.opacity = 0.5 }
+        XCTAssertNil(p.looks([over])[0].blend)
+        XCTAssertEqual(p.overlays.first { $0.id == over }?.blend, .normal)
+        XCTAssertEqual(p.looks([over])[0].opacity, 0.5)
     }
 
     /// The first keyframe changes nothing. A change somewhere else makes the second one, and between them it moves.

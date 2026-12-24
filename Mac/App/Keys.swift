@@ -86,7 +86,7 @@ struct KeysPart: View {
         if s.p.hasKeys(id) {
             // from which one the playhead is on its way
             let k = all.last { $0.at < t + 0.025 } ?? all.first
-            Fold(tool: .keyframes, changed: true, reset: { s.change(L("Without keyframes", "Bez keyframů"), still: true) { [t = s.stage.time] in $0.removeKeys(id, at: t) } }) {
+            Fold(tool: .keyframes, remove: { s.change(L("Without keyframes", "Bez keyframů"), still: true) { [t = s.stage.time] in $0.removeKeys(id, at: t) } }) {
                 if all.count < 2 {
                     Text(L("Move the playhead and change size, place, colors or crop. The next keyframe comes by itself.", "Posuň playhead a změň velikost, místo, barvy nebo ořez. Další keyframe přibude sám."))
                         .font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)

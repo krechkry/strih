@@ -6,6 +6,11 @@ import SwiftUI
 // what the right button offers on a cut.
 
 extension JoinPull {
+    /// What stops it at the longest it can be now.
+    @MainActor var whyNoLonger: String? {
+        for leading in [true, false] { if let s = pulled(leading: leading, 5, frame: 0.02).stop { return why(s, leading: leading) } }
+        return nil
+    }
     /// Why it can't be longer, said at the mouse.
     @MainActor func why(_ s: Stop, leading: Bool) -> String {
         switch s {

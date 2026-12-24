@@ -12,11 +12,13 @@ enum ToolGroup: Int, CaseIterable, Comparable {
         case .cut: L("Cut", "Střih")
         case .text: L("Text & captions", "Text a titulky")
         case .frame: L("Frame", "Rámeček")
-        case .look: L("Look", "Vzhled")
+        case .look: L("Adjustments", "Úpravy")
         case .sound: L("Sound", "Zvuk")
         case .rare, .other: L("Other", "Ostatní")
         }
     }
+    /// In the bar the captions have a button of their own.
+    var short: String { self == .text ? loc("Text") : name }
     var icon: String {
         switch self { case .cut: "scissors"; case .text: "text.bubble"; case .frame: "crop"; case .look: "paintpalette"; case .sound: "waveform"; case .rare, .other: "ellipsis.circle" }
     }
@@ -30,10 +32,10 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 enum Tool: String, CaseIterable {
     // (written in the order they stand in, inside a group the same as on the iPhone)
     case split, merge, slip, speed, duplicate
-    case text, words, style, captions
+    case text, gifs, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, fill, shape, keyframes
-    case adjust, filters, effects, mask, key, blur, transition, opacity, blend, layer, gifs, back
+    case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
     case soundOut, speech, volume, silence, fades, beats, addSound, library, mix
     case freeze, reverse, copyOver
     case off, trash
@@ -69,7 +71,6 @@ enum Tool: String, CaseIterable {
         case .transition: "Transition"
         case .key: "Chroma Key"
         case .mask: "Mask"
-        case .opacity: "Opacity"
         case .blend: "Composite"
         case .back: "Background"
         case .volume: "Volume"
@@ -84,10 +85,18 @@ enum Tool: String, CaseIterable {
         case .trash: "Delete"
         }
     }
-    /// (no picture is an overlay here, every track is the same: that one name differs from the iPhone)
-    var name: String { self == .copyOver ? L("Copy above", "Kopie nad klip") : loc(english) }
+    /// (no picture is an overlay here, every track is the same. And the purple tools are called Adjustments here, so the
+    /// colors and the layer among them say what they are.)
+    var name: String {
+        switch self {
+        case .copyOver: L("Copy above", "Kopie nad klip")
+        case .adjust: L("Colors", "Barvy")
+        case .layer: L("Adjustment layer", "Vrstva úprav")
+        default: loc(english)
+        }
+    }
     /// Its place in the bar. A longer name gets more, so it doesn't shrink.
-    func wide(_ w: Double) -> Double { self == .copyOver || self == .transform && Tongue.czech ? max(w, 78) : w }
+    func wide(_ w: Double) -> Double { self == .copyOver || self == .layer || self == .transform && Tongue.czech ? max(w, 78) : w }
 
     var icon: String {
         switch self {
@@ -119,7 +128,6 @@ enum Tool: String, CaseIterable {
         case .transition: "arrow.left.and.right.square"
         case .key: "person.and.background.dotted"
         case .mask: "person.crop.rectangle"
-        case .opacity: "circle.lefthalf.filled"
         case .blend: "square.on.square.intersection.dashed"
         case .back: "square.fill.on.square"
         case .volume: "speaker.wave.2"
@@ -138,9 +146,9 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split, .merge, .slip, .speed, .duplicate: .cut
         case .freeze, .reverse, .copyOver: .rare
-        case .text, .words, .style, .captions: .text
+        case .text, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
-        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .layer, .gifs, .back: .look
+        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off, .trash: .other
         }
@@ -149,14 +157,16 @@ enum Tool: String, CaseIterable {
     /// What it does, for the mouse that waits over it.
     @MainActor var help: String { [note, keyAct?.keyName ?? Command.tool(self).strokes.first?.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ") }
     /// The command of the window that does the same, or brings its panel.
-    var act: Act? { switch self { case .split: .split; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
-    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition, .gifs: .tabEffects; case .library: .tabMusic; default: act } }
+    var act: Act? { switch self { case .split: .split; case .slip: .slip; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
+    /// One of the filters, in the name of a step.
+    static var oneFilter: String { L("Filter", "Filtr") }
+    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .library: .tabMusic; default: act } }
     var note: String {
         switch self {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
         case .merge: L("With the line before it", "S titulkem před ním")
-        case .slip: L("Another part of the same shot, the clip stays where it is", "Jiná část toho samého záběru, klip zůstane, kde je")
-        case .layer: L("Colors, looks and effects over more clips at once", "Barvy, looky a efekty přes víc klipů najednou")
+        case .slip: L("Drag inside a clip: it stays where it is and what plays in it moves", "Táhni uvnitř klipu, klip zůstane a posune se, co v něm hraje")
+        case .layer: L("Colors, filters and effects over more clips at once", "Barvy, filtry a efekty přes víc klipů najednou")
         case .gifs: L("Arrows, circles and the green guy in the picture", "Šipky, kroužky a zelenej týpek do obrazu")
         case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
         case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
@@ -176,13 +186,12 @@ enum Tool: String, CaseIterable {
         case .zoom: L("A slow move closer", "Pomalé přiblížení")
         case .shape: L("Vertical, horizontal or square", "Na výšku, na šířku nebo čtverec")
         case .adjust: L("Light and colors", "Světlo a barvy")
-        case .filters: L("Ready looks and LUTs", "Hotové looky a LUTy")
+        case .filters: L("Ready filters and LUTs", "Hotové filtry a LUTy")
         case .effects: L("Effects over the shot", "Efekty na záběr")
         case .transition: L("Between two clips", "Mezi dvěma klipy")
         case .key: L("A green or blue screen goes away", "Zelené nebo modré pozadí zmizí")
         case .mask: L("A person apart from the background", "Člověk zvlášť, pozadí zvlášť")
-        case .opacity: L("How much shows through", "Jak moc je vidět skrz")
-        case .blend: L("How it mixes with what is under it", "Jak se smíchá s tím, co je pod ním")
+        case .blend: L("Opacity, and how it mixes with what is under it", "Krytí a jak se smíchá s tím, co je pod ním")
         case .back: L("The color where no picture is", "Barva tam, kde není obraz")
         case .volume: L("How loud", "Jak nahlas")
         case .speech: L("Clean the voice of noise", "Vyčistit hlas od šumu")
@@ -224,8 +233,7 @@ enum Tool: String, CaseIterable {
         case .key: "green screen greenscreen zelene platno pozadi klic klicovani"
         case .mask: "background remove person cutout pozadi clovek vyriznout osoba"
         case .blur: "shutter rozmazani rozmazat pohyb zaverka"
-        case .opacity: "transparent alpha pruhlednost pruhledny"
-        case .blend: "blend mode screen multiply rezim prolnuti"
+        case .blend: "opacity transparent transparency alpha kryti pruhlednost pruhledny pruhledne blend mode screen multiply rezim prolnuti michani"
         case .back: "color canvas platno barva"
         case .volume: "loud quiet mute gain level zvuk nahlas tise ztlumit"
         case .speech: "noise denoise voice clean sum hlas vycistit"
@@ -248,10 +256,14 @@ struct Aim: Equatable { var tool: Tool; var n: Int }
 extension EnvironmentValues { @Entry var aim: Aim? = nil }
 
 extension Session {
-    enum Kind { case clips, layers, text, words, sounds, none }
+    /// `mixed`: texts together with something else, or more of them: what they share can be changed.
+    enum Kind { case clips, layers, text, mixed, words, sounds, none }
     /// What is selected decides which tools there are.
     var kind: Kind {
-        if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) { return .text }
+        if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) {
+            // (almost always one thing is selected, the rest is looked at only when it isn't)
+            return picked.count > 1 && pickedClips.count + pickedLayers.filter { !$0.kind.isVideo }.count + p.audio.filter({ picked.contains($0.id) }).count > 1 ? .mixed : .text
+        }
         if !pickedClips.isEmpty { return .clips }
         if p.overlays.contains(where: { picked.contains($0.id) }) { return .layers }
         if p.audio.contains(where: { picked.contains($0.id) }) { return .sounds }
@@ -261,32 +273,43 @@ extension Session {
     /// The selected clips, on any track.
     var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
     private var chosenCut: Project.Joint? { pickedCut.flatMap { id in p.joints.first { $0.id == id } } }
-    private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
+    var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
+    /// More kinds of things are selected: "5 things", and what they are. nil: all of them are one kind.
+    var pickedWords: (title: String, note: String)? {
+        guard picked.count > 1 else { return nil }
+        let texts = pickedLayers.filter(\.isText).count, pictures = p.clips.filter { picked.contains($0.id) && !$0.isGap }.count + pickedLayers.count - texts, sounds = p.audio.filter { picked.contains($0.id) }.count
+        var all: [String] = []
+        if pictures > 0 { all.append(Tongue.count(pictures, ("clip", "clips"), ("klip", "klipy", "klipů"))) }
+        if texts > 0 { all.append(Tongue.count(texts, ("text", "texts"), ("text", "texty", "textů"))) }
+        if sounds > 0 { all.append(Tongue.count(sounds, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků"))) }
+        if all.count == 1 { return texts > 0 ? (all[0], "") : nil }
+        return (Tongue.count(pictures + texts + sounds, ("thing", "things"), ("věc", "věci", "věcí")), all.joined(separator: ", "))
+    }
 
     /// Only what really does something with what is selected.
     var tools: [Tool] {
         switch kind {
-        case .clips: return clipTools(pickedClips, over: !pickedLayers.isEmpty)
+        case .clips: return clipTools(pickedClips)
         case .layers:
-            if picksLayer { return [.split, .duplicate, .text, .captions, .adjust, .filters, .effects, .opacity, .off, .trash] }
-            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom, .adjust, .effects, .opacity, .blend, .off, .trash] }
+            if picksLayer { return [.split, .duplicate, .text, .captions, .blend, .adjust, .filters, .effects, .off, .trash] }
+            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom, .blend, .adjust, .effects, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .opacity, .blend] + (moves ? [.volume] : []) + [.off, .trash]
-        case .text: return [.split, .duplicate, .words, .style, .captions, .blend, .off, .trash]
+            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom, .fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .transform, .blend, .off, .trash]
+        case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
-        case .sounds: return [.split] + (p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
+        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
-        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
+        case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
         }
     }
-    /// `over`: one of them lies on a higher track.
-    func clipTools(_ some: [Clip], over: Bool) -> [Tool] {
+    func clipTools(_ some: [Clip]) -> [Tool] {
         let moves = some.contains { !$0.still }
         // (the shot has another shape than the video)
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
-        return [.split] + (some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : [])
-            + [.adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition, .opacity] + (over ? [.blend] : [])
+        return [.split] + (slipping || some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : [])
+            + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition]
             + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
 
@@ -300,7 +323,6 @@ extension Session {
         case .transition: !p.joints.isEmpty
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
         case .reverse: clips.contains(where: \.canTurn)
-        case .slip: clips.count == 1 ? clips[0].canSlip : clips.isEmpty && picked.count == 1 && p.audio.contains { picked.contains($0.id) && $0.canSlip }
         case .layer: n > 0
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
@@ -312,8 +334,10 @@ extension Session {
     func isOn(_ t: Tool) -> Bool {
         let looks = p.looks(picked, at: keyTime), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
+        case .slip: slipping
         case .speed: pickedClips.contains(where: \.isSpeedChanged)
         case .reverse: pickedClips.contains { $0.reversed != nil }
+        case .transform: looks.contains { l in l.transform != usual(l.id) || l.crop.map { $0.flipX || $0.flipY } == true }
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
         case .filters: looks.contains { $0.filter != nil }
@@ -323,16 +347,19 @@ extension Session {
         case .key: looks.contains { $0.key != nil }
         case .mask: looks.contains { $0.mask != nil }
         case .blur: pickedClips.contains { $0.motionBlurOn }
-        case .opacity: looks.contains { $0.opacity < 0.999 }
-        case .blend: looks.contains { $0.blend ?? .normal != .normal }
+        case .blend: looks.contains { $0.opacity < 0.999 || $0.blend ?? .normal != .normal } || pickedLayers.contains(where: \.behindSubject)
         case .back: p.background != nil
         case .speech: looks.contains { $0.speech != nil } || sounds.contains { $0.speech != nil }
+        case .volume: looks.contains { abs($0.volume - 1) > 0.001 } || sounds.contains { abs($0.volume - 1) > 0.001 }
+        case .fades: pickedClips.contains { $0.fades.in + $0.fades.out > 0.001 } || sounds.contains { $0.fades.in + $0.fades.out > 0.001 }
         case .beats: sounds.contains { $0.beatsOn == true }
         case .mix: p.autoMix != nil
         case .off: isPickedOff
         default: false
         }
     }
+    /// Where a picture is when nobody has moved it. (A drawn GIF comes smaller.)
+    func usual(_ id: UUID) -> ClipTransform { var t = ClipTransform(); if p.overlays.first(where: { $0.id == id })?.kind.isSticker == true { t.scale = Gifs.size }; return t }
     static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .bloom, .halation, .vignette, .grain]
 
     /// Everything selected is switched off.
@@ -343,18 +370,19 @@ extension Session {
     }
 
     /// Tools that change how the selected thing looks: the playhead comes to it, so the change is seen.
-    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .opacity, .blend, .speed, .slip]
+    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .blend, .speed]
     func use(_ t: Tool) {
         guard can(t) else { return }
         if Self.seen.contains(t) { show(picked) }
         switch t {
         case .split: split()
         case .merge: if let id = picked.first, let to = joinLine(id) { picked = [to] }
+        case .slip: slipping.toggle()
         case .duplicate: duplicate()
         case .freeze: freeze()
         case .reverse: reverse()
         case .copyOver: copyOver()
-        case .text: addText()
+        case .text: addText(); textPage = .text
         case .layer: addLayer()
         case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve && c.reversed == nil { splitSound(c.id) }
         case .addSound: chooseSound()
@@ -365,19 +393,19 @@ extension Session {
             if kind == .words, let id = picked.first { tab = .captions; picked = [id]; write(id) } else { point(t) }
         case .captions: tab = .captions; point(t)
         case .style: if kind == .words { let was = picked; tab = .captions; picked = was }; point(t)
-        case .library, .mix: tab = .music; point(t)
+        case .library: tab = .music; point(t)
         case .filters: open(0, t)
         case .transition: open(1, t)
         case .effects: open(2, t)
-        case .gifs: open(3, t)
+        case .gifs: openGifs()
         case .shape: shaping = true
-        // it belongs to the whole video: its panel is on the right when nothing is selected
-        case .back: if tab == .captions { tab = .shots }; point(t)
-        case .silence where kind == .none: if tab == .captions { tab = .shots }; point(t)
+        case .back, .mix: openWhole(t)
+        case .silence where kind == .none: openWhole(t)
+        case .zoom, .key, .mask, .blur, .speech, .fades, .beats, .silence: add(t); point(t)
         default: point(t)
         }
     }
-    private func open(_ part: Int, _ t: Tool) {
+    func open(_ part: Int, _ t: Tool) {
         UserDefaults.standard.set(part, forKey: "macEffects")
         tab = .effects
         point(t)
@@ -385,6 +413,7 @@ extension Session {
     /// The place where the tool is set comes into view and lights up for a moment.
     func point(_ t: Tool) {
         if t != .captions, t != .style { brought = [] }
+        turn(to: .of(t))
         let n = (aim?.n ?? 0) + 1
         aim = Aim(tool: t, n: n)
         Task { try? await Task.sleep(for: .milliseconds(1200)); if aim?.n == n { aim = nil } }
@@ -396,7 +425,9 @@ extension Session {
 /// Between the picture and the timeline: cutting tool by tool, every other group a button whose tools open under it (over
 /// the timeline, so Play and what is set on the right stay in sight), under the mouse or on a click. What belongs to the timeline itself (snapping, gaps, zoom) sits quietly at its sides.
 struct ToolBar: View {
-    static let high = 60.0, side = 164.0
+    static let high = 60.0
+    /// The timeline's own things at the left (its settings come first, before snapping) and at the right.
+    static let left = 246.0, right = 154.0
     let s: Session
     @State private var way = ToolWay()
     @State private var looks = false
@@ -405,10 +436,11 @@ struct ToolBar: View {
         let tools = s.tools
         ZStack {
             HStack(spacing: 2) {
-                quiet(L("How the timeline looks", "Nastavení timeline"), on: looks, help: L("How the timeline looks: thumbnails, heights of the tracks", "Nastavení timeline: náhledy, výška stop"), Image(systemName: "slider.horizontal.3").font(.system(size: 13))) { looks.toggle() }
+                Button { looks.toggle() } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 14)).foregroundStyle(looks ? Ink.pick : Ink.soft).frame(width: 32, height: 48).contentShape(Rectangle()) }
+                    .buttonStyle(Plain(bare: true)).accessibilityLabel(L("How the timeline looks", "Nastavení timeline")).help(L("How the timeline looks: thumbnails, heights of the tracks", "Nastavení timeline: náhledy, výška stop"))
                     .popover(isPresented: $looks, arrowEdge: .bottom) { TrackLookPanel(s: s) }
-                quiet(L("Snapping", "Přichytávání"), on: s.snapping, help: L("Things snap to cuts and to the playhead", "Věci se přichytávají ke střihům a k playheadu") + "  " + Act.snap.keyName, Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
-                quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, \(Act.deleteClose.keyName) closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
+                TimeSwitch(name: Act.snap.title, on: s.snapping, note: L("Things snap to cuts and to the playhead", "Věci se přichytávají ke střihům a k playheadu") + "  " + Act.snap.keyName, icon: Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
+                TimeSwitch(name: Act.close.title, on: s.closeGaps, note: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, \(Act.deleteClose.keyName) closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), icon: Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 12, weight: .medium))) { s.closeGaps.toggle() }
                 Spacer()
                 Slide(value: Binding { s.zoom.level } set: { s.zoom.level = $0 }, range: 0...1).frame(width: 84).accessibilityLabel(L("Zoom", "Přiblížení"))
                 Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help(Act.fit.hint())
@@ -419,14 +451,16 @@ struct ToolBar: View {
                 row(tools, ToolButton.wide, folded: [.rare])
                 row(tools, 58, folded: [.rare])
                 row(tools, ToolButton.wide, folded: [.cut, .rare])
-            }.padding(.horizontal, Self.side)
+                row(tools, 58, folded: [.cut, .rare])
+                row(tools, 52, folded: [.cut, .rare])
+            }.padding(.leading, Self.left).padding(.trailing, Self.right)
         }
         .frame(height: Self.high)
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
         .overlayPreferenceValue(ToolSpots.self) { spots in
             GeometryReader { g in
                 if let open = way.open, let a = spots[open] {
-                    let all = tools.filter { $0.group == open }, wide = all.reduce(12) { $0 + $1.wide(ToolButton.wide) + 2 }, at = Double(g[a].midX)
+                    let all = way.tools, wide = all.reduce(12) { $0 + $1.wide(ToolButton.wide) + 2 }, at = Double(g[a].midX)
                     ToolPanel(s: s, group: open, tools: all, way: way).frame(width: wide)
                         .offset(x: min(max(8, at - wide / 2), Double(g.size.width) - wide - 8), y: Self.high - 4)
                 }
@@ -436,20 +470,30 @@ struct ToolBar: View {
         .zIndex(6)
     }
 
-    private func quiet(_ name: String, on: Bool, help: String, _ icon: some View, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { icon.foregroundStyle(on ? Ink.pick : Ink.faint).frame(width: 18, height: 18) }.buttonStyle(Plain(bare: true)).help(help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+    /// The tools behind the button of a group. Captions always stand beside it. `tight`: splitting and the speed stay at
+    /// hand, the rest of cutting is with the other things.
+    private static func folded(_ tools: [Tool], _ g: ToolGroup, tight: Bool = false) -> [Tool] {
+        tools.filter { t in
+            let away = tight && [.slip, .duplicate, .off].contains(t)
+            return t != .captions && (away ? g == .rare : t.group == g)
+        }
     }
 
     private func row(_ tools: [Tool], _ wide: Double, folded: Set<ToolGroup> = []) -> some View {
-        let groups = ToolGroup.allCases.filter { g in tools.contains { $0.group == g } }
+        let tight = folded.contains(.cut), groups = ToolGroup.allCases.filter { g in !Self.folded(tools, g, tight: tight).isEmpty || g == .text && tools.contains(.captions) }
         return HStack(spacing: 2) {
             ForEach(groups, id: \.self) { g in
-                let all = tools.filter { $0.group == g }, open = all.count == 1 || g == .other || [.cut, .rare].contains(g) && !folded.contains(g)
+                let all = Self.folded(tools, g, tight: tight), open = all.count == 1 || [.cut, .other].contains(g) || all.contains(.gifs) || g == .rare && !folded.contains(g)
                 if [.rare, .other].contains(g), g != groups.first, g == .rare || !groups.contains(.rare) || folded.contains(.rare) { line }
-                if open { ForEach(all, id: \.self) { t in ToolButton(s: s, tool: t, wide: g.tint != Ink.text ? wide + 16 : wide, alone: g.tint != Ink.text) { s.use(t) } } } else { GroupButton(s: s, group: g, tools: all, way: way) }
+                if open { ForEach(all, id: \.self) { t in button(t, wide) } } else { GroupButton(s: s, group: g, tools: all, way: way) }
+                if g == .text, tools.contains(.captions) { button(.captions, wide) }
                 if g == .cut, groups.count > 1 { line }
             }
         }.fixedSize()
+    }
+    private func button(_ t: Tool, _ wide: Double) -> some View {
+        let tint = t.group.tint != Ink.text
+        return ToolButton(s: s, tool: t, wide: tint && t.group != .text ? wide + 16 : wide, alone: tint) { s.use(t) }
     }
     private var line: some View { Rectangle().fill(Ink.line).frame(width: 1, height: 30).padding(.horizontal, 6) }
 }
@@ -464,6 +508,9 @@ private struct ToolSpots: PreferenceKey {
 @MainActor @Observable
 private final class ToolWay {
     var open: ToolGroup? { didSet { if open != oldValue { since = Date() } } }
+    /// What is in the open one: the bar as it stands now decides.
+    var tools: [Tool] { open.flatMap { inside[$0] } ?? [] }
+    var inside: [ToolGroup: [Tool]] = [:]
     @ObservationIgnored private var since = Date.distantPast
     @ObservationIgnored private var at: String?
     @ObservationIgnored private var wait: Task<Void, Never>?
@@ -489,6 +536,28 @@ private final class ToolWay {
     }
     private func later(_ s: Double, _ go: @escaping (ToolWay) -> Void) {
         wait = Task { try? await Task.sleep(for: .seconds(s)); if !Task.isCancelled { go(self) } }
+    }
+}
+
+/// A switch of the timeline, written out: the icon alone said too little about something that changes how everything
+/// behaves. The small switch and the color tell from afar whether it is on.
+private struct TimeSwitch<Icon: View>: View {
+    let name: String, on: Bool, note: String, icon: Icon, go: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: go) {
+            VStack(spacing: 3) {
+                HStack(spacing: 6) {
+                    icon.foregroundStyle(on ? Ink.pick : Ink.faint).frame(width: 15)
+                    Knob(on: on).scaleEffect(0.78).frame(width: 24, height: 14)
+                }.frame(height: 19)
+                Text(name).font(.system(size: 10.5, weight: .medium)).lineLimit(1).foregroundStyle(on ? Ink.text : Ink.soft)
+            }
+            .padding(.top, ToolButton.top).padding(.horizontal, 6).frame(minWidth: 70).frame(height: ToolBar.high, alignment: .top)
+            .background(alignment: .top) { RoundedRectangle(cornerRadius: 9).fill(over ? Ink.control : on ? Ink.pick.opacity(0.08) : .clear).frame(height: 48).padding(.top, 5) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).mouseOver { over = $0 }.help(note).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -555,7 +624,7 @@ private struct GroupButton: View {
             VStack(spacing: 3) {
                 Image(systemName: group.icon).font(.system(size: 16, weight: .medium)).frame(height: 19).foregroundStyle(on ? Ink.pick : group.tint)
                 HStack(spacing: 4) {
-                    Text(group.name).font(.system(size: 10.5, weight: .medium)).lineLimit(1)
+                    Text(group.short).font(.system(size: 10.5, weight: .medium)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(Ink.faint).rotationEffect(.degrees(open ? 180 : 0))
                 }.foregroundStyle(on ? Ink.pick : Ink.text)
             }
@@ -564,8 +633,9 @@ private struct GroupButton: View {
         }
         .buttonStyle(.plain).padding(.horizontal, 1)
         .mouseOver { way.hover(group, $0) }
+        .onAppear { way.inside[group] = tools }.onChange(of: tools) { _, t in way.inside[group] = t }
         .anchorPreference(key: ToolSpots.self, value: .bounds) { [group: $0] }
-        .accessibilityLabel(group.name).accessibilityAddTraits(open ? .isSelected : [])
+        .accessibilityLabel(group.short).accessibilityAddTraits(open ? .isSelected : [])
     }
 }
 

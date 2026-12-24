@@ -33,6 +33,35 @@ final class LookTests: XCTestCase {
         XCTAssertEqual(d.project.clips, was.clips)
     }
 
+    /// What a model writes and what it reads back: opacity and the mode on every track.
+    @MainActor func testComposite() async throws {
+        var d = EditTests.doc()
+        let c = d.project.clips.map(\.id), t = d.project.overlays[0].id
+        func edit(_ list: [[String: Any]]) async throws -> [String] {
+            let i = try await EditInput.read(list, d, why: false)
+            try d.perform(i.steps.map(\.command), what: "x")
+            return i.notes
+        }
+        let told = try await edit([["do": "composite", "clip": "c1", "mode": "screen", "opacity": 0.6], ["do": "composite", "layer": d.name(t), "mode": "multiply"]])
+        XCTAssertTrue(told.contains { $0.contains("background") }, "\(told)")
+        XCTAssertEqual(d.project.clips[0].blend, .screen)
+        XCTAssertEqual(d.project.clips[0].opacity, 0.6)
+        XCTAssertEqual(d.project.overlays[0].blend, .multiply)
+        XCTAssertEqual(d.project.overlays[0].opacity, 1)
+        let read = DocText(doc: d).timeline(d.project)
+        XCTAssertTrue(read.contains("opacity 0.60 mixes by screen"), read)
+        XCTAssertTrue(read.contains("mixes by multiply"), read)
+        // only the opacity: the mode stays
+        _ = try await edit([["do": "composite", "clip": "c1", "opacity": 1]])
+        XCTAssertEqual(d.project.clips[0].blend, .screen)
+        _ = try await edit([["do": "composite", "clip": "c1", "mode": "normal"]])
+        XCTAssertNil(d.project.clips[0].blend)
+        XCTAssertEqual(d.log.last?.touches, [.clip(c[0], .look)])
+        for bad: [String: Any] in [["do": "composite", "clip": "c1"], ["do": "composite", "clip": "c1", "mode": "glow"], ["do": "composite", "clip": "c1", "opacity": 3]] {
+            do { _ = try await edit([bad]); XCTFail("\(bad)") } catch {}
+        }
+    }
+
     /// The person grades a clip while a model changes many: theirs stays.
     func testManyClipsWhileThePersonWorks() throws {
         var d = EditTests.doc()

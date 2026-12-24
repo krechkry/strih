@@ -50,7 +50,7 @@ Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: 
 - Že se pracuje jen s úsekem, říká vždycky tlačítko nebo hláška ("Vystřihnout pauzy v označeném úseku"), pravý panel (Označený úsek, délka, "Zrušit označení") a značka "Označeno 18,0 s" u přehrávače. Projekt si úsek pamatuje i po zavření.
 - Když se v úseku něco vystřihne, zrychlí nebo přidá, úsek jde se záběry, které v něm byly. Stejně jdou i vrstvy úprav nad nimi, takže filtr nepřeteče za úsek (`Project.keepLooks`).
 - I za starým Out (nebo O před starým In) začne nový úsek, starší značka zmizí.
-- Co je vybrané, má přednost i před úsekem. Panel Vzhled to v tu chvíli napíše. Hudba se do titulků nepočítá, i když je vybraná.
+- Co je vybrané, má přednost i před úsekem. Panel Efekty to v tu chvíli napíše. Hudba se do titulků nepočítá, i když je vybraná.
 - **Titulky:** u vytvoření i nového vytvoření je volba Celé video, Označený úsek, Vybrané klipy. Předvybraná je podle pravidla, nedostupná je šedá a řekne proč. Nahradí se jen řádky v rozsahu, ostatní zůstanou do písmene. Řádek na okraji úseku jde celý tam, kde ho je víc, takže se věta nepůlí. Vybraný smí být i klip na vyšší stopě a zvuk na zvukové stopě. Poslouchá se jen potřebný kus.
 
 | Věc | S označeným úsekem |
@@ -61,8 +61,8 @@ Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: 
 | Stříhání podle textu, Nahradit | slova mimo úsek jsou bledá, Cmd A vybere jen úsek, Nahradit mění jen úsek. Slova označená rukou jdou smazat kdekoliv, vybrané má přednost |
 | Uložit SRT nebo text, kopírovat text, smazat titulky | jen řádky úseku, čas v SRT od nuly |
 | Auto mix | hlasitost jen klipů a zvuků, které v něm leží, zbytek zůstane. Vypnout ho vypne taky jen v úseku |
-| Rychlost, ztlumení, vypnout a zapnout klip, zrcadlení, vrátit vzhled, vzhled na všechny | celé klipy, které v něm leží, appka to řekne |
-| Vložit vzhled | vrstva úprav přes úsek |
+| Rychlost, ztlumení, vypnout a zapnout klip, zrcadlení, vrátit úpravy, úpravy na všechny | celé klipy, které v něm leží, appka to řekne |
+| Vložit úpravy | vrstva úprav přes úsek |
 | Text, GIF, vrstva úprav, hudba | začne na In a trvá do Out |
 | Export | jen úsek, délka je na tlačítku i v závěru, jde to odškrtnout |
 | Delete | vystřihne úsek, tlačítko se jmenuje Smazat úsek |
@@ -73,18 +73,31 @@ Pro celé video zůstává: tvar videa, pozadí, styl titulků, zapnout a vypnou
 ## Okno (2026-12-24)
 Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta ke všemu.** Každý nástroj má jedno místo. Lišta, menu i hledání otevřou vždycky to samé místo a to se na chvilku rozsvítí.
 
-- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text a titulky, Rámeček, Vzhled a Zvuk jsou skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
-- Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově, vpravo má sekce tečku a šipku zpět na výchozí.
+- **Pravý panel** (`Inspector.swift`, `Pages.swift`) je prázdný, dokud není nic vybrané. Šířku drží, ať obraz neskáče. Klip má záložky v barvách skupin z lišty: Transformace, Rychlost, Úpravy, Zvuk. Text má Text, Transformace, Úpravy. Záložka, ve které by nic nebylo, se neukáže, vybraná se pamatuje při přechodu na jiný klip a nástroj z lišty, menu nebo hledání otevře tu svoji. Tečka na záložce znamená, že je v ní něco změněné.
+- **Vždycky vidět** je Transformace, Oříznout, Prolnutí, Rychlost, posuvníky barev a hlasitost. Všechno ostatní (Chroma Key, maska, Motion blur, filtr, efekty, AutoZoom, přechod, řeč, nástup a doznění, ticho, beaty) se ukáže, až když to člověk přidá. Klik v liště věc rovnou zapne s rozumnou hodnotou a otevře ji. Křížek ji odebere. Přidané zůstane vidět i na nule. Je-li vybráno víc klipů, ukazuje se, co má aspoň jeden, a posuvník mění jen ty, které to mají.
+- **Prolnutí** (Composite) je jeden oddíl: režim a krytí. Má ho každý klip, text, obrázek i vrstva úprav (ta jen krytí). Klip na hlavní stopě se míchá s pozadím videa. Režim je nepovinné pole `Clip.blend`: bez něj se do souboru nic nepíše a starší projekt vypadá stejně, starší appka ho nechá být a neukáže ho. Na vyšší stopě drží režim vrstva (`Overlay.blend`), při přetažení se předá tam i zpátky (`LayerClip.swift`). Claude ho nastaví úpravou `composite` a přečte v `look`.
+- **Pozadí a Auto mix** se nastavují v liště (Úpravy, Zvuk), v menu nebo přes hledání, vpravo se ukážou, teprve když si je člověk otevře, a křížek nebo Esc je zavře.
+- **Přehrávač** (`PlayBar` v `EditorView.swift`): Play má pevné místo, výběr ani šířka okna s ním nehnou. Vlevo od něj orámovaný pár zpět a znovu, In a Out jsou závorky kolem kroků po snímku a svítí, když jsou nastavené. Značka "Označeno 6,0 s" má křížek na zrušení. V úzkém okně jsou objektivy a vodítka pod třemi tečkami.
+- **Formát videa** je jen nahoře vedle jména projektu, modře a s popiskem Poměr stran. V liště není, v menu Rámeček a v hledání ano.
+- **Přichytávání a Zavírat mezery** mají v liště jméno a vypínač, zapnuté svítí. Úplně vlevo před nimi je ikona nastavení timeline.
+- **Víc vybraných věcí:** nahoře je, kolik a čeho (5 věcí: 4 klipy, 1 text), změna platí pro všechny. Kde se liší, je místo čísla "různé". Hlasitost v tu chvíli hýbe všemi o stejný kus, takže vyrovnaný zvuk zůstane vyrovnaný, a co je ztlumené na nulu, zůstane tiché. Napsané číslo platí pro všechny. U oddílu, který nemají všechny, je napsané na kolika klipech je.
+- **Psaní do políček:** v rozepsaném čísle nebo textu patří Cmd A, Cmd Z a Shift Cmd Z políčku. Číslo platí po Enteru, Tabu i po kliknutí jinam, Esc ho vrátí. Políčko s textem ukazuje vždycky to, co je v obraze, i po kroku zpět (`Keys` v `Act.swift`).
+- **Rychlost:** přepnutí z křivky na stálou nechá průměrnou rychlost. Když se zpomalený klip vrátí k původní rychlosti, vezme si zpátky místo, o které odsunul zbytek, i když se mezery nezavírají (`Speed.swift`). Zrychlený klip v tom případě nechá mezeru jako dřív.
+- **Maska** řekne, když v obraze pod hlavou nikoho nenajde, a poradí Hlavní věc.
+- **Malé okno:** Rozdělit a Rychlost zůstávají v liště vidět vždycky, Duplikovat, Vypnout a Slip jsou pak v Ostatní.
+
+- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text, GIFy a Titulky jsou tlačítka, Rámeček, Úpravy a Zvuk skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
+- Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově. Co je vpravo vždycky a je to změněné, má tečku a šipku zpět na výchozí, co se přidává, má křížek.
 - Nástroj, který mění obraz, přesune hlavu na věc, kterou mění. Jinak by člověk hýbal posuvníkem a nic neviděl.
-- **Záložky vlevo** mají jména a barvy skupin z lišty: Titulky, Vzhled (filtry, efekty, přechody, GIFy), Zvuk (hudba, zvuky, oblíbené, Auto mix).
+- **Záložky vlevo** mají jména podle toho, co v nich je: Titulky, Efekty (filtry, efekty, přechody), Zvuk (hudba, zvuky, oblíbené, Auto mix).
 - **Záběry** jdou seřadit podle času natočení, jména, délky a přidání, i obráceně, a filtrovat na videa, fotky, zvuk a to, co ve videu ještě není. Volba se pamatuje.
-- **Menu nahoře** kopíruje skupiny lišty: Klip, Text a titulky, Rámeček, Vzhled, Zvuk. Pod nástroji jsou menší věci, na které v liště není místo (`Mac/App/Extras.swift`): hotové rychlosti, zrcadlit, formát videa, vzhled nebo přechod na všechny, vrátit na původní, uložit a nahrát SRT, ztlumit klip. Co zrovna nejde, je šedé. Přehrávání a krokování v menu není, má klávesy a je v hledání. Hledání v nabídce Nápověda najde nástroje česky i anglicky.
+- **Menu nahoře** kopíruje skupiny lišty: Klip, Text a titulky, Rámeček, Úpravy, Zvuk. Aby se nepletlo, druhé menu zleva se česky jmenuje Upravit (jako ve Finderu). Pod nástroji jsou menší věci, na které v liště není místo (`Mac/App/Extras.swift`): hotové rychlosti, zrcadlit, formát videa, úpravy nebo přechod na všechny, vrátit na původní, uložit a nahrát SRT, ztlumit klip. Co zrovna nejde, je šedé. Přehrávání a krokování v menu není, má klávesy a je v hledání. Hledání v nabídce Nápověda najde nástroje česky i anglicky.
 - **Najít funkci** (Shift a mezerník, `Finder.swift`, `Search.swift`): každý nástroj, posuvník, filtr, efekt, přechod a příkaz, česky, anglicky, bez háčků, i podle toho, jak se tomu říká jinde. Rozumí oběma jazykům bez ohledu na jazyk appky. Když přesně nic nesedí, odpustí překlep. Když něco použít nejde, řekne proč.
 - **Klávesy** (`Keymap.swift`, `KeysPage.swift`): hotové sady Bombocut, DaVinci Resolve a Premiere Pro, každý příkaz jde přenastavit kliknutím a zmáčknutím. Načíst z DaVinci vezme vlastní sadu z Resolve na tomhle Macu nebo ze souboru, jen čte. Nejdřív ukáže, které příkazy dostanou jinou klávesu a kolik jich Bombocut nemá, a změní je až po potvrzení. Klávesa patří vždycky jen jednomu příkazu.
 - **Klíčové snímky:** kosočtverec vedle Play a šipky na předchozí a další. Na označeném klipu jsou vidět i na timeline u spodního okraje, ten pod playheadem limetkově. Velikost, místo, natočení, barvy, krytí a ořez se mění v čase. Pohyb mezi nimi se nastaví vpravo. Snímky z iPhonu fungují stejně.
 - **Slip** je režim myši na timeline: klávesa T, menu Klip nebo Slip v liště. Tažením uvnitř klipu se posouvá, co v něm hraje, klip zůstane na místě a stejně dlouhý. V přehrávači je vedle sebe první a poslední snímek, kolem klipu rámeček celého záběru, takže je vidět, kolik ho ještě zbývá. Platí i pro zvuk a pro víc klipů najednou. Že je zapnutý, říká limetkový proužek a značka nahoře na timeline. Končí ho Esc, znovu T, šipka (A) nebo klik na značku. Čárka a tečka posouvají po snímku.
-- **Vrstva úprav** je ve Vzhledu, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
-- **GIFy** jsou čtvrtá část Vzhledu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá do obrazu, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
+- **Vrstva úprav** (Adjustment layer) je ve skupině Úpravy, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
+- **GIFy** mají v liště tlačítko vedle Textu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá do obrazu, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
 - Na timeline je text fialový, GIF modrý jako obrázky a vrstva úprav šedá s proužky, stejně jako na iPhonu.
 - Když označená věc není zrovna v obraze, vpravo nahoře je "Teď není v obraze. Ukázat".
 - **Zvětšit okno** (dvojklik nahoře, zelené tlačítko s Option, menu Okno) ho roztáhne přes celou volnou plochu a podruhé vrátí. Bere v potaz, co má člověk pro dvojklik nastavené v systému. V okně jiné velikosti se timeline zase vejde celá.

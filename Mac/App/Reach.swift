@@ -71,7 +71,7 @@ extension Session {
         come(into: r)
         guard !had else { return }
         Desk.shared.say(L("Only over the marked part, \(r.long.length). It is an adjustment layer, no clip was cut.", "Jen přes označený úsek, \(r.long.length). Je to vrstva úprav, žádný klip se nerozstříhal.")
-            + (p.looks(in: r, but: o.id).isEmpty ? "" : L(" Another layer with a look is there too, the two add up.", " Kousek úseku už jednu vrstvu se vzhledem má, sčítají se.")))
+            + (p.looks(in: r, but: o.id).isEmpty ? "" : L(" Another adjustment layer is there too, the two add up.", " Kousek úseku už jednu vrstvu úprav má, sčítají se.")))
     }
     /// The same, only to look at.
     func tryDress(_ r: ClosedRange<Double>, _ body: @escaping (inout Looks) -> Void) {

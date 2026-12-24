@@ -33,7 +33,7 @@ NEW IN MAC 2.0
 - GIFs: arrows, circles and the green guy over your video, in any color.
 - Find a function: press Shift and space and type what you want to do. It knows other names for things too, in English and Czech, and it forgives typing mistakes.
 - Your own keyboard shortcuts: start from Bombocut, DaVinci Resolve or Premiere Pro, change any key, or load your own set from DaVinci. You see what will change before it does.
-- Everything is in the menus too, with smaller things on top: speeds in one click, mirror, one look or transition on the whole video, captions as SRT.
+- Everything is in the menus too, with smaller things on top: speeds in one click, mirror, one set of adjustments or one transition on the whole video, captions as SRT.
 - Sort your footage by time, name or length, and show only what isn't in the video yet.
 - Folders in the Footage panel: under each other and in each other, in the list and in pictures. Drag footage in, make a folder from what is selected, or drop a folder from the Finder and it keeps its structure. The project remembers what is open.
 - Sort in one click: talking, b-roll, photos, music, sound effects, ambience and voice go into folders, and downloaded sounds called by numbers get a name you understand, like "Whoosh" or "Music, calm, piano". You see everything first and can leave anything out. Works offline, files on the disk never change, and it is all one step back.
@@ -52,6 +52,11 @@ NEW IN MAC 2.0
 - Save an overview of your footage as a PDF for any other AI.
 - Footage that can't be read no longer blacks out the whole video: the rest plays, the clip is marked and the app says why (no permission, the disk isn't connected, or the file was moved). One click lets it read the whole folder again.
 - Resting the mouse on an icon of a track shows its hint and no longer closes the app.
+- A calmer panel on the right: tabs for Transform, Speed, Adjustments and Sound, and only what your clip really uses. Click a tool in the bar to add it, the cross takes it away. Nothing selected, nothing there.
+- Composite: opacity and blend mode together, for every clip, also on the first track.
+- Undo and redo right next to Play, with buttons for In and Out. Play never moves.
+- Snapping and closing gaps say their name and show at a glance if they are on.
+- Change several things at once, clips and texts together. Different volumes stay different, all of them just go up or down.
 
 CS
 NOVÉ V MACU 2.0
@@ -80,7 +85,7 @@ NOVÉ V MACU 2.0
 - GIFy: šipky, kroužky a zelenej týpek přes video, v jakékoliv barvě.
 - Najít funkci: zmáčkni Shift a mezerník a napiš, co chceš udělat. Zná i jiná jména věcí, česky i anglicky, a odpustí překlep.
 - Vlastní klávesové zkratky: začni z Bombocutu, DaVinci Resolve nebo Premiere Pro, změň kteroukoliv klávesu, nebo si načti svoji sadu z DaVinci. Nejdřív uvidíš, co se změní.
-- Všechno je i v horních menu, a k tomu menší věci: rychlost jedním klikem, zrcadlení, jeden vzhled nebo přechod na celé video, titulky jako SRT.
+- Všechno je i v horních menu, a k tomu menší věci: rychlost jedním klikem, zrcadlení, jedny úpravy nebo jeden přechod na celé video, titulky jako SRT.
 - Záběry seřadíš podle času, jména nebo délky a ukážeš si jen ty, co ve videu ještě nejsou.
 - Složky v panelu Záběry: pod sebou i v sobě, v seznamu i v náhledech. Záběry do nich přetáhneš, z označených uděláš složku jedním příkazem a složka z Finderu si nechá svoje členění. Projekt si pamatuje, co je rozbalené.
 - Roztřídit jedním klikem: mluvené, ilustrační, fotky, hudba, zvukové efekty, atmosféry a hlas jdou do složek a stažené zvuky s nesmyslnými čísly dostanou jméno, kterému rozumíš, třeba "Švih" nebo "Hudba, klidná, klavír". Nejdřív všechno vidíš a cokoliv můžeš vynechat. Funguje bez internetu, soubory na disku se nemění a celé je to jeden krok zpět.
@@ -99,6 +104,11 @@ NOVÉ V MACU 2.0
 - Přehled záběrů jde uložit jako PDF pro jakoukoliv jinou AI.
 - Záběr, který nejde přečíst, už nezhasne celé video: zbytek hraje, klip je označený a appka řekne proč (chybí povolení, disk není připojený, nebo je soubor jinde). Jedním výběrem složky se spraví všechny najednou.
 - Když se myš zastaví nad ikonou stopy, ukáže se nápověda a appka už se nezavře.
+- Klidnější pravý panel: záložky Transformace, Rychlost, Úpravy a Zvuk, a v nich jen to, co na klipu opravdu je. Klikni na nástroj v liště a přidáš ho, křížkem ho odebereš. Když není nic vybrané, není tam nic.
+- Prolnutí: krytí a režim na jednom místě, pro každý klip, i na první stopě.
+- Zpět a znovu hned vedle Play, k tomu tlačítka In a Out. Play se nehýbe.
+- Přichytávání a zavírání mezer mají jméno a na první pohled je vidět, jestli jsou zapnuté.
+- Měň víc věcí najednou, klipy i texty dohromady. Různé hlasitosti zůstanou různé, jen jdou všechny nahoru nebo dolů.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
