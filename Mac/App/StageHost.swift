@@ -215,7 +215,7 @@ final class StageView: NSView {
         }
         if space { return true }
         guard !lens.isWhole, !Keys.typing, !s.stage.playing, e.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
-              bounds.contains(convert(SelfDrive.wheelAt ?? w.mouseLocationOutsideOfEventStream, from: nil)), Desk.shared.session === s, s.export == nil else { return false }
+              bounds.contains(convert(SelfDrive.wheelAt ?? w.mouseLocationOutsideOfEventStream, from: nil)), Desk.shared.session === s, !s.isCovered else { return false }
         (space, moved) = (true, false)
         NSCursor.openHand.set()
         return true

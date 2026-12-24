@@ -15,7 +15,7 @@ extension Session {
     // MARK: Footage from the panel
 
     func putPicked(_ how: Put) {
-        let some = sorted.filter { shelfPick.contains($0.file) }
+        let some = laid(true).filter { shelfPick.contains($0.file) }
         guard !some.isEmpty else { return }
         put(some, at: stage.time, how: how)
     }

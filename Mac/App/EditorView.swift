@@ -47,6 +47,7 @@ struct EditorView: View {
         .overlay(alignment: .bottom) { if let w = s.work { WorkLine(s: s, w: w).padding(.bottom, Desk.shared.says == nil ? 26 : 78).transition(.opacity) } }
         .overlay { if s.fullPicture { FullPicture(s: s) } }
         .overlay { if let e = s.export { ExportCard(s: s, e: e) } }
+        .overlay { if let x = s.sorter { SortCard(s: s, x: x) } }
     }
 }
 

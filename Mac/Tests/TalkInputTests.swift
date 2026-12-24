@@ -17,8 +17,8 @@ final class TalkInputTests: XCTestCase {
         text.split(separator: " ").enumerated().map { k, w in .init(text: String(w), from: from + Double(k) * every, to: from + Double(k) * every + every * 0.8) }
     }
     /// A film of its own, others may use the drawn one.
-    private func film(_ seconds: Int) async throws -> String {
-        let name = UUID().uuidString + ".mov", from = Paths.mediaURL(try await Drawn.movie(seconds: seconds))
+    private func film() async throws -> String {
+        let name = UUID().uuidString + ".mov", from = Paths.mediaURL(try await Drawn.movie())
         try FileManager.default.copyItem(at: from, to: Paths.mediaURL(name))
         made.append(Paths.mediaURL(name))
         return name
@@ -75,7 +75,7 @@ final class TalkInputTests: XCTestCase {
     }
 
     func testAShotOverAPodcast() async throws {
-        let movie = try await film(6)
+        let movie = try await film()
         var d = try podcast()
         d.know(["c1", "c2", "c3a", "c3b", "m1", "m2"].map { Listed(media: $0, title: $0, length: 600) } + [Listed(media: movie, title: "ruce", length: 6)])
         try d.heard(say("podívejte se na ruce", from: 100), in: "m1")
@@ -154,11 +154,12 @@ final class TalkInputTests: XCTestCase {
 
     func testAVlogFromItsTalk() async throws {
         var files: [String] = []
-        for _ in 0..<4 { files.append(try await film(14)) }
+        for _ in 0..<4 { files.append(try await film()) }
         let day = Date(timeIntervalSince1970: 1_790_000_000)
         var d = ProjectDoc(Project(name: "Vlog"))
         // inserted as they came, filmed in another order
-        d.know(zip(files, [300.0, 100, 160, 320]).map { Listed(media: $0, title: "x", length: 14, taken: day + $1) })
+        // (those with the talk say they are longer than they are, nobody plays them)
+        d.know(zip(files, [(300.0, 14.0), (100, 14), (160, 6), (320, 6)]).map { Listed(media: $0, title: "x", length: $1.1, taken: day + $1.0) })
         try d.heard(say("tak jsme tady na tom kopci a je to nádhera fakt že jo. A teď půjdeme dolů k řece", from: 2), in: files[0])
         try d.heard(say("ahoj dneska jdeme na výlet a vezmu vás s sebou na kopec. Bude to stát za to uvidíte", from: 1), in: files[1])
         let names = d.spoken.map(\.name)

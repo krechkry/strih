@@ -2,6 +2,20 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, složky a roztřídění záběrů (Mac / 2.0 / 07)
+Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi to automaticky roztřídilo a pojmenovalo třeba sound effects, protože ty často jsou stažený a jsou debilně pojmenovaný".
+- Složky a jména jsou uložené vedle projektu, ne v něm a ne na disku. Formát projektu se nemění, starší projekt se otevře stejný a soubor se nikdy nepřejmenuje ani nepřesune. Původní název je v bublině a hledání ho najde.
+- Smazaná složka vrátí záběry o úroveň výš. Záběr jde z projektu vyřadit jen zvlášť.
+- Roztřídit nehádá. Co appka nepozná, nechá venku a řekne to, stejně tak soubor, který nejde přečíst (i s důvodem). Radši prázdné místo než špatné jméno.
+- Zvuky poslouchá rozpoznávání, které je přímo v macOS. Nic se nestahuje a nic neodchází z Macu. Efekty do videa (švih, náraz, riser) systém nezná, ty appka pozná podle průběhu hlasitosti a výšky.
+- Přejmenuje se jen zvuk, jehož jméno nic neříká (číslice, "download (12)", "Track07"). Videa a fotky si jména nechají, čísla z kamery jsou k něčemu.
+- Co člověk zařadil nebo pojmenoval sám, na to tlačítko ani Claude nesahá. Claude smí, jen když mu o to člověk výslovně řekne.
+- Hlas a mluvené záběry se pojmenují podle toho, co se v nich říká, ne podle toho, kdo to je. Jméno člověka appka neodhaduje.
+- Složky z Finderu a vlastní složky člověka se do třídění berou, jen když je v přehledu zaškrtne. Složka, která tím zůstane prázdná, zmizí, vrátí se krokem zpět.
+- Zvuk, který appka nepozná, nedostane vymyšlené jméno. Leží ve složce Bez jména.
+- Vyřazení záběru z projektu jde vrátit. Dřív to byla jediná věc v panelu bez kroku zpět.
+- Bez vlastních pravidel a chytrých složek. Nejdřív ať je jasné, že stačí tohle.
+
 ## 2026-12-24: Mac 2.0, označený úsek In a Out (Mac / 2.0 / 10)
 Krystof: "jakmile mám in and out sekci zvolenou, tak všechny efekty nebo operace, které se vztahují na celou timeline, se budou vztahovat jenom na ten výřez".
 - Jedno pravidlo na jednom místě pro okno i Clauda: vybraná věc, potom úsek, jinak celé video.
@@ -33,6 +47,8 @@ Krystof v buildu 2 po novém spuštění viděl místo videa jen černou a "you 
 - Hlášení je proužek nahoře v okně, ne okno přes práci. Tlačítko otevře výběr rovnou v té složce a jeden výběr spraví všechno, co v ní je. Když jsou soubory jinde, najdou se v ní podle jména a obsahu.
 - Složky vybrané v okně mají vlastní seznam (`footage-folders.json`). Claude do nich nevidí, jeho seznam je zvlášť. Když člověk složku Claudovi v Nastavení odebere, hotová videa z ní hrají dál a Claude v ní už nic nenajde.
 - iPhone se nezměnil, chybějící klip tam vypadá stejně jako dřív.
+- V tomtéž buildu i pád z buildu 2 na nápovědě u ikon stop. Systém nedrží toho, kdo za bublinu odpovídá, a text předaný napřímo mezitím zmizel. Odpovídá za ně samo okénko s hlavičkami. Ostatní místa, kde systém drží něco jen slabě (nabídky, časovače, delegáti), jsou prošlá a v pořádku, jen prvky pro VoiceOver v hlavičkách teď appka drží taky.
+- Zkušební průchod umí bubliny opravdu ukázat (`tips`, `tip`), stejnou cestou jako systém.
 
 ## 2026-12-24: Mac 2.0, jak Claude vidí záběry (Mac / 2.0 / 02)
 Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nahrál prostě hromadu záběrů do projektu a on si s nima mohl pracovat".
@@ -69,6 +85,20 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Titulky vlevo: "Upravit text" a "Stříhat podle textu". Dřív se anglické názvy skoro nelišily a jeden z nich stříhá video.
 - Lišta zůstala na střed (přání z iPadu), i když se s jiným výběrem posune. Jméno skupiny Rámeček zůstalo taky.
 - Nezávislý kritik ve dvou kolech (67 snímků česky, anglicky, tmavě, světle, tři velikosti okna), opravené je všechno, co dávalo smysl.
+
+## 2026-12-24: Mac 2.0, Uklidit a Části videa (Mac / 2.0 / 09)
+- Krystof: "Bylo by fajn, kdyby existoval režim, že ti to automaticky srovnává, abys to měl přehledný i barvičkama." Není to režim, ale příkaz: spustí ho člověk, sám se nespustí nikdy, na nic se neptá a je to jeden krok zpět.
+- Pořadí odshora: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. Vrstva úprav leží nad tím, co mění.
+- Obraz a zvuk mají přednost před pořádkem. Co se překrývá a záleží na tom, co je nahoře, zůstane nahoře, i když tam pak je stopa navíc. Mimo své místo zůstane co nejmíň věcí, ne celá stopa, na které ležely. Appka jednou větou řekne, co zůstalo a proč.
+- Co je co, určuje jediné pravidlo v celé appce (`Mac/Edit/Kinds.swift`): používá ho Uklidit, jména stop v okně i Claude.
+- Zamčené stopy se nehnou. Skrytí, ztlumení a sólo platí po úklidu pro stejné klipy jako před ním.
+- Nová věc jde na stopu svého druhu, když tam má místo. Když ruka klip přesune, zůstane, kam ho dala, dokud člověk znovu nezmáčkne Uklidit.
+- Části videa jsou proužek nad stopami, klipy si nechávají barvu podle druhu. Hranice drží u svých záběrů: když se za ní nic neposunulo v čase, nehne se ani ona (smazaný klip s mezerou, klip přesunutý o stopu výš, přepsaný začátek). Když se čas zavře nebo otevře, jede s ním. Klip v ruce je ten, který odešel, celá část přesunutá jinam jde i se jménem. Část, které nezbyl žádný čas, zmizí a appka to řekne.
+- Co se vloží přesně na začátek části, patří do ní, protože na něj člověk klikl. Kopie předchozího klipu zůstane u něj. Claude vkládá za klip, takže tam patří nový klip k tomu před ním.
+- V nabídce je "Zrušit označení části (klipy zůstanou)", ne Smazat: slovo smazat u videa znamená záběry.
+- Části appka navrhne, jen když o to člověk požádá, a jen když je to jasné: dlouhé úseky řeči a dlouhé úseky beze slov, mezi nimi střih. Jinak nenavrhne nic a řekne to. Přes části, které už člověk má, nenavrhuje.
+- Nezávislý kritik (střihač z DaVinci, 13 průchodů appkou) našel třináct věcí, opravené jsou všechny kromě jména Komentář. To je z návrhu, který Krystof viděl, kritik navrhuje Hlas.
+- Kapitoly pro YouTube se dělají z částí. Appka upozorní, když je YouTube nevezme (míň než tři, nebo některá kratší než 10 sekund).
 
 ## 2026-12-24: Mac 2.0, přechody, klíčové snímky, křivka a Slip na timeline (Mac / 2.0 / 06)
 - Podle Krystofových poznámek k buildu 2: co se děje v čase, má být vidět a jít chytit přímo na timeline, ne jen v pravém panelu.

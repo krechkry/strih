@@ -95,6 +95,11 @@ enum SelfDrive {
             // what it comes over hears of it before what it leaves: SwiftUI promises no order either
             for into in [true, false] { for (id, u) in under where u.0.contains(p) == into && u.1 != into { under[id]?.1 = into; u.2(into) } }
             await wait(0.25)
+        #if DEBUG
+        case "tips": try await tips(rest)   // "tips", "tips TrackHeads": shows every tool tip there, one after another
+        case "tip":   // "tip 14 250": the mouse has come to a stop there, the tool tip is on its way. "tip": what it says.
+            if rest.isEmpty { await wait(1.2); log("  tip: \(Tips.seen.joined(separator: " | "))") } else { try Tips.start(at(rest), in: w) }
+        #endif
         case "drag":   // x y x y [steps], or a place on the timeline: see `at`
             let parts = rest.components(separatedBy: " -> ")
             try await drag(at(parts[0]), at(parts[1]))
@@ -120,6 +125,35 @@ enum SelfDrive {
             guard t.performDragOperation(f) else { throw EditError("it was not taken") }
             t.draggingEnded(f)
             await wait(0.4)
+        case "into":   // "into shot Reka|Most -> @Zvuky -> name": footage (or "folder Zvuky", or files by their path) let go over the panel
+            let parts = rest.components(separatedBy: " -> "), p = try at(parts[1])
+            guard let s = desk.session, let c = w.contentView else { throw EditError("no project") }
+            // the system asks every view under the mouse that takes drags, from the inner one out
+            func takers(_ v: NSView, _ q: CGPoint) -> [NSView] {
+                guard !v.isHidden, v.bounds.contains(v.convert(q, from: nil)) else { return [] }
+                return v.subviews.reversed().flatMap { takers($0, q) } + (v.registeredDraggedTypes.isEmpty ? [] : [v])
+            }
+            let f: Carried
+            if parts[0].hasPrefix("/") { f = Carried(parts[0], p, w) } else if parts[0].hasPrefix("folder ") {
+                guard let x = s.doc.shelf.folders.first(where: { $0.name == parts[0].dropFirst(7) }) else { throw EditError("no such folder") }
+                _ = Held.take(.folders([x.id]), s.doc.shelf.all(s.shots.map(\.file), in: x.id))
+                f = Carried(Held.text, p, w)
+            } else {
+                let some = parts[0].dropFirst(5).components(separatedBy: "|").compactMap { n in s.shots.first { $0.name == n }?.file }
+                _ = Held.take(.files(some), some)
+                f = Carried(Held.text, p, w)
+            }
+            let all = takers(c, f.draggingLocation)
+            var first: NSDragOperation = []
+            guard let v = all.first(where: { first = $0.draggingEntered(f); return first != [] }) else { throw EditError("nothing takes it there, asked \(all.map { type(of: $0) })") }
+            for _ in 0..<3 { f._lastDragDestinationOperation = v.draggingUpdated(f); await wait(0.05) }
+            log("  into: \(first.rawValue), landing \(s.landing.map { "\($0)" } ?? "nowhere")")
+            if parts.count > 2 { try await run("shot " + parts[2]) }
+            guard v.prepareForDragOperation(f), v.performDragOperation(f) else { throw EditError("it was not taken") }
+            v.concludeDragOperation(f)
+            v.draggingEnded(f)
+            await wait(0.5)
+        case "tree": for l in desk.session?.lines ?? [] { if case .folder(let f, let d, let n, let o) = l { log("  " + String(repeating: "  ", count: d) + f.name + " \(n)" + (o ? "" : " +")) } }; log("  loose: " + (desk.session?.shots.filter { desk.session?.doc.shelf.place[$0.file] == nil }.count).map(String.init)!)
         case "access":   // what the app may read: the folders for Claude and the footage of the open project
             for f in ClaudeLink.shared.folders {
                 var stale = false
@@ -168,9 +202,25 @@ enum SelfDrive {
         case "scroll":   // "scroll x y down"
             let v = w.contentView!.hitTest(CGPoint(x: n[0], y: w.contentView!.bounds.height - n[1]))
             guard let q = v as? NSScrollView ?? v?.enclosingScrollView else { throw EditError("nothing scrolls there") }
-            q.contentView.scroll(to: CGPoint(x: q.contentView.bounds.minX, y: q.contentView.bounds.minY + n[2]))
+            q.contentView.scroll(to: q.contentView.constrainBoundsRect(q.contentView.bounds.offsetBy(dx: 0, dy: n[2])).origin)   // (not past the end, as by hand)
             q.reflectScrolledClipView(q.contentView)
             await wait(0.3)
+        case "glide":   // "glide x y 40 200": 200 frames, 40 points each, and how long each of them took to make
+            let v = w.contentView!.hitTest(CGPoint(x: n[0], y: w.contentView!.bounds.height - n[1]))
+            guard let q = v as? NSScrollView ?? v?.enclosingScrollView else { throw EditError("nothing scrolls there") }
+            var took: [Double] = [], down = n[2]
+            for _ in 0..<Int(n[3]) {
+                let from = CACurrentMediaTime(), was = q.contentView.bounds.origin.y
+                q.contentView.scroll(to: q.contentView.constrainBoundsRect(q.contentView.bounds.offsetBy(dx: 0, dy: down)).origin)
+                q.reflectScrolledClipView(q.contentView)
+                w.contentView!.layoutSubtreeIfNeeded(); w.displayIfNeeded(); CATransaction.flush()
+                RunLoop.main.run(mode: .default, before: Date())
+                took.append((CACurrentMediaTime() - from) * 1000)
+                if q.contentView.bounds.origin.y == was { down = -down }
+                await wait(0.004)
+            }
+            took.sort()
+            log(String(format: "  a frame: half of them under %.1f ms, 95 of 100 under %.1f ms, the longest %.1f ms, over 16.7 ms: ", took[took.count / 2], took[took.count * 95 / 100], took.last ?? 0) + "\(took.filter { $0 > 16.7 }.count) of \(took.count)")
         case "with": hands = rest.contains("alt") ? .option : rest.contains("cmd") ? .command : rest.contains("shift") ? .shift : []   // "with alt": held until the next "with"
         case "space":   // "space down PLACE", "space up": held over something while the mouse does something
             if rest.hasPrefix("down") { let p = try at(String(rest.dropFirst(5))); wheelAt = CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y) }
@@ -214,7 +264,7 @@ enum SelfDrive {
         case "menu": for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!); log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem && !$0.isHidden && !$0.isAlternate }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? NSMenuItemValidation)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
         case "choose":   // a menu item by its name, as if picked with the mouse
             for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!) }
-            let all = NSApp.mainMenu!.items.flatMap { $0.submenu!.items }
+            let all = NSApp.mainMenu!.items.flatMap { $0.submenu!.items }.flatMap { [$0] + ($0.submenu?.items ?? []) }
             guard let i = all.first(where: { $0.title == rest }), let a = i.action else { throw EditError("no such item: \(rest)") }
             guard (i.target as? NSMenuItemValidation)?.validateMenuItem(i) != false else { throw EditError("it can't be picked now: \(rest)") }
             NSApp.sendAction(a, to: i.target, from: i)
@@ -300,6 +350,9 @@ enum SelfDrive {
         case "join", "diamond", "bend", "plus", "slipoff":   // "join 1 start", "diamond 2", "bend 3 2" (clip, point), "plus all"
             guard let q = v.place(of: "\(first)", n.map { Int($0) }, "\(w0.last ?? "")") else { throw EditError("not on the timeline: \(t)") }
             return CGPoint(x: top.x + TimelineView.head + q.x, y: top.y + q.y)
+        case "part":   // "part 2", "part 2 start"
+            guard let q = v.strip.place(Int(n[0]), edge: w0.last == "start") else { throw EditError("no such part: \(t)") }
+            return CGPoint(x: top.x + q.x, y: top.y + TimelineView.ruler + q.y)
         case "track":
             let y: CGFloat = switch w0.last { case "over": highest.y - 20; case "under": lowest.y + lowest.h + 14; default: video.y + 30 }
             return spot(n[0], y)
@@ -328,9 +381,11 @@ enum SelfDrive {
         await wait(0.05)
         if right {
             // a menu would wait for a hand: its items are only listed
-            let v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y))
+            var v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)), m: NSMenu?
             let e = NSEvent.mouseEvent(with: .rightMouseDown, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-            log("  menu: " + (v?.menu(for: e)?.items.map { $0.isSeparatorItem ? "-" : $0.title }.joined(separator: " | ") ?? "none"))
+            while let some = v, m == nil { m = some.menu(for: e); v = some.superview }
+            if let m { m.delegate?.menuNeedsUpdate?(m) }
+            log("  menu: " + (m?.items.map { $0.isSeparatorItem ? "-" : $0.title }.joined(separator: " | ") ?? "none"))
             return
         }
         for k in 1...count {
@@ -409,7 +464,7 @@ enum SelfDrive {
         let c = ctx.cgContext, high = v.bounds.height
         c.saveGState()
         if let s = Desk.shared.session {
-            if let t = s.zoom.view, t.window != nil, s.export == nil, !s.fullPicture {
+            if let t = s.zoom.view, t.window != nil, !s.isCovered, !s.fullPicture {
                 let f = t.convert(t.bounds, to: v), y = v.isFlipped ? high - f.maxY : f.minY
                 c.saveGState()
                 c.translateBy(x: f.minX, y: y + f.height)
@@ -419,7 +474,7 @@ enum SelfDrive {
                 c.restoreGState()
             }
             func stage(_ v0: NSView) -> StageView? { if let x = v0 as? StageView { return x }; for q in v0.subviews { if let x = stage(q) { return x } }; return nil }
-            if s.peek == nil, s.export == nil, let st = stage(v), let i = st.isFine ? await s.stage.fine(side: 2160) : await s.stage.picture(side: 1400) {
+            if s.peek == nil, !s.isCovered, let st = stage(v), let i = st.isFine ? await s.stage.fine(side: 2160) : await s.stage.picture(side: 1400) {
                 let f = st.convert(st.picture, to: v), b = st.convert(st.bounds, to: v)
                 c.saveGState()
                 c.clip(to: CGRect(x: b.minX, y: v.isFlipped ? high - b.maxY : b.minY, width: b.width, height: b.height))
@@ -547,7 +602,7 @@ private final class Carried: NSObject, NSDraggingInfo {
         draggingPasteboard.clearContents()
         if what.hasPrefix("/") { draggingPasteboard.writeObjects(what.components(separatedBy: "|").map { URL(fileURLWithPath: $0) as NSURL }) } else { draggingPasteboard.setString(what, forType: .string) }
     }
-    var draggingSourceOperationMask: NSDragOperation { .copy }
+    var draggingSourceOperationMask: NSDragOperation { [.copy, .move, .generic] }
     var draggedImageLocation: NSPoint { draggingLocation }
     var draggedImage: NSImage? { nil }
     var draggingSource: Any? { nil }
@@ -557,6 +612,66 @@ private final class Carried: NSObject, NSDraggingInfo {
     var numberOfValidItemsForDrop = 1
     var springLoadingHighlight: NSSpringLoadingHighlight { .none }
     func slideDraggedImage(to p: NSPoint) {}
-    func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions = [], for v: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:], using block: @escaping (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
+    func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions = [], for v: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:], using block: @escaping (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {
+        var stop: ObjCBool = false
+        for (n, i) in (draggingPasteboard.pasteboardItems ?? []).enumerated() where !stop.boolValue { block(NSDraggingItem(pasteboardWriter: i), n, &stop) }
+    }
     func resetSpringLoading() {}
+    /// What the window's own view asks a drag that comes from the system.
+    @objc var _lastDragDestinationOperation: NSDragOperation = []
 }
+
+#if DEBUG
+/// The tool tips AppKit keeps by itself. The system shows them only to a real mouse that waits, so this goes the way its
+/// timer goes: whoever was to answer for a tool tip and is gone by then brings the app down here as well.
+@MainActor
+private enum Tips {
+    static let boss = (NSClassFromString("NSToolTipManager") as! NSObject.Type).perform(NSSelectorFromString("sharedToolTipManager")).takeUnretainedValue() as! NSObject
+    static func of(_ v: NSView) -> [NSObject] {
+        let x = boss.perform(NSSelectorFromString("_toolTipsForView:"), with: v)?.takeUnretainedValue()
+        return (x as? [NSObject]) ?? (x as? NSObject).map { [$0] } ?? []
+    }
+    static func all(_ v: NSView) -> [(view: NSView, tip: NSObject)] { of(v).map { (v, $0) } + v.subviews.flatMap(all) }
+    static func place(_ t: NSObject) -> CGRect { (t.value(forKey: "trackingRect") as? NSValue)?.rectValue ?? .zero }
+    static func show(_ t: NSObject) { boss.perform(NSSelectorFromString("displayToolTip:"), with: t) }
+    static func away() { boss.perform(NSSelectorFromString("abortToolTip")) }
+    /// The system asks whether the mouse is over the window: the window goes to the mouse, not the mouse to the window.
+    static func under(_ w: NSWindow) {
+        let m = NSEvent.mouseLocation
+        w.allowsToolTipsWhenApplicationIsInactive = true
+        w.setFrameOrigin(CGPoint(x: m.x - 200, y: m.y - 200))
+    }
+    static var seen: [String] { NSApp.windows.filter { $0.isVisible && $0.className == "NSToolTipPanel" }.map { said($0.contentView) ?? "?" } }
+    private static func said(_ v: NSView?) -> String? { (v?.className == "NSCustomToolTipDrawView" ? v?.value(forKey: "attributedString") as? NSAttributedString : nil)?.string ?? v?.subviews.lazy.compactMap(said).first }
+    /// The system's own timer, as when the mouse stops over something.
+    static func start(_ p: CGPoint, in w: NSWindow) throws {
+        let at = CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)
+        guard let t = all(w.contentView!).last(where: { place($0.tip).contains($0.view.convert(at, from: nil)) })?.tip else { throw EditError("no tool tip there") }
+        away()
+        under(w)
+        typealias Start = @convention(c) (AnyObject, Selector, Double, AnyObject) -> Void
+        let go = NSSelectorFromString("startTimer:userInfo:")
+        unsafeBitCast(boss.method(for: go), to: Start.self)(boss, go, 0.8, t)
+    }
+}
+extension SelfDrive {
+    fileprivate static func tips(_ name: String) async throws {
+        let w = App.delegate.window!
+        let was = w.frame.origin
+        Tips.under(w)
+        defer { Tips.away(); w.setFrameOrigin(was) }
+        let all = Tips.all(w.contentView!).filter { name.isEmpty || $0.view.className.contains(name) }
+        var shown = 0
+        for (v, t) in all {
+            let r = Tips.place(t)
+            log("  \(v.className.suffix(28)) \(Int(r.minX)) \(Int(r.minY))")
+            Tips.show(t)
+            await wait(0.03)
+            let s = Tips.seen
+            if !s.isEmpty { shown += 1; log("    says: \(s.joined(separator: " | "))") }
+            Tips.away()
+        }
+        log("  \(all.count) tool tips, \(shown) shown")
+    }
+}
+#endif

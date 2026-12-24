@@ -16,6 +16,8 @@ NEW IN MAC 2.0
 - One job is one undo step, and there is always a version to go back to.
 - A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
 - A timeline like in a cutting room: V1, V2, V3 and A1, A2. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
+- Tidy up the tracks: one click sorts texts, B-roll, voice, music and sounds into their own tracks. The picture and the sound stay exactly the same, and one step back returns everything.
+- Parts of the video: a colored strip over the timeline with your intro, interview or end. Click one to jump there, and paste them on YouTube as chapters.
 - Mark a part with In and Out and everything works only there: captions, cutting pauses, filters and effects, transitions, Auto mix, music, texts, GIFs, export, and Claude too. The app always says so, and the marks stay with the project.
 - Captions for what you choose: the whole video, the marked part, or the selected clips. New captions replace only the lines there, your corrections elsewhere stay.
 - Transitions by hand: click a cut and press + Transition, or use the right button on it. The transition lies over the cut exactly as long as it is, pull its edge and watch the picture change.
@@ -30,6 +32,10 @@ NEW IN MAC 2.0
 - Your own keyboard shortcuts: start from Bombocut, DaVinci Resolve or Premiere Pro, change any key, or load your own set from DaVinci. You see what will change before it does.
 - Everything is in the menus too, with smaller things on top: speeds in one click, mirror, one look or transition on the whole video, captions as SRT.
 - Sort your footage by time, name or length, and show only what isn't in the video yet.
+- Folders in the Footage panel: under each other and in each other, in the list and in pictures. Drag footage in, make a folder from what is selected, or drop a folder from the Finder and it keeps its structure. The project remembers what is open.
+- Sort in one click: talking, b-roll, photos, music, sound effects, ambience and voice go into folders, and downloaded sounds called by numbers get a name you understand, like "Whoosh" or "Music, calm, piano". You see everything first and can leave anything out. Works offline, files on the disk never change, and it is all one step back.
+- Claude can tidy the footage too: it makes folders, moves and names many things at once by what is in them. What you put somewhere or named by hand stays yours.
+- Taking footage out of a project can be undone. Select all works in the Footage panel, and Enter renames footage and folders.
 - Three quick ways to start: captions for a video, a reel from your footage, clips from an interview. Drop a video anywhere and the app asks what to do with it.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
@@ -42,6 +48,7 @@ NEW IN MAC 2.0
 - Names of people in the lower third, one look for the whole video, never over a face or the captions.
 - Save an overview of your footage as a PDF for any other AI.
 - Footage that can't be read no longer blacks out the whole video: the rest plays, the clip is marked and the app says why (no permission, the disk isn't connected, or the file was moved). One click lets it read the whole folder again.
+- Resting the mouse on an icon of a track shows its hint and no longer closes the app.
 
 CS
 NOVÉ V MACU 2.0
@@ -53,6 +60,8 @@ NOVÉ V MACU 2.0
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
 - Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
 - Timeline jako ve střižně: V1, V2, V3 a A1, A2. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.
+- Uklidit stopy: jedním kliknutím se texty, ilustrační záběry, komentář, hudba a zvuky srovnají na vlastní stopy. Obraz i zvuk zůstanou úplně stejné a jeden krok zpět všechno vrátí.
+- Části videa: barevný proužek nad timeline s úvodem, rozhovorem nebo závěrem. Kliknutím na část skočíš a na YouTube je vložíš jako kapitoly.
 - Označ kus videa pomocí In a Out a všechno pracuje jen v něm: titulky, stříhání pauz, filtry a efekty, přechody, Auto mix, hudba, texty, GIFy, export i Claude. Appka to vždycky napíše a označení si projekt pamatuje.
 - Titulky pro to, co si vybereš: celé video, označený úsek, nebo vybrané klipy. Nové titulky nahradí jen řádky v něm, tvoje opravy jinde zůstanou.
 - Přechody rukou: klikni na střih a zmáčkni + Přechod, nebo na něj klikni pravým tlačítkem. Přechod leží přes střih přesně tak dlouhý, jak je, zatáhni za jeho okraj a dívej se, jak se obraz mění.
@@ -67,6 +76,10 @@ NOVÉ V MACU 2.0
 - Vlastní klávesové zkratky: začni z Bombocutu, DaVinci Resolve nebo Premiere Pro, změň kteroukoliv klávesu, nebo si načti svoji sadu z DaVinci. Nejdřív uvidíš, co se změní.
 - Všechno je i v horních menu, a k tomu menší věci: rychlost jedním klikem, zrcadlení, jeden vzhled nebo přechod na celé video, titulky jako SRT.
 - Záběry seřadíš podle času, jména nebo délky a ukážeš si jen ty, co ve videu ještě nejsou.
+- Složky v panelu Záběry: pod sebou i v sobě, v seznamu i v náhledech. Záběry do nich přetáhneš, z označených uděláš složku jedním příkazem a složka z Finderu si nechá svoje členění. Projekt si pamatuje, co je rozbalené.
+- Roztřídit jedním klikem: mluvené, ilustrační, fotky, hudba, zvukové efekty, atmosféry a hlas jdou do složek a stažené zvuky s nesmyslnými čísly dostanou jméno, kterému rozumíš, třeba "Švih" nebo "Hudba, klidná, klavír". Nejdřív všechno vidíš a cokoliv můžeš vynechat. Funguje bez internetu, soubory na disku se nemění a celé je to jeden krok zpět.
+- Záběry umí uklidit i Claude: založí složky, přesune a pojmenuje hodně věcí najednou podle toho, co v nich je. Co jsi zařadil nebo pojmenoval ručně, to nechá být.
+- Vyřazení záběru z projektu jde vrátit. Vybrat vše funguje i v panelu Záběry a Enter přejmenuje záběr i složku.
 - Tři rychlé začátky: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Video pustíš kamkoliv do okna a appka se zeptá, co s ním.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
@@ -79,6 +92,7 @@ NOVÉ V MACU 2.0
 - Jmenovky lidí, jeden vzhled pro celé video, nikdy přes obličej ani přes titulky.
 - Přehled záběrů jde uložit jako PDF pro jakoukoliv jinou AI.
 - Záběr, který nejde přečíst, už nezhasne celé video: zbytek hraje, klip je označený a appka řekne proč (chybí povolení, disk není připojený, nebo je soubor jinde). Jedním výběrem složky se spraví všechny najednou.
+- Když se myš zastaví nad ikonou stopy, ukáže se nápověda a appka už se nezavře.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

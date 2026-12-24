@@ -80,6 +80,32 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Zvětšit okno** (dvojklik nahoře, zelené tlačítko s Option, menu Okno) ho roztáhne přes celou volnou plochu a podruhé vrátí. Bere v potaz, co má člověk pro dvojklik nastavené v systému. V okně jiné velikosti se timeline zase vejde celá.
 - Číslo verze a buildu je dole v Nastavení.
 
+## Složky a roztřídění (2026-12-24)
+- **Složky** (`Mac/App/Folders.swift`, pravidla `Mac/Edit/Shelf.swift`) jsou pod sebou, rozbalovací a i v sobě, v seznamu i v náhledech. Při posouvání zůstává nahoře jméno složky, ve které člověk zrovna je. S Option se otevře nebo zavře i všechno uvnitř.
+- Přetáhnout jde jeden i víc označených záběrů, celá složka i soubory z Finderu rovnou do složky. Zavřená složka se nad ní za chvilku otevře, seznam se u kraje sám posouvá. Složka z Finderu si nechá svoje členění.
+- Řazení platí uvnitř složek. Složky zvuků, které založilo Roztřídit, jdou podle jména, dokud si člověk nevybere jiné řazení. Filtr, "Nepoužité" a hledání otevřou složky, ve kterých něco našly, a počítají jen to nalezené.
+- Klik na jméno složku označí a otevře, klik na šipku ji jen otevře a označené záběry nechá označené. S Cmd jde označit víc složek a přetáhnout je najednou. Enter přejmenuje, Backspace smaže složku a záběry z ní jdou o úroveň výš. Cmd+A platí tam, kde je něco označené: v panelu, nebo na timeline.
+- Vyřazení záběru z projektu (Backspace na záběru) je krok zpět jako všechno ostatní. Záběr zůstane zapsaný ve stavu projektu (`Shelf.gone`), jen není vidět, soubor na disku zůstává.
+- **Roztřídit** (`Mac/App/SortCard.swift`) otevře přehled: co kam půjde, proč, a jak se to přejmenuje. Zvuk jde rovnou pustit, u každé věci jde vybrat jinou složku, nechat staré jméno nebo ji vynechat. Projekt se změní až po potvrzení a je to jeden krok zpět. Jde třídit celý projekt, jen označené, nebo jen vnitřek jedné složky. Do složek, které si člověk naplnil sám nebo přinesl z Finderu, sahá jen po zaškrtnutí nahoře v přehledu.
+- Krátké zvuky, u kterých appka nepozná, co to je, jdou do "Zvukové efekty / Bez jména". Mezi pojmenovanými by jen překážely.
+- Podruhé to doplní jen nové věci. Čeho se dotkl člověk, to zůstane.
+- **Claude** má nástroj `organize`: bez úprav vypíše složky a ke každé věci délku, co je slyšet, co se říká a co by udělalo tlačítko. S úpravami jich udělá hodně najednou, všechny, nebo žádnou. V panelu Claude je to jedna věc s tlačítkem Vrátit.
+
+**Změřeno na nahrávkách, podle kterých se pravidla nepsala** (340 kusů: sbírka ESC-50, archiv zvuků BBC, volné balíčky filmových efektů, hudba z netlabelů, namluvené básničky a povídky v 5 jazycích, jména skrytá):
+
+| Co | Kusů | Složka správně | Špatně | Nechá venku | Dostane jméno | Z toho sedí |
+|---|---|---|---|---|---|---|
+| Běžné zvuky (ESC-50) | 150 | 149 | 0 | 1 | 111 | 101 |
+| Archiv BBC | 100 | 81 | 0 | 19 | 57 | 49 |
+| Filmové efekty a ruchy | 44 | 33 | 0 | 11 | 17 | 8 |
+| Hudba | 22 | 21 | 0 | 1 | | |
+| Mluvené slovo | 24 | 24 | 0 | 0 | | |
+| Celkem | 340 | 308 (91 %) | 0 | 32 | 185 | 158 (85 %) |
+
+Zvukové efekty a jejich podsložka Atmosféry se počítají jako jedna složka, hranice mezi nimi není ostrá. Nejslabší jsou ruchy z ateliéru: šíp, meč a vrzání dřeva slyší systém jako dveře. Výstřel si plete s ohňostrojem a odpal rakety s bouřkou. Proto se před potvrzením dá každý zvuk pustit.
+
+Rychlost na Mac Studiu: 216 zvuků poslechne za 11 vteřin, i když vedle běží příprava záběrů. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad). Když na pozadí běží příprava záběrů, trvá déle 13 snímků z 1800.
+
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
 - Panel ukazuje, co dělá a co udělal. Poslední věc jde vrátit, u starších "Vrátit až sem", a "Zpět na moji verzi" zahodí všechno, co udělal od poslední úpravy člověka. Schvalovat nic netřeba, návrhy jsou jen možnost.
@@ -158,6 +184,16 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 - **Klíčové snímky** jsou kosočtverce u spodního okraje. Pod myší se zvětší, klik je označí a přesune na ně hlavu, Shift přidá další, tažení je posune společně s přichytáváním a s časem u myši. Delete smaže. Na všech klipech je ukáže menu Zobrazení, Keyframy na všech klipech.
 - **Rychlostní křivka** je nakreslená přes obraz klipu ve skutečném čase, s čarou normální rychlosti a slovy, kde je zrychleno a kde zpomaleno. Na označeném klipu jdou její body tahat: nahoru a dolů rychlost, do stran místo, se Shiftem jemně. Dvojklik na čáru bod přidá, dvojklik na bod ho smaže, obojí je i pod pravým tlačítkem. Na krátkém klipu se body ukážou až po přiblížení, aby nepřekážely, když ho člověk bere. Když se táhne vpravo, mění se na timeline naživo.
 - Kód: výpočty bez okna jsou v `Mac/App/Trims.swift` (testy `TrimsTests`, náhodné úpravy v `TracksTests`), kreslení v `Joins.swift`, `KeyMoves.swift`, `Bend.swift` a `Slip.swift`, myš v `TimelineView.swift`.
+
+## Uklidit a Části videa (2026-12-24)
+- **Uklidit stopy** (menu Úpravy, Najít funkci, Claude `tidy`) roztřídí všechno na stopy podle druhu: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. V čase se nehne nic. Co se překrývá, zůstane nad sebou tak, jak bylo, i za cenu stopy navíc. Je to jeden krok zpět a podruhé už neudělá nic.
+- Druh věci určuje `Mac/Edit/Kinds.swift`. U zvuku platí to, co o něm appka ví (hudba z knihovny, mikrofon z podcastu), jinak co v něm slyší a kolik je v něm slov.
+- **Části videa** jsou proužek hned pod časem, jen když video nějaké má. Kliknutí na část skočí, dvojklik ji přejmenuje, hranice mezi dvěma se táhne myší a přichytává se na střihy, zbytek je pod pravým tlačítkem. Novou část udělá menu Úpravy, Části videa od playheadu.
+- Hranice části se hne jen tehdy, když se hnul záběr za ní. Pravidlo je v `PartsHold.swift`: nejdřív klip, kterým část začíná, potom nejbližší klip za ním, který zůstal na místě, a bez klipů na V1 to, co leží výš nebo hraje. Který ze dvou prohozených klipů držela ruka, říká `Project.hand`.
+- Návrh částí stojí na přepisu: kde se mluví a kde se dlouho nemluví. Než appka záběry poslechne, řekne to. Když to není jasné, nenavrhne nic.
+- **Kapitoly pro YouTube** jdou z menu do schránky, nebo je Claude uloží vedle videa.
+- Části jsou v projektu nepovinné pole `parts`. iPhone je neukazuje, ale neztratí.
+- Kód: `Tidy.swift` a `PartsHold.swift` jsou výpočty bez okna (testy `TidyTests`, `VideoPartsTests`), `TidyPictureTests` kreslí náhodné projekty před úklidem a po něm a porovná každý snímek a to, co hraje. Proužek je `Mac/App/PartsStrip.swift`.
 
 ## Stopy pod kapotou (2026-12-24)
 Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média.

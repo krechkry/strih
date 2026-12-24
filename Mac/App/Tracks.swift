@@ -564,6 +564,7 @@ extension Project {
         guard let first = mine.map(\.piece.start).min(), let low = mine.map(\.lane).min() else { return }
         let d = max(dt, -first), u = max(up, 1 - low)
         guard abs(d) > 1e-6 || u != 0 || copy != nil else { return }
+        if copy == nil { Self.hand?.ids.formUnion(ids) }
         if close, copy == nil { takeOut(ids, close: true, alone: true) }
         var pic = copy == nil ? (close ? picture : was) : was
         if copy == nil { for l in pic.lanes.keys { pic.lanes[l]!.removeAll { ids.contains($0.id) } } }
@@ -607,6 +608,7 @@ extension Project {
         guard let from = mine.map(\.piece.start).min(), let to = mine.map(\.piece.end).max(), let low = mine.map(\.lane).min(),
               copy != nil || ![prev, next].contains(where: { $0.map(ids.contains) ?? false }) else { return }
         let u = max(up, 1 - low)
+        if copy == nil { Self.hand?.ids.formUnion(ids) }
         if copy == nil, u == 0, was.lanes[1]?.allSatisfy({ if case .clip = $0 { true } else { false } }) == true, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) {
             let rest = clips.filter { !ids.contains($0.id) }
             var to: UUID? = next

@@ -184,7 +184,8 @@ final class TidyTests: XCTestCase {
         p.flip(.silent, "A1")
         p.flip(.locked, "V3")
         let r = tidy(p, "Video a | B-roll v | Texts and GIFs T3 | Texts and GIFs 2 T1 | V5 w T2 | Voice s | Voice 2 s | Music m | Music 2 m")
-        XCTAssertEqual(r?.did.locked, ["V5"])
+        XCTAssertEqual(r?.did.locked, [.init(was: "V3", now: "V5")])
+        XCTAssertTrue(r?.did.sentence.contains("V3 (now V5) is locked") ?? false || r?.did.sentence.contains("V3 (teď V5) je zamčená") ?? false)
         XCTAssertEqual(r?.did.switched, [.texts, .voice, .music])
         // solo: everything else stays quiet
         p = Self.project([Self.clip("a", 40)], [Self.shot(2, 0, 4), Self.text(2, 5, 1)], [Self.sound("m", 1, 0, 9), Self.sound("s", 1, 10, 9)])
@@ -355,7 +356,6 @@ final class TidyTests: XCTestCase {
             var d = Dice(9000 + n)
             var p = Self.anything(&d, layers: 10, sounds: 5, lanes: 5).tidied(mostNew: 99).project
             guard p.tracks == nil, p.tidied(mostNew: 99).did.isNothing else { continue }
-            let clean = p.tidied(mostNew: 99).did.crossed.isEmpty
             for _ in 0..<4 {
                 let t = d.within(0...20), was = p
                 if d.chance(0.6) {
@@ -376,7 +376,7 @@ final class TidyTests: XCTestCase {
                     let ear = p.soundLanes
                     for (k, a) in p.audio.enumerated() { for b in p.audio[..<k] where ear[a.id] == ear[b.id] { XCTAssertFalse(a.start < b.end - 0.001 && b.start < a.end - 0.001, "\(n): sounds over each other") } }
                 }
-                if clean, p.tidied(mostNew: 99).did.isNothing { tidy += 1 }
+                if p.tidied(mostNew: 99).did.isNothing { tidy += 1 }
             }
         }
         print("TIDY new things: still in order after \(tidy)")
@@ -424,7 +424,7 @@ final class TidyTests: XCTestCase {
         did.moved = 3
         did.crossed = [.init(top: .pictures, low: .texts)]
         Tongue.czech = true
-        XCTAssertEqual(did.sentence, "Uklizeno. Obraz i zvuk zůstaly stejné. Stopa Ilustrační zůstala nad stopou Texty a GIFy, překrývají se.")
+        XCTAssertEqual(did.sentence, "Uklizeno. Obraz i zvuk zůstaly stejné. „Ilustrační“ zůstává nad stopou „Texty a GIFy“, protože se tam překrývají.")
         XCTAssertFalse(did.sentence.contains("\u{2014}"))
     }
 }
