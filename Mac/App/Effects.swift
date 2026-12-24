@@ -127,9 +127,11 @@ extension Session {
     }
 
     /// Finds the faces (or the eyes) in the footage, so the squares sit on them.
-    func findFaces(_ ids: Set<UUID>, _ k: FXKind) {
+    /// `owner`: the effect it is for (eyes are looked for by the bar and by squares over the eyes).
+    func findFaces(_ ids: Set<UUID>, _ k: FXKind, for owner: FXKind? = nil) {
+        let owner = owner ?? k
         let some = p.footage.map(\.clip).filter { ids.contains($0.id) }
-        guard !some.isEmpty else { return }
+        guard !some.isEmpty, hunting == nil else { return }
         hunting = 0
         job {
             defer { hunting = nil }
@@ -145,7 +147,7 @@ extension Session {
             let (f, e) = (faces, eyes)
             change(L("Follow the faces", "Sledovat tváře"), still: true) { q in
                 q.editClips(Set(some.map(\.id))) { c in
-                    guard let n = c.fxs.firstIndex(where: { $0.kind == k }) else { return }
+                    guard let n = c.fxs.firstIndex(where: { $0.kind == owner }) else { return }
                     var x = c.fxs[n].censorSettings
                     if let t = f[c.id] { x.faceTrack = t } else if let t = e[c.id] { x.eyeTrack = t } else { return }
                     c.fxs[n].censor = x
