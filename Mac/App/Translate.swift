@@ -12,6 +12,8 @@ final class TranslateJob {
     /// Which track it is of, and how it is called in words.
     private(set) var to = ""
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Which run it is: one that was stopped may still finish its last sentences.
+    @ObservationIgnored private var run = 0
 
     static var target: String {
         get { UserDefaults.standard.string(forKey: "macTranslateTo") ?? "en" }
@@ -25,9 +27,10 @@ final class TranslateJob {
 
     /// The system's translator works only through a view: what it was asked for waits here for the panel.
     var asked: TranslationSession.Configuration?
-    @ObservationIgnored private var waits: (from: Captions, at: Int, both: Bool, was: Project)?
+    @ObservationIgnored private var waits: (from: Captions, at: Int, both: Bool, was: Project, home: UUID)?
 
     func cancel() {
+        run += 1
         task?.cancel()
         (task, waits, asked) = (nil, nil, nil)
         if case .downloads = state { TranslationPacks.shared.cancel() }
@@ -42,6 +45,8 @@ final class TranslateJob {
         let k = min(s.track, max(0, s.p.captionTracks.count - 1)), was = s.p, packs = TranslationPacks.shared
         s.stage.pause()
         (to, state) = (target, packs.isInstalled(ways) ? .runs(0) : .downloads)
+        run += 1
+        let mine = run
         task = s.job { [weak s] in
             do {
                 if !packs.isInstalled(ways) {
@@ -51,12 +56,12 @@ final class TranslateJob {
                     guard packs.isInstalled(ways) else { throw EditError(packs.downloadError ?? L("The download didn't finish. Try again.", "Stahování se nedokončilo. Zkus to znovu.")) }
                     state = .runs(0)
                 }
-                let made = try await Translating.captions(from, to: target, with: Translating.packs(ways)) { [weak self] f in if let self, runs { state = .runs(f) } }
-                try Task.checkCancellation()
+                let made = try await Translating.captions(from, to: target, seed: UUID().uuidString, with: Translating.packs(ways)) { [weak self] f in if let self, run == mine { state = .runs(f) } }
+                guard run == mine else { return }
                 if let s { keep(made, s, k, both, was) }
                 state = .none
-            } catch is CancellationError {} catch { if !Task.isCancelled { state = .failed(Self.words(error)) } }
-            task = nil
+            } catch is CancellationError {} catch { if run == mine { state = .failed(Self.words(error)) } }
+            if run == mine { task = nil }
         }
     }
 
@@ -64,27 +69,30 @@ final class TranslateJob {
     func beginApple(_ s: Session, to target: String, both: Bool) {
         guard !runs, let from = s.captions, !from.cues.isEmpty else { return }
         s.stage.pause()
-        waits = (from, min(s.track, max(0, s.p.captionTracks.count - 1)), both, s.p)
+        waits = (from, min(s.track, max(0, s.p.captionTracks.count - 1)), both, s.p, s.timeline)
+        run += 1
         (to, state) = (target, .runs(0))
         asked = TranslationSession.Configuration(source: Locale.Language(identifier: from.language), target: Locale.Language(identifier: target))
     }
     fileprivate func apple(_ session: TranslationSession, _ s: Session) async {
         guard let w = waits else { return }
         waits = nil
+        let mine = run
         do {
             nonisolated(unsafe) let session = session
-            let made = try await Translating.captions(w.from, to: to, with: { texts, _ in
+            let made = try await Translating.captions(w.from, to: to, seed: UUID().uuidString, with: { texts, _ in
                 do { try await session.prepareTranslation() } catch is CancellationError { throw CancellationError() } catch { throw EditError(Self.appleCant) }
                 let r = try await session.translations(from: texts.enumerated().map { .init(sourceText: $1, clientIdentifier: String($0)) })
                 var out = texts
                 for x in r { if let k = x.clientIdentifier.flatMap(Int.init), out.indices.contains(k) { out[k] = x.targetText } }
                 return out
             })
-            guard runs else { return }
-            keep(made, s, w.at, w.both, w.was)
+            guard run == mine else { return }
+            // (it belongs to the timeline it was started on)
+            Session.$home.withValue(w.home) { keep(made, s, w.at, w.both, w.was) }
             state = .none
-        } catch is CancellationError { state = .none } catch { state = .failed(Self.words(error)) }
-        asked = nil
+        } catch { if run == mine { state = error is CancellationError ? .none : .failed(Self.words(error)) } }
+        if run == mine { asked = nil }
     }
     nonisolated private static var appleCant: String { L("The translator of the system can't do this one. Download the language instead.", "Tohle překladač v systému neumí. Stáhni si jazyk.") }
     private static func words(_ e: Error) -> String {
@@ -98,8 +106,11 @@ final class TranslateJob {
             var c = made
             // (cut meanwhile: the lines go where their footage is now)
             if was.timingKey != p.timingKey { c = c.remapped(from: was, to: p) }
-            guard both else { return p.lay(c, at: k) }
-            c.style.y = Translating.above(c.style)
+            guard both else {
+                guard let now = p.track(k, of: was) else { throw EditError(L("The captions it was made of are gone.", "Titulky, ze kterých překlad vznikl, už tu nejsou.")) }
+                return p.lay(c, at: now)
+            }
+            c.style.y = p.freeHeight(Translating.above(c.style))
             c.templateID = nil
             p.lay(c, at: nil)
         }
@@ -107,11 +118,11 @@ final class TranslateJob {
         if both { s.track = s.p.captionTracks.count - 1 }
         s.picked = []
         let lang = TranslateLanguage.localName(made.language)
-        Desk.shared.say(both ? L("\(lang) has a track of its own, above the first one. Both can be edited.", "\(lang) má vlastní stopu nad tou první. Upravit jde obojí.") : L("The captions are translated. One step back returns the old ones.", "Titulky jsou přeložené. Krok zpět vrátí ty původní."))
+        Desk.shared.say(both ? L("\(lang) has a track of its own, above the original. Both can be edited.", "\(lang) má vlastní stopu nad původní. Upravit jde obojí.") : L("The captions are translated. One step back returns the old ones.", "Titulky jsou přeložené. Krok zpět vrátí ty původní."))
     }
 }
 
-/// Lets the system's translator work while the captions are open.
+/// Lets the system's translator work, whatever panel is open.
 struct TranslateHost: ViewModifier {
     let s: Session
     func body(content: Content) -> some View {

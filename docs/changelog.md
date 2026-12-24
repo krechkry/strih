@@ -55,6 +55,13 @@ NEW IN MAC 2.0
 - Podcast and Vlog have their steps on the left, one after another. Nothing happens by itself, and every step can be taken back.
 - Short vertical clips out of a finished podcast, without adding anything again.
 - Six clear ways to start: captions, a reel, a vlog, a podcast, clips from an interview, or an empty project. Drop files anywhere and the app offers only what makes sense for them.
+- Captions in two languages at once: your Mac translates them by itself, a line above the original. The language is downloaded once (about 37 MB), then it works without the internet.
+- More caption tracks in one video, SRT files added to what is there or on a track of their own, and one line listened to again. Captions of a marked part no longer leave words out, and a sentence in another language isn't skipped.
+- Caption styles have everything from the iPhone: two fonts, words in colors, a sliding box, big and small words, an old tape, captions behind a person.
+- Name tags with one button: a name and who it is, away from faces and captions, all of them in one look.
+- Your own GIFs from a part of a video or from pictures, with a person cut out if you like. GIFs have kinds and hearts.
+- Everything can come in and go out: texts, clips, photos, GIFs. A video can start from black and end in black.
+- Your own looks of texts, favorite fonts and favorite colors, the same as on the iPhone.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
 - Export with a real preview, presets by where the video goes, and captions as a separate file.
@@ -123,6 +130,13 @@ NOVÉ V MACU 2.0
 - Podcast a Vlog mají vlevo kroky jeden za druhým. Nic se nestane samo a každý krok jde vrátit.
 - Krátké klipy na výšku z hotového podcastu, bez dalšího vkládání.
 - Šest jasných začátků: titulky, reelsko, vlog, podcast, klipy z rozhovoru, nebo prázdný projekt. Soubory pustíš kamkoliv do okna a appka nabídne jen to, co s nimi dává smysl.
+- Titulky ve dvou jazycích naráz: Mac je přeloží sám, o řádek nad originál. Jazyk se jednou stáhne (asi 37 MB), pak to jde i bez internetu.
+- Víc stop titulků v jednom videu, SRT přidáš k tomu, co tam je, nebo na vlastní stopu, a jeden titulek jde poslechnout znovu. Titulky pro označený úsek už nevynechávají slova a věta v jiném jazyce se nepřeskočí.
+- Styly titulků umí všechno z iPhonu: dvě písma, barevná slova, posuvný rámeček, velká a malá slova, starou kazetu i titulky za postavou.
+- Jmenovky jedním tlačítkem: jméno a kdo to je, mimo obličeje a titulky, všechny ve stejném vzhledu.
+- Vlastní GIFy z kousku videa nebo z obrázků, třeba s vystřiženou postavou. GIFy mají druhy a srdíčka.
+- Přijít a odejít umí všechno: texty, klipy, fotky i GIFy. Video může začít z černé a skončit do černé.
+- Vlastní vzhledy textů, oblíbená písma a barvy, stejné jako na iPhonu.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
 - Export se skutečným náhledem, předvolby podle toho, kam video jde, a titulky jako zvláštní soubor.

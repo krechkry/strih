@@ -231,8 +231,8 @@ extension Session {
     }
     var gifsShown: [(title: String, some: [GifItem])] {
         guard !filter.unused, filter.kind == nil || filter.kind == .photo else { return [] }
-        let there = Set(Self.found(GifItem.app, looked, in: .gifs, \.words).map(\.id))
-        return Gifs.groups.compactMap { title, some in
+        let there = Set(Self.found(GifItem.app, looked, in: .gifs, \.words).map(\.id)), shelf = looked.isEmpty ? GifShelf.now : LibraryShelf.all
+        return Gifs.groups(shelf, liked: GifShelf.shared.liked).compactMap { title, some in
             let l = some.filter { there.contains($0.id) }
             return l.isEmpty ? nil : (title, l)
         }
@@ -252,7 +252,7 @@ extension Session {
     }
     /// How many things a folder shows now. nil: it isn't there, a search found nothing in it.
     func count(_ f: AtHand.Folder) -> Int? {
-        let n = f == .gifs ? gifsShown.reduce(0) { $0 + $1.some.count } : ownShown.count
+        let n = f == .gifs ? looked.isEmpty && (filter.kind == nil || filter.kind == .photo) && !filter.unused ? GifItem.app.count : gifsShown.reduce(0) { $0 + $1.some.count } : ownShown.count
         return n == 0 && isNarrow ? nil : n
     }
     /// A search opens what it found. One closed meanwhile is closed only for now.
@@ -455,6 +455,7 @@ struct GifCell: View {
     let s: Session, g: GifItem
     @State private var over = false
     var body: some View {
+        let liked = GifShelf.shared.liked.contains(g.id)
         LookTile(name: g.name, key: g.id, picked: s.shelfPick.contains(g.file), moves: g.moves, still: g.still, high: 62) { Gifs.picture(g, at: $0) }
             .overlay(alignment: .topLeading) {
                 if over {
@@ -462,6 +463,7 @@ struct GifCell: View {
                         .buttonStyle(.plain).padding(4).help(L("Over the video at the playhead", "Do obrazu na playhead")).accessibilityLabel(L("Insert", "Vložit"))
                 }
             }
+            .modifier(Liked(on: liked, name: g.name) { GifShelf.shared.flip(g.id) })
             .contentShape(Rectangle()).mouseOver { over = $0 }
             .onTapGesture(count: 2) { s.addGif(g) }
             .simultaneousGesture(TapGesture().onEnded { Keys.leaveText(); s.picked = []; s.shelfPick = [g.file] })
@@ -471,7 +473,10 @@ struct GifCell: View {
                     Text(g.name).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(1)
                 }.padding(6).background(RoundedRectangle(cornerRadius: 8).fill(Ink.raised))
             }
-            .contextMenu { Button(L("Insert at the playhead", "Vložit na playhead")) { s.addGif(g) } }
+            .contextMenu {
+                Button(L("Insert at the playhead", "Vložit na playhead")) { s.addGif(g) }
+                Button(liked ? L("Take it out of Favorites", "Vyndat z Oblíbených") : L("Add to Favorites", "Přidat do Oblíbených")) { GifShelf.shared.flip(g.id) }
+            }
     }
 }
 

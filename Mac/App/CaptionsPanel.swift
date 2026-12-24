@@ -23,7 +23,6 @@ struct CaptionsPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background { NowLine(s: s, now: $now) }
-        .modifier(TranslateHost(s: s))
     }
 
     // MARK: Nothing yet
@@ -68,9 +67,11 @@ struct CaptionsPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Choice(pick: Binding { way } set: { s.byText = $0 == .cut }, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
                 if way == .fix { about(c) } else {
-                    Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
+                    // (with a translation next to them: the words that are really spoken)
+                    let lang = s.p.captionTracks.count > 1 ? " (\(s.p.captionName(s.p.spokenTrack(s.track))))" : ""
+                    Text(L("Select words\(lang) and press Delete. They leave the video too.", "Označ slova\(lang) a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
-                CaptionTracksRow(s: s)
+                if way == .fix { CaptionTracksRow(s: s) }
                 TranslateLine(s: s)
                 if finding, way == .fix { FindBar(s: s) { finding = false } }
             }.padding(.horizontal, 12).padding(.bottom, 8)
@@ -166,7 +167,7 @@ struct CaptionsPanel: View {
                 Button(L("Pick clips from the interview…", "Vybrat klipy z rozhovoru…")) { Desk.shared.talkInstead() }
                 Divider()
                 if s.part != nil { Button(L("Delete captions in the marked part", "Smazat titulky v označeném úseku")) { s.dropCaptions() } }
-                else { Button(L("Delete all captions", "Smazat všechny titulky")) { s.dropCaptions() } }
+                else { Button(s.dropName) { s.dropCaptions() } }
             } label: { Image(systemName: "ellipsis") }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(Plain()).fixedSize().accessibilityLabel(L("More", "Další"))
         }.padding(10).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
     }
@@ -434,7 +435,8 @@ extension Session {
 
     /// Everything that was said, with the person's corrections in it.
     var spokenWords: [CaptionWord] {
-        guard var c = captions else { return [] }
+        guard !p.captionTracks.isEmpty else { return [] }
+        var c = p.captionTracks[p.spokenTrack(track)]
         c.absorbEdits()
         return c.words
     }
@@ -479,7 +481,7 @@ extension Session {
                     return
                 }
                 var style = old?.style ?? CaptionPrefs.forNewTrack(t.style, canvas: p.canvas)
-                if old == nil, let a = p.captionTracks.last?.style, abs(a.y - style.y) < 0.12 { style.y = Translating.above(a) }
+                if old == nil { style.y = p.freeHeight(style.y) }
                 var c = try CaptionImport.captions(lines, language: language, style: style, templateID: old?.templateID ?? t.id, duration: max(p.duration, 0.1))
                 c.disabled = old?.disabled
                 for n in c.cues.indices { c.cues[n].id = .made(from: seed.uuidString, "line", String(n)) }

@@ -11,6 +11,12 @@ Krystof chce na Macu stejné možnosti, rozsahy a výchozí hodnoty jako v 1.5.2
 - Vypnutí Auto mixu vrátí hlasitosti, jaké byly před prvním vyrovnáním, jako na iPhonu. Dřív na Macu zůstaly.
 - Audio FX jde na Macu slyšet už při najetí myší, bez zásahu do projektu. Na iPhonu to nejde, prst nenajíždí.
 - Průběh hlasitosti s body v čase není ani na iPhonu, takže se nestavěl.
+## 2026-12-25: Mac 2.0, titulky, texty a GIFy (Mac / 2.0 / 16)
+- Titulky na jeden řádek nespojují konec věty se začátkem další, i když je řádek pak kratší. Výjimka: slovo, které by jen probliklo (pod 0,3 s), zůstane u věty za ním. Platí pro iPhone, Mac i Android, titulky na dva řádky se nemění.
+- Překlad je stejný motor jako na iPhonu (modely Mozilly na Macu), žádný server. Stahuje se jen po kliknutí na tlačítko s velikostí. Claude jazyk stáhnout nesmí, řekne si o to člověku.
+- Oba jazyky naráz jsou výchozí, jako na iPhonu.
+- Vlastní GIF má na Macu navíc Celý obraz (bez vystřižení) a střídání obrázků. Ukládá se do Mých věcí, ne do zvláštní složky GIFů.
+- Jmenovky vypadají v celém videu stejně, i když člověk mění jen jednu. Jinak by se rozešly.
 
 ## 2026-12-24: Mac 2.0, každá timeline má vlastní slot (Mac / 2.0 / 11, build 6)
 Krystof: "nechci aby zůstávala modrá bublina vlevo a od ní vpravo se vytvářely timeline slots. chci aby každá timeline měla tenhle "modrý" slot a při zakliknutí se zobrazil Název a pod ním specifika (1080p 16:9 60fps) s dropdown menu v každém slotu."
