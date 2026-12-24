@@ -180,7 +180,7 @@ enum Files {
     }
     /// A folder is called or lies differently now: what led into it leads there again.
     static func moved(from: String, to: String) {
-        for (f, at) in links() where Reading.isIn(at, from) { link(f, to: URL(fileURLWithPath: to + at.dropFirst(from.count))) }
+        for (f, at) in links() where Reading.isIn(at, from) { link(f, to: URL(fileURLWithPath: to + Reading.plain(at).dropFirst(Reading.plain(from).count))) }
     }
     /// The footage was found in a folder the app may read: that is enough, only a file with a mark of its own gets a new one.
     static func lead(_ file: String, to u: URL) {

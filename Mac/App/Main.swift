@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         s.stage.pause()
         Task {
             await s.written()
-            if Grants.shared.bad.isEmpty, let i = await s.stage.picture() { Posters.shared.put(s.id, i) }
+            if Grants.shared.isWhole(s), let i = await s.stage.picture() { Posters.shared.put(s.id, i) }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

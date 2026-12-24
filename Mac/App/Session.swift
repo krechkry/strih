@@ -182,7 +182,7 @@ final class Session {
         eyes?.cancel()
         eyes = nil
         // (a picture of what can't be read would stay on the home screen after it is back)
-        let id = id, stage = stage, whole = Grants.shared.bad.isEmpty
+        let id = id, stage = stage, whole = Grants.shared.isWhole(self)
         stage.pause()
         Task {
             if whole, let i = await stage.picture() { Posters.shared.put(id, i) }
