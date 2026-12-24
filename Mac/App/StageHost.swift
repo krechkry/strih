@@ -288,7 +288,7 @@ final class StageView: NSView {
     private func seen(_ t: Thing) -> Place? {
         guard var q = place(t) else { return nil }
         let id: UUID? = switch t { case .captions: nil; case .layer(let i), .clip(let i): i }
-        guard let id, let c = s.p.looks([id]).first?.crop, !c.keepsAll, c.kind != .curve, !(c.kind == .ellipse && c.invert) else { return q }
+        guard let id, let c = s.p.looks([id], at: s.stage.time).first?.crop, !c.keepsAll, c.kind != .curve, !(c.kind == .ellipse && c.invert) else { return q }
         let b = CropBox(c, aspect: aspect(q)), A = Double(picture.width / picture.height)
         let x = ((b.x0 + b.x1) / 2 - 0.5) * q.w * A, y = ((b.y0 + b.y1) / 2 - 0.5) * q.h
         q.x += (x * cos(q.turn) - y * sin(q.turn)) / A
@@ -463,7 +463,7 @@ final class StageView: NSView {
     }
 
     private func apply(_ t: Thing, _ dx: Double, _ dy: Double, _ k: Double) {
-        let track = min(s.track, max(0, s.p.captionTracks.count - 1))
+        let track = min(s.track, max(0, s.p.captionTracks.count - 1)), now = s.stage.time
         func moved(_ tr: ClipTransform) -> ClipTransform { var n = tr; n.x += dx; n.y += dy; n.scale = min(20, max(0.02, tr.scale * k)); return n }
         s.preview(still: true) { p in
             switch t {
@@ -473,13 +473,9 @@ final class StageView: NSView {
                 p.captionTracks[track].style.y = min(0.97, max(0.03, p.captionTracks[track].style.y + dy))
                 p.captionTracks[track].style.size = min(0.3, max(0.015, p.captionTracks[track].style.size * k))
             case .layer(let id):
-                guard let i = p.overlays.firstIndex(where: { $0.id == id }) else { return }
-                p.overlays[i].transform = moved(p.overlays[i].transform)
-                for n in p.overlays[i].keys.indices { p.overlays[i].keys[n].transform = moved(p.overlays[i].keys[n].transform) }
+                p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
             case .clip(let id):
-                guard let i = p.index(id) else { return }
-                p.clips[i].transform = moved(p.clips[i].transform)
-                for n in p.clips[i].keyframes.indices { p.clips[i].keyframes[n].look.transform = moved(p.clips[i].keyframes[n].look.transform) }
+                p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
             }
         }
     }
@@ -520,7 +516,7 @@ final class StageView: NSView {
 
     private struct Box { var place: Place; var crop: CropRect; var box: CropBox }
     private var box: Box? {
-        guard case .crop(let id) = mode, let l = s.p.looks([id]).first, let q = place(s.p.clips.contains { $0.id == id } ? .clip(id) : .layer(id)) else { return nil }
+        guard case .crop(let id) = mode, let l = s.p.looks([id], at: s.stage.time).first, let q = place(s.p.clips.contains { $0.id == id } ? .clip(id) : .layer(id)) else { return nil }
         let c = l.crop ?? CropRect()
         return Box(place: q, crop: c, box: CropBox(c, aspect: aspect(q)))
     }
@@ -620,7 +616,7 @@ final class StageView: NSView {
             }
             new = h.was.pulled(h.ex, h.ey, to: t.x, t.y, free: free)
         }
-        s.preview(still: true) { q in q.eachLook([id]) { l in var c = l.crop ?? CropRect(); new.put(&c); l.crop = c.isEmpty ? nil : c } }
+        s.preview(still: true) { [now = s.stage.time] q in q.eachLook([id], at: now) { l in var c = l.crop ?? CropRect(); new.put(&c); l.crop = c.isEmpty ? nil : c } }
         needsMarks()
     }
     private func modeUp() {

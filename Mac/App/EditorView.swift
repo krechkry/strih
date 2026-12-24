@@ -216,10 +216,12 @@ struct PlayBar: View {
                     .help(Act.full.title + " (F)").accessibilityLabel(Act.full.title)
             }
             HStack(spacing: 6) {
+                Color.clear.frame(width: 84, height: 1)   // Play stays in the middle
                 key("backward.frame.fill", Act.stepBack)
                 Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }
                     .buttonStyle(.plain).help(Act.play.title + " (" + Act.play.keyName + ")").accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
                 key("forward.frame.fill", Act.stepOn)
+                KeyButtons(s: s).frame(width: 84, alignment: .leading)
             }
         }.padding(.horizontal, 16).frame(height: 44)
     }

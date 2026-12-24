@@ -233,6 +233,7 @@ targets:
       # the window's arithmetic
       - path: Mac/App/Cuts.swift
       - path: Mac/App/Tracks.swift
+      - path: Mac/App/Looks.swift
       - path: Mac/App/Tongue.swift
       - path: Tests
         includes:

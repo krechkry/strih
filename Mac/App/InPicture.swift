@@ -97,51 +97,6 @@ struct Pixels {
     }
 }
 
-// MARK: - A crop as a box
-
-/// The box of a crop as it is seen (mirrored with the picture), in parts of the whole picture from its top left.
-struct CropBox: Equatable {
-    var x0: Double, y0: Double, x1: Double, y1: Double
-
-    init(x0: Double, y0: Double, x1: Double, y1: Double) { (self.x0, self.y0, self.x1, self.y1) = (x0, y0, x1, y1) }
-    init(_ c: CropRect, aspect: Double) {
-        if c.kind == .ellipse {
-            let e = c.ellipse(aspect: aspect)
-            (x0, y0, x1, y1) = (e.cx - e.rx, e.cy - e.ry, e.cx + e.rx, e.cy + e.ry)
-        } else { (x0, y0, x1, y1) = (c.left, c.top, 1 - c.right, 1 - c.bottom) }
-        mirror(c)
-    }
-    private mutating func mirror(_ c: CropRect) {
-        if c.flipX { (x0, x1) = (1 - x1, 1 - x0) }
-        if c.flipY { (y0, y1) = (1 - y1, 1 - y0) }
-    }
-    /// Written into the crop.
-    func put(_ c: inout CropRect) {
-        var b = self
-        b.mirror(c)
-        if c.kind == .ellipse {
-            c.ellipse = CropEllipse(extra: c.ellipse?.extra ?? Extra(), cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, rx: (b.x1 - b.x0) / 2, ry: (b.y1 - b.y0) / 2)
-        } else {
-            (c.left, c.top, c.right, c.bottom) = (max(0, b.x0), max(0, b.y0), max(0, 1 - b.x1), max(0, 1 - b.y1))
-        }
-    }
-
-    /// The edges that a grip holds (-1 the first, 0 none, 1 the second) come to a place. Not smaller than a twentieth.
-    func pulled(_ ex: Int, _ ey: Int, to x: Double, _ y: Double, free: Bool) -> CropBox {
-        var b = self
-        let least = 0.05, low = free ? -0.5 : 0, high = free ? 1.5 : 1
-        if ex < 0 { b.x0 = min(max(low, x), x1 - least) } else if ex > 0 { b.x1 = max(min(high, x), x0 + least) }
-        if ey < 0 { b.y0 = min(max(low, y), y1 - least) } else if ey > 0 { b.y1 = max(min(high, y), y0 + least) }
-        return b
-    }
-    /// Moved whole. A rectangle stays inside the picture, of an ellipse its middle.
-    func moved(_ dx: Double, _ dy: Double, free: Bool) -> CropBox {
-        let ax = free ? (x1 - x0) / 2 : 0, ay = free ? (y1 - y0) / 2 : 0
-        let dx = min(max(dx, -x0 - ax), 1 - x1 + ax), dy = min(max(dy, -y0 - ay), 1 - y1 + ay)
-        return CropBox(x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy)
-    }
-}
-
 // MARK: - Their places on the right
 
 struct CropPart: View {
@@ -251,7 +206,6 @@ struct MaskPart: View {
     }
 }
 
-typealias Blend = Bombocut.BlendMode
 extension Blend {
     /// (the catalog has "Add" for adding a thing)
     var word: String { self == .add ? L("Add", "Sečíst") : loc(title) }

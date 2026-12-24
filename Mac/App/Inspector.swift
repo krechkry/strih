@@ -6,7 +6,7 @@ struct Inspector: View {
     let s: Session
     var body: some View {
         let p = s.p, ids = s.picked
-        let looks = p.looks(ids).filter { l in !(p.overlays.first { $0.id == l.id }?.isText ?? false) }
+        let looks = p.looks(ids, at: s.keyTime).filter { l in !(p.overlays.first { $0.id == l.id }?.isText ?? false) }
         VStack(spacing: 0) {
             if let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
             else if !looks.isEmpty { LooksPart(s: s, all: looks) }
@@ -66,8 +66,8 @@ private struct LooksPart: View {
     private var one: Looks { all[0] }
     private var clips: [Clip] { s.pickedClips }
 
-    private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids; s.preview(still: true) { $0.eachLook(i, body) } }
-    private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids; s.change(what, still: true) { $0.eachLook(i, body) } }
+    private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids, t = s.keyTime; s.preview(still: true) { $0.eachLook(i, at: t, body) } }
+    private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids, t = s.keyTime; s.change(what, still: true) { $0.eachLook(i, at: t, body) } }
     private func keep(_ what: String) -> () -> Void { { s.keepPreview(what, still: true) } }
 
     var body: some View {
@@ -80,6 +80,7 @@ private struct LooksPart: View {
             if one.filter != nil { filter }
             ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
             if clips.contains(where: { !$0.still && $0.gifLoop == nil }) { speed }
+            if let id = s.keyed { KeysPart(s: s, id: id) }
             picture(layer != nil)
             CropPart(s: s, one: one, ids: ids, live: live, set: set)
             zoom
@@ -327,12 +328,14 @@ private struct TextPart: View {
                         }
                     }
                 }.padding(14).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }.place(.style, round: 0)
+                KeysPart(s: s, id: o.id)
                 Fold(title: L("In and out", "Příchod a odchod")) {
                     PickRow(title: L("Comes in", "Přijde"), value: o.anim.inAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.inAnim = v } } }
                     PickRow(title: L("Goes out", "Odejde"), value: o.anim.outAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.outAnim = v } } }
                 }
+                let now = s.keyTime
                 Fold(tool: .blend, changed: o.opacity < 0.999 || o.blend != .normal || o.behindSubject) {
-                    Dial(title: Tool.opacity.name, value: o.opacity, range: 0...1, zero: 1, unit: "%", live: { v in s.preview(still: true) { q in q.eachLook([o.id]) { $0.opacity = v } } }, done: { s.keepPreview(Tool.opacity.name, still: true) })
+                    Dial(title: Tool.opacity.name, value: now == nil ? o.opacity : o.pose(at: now!).opacity, range: 0...1, zero: 1, unit: "%", live: { v in s.preview(still: true) { q in q.eachLook([o.id], at: now) { $0.opacity = v } } }, done: { s.keepPreview(Tool.opacity.name, still: true) })
                     PickRow(title: Tool.blend.name, value: o.blend, all: Blend.words) { v in s.change(Tool.blend.name, still: true) { q in edit(&q) { $0.blend = v } } }
                     SwitchRow(title: L("Behind the person", "Za postavou"), on: o.behindSubject, note: L("The person in the shot covers the text.", "Člověk v záběru text zakryje.")) { v in s.change(L("Text behind the person", "Text za postavou"), still: true) { q in q.behind(o.id, v) } }
                 }

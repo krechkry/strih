@@ -29,7 +29,8 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 enum Tool: String, CaseIterable {
     case split, merge, speed, duplicate, freeze, reverse, copyOver
     case text, words, style, captions
-    case transform, crop, fill, zoom, shape
+    /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
+    case transform, crop, fill, zoom, shape, keyframes
     case adjust, filters, effects, transition, key, mask, opacity, blend, back
     case volume, speech, fades, beats, soundOut, addSound, library, mix
     case off
@@ -39,6 +40,7 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "Split"
         case .merge: "Merge"
+        case .keyframes: "Keyframes"
         case .speed: "Speed"
         case .duplicate: "Duplicate"
         case .freeze: "Freeze"
@@ -79,6 +81,7 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "scissors"
         case .merge: "arrow.triangle.merge"
+        case .keyframes: "diamond"
         case .speed: "speedometer"
         case .duplicate: "plus.square.on.square"
         case .freeze: "snowflake"
@@ -117,7 +120,7 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split, .merge, .speed, .duplicate, .freeze, .reverse, .copyOver: .cut
         case .text, .words, .style, .captions: .text
-        case .transform, .crop, .fill, .zoom, .shape: .frame
+        case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
         case .adjust, .filters, .effects, .transition, .key, .mask, .opacity, .blend, .back: .look
         case .volume, .speech, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off: .other
@@ -129,6 +132,7 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "\(Act.split.title) (B, \(Act.split.keyName))"
         case .merge: L("With the line before it", "S titulkem před ním")
+        case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
         case .speed: L("Slower or faster", "Zpomalit nebo zrychlit")
         case .duplicate: L("The same once more, right after it", "To samé ještě jednou, hned za tím") + " (\(Act.duplicate.keyName))"
         case .freeze: L("The picture at the playhead stops for two seconds", "Obraz na playheadu se na dvě vteřiny zastaví")
@@ -221,7 +225,7 @@ extension Session {
 
     /// It changes something on what is selected right now.
     func isOn(_ t: Tool) -> Bool {
-        let looks = p.looks(picked), sounds = p.audio.filter { picked.contains($0.id) }
+        let looks = p.looks(picked, at: keyTime), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
         case .speed: pickedClips.contains { $0.hasCurve || abs($0.speed - 1) > 0.001 }
         case .reverse: pickedClips.contains { $0.reversed != nil }
