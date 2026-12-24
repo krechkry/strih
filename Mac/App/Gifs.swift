@@ -98,6 +98,11 @@ extension Session {
     var picksDrawn: Bool { let some = p.overlays.filter { picked.contains($0.id) }; return !some.isEmpty && some.count == picked.count && some.allSatisfy(\.kind.isSticker) }
 }
 
+extension Session {
+    /// The place on the left where GIFs and arrows wait.
+    func openGifs() { open(3, .gifs) }
+}
+
 /// The color of a drawn GIF.
 struct DrawnColor: View {
     let s: Session, o: Overlay

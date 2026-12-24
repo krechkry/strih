@@ -164,6 +164,8 @@ struct EditInput {
     {"do":"copy_look","from":"c3","clip":{"night":true},"what":["filter","adjust","effects"]}; \
     {"do":"frame","clip":"c3","fill":true,"zoom":1.1,"x":0,"y":0} (x and y: parts of the picture to the right and down), \
     {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
+    {"do":"composite","layer":"l2","mode":"screen","opacity":0.6} how much of a clip, a picture or a text is seen and how it mixes with what is under it \
+    (normal, screen, multiply, overlay, softLight, add, lighten, darken, difference); "clip" instead of "layer" for clips on the first track, they mix with the background; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
@@ -442,6 +444,17 @@ struct EditInput {
                 out.append(.frame(clip: id, fill: face ? true : fill ?? c.fill, t))
             }
             return out
+        case "composite":
+            let see = try maybe("opacity"), word = x["mode"] as? String
+            guard see != nil || word != nil else { throw EditError("say \"opacity\" (0 to 1), \"mode\" or both") }
+            let mode = word.map { BlendMode(rawValue: $0) }
+            if let word, mode == .some(nil) { throw EditError("there is no mode \"\(word)\", only \(BlendMode.allCases.map(\.rawValue).joined(separator: ", "))") }
+            let ids = x["layer"] == nil ? try await clips(x) : [try thing("layer")], first = Set(now.clips.map(\.id))
+            if let m = mode ?? nil, m != .normal, ids.contains(where: first.contains) { notes.append("a clip on the first track mixes with the background of the video, there is nothing else under it") }
+            return ids.map { id in
+                let had = now.overlays.first { $0.id == id }?.blend ?? now.clips.first { $0.id == id }?.blend ?? .normal
+                return .composite(of: id, opacity: see, (mode ?? nil) ?? had)
+            }
         case "transition":
             let kind = try text("kind"), long = try maybe("length") ?? 0.4
             var cut: CutTransition?

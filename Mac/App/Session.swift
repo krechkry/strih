@@ -32,6 +32,7 @@ final class Session {
         didSet {
             guard tab != oldValue else { return }
             unpickShelf()
+            opened = nil
             // captions open with their styles on the right, not with a clip picked before. It stays picked: the captions can
             // be made only for it.
             brought = tab == .captions ? picked.filter { id in !p.captionTracks.contains { $0.cues.contains { $0.id == id } } } : []
@@ -51,8 +52,16 @@ final class Session {
             if let m = inPicture, picked != [m.id] { inPicture = nil }
             if let m = matte, picked != [m] { matte = nil }
             if !pickedKeys.isEmpty { pickedKeys = [] }
+            if !picked.isEmpty { opened = nil }
         }
     }
+    /// The tab of the right panel, see `Page`. It stays when another clip is picked.
+    var page = UserDefaults.standard.string(forKey: "macPage").flatMap(Page.init) ?? .transform { didSet { UserDefaults.standard.set(page.rawValue, forKey: "macPage") } }
+    var textPage = Page.text
+    /// What was added from the bar: its section stays until it is removed, also when it stands at zero.
+    var added: [UUID: Set<Tool>] = [:]
+    /// A tool of the whole video that is open on the right while nothing is selected.
+    var opened: Tool?
     /// Keyframes that were clicked on. They are moved and deleted together, the clips stay as they are.
     var pickedKeys: Set<UUID> = []
     /// Keyframes are seen on every clip, not only on what is selected.
@@ -117,6 +126,8 @@ final class Session {
     /// The marked stretch before and after an edit that made it shorter or used it up: a step back returns it too.
     @ObservationIgnored var spans: [[Double]: ClosedRange<Double>?] = [:]
     /// Off to begin with: a gap stays where something was taken away, as on any timeline.
+    /// How far slower clips have pushed what comes after them (see `setSpeed`).
+    @ObservationIgnored var pushed: [UUID: Double] = [:]
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
@@ -246,7 +257,7 @@ final class Session {
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
-        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(Preparing.worth(shots, p)) }
+        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file && $0.title != nil } }) { tellShots() } else { Preparing.take(Preparing.worth(shots, p)) }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
         if p.rig != nil { tab = .guide; byText = true }
         if p.isVlog { Preparing.take(shots) }   // its steps stand on what is said in every shot
@@ -417,7 +428,9 @@ final class Session {
     /// While something is being made (a clip turned backwards), the step back is not to make it.
     func undo() {
         if let w = work { w.task?.cancel(); work = nil; return }
+        let what = undoName
         step { _ = try $0.undo() }
+        forgetAdded(what)
     }
     func redo() { step { _ = try $0.redo() } }
     func step(_ go: @escaping Change) {

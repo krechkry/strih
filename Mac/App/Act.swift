@@ -19,7 +19,7 @@ enum Act: String, CaseIterable {
     enum Part: CaseIterable {
         case project, edit, clip, play, view
         var name: String {
-            switch self { case .project: L("File", "Soubor"); case .edit: L("Edit", "Úpravy"); case .clip: ToolGroup.cut.name; case .play: L("Playing", "Přehrávání"); case .view: L("View", "Zobrazení") }
+            switch self { case .project: L("File", "Soubor"); case .edit: L("Edit", "Upravit"); case .clip: ToolGroup.cut.name; case .play: L("Playing", "Přehrávání"); case .view: L("View", "Zobrazení") }
         }
     }
 
@@ -107,8 +107,8 @@ enum Act: String, CaseIterable {
         case .copy: L("Copy", "Kopírovat")
         case .paste: L("Paste", "Vložit")
         case .selectAll: L("Select all", "Vybrat všechno")
-        case .copyStyle: L("Copy the look", "Kopírovat vzhled")
-        case .pasteStyle: L("Paste the look", "Vložit vzhled")
+        case .copyStyle: L("Copy adjustments", "Kopírovat úpravy")
+        case .pasteStyle: L("Paste adjustments", "Vložit úpravy")
         case .tidy: L("Tidy up the tracks", "Uklidit stopy")
         case .videoPart: L("New part from the playhead", "Nová část od playheadu")
         case .guessParts: L("Suggest the parts of the video", "Navrhnout části videa")
@@ -157,7 +157,7 @@ enum Act: String, CaseIterable {
         case .tabShots: L("Footage", "Záběry")
         case .tabCaptions: L("Captions", "Titulky")
         case .tabMusic: ToolGroup.sound.name
-        case .tabEffects: ToolGroup.look.name
+        case .tabEffects: Tool.effects.name
         case .keys: L("Keyboard shortcuts", "Klávesové zkratky")
         case .settings: L("Settings…", "Nastavení…")
         case .find: L("Find a function…", "Najít funkci…")
@@ -217,6 +217,7 @@ enum Act: String, CaseIterable {
 
     func run() {
         let desk = Desk.shared
+        Keys.keepWriting()
         switch self {
         case .new: if desk.session != nil { desk.goHome() }; desk.begin(.blank, []); return
         case .open: desk.chooseAny(); return
@@ -305,7 +306,44 @@ enum Act: String, CaseIterable {
 @MainActor
 enum Keys {
     /// Text is being written: plain keys are letters.
-    static var typing: Bool { NSApp.keyWindow?.firstResponder is NSText || App.delegate.window?.firstResponder is NSText }
+    static var typing: Bool { field != nil }
+    private static var field: NSText? { (NSApp.keyWindow?.firstResponder as? NSText) ?? App.delegate.window?.firstResponder as? NSText }
+
+    /// What is being written on the right and may not be in the project yet. It is kept before anything else is done, so
+    /// a number or a word is never lost. `leaves`: a click elsewhere ends it (a number), words are written on.
+    struct Writing { let id: UUID, leaves: Bool, keep: () -> Void }
+    static var writing: Writing?
+    static func keepWriting() { writing?.keep() }
+    static func wrote(_ id: UUID) { if writing?.id == id { writing = nil } }
+    /// A click came at this place of the window.
+    static func clicked(_ at: NSPoint, in w: NSWindow) {
+        guard let x = writing, let t = w.firstResponder as? NSTextView, !t.visibleRect.contains(t.convert(at, from: nil)) else { return }
+        x.keep()
+        if x.leaves { w.makeFirstResponder(nil) }
+    }
+    /// A number that was clicked is picked whole, the next key replaces it.
+    static func pickNumber() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(SelfDrive.on ? 150 : 20))
+            for _ in 0..<80 where NSEvent.pressedMouseButtons & 1 != 0 { try? await Task.sleep(for: .milliseconds(20)) }
+            if let t = field as? NSTextView, t.isFieldEditor, t.selectedRange().length == 0 { t.selectAll(nil) }
+        }
+    }
+    /// Select all, undo and redo belong to the field that is being written in. (Words of a text over the video are in the
+    /// project as they are written, they come back like any other step.)
+    static func isForField(_ a: Act) -> Bool {
+        guard let t = field as? NSTextView else { return false }
+        return switch a {
+        case .selectAll: true
+        case .undo: writing?.leaves != false && t.undoManager?.canUndo == true
+        case .redo: writing?.leaves != false && t.undoManager?.canRedo == true
+        default: false
+        }
+    }
+    static func inField(_ a: Act) {
+        guard let t = field as? NSTextView else { return }
+        switch a { case .selectAll: t.selectAll(nil); case .undo: t.undoManager?.undo(); case .redo: t.undoManager?.redo(); default: break }
+    }
 
     /// Something else was clicked: keys don't go to a field any more. (Its text stays, a name just written is kept.)
     static func leaveText() { if typing { App.delegate.window?.makeFirstResponder(nil) } }
@@ -345,6 +383,7 @@ enum Keys {
                 if !s.pickedKeys.isEmpty { s.pickedKeys = []; return true }
                 if s.slipping { s.slipping = false; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
+                if s.opened != nil { s.opened = nil; return true }
                 if s.hasShelfPick { s.unpickShelf(); return true }
                 if s.range != nil { s.range = nil; return true }
             }
@@ -516,13 +555,13 @@ enum Menus {
         let parts = NSMenuItem(title: L("Video parts", "Části videa"), action: nil, keyEquivalent: ""), pm = NSMenu()
         for a in [Act.videoPart, .guessParts, .chapters] { pm.addItem(act(a)) }
         parts.submenu = pm
-        menu(L("Edit", "Úpravy"), [
+        menu(Act.Part.edit.name, [
             act(.undo), act(.redo), line(),
             // (a text that is being written takes these for itself, otherwise they come to AppDelegate, see below)
             plain(Act.cut.title, #selector(NSText.cut(_:)), "x"), plain(Act.copy.title, #selector(NSText.copy(_:)), "c"), plain(Act.paste.title, #selector(NSText.paste(_:)), "v"), line(),
             act(.delete), act(.deleteClose), act(.selectAll), line(), act(.tidy), parts, line(), act(.find),
         ])
-        group(.cut, L("Clip", "Klip")) { [line(), act(.slip), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
+        group(.cut, L("Clip", "Klip")) { [line(), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
         group(.text)
         group(.frame)
         group(.look) { [line(), act(.copyStyle), act(.pasteStyle)] }

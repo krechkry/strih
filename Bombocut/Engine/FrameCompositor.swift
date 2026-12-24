@@ -661,7 +661,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             }
         } else {
             let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
-            image = faded(image).composited(over: bg).cropped(to: frame)
+            if let mode = state.blend.filter, !showMatte {
+                image = faded(image).applyingFilter(mode, parameters: [kCIInputBackgroundImageKey: bg]).cropped(to: frame)
+            } else {
+                image = faded(image).composited(over: bg).cropped(to: frame)
+            }
         }
 
         // subject cut-out: background effects and overlays that go behind the subject

@@ -78,12 +78,12 @@ enum Piece: Equatable {
 
     /// As it is written on a higher track.
     func layer(_ canvas: Double) -> Overlay { switch self { case .clip(let c, let t): .of(c, at: t, canvas: canvas); case .layer(let o): o } }
-    /// As a clip of the first track; nil when it has something only a layer can (a blend with what is under it, a pin).
+    /// As a clip of the first track; nil when it has something only a layer can (it is pinned to a point of the picture, a person covers it).
     func first(_ canvas: Double) -> Clip? {
         switch self {
         case .clip(let c, _): return c
         case .layer(let o):
-            guard o.blend == .normal, !o.behindSubject, o.pin == nil, o.extra.isEmpty, o.clip?.extra.isEmpty ?? true else { return nil }
+            guard !o.behindSubject, o.pin == nil, o.extra.isEmpty, o.clip?.extra.isEmpty ?? true else { return nil }
             return o.asClip(canvas: canvas)
         }
     }

@@ -274,6 +274,8 @@ struct LookState: Hashable {
     var desqueeze: CGFloat = 1
     /// The clip's video effects (Effects panel), in order.
     var fxs: [ClipFX] = []
+    /// How a clip on the first track mixes with the background (one on a higher track is mixed by its layer).
+    var blend = BlendMode.normal
 
     func look(atSource s: Double) -> Look {
         guard let first = keyframes.first else { return look }

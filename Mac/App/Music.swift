@@ -185,6 +185,7 @@ private struct LevelBar: View {
             }
             Spacer(minLength: 0)
             if s.leveling { ProgressView().controlSize(.small) } else {
+                if s.p.autoMix != nil { Button { s.openWhole(.mix) } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(Plain(bare: true)).help(L("Settings of the mix, on the right", "Nastavení mixu, vpravo")).accessibilityLabel(L("Settings of the mix, on the right", "Nastavení mixu, vpravo")) }
                 if s.p.autoMix != nil { Button(L("Off", "Vypnout")) { s.level(off: true) }.buttonStyle(Plain(bare: true)) }
                 Button(s.p.autoMix == nil ? L("Even out", "Vyrovnat") : L("Again", "Znovu")) { s.level() }.buttonStyle(Plain())
             }
@@ -261,7 +262,13 @@ extension Session {
                 let m: AutoMixState = if let how, !whole, let old = p.autoMix { try await Mixing.again(p, old, how, spoken: spoken) }
                     else if let r { try await Mixing.measure(p, p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken, in: r) }
                     else { try await Mixing.measure(p, how ?? p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken) }
-                guard change(r == nil ? L("Level the sound", "Vyrovnat zvuk") : L("Level the marked part", "Vyrovnat označený úsek"), still: true, { try $0.apply(.mix(m)) }), r != nil else { return }
+                guard change(r == nil ? L("Level the sound", "Vyrovnat zvuk") : L("Level the marked part", "Vyrovnat označený úsek"), still: true, { try $0.apply(.mix(m)) }) else { return }
+                if r == nil {
+                    // (a change of one setting shows by itself)
+                    guard how == nil else { return }
+                    let n = Tongue.count(m.sources.count, ("clip or sound", "clips and sounds"), ("klip nebo zvuk", "klipy a zvuky", "klipů a zvuků")), down = m.settings.duckMusic && m.ducks.contains { !$0.spans.isEmpty }, d = Int(m.settings.duckDB.rounded())
+                    return Desk.shared.say(L("Leveled: \(n).", "Vyrovnáno: \(n).") + (down ? L(" The music goes down by \(d) dB under speech.", " Hudba jde pod řečí o \(d) dB níž.") : ""))
+                }
                 let n = Tongue.count(m.sources.count, ("clip or sound", "clips and sounds"), ("klip nebo zvuk", "klipy a zvuky", "klipů a zvuků"))
                 Desk.shared.say(L("Leveled only in the marked part: \(n). A volume always belongs to the whole clip.", "Vyrovnáno jen v označeném úseku: \(n). Hlasitost platí vždycky pro celý klip."))
             } catch {

@@ -103,12 +103,13 @@ extension LookState {
                   spin: s.spinTrigger.map { SpinPlan(trigger: $0) }, fxs: s.shownFXs)
     }
 
-    /// The same look without its color (Adjust and filter): what the subject is searched in.
+    /// The same look without its color (Adjust, filter and the way it mixes with the background): what the subject is searched in.
     var uncolored: LookState {
         var s = self
         s.look.effects = Effects()
         for i in s.keyframes.indices { s.keyframes[i].look.effects = Effects() }
         s.filter = nil
+        s.blend = .normal
         return s
     }
 }

@@ -164,6 +164,28 @@ final class LayerClipTests: XCTestCase {
         try await same(c, at: [0.2, 1.8, 3.1, 5], "with keyframes of color")
     }
 
+    /// A clip on the first track mixes with the background as one on a higher track does over the same color, the same in
+    /// the window and in the finished video. Without a mode nothing changed.
+    func testMixingWithTheBackground() async throws {
+        func far(_ a: [UInt8], _ b: [UInt8]) -> Double { Double(zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }) / Double(a.count) }
+        var c = try await Drawn.clip()
+        c.fill = false
+        c.opacity = 0.8
+        c.transform.scale = 0.9
+        var seen: [[UInt8]] = []
+        for mode in BlendMode.allCases {
+            c.blend = mode == .normal ? nil : mode
+            var (a, b) = both(c)
+            (a.background, b.background) = ([0.5, 0.3, 0.7], [0.5, 0.3, 0.7])
+            XCTAssertEqual(b.overlays[0].blend, mode)
+            let x = try await frames(a, at: [1.3])[0], y = try await frames(b, at: [1.3])[0], z = try await frames(a, at: [1.3], preview: true)[0]
+            XCTAssertLessThan(far(x, y), 0.8, "\(mode) is another one on V2")
+            XCTAssertLessThan(far(x, z), 0.8, "\(mode) is another one in the window")
+            XCTAssertFalse(seen.contains { far($0, x) < 0.5 }, "\(mode) does something of its own")
+            seen.append(x)
+        }
+    }
+
     func testTheLooksOfTheWholeFrame() async throws {
         var c = try await Drawn.clip()
         c.effects.vignette = 0.8
@@ -328,7 +350,21 @@ final class LayerClipTests: XCTestCase {
             let d = zip(was[k], now[k]).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
             XCTAssertLessThan(Double(d) / Double(was[k].count), 0.6)
         }
-        for change in [{ $0.blend = .screen }, { $0.behindSubject = true }, { $0.mask = SubjectMask() }, { $0.effects.vignette = 0.5 }] as [(inout Overlay) -> Void] {
+        // mixed with what is under it: still the same picture
+        p.background = [0.5, 0.3, 0.7]
+        o.blend = .screen
+        p.overlays = [o]
+        p.normalizeOverlays()
+        let mixed = try await frames(p, at: [0.7, 1.5])
+        let m = try XCTUnwrap(o.asClip(canvas: p.canvas.aspect))
+        XCTAssertEqual(m.blend, .screen)
+        p.overlays = [Overlay.of(m, at: 0.5, canvas: p.canvas.aspect, was: p.overlays[0])]
+        for (x, y) in zip(mixed, try await frames(p, at: [0.7, 1.5])) {
+            let d = zip(x, y).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+            XCTAssertLessThan(Double(d) / Double(x.count), 0.6)
+        }
+        o.blend = .normal
+        for change in [{ $0.behindSubject = true }, { $0.mask = SubjectMask() }, { $0.effects.vignette = 0.5 }] as [(inout Overlay) -> Void] {
             var other = o
             change(&other)
             XCTAssertNil(other.asClip(canvas: p.canvas.aspect))
