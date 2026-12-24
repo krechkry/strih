@@ -1,6 +1,8 @@
 import AVFoundation
 import CoreImage
+#if canImport(UIKit)
 import UIKit
+#endif
 import XCTest
 @testable import Bombocut
 
@@ -119,6 +121,35 @@ final class HDRLookTests: XCTestCase {
         }
     }
 
+    /// Log footage with a LOG filter and Adjust in the light of the scene (iOS 1.6): greys and skin the same, strong
+    /// colors close (Rec. 709's and HLG's conversions differ there, with the filter alone too).
+    func testLogFootage() async throws {
+        let movies = LogMovieTests()
+        for (kind, log, filter) in LogMovieTests.logs {
+            let file = try await movies.movie(kind)
+            defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+            var p = Project(name: "log")
+            var clip = Clip(mediaFile: file, sourceDuration: 1)
+            clip.aspect = 2
+            clip.log = log
+            clip.filter = LookFilter(id: filter)
+            // the picture is 180 x 90 in the middle, the patches in its upper half
+            func spots(_ which: [Int]) -> [CGRect] {
+                which.map { CGRect(x: Double($0) * 22.5 + 7, y: 124, width: 8, height: 26) }
+            }
+            p.clips = [clip]
+            func check(_ what: String) async throws {
+                try await same(p, "\(kind) with \(what)", off: 4, spots: spots([0, 1, 2, 3, 7]))
+                try await same(p, "\(kind) with \(what), colors", off: 13, spots: spots([4, 5, 6]))
+            }
+            try await check(filter)
+            p.clips[0].effects = LogMovieTests.look
+            try await check("\(filter) and Adjust")
+            p.clips[0].filter = nil
+            try await check("Adjust")
+        }
+    }
+
     /// VHS was a quarter darker (its scanlines), on a clip and on a layer.
     func testVHSIsAsBrightAsInThePreview() async throws {
         let b = try await base
@@ -134,6 +165,27 @@ final class HDRLookTests: XCTestCase {
         p = b
         p.overlays = [o]
         try await same(p, "VHS on a layer", off: 11)
+    }
+
+    /// Paper Texture (iOS 1.5.2 45): multiplied in HLG's numbers its flaws would come out much darker.
+    func testPaperIsAsStrongAsInThePreview() async throws {
+        let b = try await base
+        let file = b.clips[0].mediaFile
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        let fx = [ClipFX(kind: .paper, paper: PaperFX(kind: .dirty, amount: 1))]
+        var p = b
+        p.clips[0].fxs = fx
+        try await same(p, "Paper Texture", off: 3)
+        var o = Overlay(kind: .video(file: file, sourceDuration: 60, inPoint: 0), start: 0, duration: 2)
+        o.aspect = 9.0 / 16
+        o.fxs = fx
+        p = b
+        p.overlays = [o]
+        try await same(p, "Paper Texture on a layer", off: 3)
+        o = Overlay(kind: .adjustment, start: 0, duration: 2)
+        o.fxs = fx
+        p.overlays = [o]
+        try await same(p, "Paper Texture on an adjustment layer", off: 3)
     }
 
     /// An adjustment layer with an area leaked a quarter of its change outside it (inverted) or missed it inside.
@@ -152,6 +204,26 @@ final class HDRLookTests: XCTestCase {
         var p = b
         p.clips[0].fxs = [ClipFX.factory(.invertColor)]
         try await same(p, "Invert Color", off: 5, spots: Array(Self.spots[0...2]))
+    }
+
+    /// Stop Motion and Slow Shutter on an adjustment layer hold the frame in HLG: the whole export under the layer
+    /// was a third darker (audit 1.5.2).
+    func testHeldFramesAreAsBrightAsInThePreview() async throws {
+        let b = try await base
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(b.clips[0].mediaFile)) }
+        for kind in [FXKind.stopMotion, .slowShutter] {
+            var p = b
+            p.clips[0].effects.contrast = 0.4
+            var o = Overlay(kind: .adjustment, start: 0, duration: 2)
+            o.fxs = [ClipFX.factory(kind)]
+            var plain = p
+            plain.overlays = []
+            p.overlays = [o]
+            let want = try await frame(plain, hdr: true), got = try await frame(p, hdr: true)
+            for (i, r) in Self.spots.enumerated() {
+                for (a, b) in zip(mean(want, r), mean(got, r)) { XCTAssertEqual(a, b, accuracy: 3, "\(kind), spot \(i)") }
+            }
+        }
     }
 
     /// Every mask made in the app is the same amount in an SDR and an HDR export, the soft edges too.

@@ -157,6 +157,9 @@ struct EditInput {
     {"do":"beats","sound":"s1","marks":4} only marks on the beats of a sound (1 every bar, 4 every beat, 16; "on":false). Things the person drags catch at both; \
     {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
     {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
+    {"do":"audio_fx","clip":"c1","effect":"echo","amount":0.5} an effect on the sound of a clip ("sound":"s1" or "layer":"l2" for those), more of them play in the order they were put on: \
+    autotune, mosquito, buzzer, fried, echo, reverb, pitch (amount 0 an octave down, 0.5 as it is, 1 an octave up), phone, megaphone, underwater, wall, robot, tape, orbit, fan, stutter, brake (stops at the end); \
+    "amount" and "second" 0 to 1, "on":false takes one off, "effect":"none" all of them; \
     {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
     down under it ("duck" in dB), "background" sounds just under the voice, the whole as loud as the platform wants (instagram, tiktok, youtube, facebook, \
     podcast, tv, none). Mute what is only noise first. Later changes are mixed again by themselves.
@@ -355,6 +358,34 @@ struct EditInput {
             return moved + [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
                                                     fadeIn: try maybe("fade_in") ?? a.fadeIn ?? 0, fadeOut: try maybe("fade_out") ?? a.fadeOut ?? 0))]
         case "delete_sound": return [.deleteSound(try thing("sound"))]
+        case "audio_fx":
+            let what = try text("effect"), on = try yes("on") ?? true, amount = try maybe("amount"), second = try maybe("second")
+            let ids = x["sound"] != nil ? [try thing("sound")] : x["layer"] != nil ? [try thing("layer")] : try await clips(x)
+            var out: [EditCommand] = [], found: MusicKey?
+            // (one key for all of them: they may be pieces of one voice)
+            if what == "autotune", on, let s = now.keySource(Set(ids)) { found = s.music ? await KeyDetect.key(ofMusicFile: s.url, from: s.from, seconds: s.long) : await KeyDetect.key(ofVoiceFile: s.url, from: s.from, seconds: s.long) }
+            for id in ids {
+                let was = now.soundLook(id)
+                var chain = was?.chain ?? [], tune = was?.speech?.autotune
+                if what == "none" { chain.removeAll { $0.kind != nil }; tune = nil } else if what == "autotune" {
+                    if !on { tune = nil } else {
+                        var t = tune ?? AutotuneFX()
+                        if t.found == nil { t.found = found }
+                        t.vocoder = min(1, max(0, amount ?? t.vocoder))
+                        t.robo = min(1, max(0, second ?? t.robo))
+                        tune = t
+                    }
+                } else {
+                    guard let k = AudioFXKind(rawValue: what) else { throw EditError("there is no effect \"\(what)\", only autotune, \(AudioFXKind.allCases.map(\.rawValue).joined(separator: ", ")), or none") }
+                    if !on { chain.removeAll { $0.kind == k } } else {
+                        var f = chain.first { $0.kind == k } ?? AudioFXItem(k)
+                        (f.amount, f.second) = (amount ?? f.amount, second ?? f.second)
+                        if let i = chain.firstIndex(where: { $0.kind == k }) { chain[i] = f } else { chain.append(f) }
+                    }
+                }
+                out.append(.audioFX(of: id, chain, tune))
+            }
+            return out
         case "beats":
             let id = try thing("sound")
             if try yes("on") == false { return [.beats(id, nil)] }
@@ -366,10 +397,10 @@ struct EditInput {
             let bpm = try maybe("bpm")
             if x["sound"] != nil || bpm == nil && now.tempo == nil {
                 let id = x["sound"] == nil ? nil : try thing("sound")
-                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first else { throw EditError("there is no music to take the tempo from, say \"bpm\"") }
+                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first(where: { id == nil || $0.id == id }) else { throw EditError(id == nil ? "there is no music to take the tempo from, say \"bpm\"" : "this sound is switched off or plays backwards, say \"bpm\"") }
                 let b = await BeatCache.shared.found(a.file)
                 guard b.count >= 4 else { throw EditError("no steady beat was found in \(a.name), say \"bpm\"") }
-                t = .on(Project.tempo(of: a, b), like: t)
+                t = .on(Project.tempo(of: a, b, bar: Project.bar(of: a.file)), like: t)
             }
             t.on = true
             if let bpm { t.bpm = bpm }
@@ -860,7 +891,7 @@ struct EditInput {
             let url = Paths.mediaURL(try await bring(s))
             let sound = Footage.kind(url) == .sound, length = try await length(of: s, url)
             var c = Clip(mediaFile: s.media, sourceDuration: length)
-            if !sound, let l = try await like(s) { (c.aspect, c.fill, c.filter) = (l.aspect, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            if !sound, let l = try await like(s) { (c.aspect, c.fill, c.filter) = (l.aspect, l.fill, l.filter.map { LookFilter(id: $0) }); c.log = LogCurve.of(c.filter, file: nil) }
             c.motionBlurOn = false
             made[s.media] = c
             files.append(.init(file: s.media, name: s.title ?? s.name, isSound: sound, length: length, aspect: c.aspect, taken: s.taken))

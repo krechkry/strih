@@ -163,6 +163,8 @@ struct ExportSheet: View {
     /// The App Store rating prompt comes once, on the done screen of the first finished export.
     @AppStorage("review.askedAfterFirstExport") private var askedForReview = false
     @FocusState private var typing: Bool
+    /// It came with this video, so nothing else does.
+    @State private var ratingShown = false
     /// Where the mascot sits on the done screen (the confetti comes out of it).
     @State private var memeFrame: CGRect = .zero
 
@@ -214,6 +216,17 @@ struct ExportSheet: View {
     @State private var task: Task<Void, Never>?
     /// Where the Deadpan, the percent and the bar sit while exporting (he plays on them).
     @State private var stage = DeadpanStage()
+    /// Starting the 7 free days, before a video or after the first one (`TrialGate`).
+    @State private var offer: TrialOffer?
+    /// "You're getting good at this" (`ModeNudge`).
+    @State private var nudge = false
+    /// Where to go once one of the two is answered (true: videos can go out).
+    @State private var after: ((Bool) -> Void)?
+
+    /// What the video would go without (damaged files), asked about before it is made.
+    @State private var damaged: String?
+    @State private var checking = false
+    @State private var check: Task<Void, Never>?
 
     enum Phase: Equatable {
         case setup
@@ -269,9 +282,18 @@ struct ExportSheet: View {
             .frame(maxHeight: .infinity)
         }
         .overlay { if askPart { partPopup } }
+        .alert(loc("Something will be missing"), isPresented: Binding(get: { damaged != nil }, set: { if !$0 { damaged = nil } })) {
+            Button(loc("Export anyway")) { askAboutPart() }
+            Button(loc("Cancel"), role: .cancel) {}
+        } message: {
+            Text(verbatim: (damaged ?? "") + "\n\n" + loc("Add it again and it will be there."))
+        }
         .animation(.easeOut(duration: 0.18), value: askPart)
-        .interactiveDismissDisabled(isExporting)
+        // after the first video OK and Back lead to the 7 free days, a swipe would go around them
+        .interactiveDismissDisabled(isExporting || (isDone && TrialGate.asksNow))
         .presentationBackground(Theme.panel)
+        .trialOffer($offer, then: answered)
+        .sheet(isPresented: $nudge, onDismiss: { answered(true) }) { ModeNudgeView { nudge = false } }
         .onDisappear { if isExporting { exporter.cancel() } }
         .task {
             await matchFirstClip()
@@ -294,14 +316,7 @@ struct ExportSheet: View {
             Text("Export").font(.headline.weight(.bold))
             HStack {
                 if showsClose {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.8))
-                            .frame(width: 36, height: 36)
-                            .background(Theme.panel2, in: Circle())
-                    }
-                    .buttonStyle(.plain)
+                    EndButton(end: .close, size: EndButton.screen) { dismiss() }
                 }
                 Spacer()
             }
@@ -318,6 +333,26 @@ struct ExportSheet: View {
     }
 
     private var isExporting: Bool { if case .exporting = phase { return true }; return false }
+    private var isDone: Bool { if case .done = phase { return true }; return false }
+
+    private func answered(_ free: Bool) {
+        let go = after
+        after = nil
+        go?(free)
+    }
+
+    /// OK and Back on the done screen. The video is saved and could be shared, so now is the time to ask: about the
+    /// 7 free days after the first one, or (never both) about Advanced.
+    private func leaveDone(_ go: @escaping () -> Void) {
+        after = { _ in go() }
+        if TrialGate.asksNow {
+            offer = .first
+        } else if !ratingShown && ModeNudge.dueNow {
+            nudge = true
+        } else {
+            answered(true)
+        }
+    }
 
     // MARK: Setup
 
@@ -555,36 +590,39 @@ struct ExportSheet: View {
               ? loc("You can turn it off for this export. The full version remembers your choice.")
               : nil) {
             card {
-                OnOffRow(title: "BOMBOCUT end card",
-                         subtitle: "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!",
-                         isOn: withEndCard) { on in
-                    if cardForgotten { cardOffOnce = !on } else { endCard = on }
-                }
-                if cardForgotten && !purchases.isBeta {
-                    Divider().overlay(Color.white.opacity(0.08))
-                    Button {
-                        Task {
-                            await purchases.buyFull()
-                            // bought from here to lose the card: it goes off right away, and stays off
-                            if purchases.fullVersion { endCard = false }
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if purchases.busy { ProgressView().tint(.black) }
-                            Text(String(format: loc("Buy for %@ to keep it off"), purchases.price))
-                                .font(.subheadline.weight(.heavy))
-                        }
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity).frame(height: 40)
-                        .background(Theme.accent, in: Capsule())
+                // one card: without the stack every row (even the line between them) got a card of its own
+                VStack(spacing: 8) {
+                    OnOffRow(title: "BOMBOCUT end card",
+                             subtitle: "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!",
+                             isOn: withEndCard) { on in
+                        if cardForgotten { cardOffOnce = !on } else { endCard = on }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(purchases.busy)
-                    .padding(.vertical, 6)
+                    if cardForgotten && !purchases.isBeta {
+                        Divider().overlay(Color.white.opacity(0.08))
+                        Button {
+                            Task {
+                                await purchases.buyFull()
+                                // bought from here to lose the card: it goes off right away, and stays off
+                                if purchases.fullVersion { endCard = false }
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if purchases.busy { ProgressView().tint(.black) }
+                                Text(String(format: loc("Buy for %@ to keep it off"), purchases.price))
+                                    .font(.subheadline.weight(.heavy))
+                            }
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity).frame(height: 40)
+                            .background(Theme.accent, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(purchases.busy)
+                        .padding(.vertical, 6)
+                    }
                 }
             }
         }
-        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil && cardForgotten },
+        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil && cardForgotten && offer == nil },
                                                 set: { if !$0 { purchases.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(purchases.error ?? "") }
@@ -626,12 +664,15 @@ struct ExportSheet: View {
     private var exportButton: some View {
         Button {
             typing = false
-            // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
-            wholeVideo = false
-            if part != nil { askPart = true } else { start() }
+            if TrialGate.asksNow {
+                after = { free in if free { ask() } }
+                offer = .next
+            } else {
+                ask()
+            }
         } label: {
             VStack(spacing: 2) {
-                Text("Export").font(.headline.weight(.bold))
+                Text(checking ? loc("Checking clips and sound…") : loc("Export")).font(.headline.weight(.bold))
                 Text(verbatim: "\(outSize.w) × \(outSize.h) · \(String(format: "%g", fps)) fps · \(String(format: "%.1f", mbps)) Mbps · \(effectiveHEVC ? "HEVC" : "H.264")")
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .opacity(0.65)
@@ -696,6 +737,27 @@ struct ExportSheet: View {
 
     // MARK: Export run
 
+    /// Damaged files first: what the video would go without is said before it is made, not after.
+    private func ask() {
+        guard check == nil else { return }
+        check = Task {
+            // (it mostly takes no time: the button says so only when it does)
+            let slow = Task { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { checking = true } }
+            let without = await DamagedMedia.beforeExport(project)
+            slow.cancel()
+            checking = false
+            check = nil
+            guard case .setup = phase else { return }
+            if without != nil { damaged = without } else { askAboutPart() }
+        }
+    }
+
+    private func askAboutPart() {
+        // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
+        wholeVideo = false
+        if part != nil { askPart = true } else { start() }
+    }
+
     /// `light`: motion blur and smooth slow motion by simple blending (after an export ran short of memory).
     private func start(light: Bool = false) {
         // Bombo's practice project: nothing is rendered or saved to Photos, the practice just ends here
@@ -711,9 +773,9 @@ struct ExportSheet: View {
         work = w
         let frames = Int((outLength + (withCard ? EndCard.length : 0)) * fps)
         phase = .exporting(0)
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         task = Task {
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { KeepAwake.end() }
             do {
                 let url = try await exp.export(project: project, settings: settings, endCard: withCard, light: light,
                                                hdr: hdr, keepRobo: keepRobo, range: range, work: w) { p in
@@ -728,16 +790,22 @@ struct ExportSheet: View {
                 w.done(2, String(format: loc("%lld frames"), frames))
                 w.working(3, loc("Copying the video into your library…"))
                 doneMeme = EditEffort.doneMeme(for: project)
+                let raw = await SpeechCleanup.shared.leftOut(in: project)
+                    ? loc("Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.") : nil
+                let without = DamagedMedia.leftOut(in: project)
+                let note = [raw, without].compactMap { $0 }.joined(separator: "\n\n")
                 do {
                     try await Exporter.saveToPhotos(url)
                     w.done(3)
-                    phase = .done(url, saved: true, note: nil)
+                    phase = .done(url, saved: true, note: note.isEmpty ? nil : note)
                 } catch {
-                    phase = .done(url, saved: false, note: error.localizedDescription)
+                    phase = .done(url, saved: false, note: [error.localizedDescription, note].filter { !$0.isEmpty }.joined(separator: "\n\n"))
                 }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 // whatever changed goes to the other devices now (Settings > iCloud > Sync projects)
                 CloudBackup.shared.exported()
+                // the first one leads to the 7 free days (one that couldn't be saved only once it's shared)
+                if case .done(_, saved: true, _) = phase { TrialGate.videoIsOut() }
             } catch is CancellationError {
                 if !Task.isCancelled { phase = .setup }
             } catch let e as Exporter.Stuck {
@@ -750,6 +818,17 @@ struct ExportSheet: View {
             } catch {
                 // a cancel can surface as a writer / reader error: the screen already went back
                 if Task.isCancelled || exp.cancelled { return }
+                // a damaged file in the project: found, put out of the way and named, so the next try goes through
+                if DamagedMedia.isDamage(error) {
+                    w.working(2, loc("Looking for what stopped it…"))
+                    let found = await DamagedMedia.find(in: project, near: nil, seconds: 30)
+                    if Task.isCancelled || exp.cancelled { return }
+                    DamagedMedia.handle(found)
+                    if let said = DamagedMedia.text(found) {
+                        phase = .failed(said + "\n\n" + loc("Then export again."))
+                        return
+                    }
+                }
                 phase = .failed(error.localizedDescription)
             }
         }
@@ -761,7 +840,6 @@ struct ExportSheet: View {
         exporter.cancel()
         task?.cancel()
         task = nil
-        UIApplication.shared.isIdleTimerDisabled = false
         phase = .setup
     }
 
@@ -832,7 +910,7 @@ struct ExportSheet: View {
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.done)) }) { memeFrame = $0 }
             Text(verbatim: loc(saved ? "Saved to Photos" : "Export finished"))
                 .font(.title3.weight(.heavy))
-            if !saved, let note {
+            if let note {
                 Text(verbatim: note)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
@@ -853,16 +931,18 @@ struct ExportSheet: View {
                     .padding(.horizontal, 18).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
+            // it couldn't be saved to Photos: this is how it gets out
+            .simultaneousGesture(TapGesture().onEnded { TrialGate.videoIsOut() })
             Spacer(minLength: 0)
             HStack(spacing: 12) {
-                Button { phase = .setup } label: {
+                Button { leaveDone { phase = .setup } } label: {
                     Text("Back")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.white.opacity(0.85))
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
                 }
-                Button { dismiss() } label: {
+                Button { leaveDone { dismiss() } } label: {
                     Text("OK")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.black)
@@ -884,11 +964,13 @@ struct ExportSheet: View {
 
     /// Apple's own rating prompt (it decides whether to show it, at most three times a year;
     /// never in TestFlight). A moment after the done screen lands, so the meme gets seen first.
+    /// Not with the video that leads to the 7 free days: one thing at a time, so it comes with the next one.
     private func askForReviewOnce() async {
-        guard !askedForReview, Demo.mode == nil else { return }
+        guard !askedForReview, Demo.mode == nil, !TrialGate.asksNow else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        guard !Task.isCancelled, case .done = phase else { return }
+        guard !Task.isCancelled, isDone, offer == nil, !nudge else { return }
         askedForReview = true
+        ratingShown = true
         requestReview()
     }
 
@@ -974,106 +1056,6 @@ struct ChipRow<V: Equatable>: View {
         }
         .padding(.vertical, 2)
     }
-}
-
-// MARK: Stabilize
-
-struct StabilizeSheet: View {
-    @ObservedObject var model: EditorModel
-    @Environment(\.closePanel) private var dismiss
-
-    var body: some View {
-        ScrollView {
-        PanelStack(spacing: 16, span: 1) {
-            Text("Stabilize").font(.title3.weight(.heavy))
-            if model.selectedIndex != nil || model.selectedStackIndex != nil {
-                let stack = model.selectedStackIndex != nil
-                if let st = model.editedStabilization {
-                    HStack(spacing: 8) {
-                        ForEach(StabMode.allCases, id: \.self) { m in
-                            Button { model.liveEditBegan(); model.editStabilization { $0.mode = m }; model.liveEditEnded() } label: {
-                                Text(loc(m.title)).font(.subheadline.weight(.bold))
-                                    .lineLimit(1).minimumScaleFactor(0.7)
-                                    .foregroundStyle(st.mode == m ? .black : .white)
-                                    .frame(maxWidth: .infinity, minHeight: 38)
-                                    .background(st.mode == m ? Theme.accent : Theme.panel2, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    if st.mode == .smooth {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("Strength").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                            Spacer()
-                            Text("\(Int((st.strength * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
-                        }
-                        BSlider(value: Binding(get: { st.strength }, set: { v in
-                            model.editStabilization { $0.strength = v }
-                        }), in: 0...1, onEditingChanged: { e in
-                            if e { model.liveEditBegan() } else { model.liveEditEnded() }
-                        })
-                        .tint(Theme.accent)
-                        .doubleTapReset { model.liveEditBegan(); model.editStabilization { $0.strength = 0.6 }; model.liveEditEnded() }
-                    } else {
-                        Text("Holds the shot still as if on a tripod. Where the camera really moves, it follows as little as the zoom allows.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    PanelBreak()
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Max zoom").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                        Spacer()
-                        Text(verbatim: "\(Int((st.maxZoom * 100).rounded())) %").font(.subheadline.weight(.bold).monospacedDigit())
-                    }
-                    BSlider(value: Binding(get: { st.maxZoom }, set: { v in
-                        model.editStabilization { $0.maxZoom = v }
-                    }), in: 0.03...0.4, onEditingChanged: { e in
-                        if e { model.liveEditBegan() } else { model.liveEditEnded() }
-                    })
-                    .tint(Theme.accent)
-                    .doubleTapReset { model.liveEditBegan(); model.editStabilization { $0.maxZoom = 0.15 }; model.liveEditEnded() }
-                    if let curve = st.curve(aspect: model.editedAspect) {
-                        Text("Zoomed in \(Int(((curve.crop - 1) * 100).rounded())) % to hide the moving edges. More zoom lets it take out bigger shakes.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if !st.path.contains(where: { $0.a != 0 || $0.z != 0 }) {
-                        Text("Analyzed by an older version (shake only). Analyze again to also straighten tilting and zoom wobble.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack(spacing: 10) {
-                        Button { model.analyzeStabilization(); dismiss() } label: {
-                            Label("Analyze again", systemImage: "arrow.clockwise").font(.subheadline.weight(.bold))
-                                .padding(.horizontal, 14).frame(height: 38).background(Theme.panel2, in: Capsule())
-                        }
-                        Button(role: .destructive) { model.removeStabilization() } label: {
-                            Label("Remove", systemImage: "trash").font(.subheadline.weight(.bold))
-                                .padding(.horizontal, 14).frame(height: 38).background(Theme.panel2, in: Capsule())
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.white)
-                } else {
-                    Text(loc(stack ? "BOMBOCUT measures how the picture of the whole stack shakes, tilts and wobbles (each shot on its own), then smooths it out on top of its clips and zooms in slightly to hide the edges."
-                         : "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges."))
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
-                    Button { model.analyzeStabilization(); dismiss() } label: {
-                        Label("Analyze & stabilize", systemImage: "gyroscope")
-                            .font(.headline.weight(.bold)).foregroundStyle(.black)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .padding(20)
-        }
-        .scrollIndicators(.hidden)
-        .presentationBackground(Theme.panel)
-    }
-
 }
 
 // MARK: Track

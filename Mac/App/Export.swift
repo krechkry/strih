@@ -377,6 +377,8 @@ extension Session {
     func openExport() {
         guard export == nil, p.footage.contains(where: { !$0.clip.isOff }) || p.overlays.contains(where: { !$0.isOff }) else { return }
         stage.pause()
+        inPicture = nil
+        if !steady.part.isEmpty || hunting != nil { Desk.shared.say(L("Something is still being measured. Wait for it, or it won't be in the exported video.", "Něco se ještě měří. Počkej na to, jinak to v exportu nebude.")) }
         App.delegate.window?.makeFirstResponder(nil)   // the keys belong to the card now
         fullPicture = false
         let job = ExportJob(ExportJob.name(self, all: false))

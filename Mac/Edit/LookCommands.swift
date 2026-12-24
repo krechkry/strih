@@ -20,17 +20,18 @@ extension Project {
 
         case let .filter(id, f):
             if let f { try between(f.strength, 0, 1, "strength") }
-            if let k = coatAt(id) { overlays[k].filter = f } else { clips[try clipAt(id)].filter = f }
+            if let k = coatAt(id) { overlays[k].filter = f } else if !upper(id, { $0.filter = f }) { clips[try clipAt(id)].filter = f }
 
         case let .adjust(id, e):
             if let k = coatAt(id) { overlays[k].effects = e; break }
+            if upper(id, { c in c.effects = e; for k in c.keyframes.indices { c.keyframes[k].look.effects = e } }) { break }
             let i = try clipAt(id)
             clips[i].effects = e
             for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.effects = e }
 
         case let .effects(id, list):
             guard Set(list.map(\.kind)).count == list.count else { throw EditError("a clip has each effect once") }
-            if let k = coatAt(id) { overlays[k].fxs = list } else { clips[try clipAt(id)].fxs = list }
+            if let k = coatAt(id) { overlays[k].fxs = list } else if !upper(id, { $0.fxs = list }) { clips[try clipAt(id)].fxs = list }
 
         case let .frame(id, fill, t):
             let i = try clipAt(id)
@@ -159,6 +160,22 @@ extension Project {
         case let .tempo(t):
             if let t { try between(t.bpm, ProjectTempo.range.lowerBound, ProjectTempo.range.upperBound, "bpm") }
             tempo = t
+        case let .audioFX(id, chain, tune):
+            for f in chain where f.kind != nil { try between(f.amount, 0, 1, "amount"); try between(f.second, 0, 1, "second") }
+            func tuned(_ s: SpeechFX?) -> SpeechFX? { var f = s ?? SpeechFX(); f.autotune = tune; return f.isActive ? f : nil }
+            let list = chain.isEmpty ? nil : chain
+            if let k = audio.firstIndex(where: { $0.id == id }) { (audio[k].audioFX, audio[k].speech) = (list, tuned(audio[k].speech)); break }
+            if let k = overlays.firstIndex(where: { $0.id == id }) {
+                guard overlays[k].kind.isVideo else { throw EditError("only a video has a sound") }
+                if var c = overlays[k].asClip(canvas: canvas.aspect) {
+                    (c.audioFX, c.speech) = (list, tuned(c.speech))
+                    overlays[k] = .of(c, at: overlays[k].start, canvas: canvas.aspect, was: overlays[k])
+                } else { (overlays[k].audioFX, overlays[k].speech) = (list, tuned(overlays[k].speech)) }
+                break
+            }
+            let i = try clipAt(id)
+            guard !clips[i].still else { throw EditError("a picture has no sound") }
+            (clips[i].audioFX, clips[i].speech) = (list, tuned(clips[i].speech))
         case let .beats(id, note):
             let k = try soundAt(id)
             guard note.map(BeatGrid.notes.contains) ?? true else { throw EditError("marks are 1, 2, 4, 8 or 16") }
@@ -181,6 +198,13 @@ extension Project {
 
     /// An adjustment layer wears a look like a clip.
     private func coatAt(_ id: UUID) -> Int? { overlays.firstIndex { $0.id == id && $0.isAdjustment } }
+
+    /// A clip on a higher track wears it the same way. False: it isn't one.
+    private mutating func upper(_ id: UUID, _ body: (inout Clip) -> Void) -> Bool {
+        guard overlays.contains(where: { $0.id == id && $0.asClip(canvas: canvas.aspect) != nil }) else { return false }
+        editClips([id], body)
+        return true
+    }
 
     private func soundAt(_ id: UUID) throws -> Int {
         guard let i = audio.firstIndex(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }

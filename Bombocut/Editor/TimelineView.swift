@@ -165,7 +165,8 @@ struct TimelineView: View {
                             // the Helper points at the texts and pictures themselves (an empty row isn't marked)
                             .helperAnchor(HelperAnchor.editorLayers)
                     }
-                    .clipped()
+                    // (cut off at the video's ends, except for a layer just being dragged out over them)
+                    .clipShape(OutsetX(dx: model.openingGaps.isEmpty ? 0 : 5000))
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : (model.trackPick ? 0 : 0.3)) : 0)
                     .allowsHitTesting(reorder == nil && !model.trackPick)
                     let overlaps = overlapsPx(shown)
@@ -175,6 +176,13 @@ struct TimelineView: View {
                             let dragged = reorder?.ids.contains(clip.id) == true
                             let slipping = model.slip?.id == clip.id
                             let edges = stackEdges(clip.id)
+                            if clip.isGap {
+                                GapTile(width: max(6, width(clip) - gap), height: stripHeight, length: clip.duration,
+                                        selected: clip.id == model.selectedClipID && reorder == nil && model.pick == nil)
+                                    .onTapGesture { if model.pick == nil && !model.trackPick { model.tapClip(clip.id) } }
+                                    .opacity(reorder != nil && !dragged ? 0.6 : 1)
+                                    .offset(x: dragged ? draggedOffset(shown) : 0)
+                            } else {
                             ClipTile(clip: clip,
                                      pxPerSec: model.pxPerSec,
                                      height: stripHeight,
@@ -192,7 +200,7 @@ struct TimelineView: View {
                                      },
                                      onKeyframe: { kf in model.jump(toKeyframe: kf, in: clip.id) },
                                      onTrim: { leading, phase, delta, x in trim(clip.id, leading, phase, delta, x) },
-                                     rollLead: k > 0, rollTrail: k < shown.count - 1,
+                                     rollLead: k > 0 && !shown[k - 1].isGap, rollTrail: k < shown.count - 1 && !shown[k + 1].isGap,
                                      rollEdge: rollEdge(clip.id),
                                      rollAtLimit: model.roll?.atLimit == true,
                                      rollDelta: model.roll?.delta ?? 0,
@@ -230,6 +238,7 @@ struct TimelineView: View {
                                 .opacity(reorder != nil && !dragged ? 0.6 : (model.slip != nil && !slipping ? 0.35 : 1))
                                 // a transition: this clip slides over the end of the one before
                                 .padding(.leading, k < overlaps.count && overlaps[k] > 0 ? -overlaps[k] : 0)
+                            }
                         }
                     }
                     .opacity(model.mergePick == nil ? 1 : 0.3)   // merging caption lines: the rest of the timeline steps back
@@ -266,6 +275,7 @@ struct TimelineView: View {
                         // picking a property that Stacks take too (iOS 1.5 24): the frames show, with a pick chip
                         if (model.pick == nil || model.pick?.kind.picksStacks == true) && model.slip == nil { stackFrames(shown, xs) }
                     }
+                    .overlay(alignment: .leading) { openingGaps }
                     .overlay(alignment: .leading) { cutButtons(shown, xs, visible: vis) }
                     .overlay(alignment: .leading) { cutPickMarks(shown, xs, visible: vis) }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
@@ -273,7 +283,10 @@ struct TimelineView: View {
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
                                  scrollX: offsetX, finger: $pickFinger, onHoldEnd: { model.mutePickTaps() },
-                                 canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
+                                 canSelect: { id in
+                                     model.pick.map { $0.kind.picksClips && $0.source != id } ?? false
+                                         && model.project.clips.first { $0.id == id }?.isGap != true
+                                 }) { pt in
                         // picking cuts: the cut nearest to x (as the clip after it, which carries the transition)
                         if model.pick?.kind == .cut, shown.count > 1 {
                             var best = 1
@@ -524,13 +537,25 @@ struct TimelineView: View {
         }
     }
 
+    /// A layer being dragged out in front of the first clip or past the last one: the empty place it is about to open.
+    @ViewBuilder
+    private var openingGaps: some View {
+        let px = model.pxPerSec
+        ForEach(model.openingGaps, id: \.lowerBound) { r in
+            GapTile(width: max(2, CGFloat(r.upperBound - r.lowerBound) * px - gap), height: stripHeight,
+                    length: r.upperBound - r.lowerBound, opening: true)
+                .offset(x: CGFloat(r.lowerBound) * px)
+                .allowsHitTesting(false)
+        }
+    }
+
     /// Picking where a transition goes (Transition panel > Apply to > Pick): a dashed box on every cut between two
     /// clips, tap it to pick that cut. The cut the panel is on carries a star. Only the cuts near the screen.
     @ViewBuilder
     private func cutPickMarks(_ shown: [Clip], _ xs: [CGFloat], visible: ClosedRange<CGFloat>) -> some View {
         if let pk = model.pick, pk.kind == .cut, shown.count > 1, shown.map(\.id) == model.project.clips.map(\.id) {
             ZStack(alignment: .leading) {
-                ForEach(Array((1..<shown.count).filter { visible.contains(xs[$0]) }), id: \.self) { k in
+                ForEach(Array((1..<shown.count).filter { visible.contains(xs[$0]) && model.project.isCut($0 - 1) }), id: \.self) { k in
                     let id = shown[k].id
                     CutPickMark(source: pk.source == id, picked: pk.picked.contains(id))
                         .frame(width: CutPickMark.hit, height: stripHeight + 8)
@@ -915,13 +940,17 @@ struct TimelineView: View {
     /// Picking clips with a held finger near the left or right edge: the strip slides that way and the clips that
     /// come under the finger get picked (`PaintSelect` follows `offsetX`).
     private func pickScroll() async {
-        var side = EdgePush()
+        var side = EdgePush(), slid = false
+        // the finger is up: the playhead is where its line stands now, like after sliding the strip by hand (Split or
+        // a new text landed where it had been before the picking)
+        defer { if slid { model.scrubFrame(to: Double(max(0, offsetX) / model.pxPerSec)) } }
         while !Task.isCancelled, let x = pickFinger {
             let push = side.push(x, width: screenW)
             if push != 0 {
                 let maxX = max(0, CGFloat(model.duration) * model.pxPerSec)
                 let next = min(max(offsetX + push * 9, 0), maxX)
                 if abs(next - offsetX) > 0.01 {
+                    slid = true
                     scrollPos.scrollTo(x: next)
                     offsetX = next
                 }
@@ -1118,6 +1147,37 @@ private struct RulerView: View {
                 t += step
             }
         }
+    }
+}
+
+/// An empty place on the main track (iOS 1.6 05): barely there, the background shows and only the layers over it. A tap
+/// picks it (lime), then it can be closed. `opening`: a layer is just being dragged out there.
+struct GapTile: View {
+    let width: CGFloat
+    let height: CGFloat
+    let length: Double
+    var selected = false
+    var opening = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 6)
+        shape.fill(.white.opacity(selected ? 0.1 : 0.045))
+            .overlay {
+                shape.strokeBorder(selected || opening ? Theme.accent : .white.opacity(0.22),
+                                   style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [4, 4]))
+            }
+            .overlay(alignment: .topLeading) {
+                if width > 44 {
+                    Text(Fmt.duration(length))
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                        .foregroundStyle(selected || opening ? Theme.accent : .white.opacity(0.5))
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .padding(4)
+                }
+            }
+            .frame(width: width, height: height)
+            .contentShape(Rectangle())
+            .accessibilityLabel(loc("Empty place"))
     }
 }
 
@@ -2251,6 +2311,9 @@ struct OverlayLane: View {
     private func apply() {
         guard let a = active, let d = dragStart else { return }
         let dt = Double(a.dx / model.pxPerSec) + model.laneAuto
+        // past the ends of the video: held there first (an adjustment layer stays inside)
+        let free = model.project.overlays.first { $0.id == a.id }?.holdsVideo ?? false
+        func edge(_ t: Double) -> Double { model.snapEdge(free ? model.pastEnds(t) : t, .overlay, id: a.id) }
         switch a.mode {
         case .move:
             var s = d.start + dt
@@ -2258,14 +2321,15 @@ struct OverlayLane: View {
             if let l = lift, l.id == a.id, abs(l.dy) > Self.rowStep * 0.6, abs(a.dx) < 16, abs(model.laneAuto) < 1e-6 {
                 s = d.start
             } else {
+                if free { s = model.pastEnds(start: s, length: d.duration) }
                 s = model.snapMove(start: s, length: d.duration, .overlay, id: a.id)
             }
             model.overlayTiming(a.id, start: s, duration: d.duration, done: false)
         case .head:
-            let ns = min(max(0, model.snapEdge(d.start + dt, .overlay, id: a.id)), d.start + d.duration - 0.2)
+            let ns = min(max(free ? -Clip.gapLength : 0, edge(d.start + dt)), d.start + d.duration - 0.2)
             model.overlayTiming(a.id, start: ns, duration: d.start + d.duration - ns, done: false)
         case .tail:
-            let ne = model.snapEdge(d.start + d.duration + dt, .overlay, id: a.id)
+            let ne = edge(d.start + d.duration + dt)
             model.overlayTiming(a.id, start: d.start, duration: ne - d.start, done: false)
         }
     }
@@ -2374,6 +2438,7 @@ struct AudioLane: View {
             Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "waveform").font(.system(size: 10, weight: .bold))
             if a.reverse != nil { Image(systemName: "backward.fill").font(.system(size: 8, weight: .bold)) }
             if a.speech != nil { Image(systemName: "person.wave.2.fill").font(.system(size: 8, weight: .bold)) }
+            if a.audioFX?.known.isEmpty == false { Image(systemName: "waveform.path.ecg").font(.system(size: 8, weight: .bold)) }
             Text(a.name).font(.system(size: 9, weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(.black)
@@ -2717,9 +2782,9 @@ extension TimelineView {
     func stackQuickItems(_ st: ClipStack) -> [QuickMenu.Item] {
         func run(_ f: @escaping () -> Void) -> () -> Void { { model.quickMenuStackID = nil; f() } }
         return [
-            .init(icon: "square.stack.3d.up", label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
+            .init(icon: ToolLabel.openStack, label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
             .init(icon: "scissors", label: "Split", action: run { model.splitStack() }),
-            .init(icon: "square.3.layers.3d", label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
+            .init(icon: ToolLabel.stackLayers, label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
                   action: run { model.startStackLayersPick() }),
             .init(icon: "plus.square.on.square", label: "Duplicate", action: run { model.duplicateStack() }),
             .init(icon: "square.stack.3d.up.slash", label: "Unstack", action: run { model.unstackSelected() }),
@@ -2788,7 +2853,16 @@ struct QuickMenu: View {
     private func button(_ icon: String, _ label: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                Group {
+                    // the same drawn icons as in the tool bar
+                    if icon == ToolLabel.openStack {
+                        OpenStackIcon(size: 17, weight: .semibold)
+                    } else if icon == ToolLabel.stackLayers {
+                        LayersPlusIcon(size: 17, weight: .semibold)
+                    } else {
+                        Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                    }
+                }
                 Text(loc(label)).font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(tint)

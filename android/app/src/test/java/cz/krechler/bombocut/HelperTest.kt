@@ -120,6 +120,9 @@ class HelperTest {
         assertTrue(tools.any { it.id == "tool.Autotune" })
         assertTrue(tools.any { it.id == "tool.Disable" })
         assertTrue(HelperKnowledge.entries.none { "robo" in it.id })
+        // Audio FX is the iPhone's for now: no effect Android doesn't have is ever offered, Autotune is found
+        assertTrue(HelperKnowledge.entries.none { it.kind == "effect" || it.anchor == "tool.Audio FX" })
+        assertEquals("tool.Autotune", HelperKnowledge.search("autotune").first().id)
         assertTrue("round button" in tools.first { it.id == "tool.Transition" }.where!!.en)
     }
 

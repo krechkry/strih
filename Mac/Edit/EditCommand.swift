@@ -110,6 +110,8 @@ enum EditCommand: Codable, Equatable {
     case tempo(ProjectTempo?)
     /// Marks on the beats of a sound: 1 every bar, 2 every other beat, 4 every beat, 8 and 16 between them. nil: none.
     case beats(UUID, Int?)
+    /// The effects on the sound of a clip, a layer or a sound on a track, in their order, and its Autotune.
+    case audioFX(of: UUID, [AudioFXItem], AutotuneFX?)
 
     // Parts of the picture (FollowCommands.swift).
 
@@ -119,6 +121,8 @@ enum EditCommand: Codable, Equatable {
     case stick(layer: UUID, OverlayPin?)
     /// Where an adjustment layer works (nil: everywhere) and, for a drawn one, its place.
     case area(layer: UUID, AdjustArea?, place: ClipTransform?)
+    /// What was measured of a clip's shake, and how it is taken out.
+    case steady(clip: UUID, Stabilization?)
     /// On any track. nil: the whole picture.
     case crop(of: UUID, CropRect?)
 
@@ -204,13 +208,23 @@ extension Project {
         if try p.changeRig(command) {
             p.cleanStacks()
             p.holdParts(since: self)
+            p.settleLight(since: self)
             self = p
             return
         }
         try p.change(command)
         p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
         p.holdParts(since: self, carried: { if case let .move(id, _) = command { return [id] } else { return [] } }(), opens: false)
+        p.settleLight(since: self)
         self = p
+    }
+
+    /// Adjust on log footage counts in the light of the scene: every clip knows which log it was shot in, and one that
+    /// was set in an older version keeps looking as it did (the iPhone does the same after each edit).
+    private mutating func settleLight(since old: Project) {
+        guard self != old else { return }
+        settleLooks()
+        fillLogs()
     }
 
     /// Everything that belongs to the footage finds its place again after the clips changed from `old`.
@@ -238,6 +252,7 @@ extension Project {
             p.cleanStacks()
             p.keepStackTime(since: self)
             if !hand.held { p.holdParts(since: self, carried: hand.ids) }
+            p.settleLight(since: self)
             self = p
             return
         }
@@ -255,6 +270,7 @@ extension Project {
             p.normalizeOverlays()
         }
         if !hand.held { p.holdParts(since: self, carried: hand.ids) }
+        p.settleLight(since: self)
         self = p
     }
 
@@ -321,7 +337,7 @@ extension Project {
             // it looks like the footage around it: the same fill, color and effects as another clip of the same file
             var c = Clip(mediaFile: media, sourceDuration: length)
             c.motionBlurOn = false
-            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }); c.log = LogCurve.of(c.filter, file: nil) }
             if let like = clips.first(where: { $0.mediaFile == media && $0.stack == nil }) {
                 c = like
                 c.cut = nil
@@ -339,7 +355,7 @@ extension Project {
 
         case let .volume(id, to):
             try finite(to, "volume")
-            guard to >= 0, to <= 4 else { throw EditError("the volume goes from 0 (silent) through 1 (as recorded) to 4") }
+            guard to >= 0, to <= Gain.max + 0.01 else { throw EditError("the volume goes from 0 (silent) through 1 (as recorded) to 39 (32 dB louder)") }
             clips[try clipAt(id)].volume = to
 
         case let .speed(id, to):

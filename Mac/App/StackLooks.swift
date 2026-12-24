@@ -24,7 +24,8 @@ extension Project {
         stacks.isEmpty ? [] : stacks.filter { ids.contains($0.id) }.map { s in
             var l = Looks(s, at: at.flatMap { keyed(s, at: $0) })
             // (a voice is cleaned clip by clip, the first of them says how)
-            l.speech = clips.first { s.clipIDs.contains($0.id) && !$0.still }?.speech
+            let one = clips.first { s.clipIDs.contains($0.id) && !$0.still }
+            (l.speech, l.audioFX) = (one?.speech, one?.audioFX)
             return l
         }
     }
@@ -32,10 +33,11 @@ extension Project {
         for k in stacks.indices where ids.contains(stacks[k].id) {
             let now = at.flatMap { keyed(stacks[k], at: $0) }, voices = clips.indices.filter { stacks[k].clipIDs.contains(clips[$0].id) && !clips[$0].still }
             var was = Looks(stacks[k], at: now)
-            was.speech = voices.first.flatMap { clips[$0].speech }
+            (was.speech, was.audioFX) = (voices.first.flatMap { clips[$0].speech }, voices.first.flatMap { clips[$0].audioFX })
             var n = was, s = stacks[k]
             body(&n)
             if n.speech != was.speech { for i in voices { clips[i].speech = n.speech } }
+            if n.audioFX != was.audioFX { for i in voices { clips[i].audioFX = n.audioFX } }
             (s.filter, s.volume, s.anim, s.autoZoom, s.key, s.mask) = (n.filter, n.volume, n.anim, n.autoZoom, n.key, n.mask)
             if n.fxs != was.fxs { s.fxs = n.fxs.filter { $0.kind.fitsStack } }
             if let now {

@@ -39,18 +39,22 @@ enum StillVideo {
         guard let ui = UIImage(contentsOfFile: url.path), let cg = upright(ui) else {
             throw NSError(domain: "Bombocut", code: 3, userInfo: [NSLocalizedDescriptionKey: loc("This picture can't be opened.")])
         }
-        return try await make(from: cg)
+        return try await make(from: cg, shot: await RecordedDate.found(in: url))
     }
 
     /// A still video holding `image` (already upright). `dest`: where it goes (a new file in Media otherwise).
     /// `alpha`: its see-through parts stay see-through (HEVC with alpha, as GIFs in `GifVideo`).
-    static func make(from image: CGImage, to dest: URL? = nil, alpha: Bool = false) async throws -> URL {
+    /// `deep`: in 10 bits, for a freeze frame of log footage: a LUT stretches it so far that 8 bits show steps.
+    /// `shot`: when the picture was taken, written in the file (the VHS date reads it, `RecordedDate`; the photo itself
+    /// is not kept, and a movie without it says it was made today).
+    static func make(from image: CGImage, to dest: URL? = nil, alpha: Bool = false, deep: Bool = false, shot: Date? = nil) async throws -> URL {
         let w0 = CGFloat(image.width), h0 = CGFloat(image.height)
         let k = min(1, maxSide / max(w0, h0))
         let w = max(2, Int((w0 * k / 2).rounded()) * 2), h = max(2, Int((h0 * k / 2).rounded()) * 2)
         Paths.ensure()
         let out = dest ?? Paths.mediaURL("still-" + UUID().uuidString + ".mov")
         let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
+        if let shot { writer.metadata = [RecordedDate.stamp(shot)] }
         // HEVC above H.264's 4096 limit; both are hardware encoded
         let codec: AVVideoCodecType = alpha ? .hevcWithAlpha : max(w, h) > 4096 ? .hevc : .h264
         var compression: [String: Any] = [
@@ -59,16 +63,28 @@ enum StillVideo {
             AVVideoAllowFrameReorderingKey: false,
         ]
         if alpha { compression[kVTCompressionPropertyKey_TargetQualityForAlpha as String] = 1.0 }
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        var settings: [String: Any] = [
             AVVideoCodecKey: codec,
             AVVideoWidthKey: w,
             AVVideoHeightKey: h,
             AVVideoCompressionPropertiesKey: compression,
             AVVideoColorPropertiesKey: colorTags,
-        ])
+        ]
+        var format = kCVPixelFormatType_32BGRA
+        if deep, !alpha {
+            compression[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel as String
+            var fine = settings
+            fine[AVVideoCodecKey] = AVVideoCodecType.hevc
+            fine[AVVideoCompressionPropertiesKey] = compression
+            if writer.canApply(outputSettings: fine, forMediaType: .video) {
+                settings = fine
+                format = kCVPixelFormatType_64RGBAHalf
+            }
+        }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferPixelFormatTypeKey as String: format,
             kCVPixelBufferWidthKey as String: w,
             kCVPixelBufferHeightKey as String: h,
         ])
@@ -108,8 +124,13 @@ enum StillVideo {
         gen.requestedTimeToleranceAfter = .zero
         // iPhone HDR: brought to Rec. 709 the way the edit does it (`CompositionBuilder`). A single frame comes out of
         // the generator in HDR's own colors, and turning those into Rec. 709 is up to 12 of 255 darker (1.5.2 43).
-        if let track = try await asset.loadTracks(withMediaType: .video).first,
-           try await track.load(.mediaCharacteristics).contains(.containsHDRVideo) {
+        var hdr = false, log = false
+        if let track = try await asset.loadTracks(withMediaType: .video).first {
+            let (kinds, formats) = try await track.load(.mediaCharacteristics, .formatDescriptions)
+            log = formats.contains { CameraVideo($0).appleLog }
+            hdr = !log && kinds.contains(.containsHDRVideo)
+        }
+        if hdr {
             let vc = try await AVMutableVideoComposition.videoComposition(withPropertiesOf: asset)
             vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
             vc.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
@@ -119,7 +140,10 @@ enum StillVideo {
             vc.frameDuration = CMTime(value: 1, timescale: 600)
             gen.videoComposition = vc
         }
-        return try await gen.image(at: CMTime(seconds: seconds, preferredTimescale: 600)).image
+        let image = try await gen.image(at: CMTime(seconds: seconds, preferredTimescale: 600)).image
+        // Apple Log comes out with its numbers as they were recorded, like the edit has them, but without a name for
+        // their colors: read as sRGB they would change on the way into the movie
+        return log ? image.copy(colorSpace: space) ?? image : image
     }
 
     /// The image as pixels the right way up (photos carry their rotation as a flag).

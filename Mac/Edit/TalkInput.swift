@@ -359,7 +359,7 @@ extension Project {
         let start = clipStarts[k] + on.retime.local(atSource: s.at)
         var c = Clip(mediaFile: s.media, sourceDuration: s.length)
         c.motionBlurOn = false
-        if let l = s.like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }) }
+        if let l = s.like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }); c.log = LogCurve.of(c.filter, file: nil) }
         c.id = s.new
         c.inPoint = max(0, s.from)
         c.outPoint = min(s.to, s.length)

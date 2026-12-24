@@ -29,6 +29,16 @@ final class UIApplication: @unchecked Sendable {
     /// Asked before syncing: a Mac app syncs whether its window is in front or not.
     var applicationState: State { .active }
 
+    /// The Mac doesn't go to sleep on its own while something is being made (`KeepAwake`); its screen may.
+    var isIdleTimerDisabled = false {
+        didSet {
+            guard isIdleTimerDisabled != oldValue else { return }
+            awake.map(ProcessInfo.processInfo.endActivity)
+            awake = isIdleTimerDisabled ? ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "making a video") : nil
+        }
+    }
+    private var awake: NSObjectProtocol?
+
     func beginBackgroundTask(withName name: String, expirationHandler: (() -> Void)? = nil) -> UIBackgroundTaskIdentifier {
         let work = ProcessInfo.processInfo.beginActivity(options: [.userInitiated], reason: name)
         lock.lock()

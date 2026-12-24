@@ -46,6 +46,25 @@ enum TimelineSnap {
         return k >= ticks(start) && k < ticks(end)
     }
 
+    /// Pushing a layer out over the video's start or end (iOS 1.6 05): the first this many points only hold it there,
+    /// so a layer slid to the start or the end lands on it and the video gets longer only when it is meant to.
+    static let holdPoints = 44.0
+
+    /// An edge dragged to `t` over the video's ends (0 and `end`): held on them first (`hold` seconds), then further.
+    static func past(_ t: Double, end: Double, hold: Double) -> Double {
+        if t < 0 { return min(0, t + hold) }
+        if t > end { return max(end, t - hold) }
+        return t
+    }
+
+    /// The same for a whole layer `length` long moved to start at `start`: its start at the video's start, its end at
+    /// the video's end.
+    static func past(start: Double, length: Double, end: Double, hold: Double) -> Double {
+        if start < 0 { return min(0, start + hold) }
+        if start + length > end { return min(start, max(0, end - length, start - hold)) }
+        return start
+    }
+
     /// Every clip edge on the timeline: where each clip starts and ends.
     static func clipEdges(starts: [Double], durations: [Double]) -> [Double] {
         var out: [Double] = []
@@ -98,14 +117,16 @@ enum TimelineSnap {
     /// Where a layer moved or trimmed to `start` really starts. On a clip edge: exactly there. Moved (`length`
     /// given, the whole block goes) with its end on a clip edge: exactly that edge minus the length. Left where it
     /// was (`kept`): as it was. Anywhere else: the start of the 30 fps frame on screen there, as before (a layer
-    /// starting at the playhead shows on the paused frame).
-    static func place(start: Double, length: Double?, clipEdges: [Double], kept: Double? = nil, fps: Double) -> Double {
+    /// starting at the playhead shows on the paused frame). `lowest`: a layer can go in front of the video's start
+    /// (iOS 1.6 05).
+    static func place(start: Double, length: Double?, clipEdges: [Double], kept: Double? = nil, fps: Double,
+                      lowest: Double = 0) -> Double {
         if let e = clipEdges.min(by: { abs($0 - start) < abs($1 - start) }), abs(e - start) < onEdge { return e }
         if let k = kept, abs(k - start) < 1e-9 { return k }
         if let length {
             let end = start + length
-            if let e = clipEdges.min(by: { abs($0 - end) < abs($1 - end) }), abs(e - end) < onEdge { return max(0, e - length) }
+            if let e = clipEdges.min(by: { abs($0 - end) < abs($1 - end) }), abs(e - end) < onEdge { return max(lowest, e - length) }
         }
-        return max(0, (start * fps + 1e-6).rounded(.down) / fps)
+        return max(lowest, (start * fps + 1e-6).rounded(.down) / fps)
     }
 }

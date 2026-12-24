@@ -236,7 +236,7 @@ class StageLayers(private val r: StageRenderer) {
             shortNow[o.id] = short * k
             val local = ((r.t - o.start) * 1_000_000).toLong()
             val clock = RecordedDate.clock(o)
-            val info = LayerLooks.Info(0.0, WiggleFX.key("layer", o.id), r.live, { shortNow[o.id] ?: short }, clock?.let { c -> { _: Long -> c(r.us) } }) { kind ->
+            val info = LayerLooks.Info(0.0, WiggleFX.key("layer", o.id), r.live, { shortNow[o.id] ?: short }, clock?.let { c -> { _: Long -> c(r.us) } }, fxs.steps) { kind ->
                 FXChain.layerMask(o, kind)?.let { tr -> tr to { _: Long -> sourceNow[o.id] ?: 0.0 } } }
             for ((i, look) in LayerLooks.make(looks, rw, rh, smallShort * k, info).withIndex()) {
                 rw += 2 * look.pad; rh += 2 * look.pad

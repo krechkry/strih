@@ -14,6 +14,16 @@ struct LayerClip: Codable, Hashable {
     var canvas: Double
 }
 
+extension Effects {
+    /// The same sliders. How they are counted (`math`) belongs to the clip with all its keyframes, a layer shows only the
+    /// first of them.
+    func isSame(as o: Effects) -> Bool {
+        var e = self
+        e.math = o.math
+        return e == o
+    }
+}
+
 extension Overlay {
     /// How much bigger a layer's scale is than the clip's for the same size on screen (a layer starts at 70 % of the
     /// canvas, a clip fits or fills it).
@@ -52,6 +62,8 @@ extension Overlay {
         o.anim = c.anim
         o.asset = c.asset
         o.key = c.key
+        (o.log, o.audioFX) = (c.log, c.audioFX)
+        o.speech = SpeechFX.tuneCopy(c.speech, onto: nil)   // (of the voice a layer only has Autotune)
         if c.mask?.cutOut == true { o.mask = c.mask }   // a layer's mask always cuts out
         // (a clip's spins are kept in seconds of its footage, a layer's from its start)
         o.spinTrigger = c.spinTrigger.map { $0.moved { rt.local(atSource: $0) } }
@@ -104,7 +116,7 @@ extension Overlay {
         }
         if aspect != was.aspect { c.aspect = aspect }
         if desqueeze != was.desqueeze { c.desqueeze = desqueeze }
-        if effects != was.effects {
+        if !effects.isSame(as: was.effects) {
             c.effects = effects
             for k in c.keyframes.indices { c.keyframes[k].look.effects = effects }
         }
@@ -123,6 +135,9 @@ extension Overlay {
         if tracking != was.tracking { c.tracking = tracking }
         if spinTrigger != was.spinTrigger { let rt = c.retime; c.spinTrigger = spinTrigger?.moved { rt.source(atLocal: $0) } }
         if mask != was.mask { c.mask = mask }
+        if log != was.log { c.log = log }
+        if audioFX != was.audioFX { c.audioFX = audioFX }
+        if speech != was.speech { c.speech = SpeechFX.tuneCopy(speech, onto: c.speech) }
         return c
     }
 
@@ -141,6 +156,7 @@ extension Overlay {
         c.aspect = aspect
         (c.desqueeze, c.loop, c.asset, c.volume, c.disabled) = (desqueeze, loop, asset, volume, disabled)
         (c.effects, c.crop, c.filter, c.key) = (effects, crop, filter, key)
+        (c.log, c.audioFX, c.speech) = (log, audioFX, speech)
         time(&c)
         guard c.outPoint - c.inPoint > 0.01, abs(c.duration - duration) < 0.05 else { return nil }
         // covering the whole frame is what a clip calls filling it

@@ -90,9 +90,16 @@ struct ExportRange: Codable, Hashable {
     /// 0, fd, 2 fd…). A time on a frame boundary (a cut, the playhead on a frame) lands on that frame exactly; the
     /// timeline shows the same frames there.
     func frames(frameDuration fd: Double) -> (first: Int, end: Int) {
-        let first = max(0, Int((start / fd).rounded()))
-        let last = max(first + 1, Int((end / fd).rounded()))
+        let first = Self.frame(atOrAfter: start, fd)
+        let last = max(first + 1, Self.frame(atOrAfter: end, fd))
         return (first, last)
+    }
+
+    /// The first frame at `t` or after it (`t` on the composition's clock, like the cuts). The nearest one could lie
+    /// just before a cut: the part opened with one frame of the clip before, and one frame of the video's end
+    /// flashed before the end card (audit 1.5.2).
+    static func frame(atOrAfter t: Double, _ fd: Double) -> Int {
+        max(0, Int((Double(TimelineSnap.ticks(t)) / TimelineSnap.timescale / fd - 1e-6).rounded(.up)))
     }
 
     /// The part of the composition the export reads, on the export's frame grid.

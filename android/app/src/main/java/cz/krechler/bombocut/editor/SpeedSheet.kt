@@ -2,6 +2,8 @@
 // Smooth slow motion: frames mixed between the slowed source frames (engine/SmoothSlowMo.kt).
 package cz.krechler.bombocut.editor
 
+import cz.krechler.bombocut.model.isGap
+import cz.krechler.bombocut.model.isCut
 import cz.krechler.bombocut.model.drawnPose
 
 import cz.krechler.bombocut.model.Gain
@@ -217,6 +219,7 @@ fun EditorModel.fitAll(fill: Boolean) {
     val a0 = project.canvas.aspect
     mutate { p ->
         p.copy(clips = p.clips.map { c ->
+            if (c.isGap) return@map c
             val a = c.aspect ?: a0
             val fitB = cz.krechler.bombocut.model.Clip.baseFraction(a, false, a0)
             val fillB = cz.krechler.bombocut.model.Clip.baseFraction(a, true, a0)
@@ -342,14 +345,14 @@ val EditorModel.transitionRange: IntRange?
 val EditorModel.transitionCutForSelection: Int?
     get() {
         val r = transitionRange ?: return null
-        return if (transitionAtStart) (r.first - 1).takeIf { it >= 0 } else r.last.takeIf { it + 1 < project.clips.size }
+        return if (transitionAtStart) (r.first - 1).takeIf { project.isCut(it) } else r.last.takeIf { project.isCut(it) }
     }
 
 /** Opens the Transition panel the way iOS does: a clip at its end (the last clip at its start), a Stack at its start. */
 fun EditorModel.openTransitionForSelection() {
     transitionEdge = null
     val r = transitionRange ?: return
-    transitionAtStart = selectedStack != null || r.last + 1 >= project.clips.size && r.first > 0
+    transitionAtStart = selectedStack != null || !project.isCut(r.last) && project.isCut(r.first - 1)
 }
 
 /**
@@ -358,7 +361,7 @@ fun EditorModel.openTransitionForSelection() {
  * middle of the transition.
  */
 fun EditorModel.quickTransition(cut: Int) {
-    if (cut < 0 || cut + 1 >= project.clips.size) return
+    if (!project.isCut(cut)) return
     // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
     selectedClipID = project.clips[cut + 1].id

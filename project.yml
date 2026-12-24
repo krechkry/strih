@@ -33,6 +33,10 @@ targets:
       - path: BomboLibrary
         type: folder
         buildPhase: resources
+      # photos of real paper (CC0) for the Paper Texture effect, and where they come from
+      - path: PaperTextures
+        type: folder
+        buildPhase: resources
       # the beat and bar line model (Beat This!, Core ML), for robo songs
       - path: Models/BeatThis
         type: folder
@@ -83,7 +87,7 @@ targets:
         # iPhone and iPad (shipped from the build after 1.0's; once on the App Store, iPad can't be taken back)
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
-        MARKETING_VERSION: "1.5.2"
+        MARKETING_VERSION: "1.6"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Apple Intelligence (Helper questions) is only on iOS 26: weak, so the app still opens on iOS 18
@@ -135,6 +139,9 @@ targets:
         type: folder
         buildPhase: resources
       - path: BomboLibrary
+        type: folder
+        buildPhase: resources
+      - path: PaperTextures
         type: folder
         buildPhase: resources
       - path: Models/BeatThis
@@ -248,9 +255,11 @@ targets:
           - AdjustTests.swift
           - AdjustmentAreaTests.swift
           - AdjustmentLayerTests.swift
-          - AndroidGifsTests.swift
           - AnamorphicTests.swift
+          - AndroidGifsTests.swift
           - AppleLogFilterTests.swift
+          - AudioFXAppTests.swift
+          - AudioFXTests.swift
           - AutoMixTests.swift
           - AutotuneTests.swift
           - BeatTests.swift
@@ -269,6 +278,7 @@ targets:
           - CensorFXTests.swift
           - ChromaKeyTests.swift
           - ClipFXTests.swift
+          - ClipVolumeTests.swift
           - ColorRoundTripTests.swift
           - ContactShadowTests.swift
           - CropCurveStyleTests.swift
@@ -277,6 +287,7 @@ targets:
           - CutMaskTests.swift
           - CutStyleTests.swift
           - DadcamTests.swift
+          - DamagedMediaTests.swift
           - EndCardOverlayTests.swift
           - ExportRangeTests.swift
           - ExportStuckTests.swift
@@ -284,6 +295,8 @@ targets:
           - FilterFoldersTests.swift
           - FilterTests.swift
           - GainTests.swift
+          - GapRenderTests.swift
+          - GapTests.swift
           - GaussianBlurFXTests.swift
           - GifLibraryTests.swift
           - GifMakerTests.swift
@@ -291,20 +304,26 @@ targets:
           - GuideTests.swift
           - HSLSpeedTests.swift
           - HeldFramesShadowTests.swift
+          - HoldFramesTests.swift
           - InvertColorFXTests.swift
           - LayerAlphaEdgeTests.swift
           - LegacyImportTests.swift
           - LibraryShelfTests.swift
+          - LogGradeTests.swift
+          - LogMovieTests.swift
           - LowQualityTests.swift
-          - MissingClipTests.swift
           - MagicMaskTests.swift
           - MirrorTests.swift
+          - MissingClipTests.swift
           - MyGifsTests.swift
           - OverlayTrackingTests.swift
+          - PaperFXTests.swift
           - PinTests.swift
           - PreviewRateTests.swift
           - ProjectDuplicateTests.swift
           - ProjectFileTests.swift
+          - SharedTracksScenesTests.swift
+          - SharedTracksTests.swift
           - SilenceTests.swift
           - SlowMoAudioTests.swift
           - SonyLogTests.swift
@@ -313,10 +332,13 @@ targets:
           - SpeechWorkersTests.swift
           - SpeedCurvePlaybackTests.swift
           - StabilizationTests.swift
+          - StackAnyTwoTests.swift
           - StackLayerTests.swift
           - StackTests.swift
+          - SteadyTests.swift
           - StickerTests.swift
           - SubjectTrackerTests.swift
+          - TestMedia.swift
           - ThumbnailCacheTests.swift
           - TimelinesTests.swift
           - TransitionTests.swift

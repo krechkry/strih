@@ -5,6 +5,8 @@ struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @ObservedObject private var purchases = Purchases.shared
+    /// What Restore purchase found out, when it isn't the purchase itself.
+    @State private var restoreAnswer: String?
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -26,7 +28,14 @@ struct AboutView: View {
                             pill("Send feedback", "envelope.fill") { openURL(url) }
                         }
                         if purchases.access != .owned {
-                            pill("Restore purchase", "arrow.clockwise") { Task { await purchases.restore() } }
+                            pill("Restore purchase", "arrow.clockwise") {
+                                Task {
+                                    await purchases.restore()
+                                    restoreAnswer = purchases.error
+                                    purchases.error = nil
+                                }
+                            }
+                            .disabled(purchases.busy)
                         }
                     }
                     if purchases.access == .owned {
@@ -47,6 +56,7 @@ struct AboutView: View {
                     credit("Firefox Translations", "Mozilla. Caption translation models, downloaded per language. License: MPL 2.0.")
                     credit("bergamot-translator", "Mozilla and the Bergamot project. The offline translation engine. License: MPL 2.0.")
                     credit("Google Fonts", "The fonts for texts and captions, by their designers. License: SIL Open Font License 1.1 (Luckiest Guy and Ultra: Apache 2.0).")
+                    credit("Paper Texture", "ambientCG and the National Archives of the Netherlands. Photos of real paper and stains for the Paper Texture effect. License: CC0 1.0.")
                     if MagicMask.enabled { credit("EdgeTAM", "Meta Platforms, Inc. Magic Mask, follows what you paint through the clip. Converted to Core ML for BOMBOCUT, downloaded on its own. License: Apache 2.0.") }
                     credit("ZIPFoundation", "Thomas Zoechling. Packs projects into .bbc files. License: MIT.")
                     credit("Apple Vision, Video Toolbox, Core Image", "Subject tracking, masks, motion blur, smooth slow motion, effects.")
@@ -64,9 +74,13 @@ struct AboutView: View {
             }
             .background(Theme.bg)
             .navigationTitle("About")
+            // the answer used to be shown nowhere here (audit 1.5.2)
+            .alert("BOMBOCUT", isPresented: Binding(get: { restoreAnswer != nil }, set: { if !$0 { restoreAnswer = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(restoreAnswer ?? "") }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.body.weight(.bold)) }
+                ToolbarItem(placement: .topBarTrailing) { EndButton(end: .close, inBar: true) { dismiss() } }
             }
         }
     }

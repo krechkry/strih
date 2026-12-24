@@ -82,6 +82,8 @@ import cz.krechler.bombocut.helper.HelperAnchor
 import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.engine.Waveforms
 import cz.krechler.bombocut.engine.timelineMarks
+import cz.krechler.bombocut.model.isCut
+import cz.krechler.bombocut.model.isGap
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.CaptionCue
 import cz.krechler.bombocut.model.Clip
@@ -120,7 +122,10 @@ internal fun ClipStrip(model: EditorModel, tl: TimelineState, place: TimelinePla
             val held = r != null && c.id in r.ids
             val slide by animateFloatAsState(starts[i].toFloat(), if (r != null && !held) tween(180) else snap(), label = "slide")
             val at = if (r == null) starts[i] else if (held) r.start + r.dt + starts[i] - starts[block] else slide.toDouble()
-            if (near(at, at + c.duration)) {
+            if (c.isGap && near(at, at + c.duration)) {
+                val pc = Piece.of(at, c.duration, seen)
+                GapBlock(((at + pc.a) * px).dp, ((pc.b - pc.a) * px).toFloat() - 1.5f, stripY, c.duration, model.selectedGap?.id == c.id && kind == null, held = held, faded = r != null && !held)
+            } else if (near(at, at + c.duration)) {
                 val slipping = model.slip?.id == c.id
                 val alpha = when {
                     held || slipping -> 1f
@@ -154,6 +159,8 @@ internal fun ClipStrip(model: EditorModel, tl: TimelineState, place: TimelinePla
             }
         }
     }
+    // a layer being dragged out in front of the first clip or past the last one: the empty place it is about to open
+    for (g in model.openingGaps) GapBlock((g.start * px).dp, ((g.endInclusive - g.start) * px).toFloat() - 1.5f, stripY, g.endInclusive - g.start, picked = false, opening = true)
     if (r == null) {
         // where a transition blends two clips the one coming in is shaded, with a line rising across it
         for (k in 1 until p.clips.size) {
@@ -171,6 +178,23 @@ internal fun ClipStrip(model: EditorModel, tl: TimelineState, place: TimelinePla
     if (r == null) {
         CutMarks(model, place, px, stripY, seen)
         if (model.showCutButtons) CutButtonRow(model, place, px, stripY, seen)
+    }
+}
+
+/** An empty place on the main track (iOS GapTile, 1.6 05): barely there, the background shows and only the layers over it. A
+ *  tap picks it (lime), then it can be closed. `opening`: a layer is just being dragged out there. */
+@Composable
+private fun GapBlock(x: Dp, width: Float, y: Dp, length: Double, picked: Boolean, opening: Boolean = false, held: Boolean = false, faded: Boolean = false) {
+    val lime = picked || opening
+    Box(Modifier.zIndex(if (held) 2f else 0f).unclamped().offset(x = x, y = y).size(maxOf(2f, width).dp, LaneLayout.strip)
+            .graphicsLayer { alpha = if (faded) 0.6f else 1f }
+            .semantics { contentDescription = loc("Empty place") }
+            .background(Color.White.copy(alpha = if (picked) 0.1f else 0.045f), RoundedCornerShape(6.dp))) {
+        Canvas(Modifier.matchParentSize()) {
+            frame(if (lime) Theme.accent else Color.White.copy(alpha = 0.22f), if (picked) 2f else 1f, 6f, if (picked) null else floatArrayOf(4f, 4f))
+        }
+        if (width > 44) Text(Fmt.duration(length), color = if (lime) Theme.accent else Color.White.copy(alpha = 0.5f), fontSize = 10.sp, lineHeight = 12.sp,
+                             fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
     }
 }
 
@@ -380,7 +404,7 @@ private fun StackLock(st: ClipStack, modifier: Modifier, open: () -> Unit) {
 @Composable
 private fun CutMarks(model: EditorModel, place: TimelinePlaces, px: Float, stripY: Dp, seen: ClosedFloatingPointRange<Double>) {
     val pk = model.applyPick?.takeIf { it.cuts } ?: return
-    for (k in 1 until model.project.clips.size) if (place.starts[k] in seen) {
+    for (k in 1 until model.project.clips.size) if (place.starts[k] in seen && model.project.isCut(k - 1)) {
         val id = model.project.clips[k].id
         CutPickMark(source = pk.source == id, picked = id in pk.picked, Modifier.unclamped().offset(x = (place.starts[k] * px).dp - 22.dp, y = stripY - 4.dp).zIndex(3f))
     }

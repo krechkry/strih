@@ -288,6 +288,243 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Do mobilu projde nejvíc 30 MB na soubor, proto má export velikost `mobile`: HEVC, podle délky 720p, 540p nebo 360p. Dlouhé video radši po částech.
 - Co smí model, se kontroluje dvakrát: na začátku a těsně před zápisem. Důvod: člověk ho může zastavit, když úprava už běží.
 - Záběry z cizího disku můžou zůstat na něm: projekt má jen odkazy a videa jdou do zadané složky. Důvod: 90 GB materiálu se na Mac nevejde a na disk klienta se nic zapisovat nemá.
+## 2026-12-24: Nové první spuštění projité živě v simulátoru (iOS 1.5.2 46)
+- **Proč v simulátoru:** Krystofův Apple účet už 7 dní měl, na jeho iPhonu se nový začátek neukáže. Zkoušelo se Release sestavení, nákupy přes `Bombocut.storekit`.
+- **Bez internetu se appka na ceny ptá potichu.** Nedostupný App Store se hlásí, jen když někdo opravdu kupuje, obnovuje nákup nebo otevře stránku s koupí. Dřív hláška počkala a vyskočila na stránce Export.
+- **Cena na Domů se nikdy neuřízne**, radši se na dva řádky zalomí počet dní. "Koupit za 24..." místo 249 Kč byla lež.
+- **Závěrečná karta na stránce Export je jedno pole** (vypínač, čára, tlačítko koupě), jak bylo zamýšlené od začátku. Prázdný proužek mezi nimi byla chyba, ne vzhled.
+- **Výpadek spojení při koupi se říká slovy**, ne číslem chyby.
+- Texty se neměnily. Co by stálo za úpravu, je v roadmapě.
+
+## 2026-12-24: Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení od uživatele 1.5.1)
+- **Co víme:** pokusem se povedlo náhled zastavit napořád, i po restartu appky, dvěma způsoby. Poškozený soubor v projektu (zvuk, který jde otevřít, ale má uvnitř vadná data, nebo klip, který nejde otevřít vůbec) a vadná lehká kopie klipu. Každé další Play skončilo stejně.
+- **Co je jen podezření:** přesný text "Náhled nejde přehrát" se v simulátoru vyvolat nepovedl. Appka ho píše, když iOS třikrát za sebou restartuje přehrávací služby. Nejpravděpodobnější cesta k tomu je paměť: 60 krátkých vrstev s videem za sebou drželo 1,2 GB. Kolik snese iPhone, změřené není.
+- **Vrstvy a zvuky, které se nepotkají, sdílí stopu** (`SharedTracks`). Stejných 60 vrstev bere 96 MB. Sdílí jen věci stejného formátu s mezerou aspoň čtvrt sekundy. Zrychlené a zpomalené zvuky mají dál vlastní stopu, protože sdílená mění jejich zvuk. Obraz je na snímek stejný jako dřív v náhledu, v exportu i v HDR exportu: přechody, Stack s rychlostí, rychlost a keyframy na vrstvě, průhledné vrstvy (GIF, vyříznutá postava) i vrstvy přes sebe o vlásek. Zvuk taky, kromě míst, kde ho iOS pokaždé smíchá trochu jinak i beze změny: konce zrychlených zvuků a první chvilka prolínačky (`SharedTracksTests`, `SharedTracksScenesTests`). Projekt se nemění.
+- **Poškozený soubor se hledá, až když se náhled zastaví** (`DamagedMedia`), ne při každém otevření: čtení všech souborů by u velkých projektů trvalo minuty. Za vadný se bere, jen když selže dvakrát po sobě.
+- **Vynechaný soubor si appka pamatuje jen do zavření** a do projektu nic nezapisuje. Stejný soubor přidaný znovu hraje.
+- **Z telefonu se maže jen lehká kopie nebo vyčištěná řeč, které si appka vyrobila sama.** Soubory od uživatele nikdy.
+- **Klip s vadným místem uprostřed se nevynechává**, zbytek je v pořádku: appka řekne číslo klipu a čas.
+- **Lehčí náhled** (menší obraz, nejvýš 4 vrstvy s videem naráz, bez plynulého zpomalení) přijde, až když plný umírá dokola. Do zavření projektu, export je vždycky celý.
+- **Export nic nevynechá potichu:** před exportem appka otevře všechny soubory a zeptá se ("Něco bude chybět": Přesto exportovat / Zrušit). Pozná neotevíratelné soubory i soubory useknuté uprostřed. Zvuk vadný uprostřed export zastaví a pojmenuje. Obraz vadný uprostřed (ne useknutý) se dopředu poznat nedá, to by trvalo skoro jako export: obraz v tom místě stojí a video se vyexportuje. Když ho předtím našel náhled, export ho hlásí taky.
+- **Pod hláškou o náhledu je malým písmem řádek pro podporu:** verze, typ iPhonu, iOS, číslo chyby Applu, počet stop, klipů a vrstev. Stačí screenshot.
+- **Hlasitost klipů** (stará chyba, našla se cestou): iOS mezi dvěma nastavenými hlasitostmi na jedné stopě plynule přejíždí. Klip teď svou hlasitost drží až do konce (`ClipVolumeTests`). Vrstvy a zvuky to mají ošetřené od sdílení stop.
+- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají, na webu ta věta zatím není: potřebuje Krystofovo schválení a spolu s vydáním 1.5.2 na `main`.
+
+## 2026-12-24: Podpisový klíč pro Android
+- Krystof schválil vytvoření. Hlavní klíč bude držet Google (Play App Signing), my máme jen nahrávací klíč na Mac Studiu mimo repo, druhá kopie patří do Krystofova správce hesel. CI klíč nedostane.
+
+## 2026-12-24: Obrázky pro Google Play
+- Krystof schválil úvodní grafiku a screenshoty. V grafice je uprostřed větší týpek z ikony, ostatní postavičky se kolem něj překrývají s lehkým stínem, vedle nápisu nikdo.
+- Zelená všude přesně `#E4FF5A`. Kresby v `art/memes/svg` jsou uložené světlejší (`#E8FD6E`), při použití v obrázcích je přebarvit.
+
+## 2026-12-24: Zásady soukromí i pro Android
+- Krystof schválil text a nahrání na web. Jedna stránka pro iPhone i Android, oddíl Android popisuje systémový výběr videí, mikrofon, stahování, Google Play a zálohu do Google účtu.
+
+## 2026-12-24: Google Play přes firemní účet
+- Směr je firemní účet (Organization). Nemá povinný test s 12 lidmi na 14 dní ani ověření na skutečném Androidu a adresa je u placené appky vidět u obou typů. Když číslo D-U-N-S nepůjde získat, záloha je osobní účet.
+- Neplatí se nic, dokud není číslo D-U-N-S a nesedí zapsané jméno a adresa: Google poplatek nevrací a firemní účet na osobní převést nejde.
+- Test s lidmi bude i tak, appka na skutečném telefonu ještě neběžela. Podrobně [google-play.md](google-play.md).
+
+## 2026-12-24: 1.5.2 připravená v App Store Connect
+- Krystof: "Prep 1.5.2 na release". Verze 1.5.2 s buildem 2612232116, texty pro cs, en-US, en-GB, en-AU a poznámka pro App Review, kde nákupy najde (okno Applu už při spuštění není). Odeslání a vydání dělá Krystof. Texty v [release-1.5.2.md](release-1.5.2.md).
+- Vydání po schválení je ruční, jako u 1.5: mění se placení, takže web podpory (`main`) se má změnit ve stejnou chvíli.
+- V popisu je nově i Sony S-Log3, GIFy a vrstvení efektů, zbytek zůstal. Screenshoty a klíčová slova z 1.5.1.
+
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, schválené, ve `v1.5`)
+- **Krystof schválil celý úvod do 1.5.2** po videu s novým tělem Bomba ("tak to je strop bracho"). Android a Mac ho převezmou později.
+- Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
+- **7 dní až po prvním videu** (Krystof: "free trial dát po prvním exportu", "potvrzení skrz ten Apple Pay, což je ta děsivá část, nechme až po prvním exportu"). Nový člověk stříhá bez omezení a první video vyexportuje bez otázek. Nabídka přijde, až když na hotovém videu ťukne na OK nebo Zpět, takže Sdílet nic nezakryje. "Teď ne" nebo zavřené okno Applu: stříhá dál a stejná obrazovka přijde před dalším videem.
+- **Úvod je jen přivítání a cesta** (Krystof: "dal bych pryč úplně všechny ty nastavení"). Zastávky: Teď / Po prvním videu / Potom.
+- **Základní, nebo Pokročilý** se ptá lidsky, když se otevírá první projekt, a jen nových lidí. Otázka je místo editoru, ne přes něj, takže se nemá s čím překrýt, a Bombo mezitím ustoupí. V Základním po 10 vytvořených projektech přijde po exportu náhodně (zhruba každý třetí) návrh na Pokročilý. Jednou, a nikdy spolu s nabídkou 7 dní ani s hodnocením v App Storu.
+- **iCloud se neptá nikoho** (Krystof: "nech to prostě vypnutý a když to někdo bude hledat, tak v nastavení to najde"). U nové instalace je vypnuté všechno. Synchronizace předvoleb dřív běžela i bez volby: komu běží, tomu si ji appka při prvním startu zapíše jako zapnutou (`CloudPrefs.keepRunning`), takže ji nový výchozí stav nevypne. Kdo ji má zapnutou na jiném zařízení se stejným Apple ID, tomu se zapne i tady jako dosud.
+- **Jazyky titulků a model 650 MB** až při prvním otevření titulků.
+- **Rozhoduje se na jednom místě:** `FirstRun` (co se otevře) a `TrialGate` (kdy se ptá na 7 dní). Video opouští appku jen dvěma cestami: stránka Export (celé, část, i z domovské obrazovky) a vyříznutá postava nebo matte v Masce. GIF jen přibude do knihovny. Vyříznutá postava použitá jako vrstva appku neopustí, na tu se neptá.
+- **Co se počítá jako první video:** jen hotové, uložené do Fotek nebo sdílené. Zrušený, nepovedený ani cvičný export u Bomba ne. Hodnocení v App Storu se po prvním videu nového člověka neukáže, přijde s dalším, aby nechodily dvě věci naráz.
+- **Bez internetu:** první video jde i tak. Další počká, protože 7 dní spouští App Store. Appka klidně řekne, že stačí chvilka na internetu a že projekt je v bezpečí.
+- **Koupit hned** jde v Nastavení > Tvůj BOMBOCUT (i spustit 7 dní a obnovit nákup). Najde to tam i recenzent Applu, poznámka pro něj je v [app-store.md](app-store.md).
+- **Známé a v pořádku:** kdo appku smaže a nainstaluje znovu bez spuštěných 7 dní, má zase jedno video zdarma. Hlídat by to šlo jen serverem nebo stopou v telefonu.
+- **Slova:** "trial" není nadpis, v češtině není vůbec. "Zkušební verze" zmizela i z domovské obrazovky a z obrazovky koupě ("Zdarma ještě 5 dní").
+- **Obrazovka "Teď se ozve Apple"** (Krystof 2026-12-23: "Dej pryč 'první video máš hotové'"): text je jeho, doslova: "Teď začne tvých 7 dní zdarma, nic se automaticky nestrhne ani nezaplatí, tohle je jen potvrzení." Stejný po prvním videu, před dalším videem i z Nastavení. Žlutý řádek o tom, že se nic nestrhne, šel pryč, věta říká totéž.
+- **Pravidlo Applu 3.1.1** plní šedý text na téhle obrazovce: "Potom zaplatíš jednou 249 Kč, nebo nic. Bez koupě už nejde stříhat, jen exportovat." Zvažovalo se dát ho pryč a říct to v cestě, Krystof ho tam nechal ("Ne tak to tam nech asi no"). Okno Applu nepřijde, dokud na obrazovce není cena. Že jde závěrečná karta vypnout, říká stránka Export, kde se vypíná. Okno se nenapodobuje.
+- **Ceny jen z App Storu.** Když neodpoví, jsou tam slova "Zdarma" a "Jednou", žádná vymyšlená částka.
+- Kdo dřív skončil u okna Applu, dostane přivítání a cestu a je uvnitř. Běžících 7 dní, koupě a jejich konec se nemění.
+- 7 dní dál běží přes nákup za 0 u Applu, telefon sám je nepočítá. Neměří se nic: jestli to pomohlo, ukážou jen reporty App Storu.
+- **Druhé kolo kreslení** (Krystof: "je to hrozně nasekaný na sobě, hrozně moc textu a ruzných barev a písem", "nech to dýchat"): přivítání je nejdřív jen "Ahoj, vítá tě BOMBOCUT" na prázdné stránce, pak nápis sjede dolů a na jeho místě se staví jedna časová osa. Popisky čistým písmem bez obrysu, barvy jen černá, bílá a žlutozelená, dole jen tlačítko. Ťuknutí pozdrav přeskočí, s Omezit pohyb se jen prolíná, s VoiceOver je tlačítko hned.
+- **Třetí kolo, animace časové osy** (Krystof: "ten timeline je docela slop", "víc snappy", "všechny pohyby by měly mít lehkou setrvačnost a secondary motion"): z klipů zmizely hlavy Deadpana, stříhací linka i řádky s ikonami. Klipy jsou tmavě šedé a stříhá je Bombo Jr. tím, kam doskočí. Skočí na klip a ten se od toho místa zbarví do žlutozelena, proletí pod klipy a nad klipy a za ním naskočí zvuk a vrstvy. Hotová osa půl vteřiny stojí a celá odletí doprava. Kolo trvá 6,2 vteřiny a běží dokola, pozdrav je jen jednou.
+- **Tělo Bomba v přivítání** (Krystof: dráhy a rychlost jsou super, ale tvar "neodpovídá to té rychlosti", "když poskočí, tak by se měl logicky zmáčknout"): tvar se počítá přímo z dráhy, bez pružiny. Čím rychleji letí, tím je delší (nejvýš o pětinu, pomalu a nahoře ve skoku je to kulička), v zatáčce se prohne po ní, při dopadu se zmáčkne podle rychlosti dopadu, odrazem se jednou natáhne a je zase kulatý. Před skokem ze vzduchu se přikrčí. Obsah těla zůstává stejný. V průvodcích zůstává tvar, jaký byl, tam se hýbe málo a jedním směrem.
+- **Bombo v přivítání létá podle stejných pravidel jako v průvodcích.** `HelperBall` má let v samostatné funkci a `WelcomeFilm` ji volá, takže se nemůžou rozejít (hlídá to test). Průvodci se chovají beze změny. Animace se spočítá jednou dopředu a pak se jen přehrává, takže jde zkontrolovat snímek po snímku.
+- **Omezit pohyb:** čtyři stojící obrázky, které se prolnou. Když je v popředí něco jiného, animace počká a pokračuje od stejného místa. Tlačítko přijde s prvním klipem a dál se nemění.
+- **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí.
+- **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná"). Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
+
+## 2026-12-23: Efekt Textura papíru (iOS 1.5.2 45)
+- Krystof: "overlay nedokonalostí papírové textury, merged skrz Multiply, kdyby šlo použít Real fotky". V angličtině Paper Texture, typy Clean / Mid / Dirty, česky Čistý / Použitý / Špinavý.
+- **Papír je bílý:** fotka se srovná (nerovné světlo pryč, samotný papír na bílou), takže Multiply ztmaví jen nedokonalosti. Na černé vidět není nic, to je vlastnost Multiply. Síla 50 = tak silné, jak jsou na papíru, 100 = dvakrát.
+- **Žádný roh ani šev:** fotka se opakuje beze švu a jedno opakování je dlouhé jako úhlopříčka obrazu. Ať se otočí a posune jakkoli, pokryje celý obraz a nic na ní není vidět dvakrát. Proto taky není potřeba posuvník Velikost.
+- **Náhoda z klipu:** při každé změně jiná z tří fotek (nikdy dvakrát stejná za sebou), náhodný posun, zrcadlení a otočení do nastaveného úhlu (Náhodné otočení 100 = až 180 stupňů na obě strany). Všechno se počítá z čísla klipu a pořadí papíru, takže náhled a export jsou stejné. Držet snímky je stejný výpočet jako u Wiggle (`HoldFrames`), úplně vlevo "Stojí".
+- **"Stojí" = jeden papír pro všechno:** v krajní poloze leží papír stejně na všech klipech a vrstvách, takže za střihem (Rozdělit, Odstranit ticho) neposkočí. Rozhodl INBOX podle auditu, Krystof o tom ví a může to změnit. Dva různé klipy s papírem na "Stojí" mají proto stejné skvrny na stejném místě. U ostatních hodnot má každý klip své listy jako dřív. U vrstvy s keyframy velikosti se v téhle poloze zrno řídí její vlastní velikostí, ne největším keyframem, aby obě půlky rozdělené vrstvy měly papír stejně velký.
+- **HDR export:** násobí se stejná čísla jako v náhledu (převod v `HDRTone`), jinak by skvrny vyšly tmavší.
+- **Vrstvy:** mění se jen barvy, průhlednost ne, takže papír je jen tam, kde je obraz. Zrno je stejně velké jako na klipu pod vrstvou, při keyframech velikosti roste s vrstvou.
+- **Starší verze:** projekt s papírem říká, že potřebuje `fx.paper`. Android a iPhone, které tuhle kontrolu mají (iPhone od 1.5.2) a papír neumí, ho otevřou jen k prohlížení nebo jako kopii a nic se v něm neztratí. iPhone s 1.5.1 a starší kontrolu ještě nezná: projekt otevře normálně, papír neukáže a po uložení ho ztratí, stejně jako ostatní nové efekty 1.5.2. Pomůže jen aktualizace všech zařízení.
+- **Fotky jen CC0** (Krystof): ambientCG (Paper 001, 002, 003, 005, Surface Imperfections 002, 006, 012) a dvě předsádky fotoalb z Národního archivu Nizozemska na Wikimedia Commons. Licence ověřená u každé na její stránce 2026-12-23, zdroje, autoři, odkazy a recepty v `PaperTextures/sources.json`, poděkování v O appce. Dohromady 3,9 MB. Originály jsou v `BOMBOCUT/assets/papir-textury/originaly/`.
+- Nepoužité: hezké staré listy (Löffelholzův kodex, deník z NYPL), které jsou volné dílo, ale ne CC0.
+- **Vlastní skeny:** `tools/paper-textures.swift` udělá z fotky papíru hotovou texturu, stačí ji uložit pod stejným jménem (`clean-1.jpg` až `dirty-3.jpg`).
+
+## 2026-12-23: Zásady soukromí popisují iCloud (INBOX)
+- Krystof schválil text: "BOMBOCUT umí synchronizovat styly, nastavení a projekty přes tvůj vlastní iCloud. V Nastavení to kdykoli zapneš nebo vypneš. My nic z toho nevidíme." Nahradil "žádný cloud" v zásadách (EN i CS), stejné tvrzení zmizelo i ze stránky podpory. Platí pro 1.5.1 i 1.5.2.
+- Na webu (`main`) od 2026-12-23. Odstavec o Knihovně zvuků je na webu taky (Krystof schválil, 62435017).
+
+## 2026-12-23: Audit 1.5.2 před App Store (iOS 1.5.2 44)
+- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy jsou ve `v1.5`, Krystof sloučení schválil 2026-12-23 ("Ano, sloučit").
+- **Export je zamčený na stav, ve kterém začal** (`ExportHold`): co v editoru doběhne během něj, se kreslí až potom. Dřív četl export stejné úložiště jako náhled.
+- **Zavřený editor smí do projektu jen doplnit výsledek své práce**, a jen když projekt mezitím nikdo nezměnil, nesmazal ani znovu neotevřel. Jinak se výsledek zahodí, novější verze má vždycky přednost.
+- **Neuložená změna se říká nahlas** a zkouší se znovu. Synchronizace nebere za uloženou verzi, která je jen v paměti.
+- Stop motion a Dlouhá závěrka na Vrstvě úprav počítají ve stejných barvách jako zbytek obrazu (`FrameCompositor.videoSpace`). V TestFlightu 1.5.2 byly tmavší, projekty se nemění, jen se začnou kreslit správně.
+- Titulky se ukládají do stopy, pro kterou se začaly dělat (`CaptionHome`), ne do té, která je zrovna vybraná.
+- Poškozené video u Pozpátku a vyříznuté postavy nemá test: systém chybu hlásí jen někdy, test by padal náhodně.
+
+## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
+- Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
+- Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.
+- **Snímek = 1/30 sekundy od začátku klipu** (střih běží vždy na 30). Skok je tedy okamžik klipu, ne pořadí snímku v souboru, proto padne stejně v náhledu i v exportu na 24, 25, 50 a 60 fps. Po rozstřižení začíná každá půlka od své první kresby, při změně rychlosti a Pozpátku se počítá hotový čas, ne čas záběru.
+- **Se Stop Motion** na stejném klipu nebo vrstvě se kresba mění jen na jeho skocích: Držet snímky se zaokrouhlí na celé skoky (při 12 obrazech za sekundu a výchozích 3 snímcích je nová kresba s každým obrazem).
+- **Stará data:** Wiggle bez pole `hold` (projekty, uložené sady, 1.5.2 v TestFlightu) zůstane plynulý. Nově přidaný Wiggle je stop motion, i když si telefon pamatuje poslední nastavení z doby před Držet snímky.
+- Společný výpočet `Model/HoldFrames.swift` (Android `model/HoldFrames.kt`), stejný použije Paper texture. Parity fixtures `shared/parity/holds.json`.
+
+## 2026-12-23: Upscaler jen PiperSR, Paper texture do 1.5.2 (INBOX)
+- Upscaler v 1.6: jen PiperSR. Krystof: Real-ESRGAN "nepoužívat vůbec", ani jako volbu "Vyčistit" (dělá plastovou pleť a překresluje oči a písmena). Model Applu ne (3 až 7 GB paměti).
+- Wiggle je primárně stop motion s posuvníkem Hold frames, plynulý pohyb zůstává jako možnost.
+- Nový efekt Paper texture jde ještě do 1.5.2. Fotky papíru jen CC0.
+- Jeden build 1.5.2 do TestFlightu, až budou oba efekty ve `v1.5`.
+
+## 2026-12-24: Timeline začíná a končí čímkoliv (iOS 1.6 05)
+- Krystof: "měli bychom mít možnost u iOS (i Android) verze moct začít a končit timeline např. overlay, text i gif. Teď to nejde." A "musí fungovat sync s ios verzí, tzn. že si nesmí protiřečit funkce". Schváleno "Ano, postav", hotové chování podle obrázků **schváleno Krystofem 2026-12-24** (přes INBOX: "Ano do 1.6").
+- **Stejný zápis jako na Macu:** prázdné místo je vypnutý klip se souborem `gap` (`Bombocut/Model/Gap.swift`, na Macu `ProjectDoc.swift` a `Cuts.swift`). Nic nového ve formátu projektu, starší verze (1.5.x) projekt otevře, prázdné místo hraje jako pozadí, jen u něj píše chybějící klip.
+- **Klipy na sebe dál navazují.** Střih, zkrácení, smazání ani přesun klipu mezeru nikdy neudělá.
+- **Mezeru dělá jen vrstva, kterou někdo přetáhne nebo natáhne ven.** U začátku a konce se vrstva nejdřív zastaví (44 bodů tahu) a pustí se dál, až když se táhne dál. Rychlé přitažení textu na začátek tak nic neposune.
+- **Video začíná a končí tam, kde vrstva.** Když se vrstva zkrátí, posune zpátky nebo smaže, mezera se zmenší nebo zavře sama. Černo bez ničeho na začátku tedy na mobilu udělat nejde, to umí jen Mac, a mobil takové místo z Macu nechá být.
+- **Před první klip:** klipy, ostatní vrstvy, zvuky i titulky se posunou všechny spolu, playhead zůstane na stejném místě videa.
+- **Hudba, titulky a vrstva úprav video neprodlouží.** Není v nich nic vidět.
+- **Starý projekt se nezmění.** Vrstva, která přečnívala přes poslední klip, se dál uřízne, dokud ji někdo sám nepřetáhne. Délka i snímky ověřené testy (`GapTests`, `GapRenderTests`).
+- **Vybraná mezera** má v liště Bez mezery, Text, Překrytí a GIFy. Přechod, prolnutí hran, skupina ani Použít na se u ní nenabízí. Titul s mezerou jde zařadit i mezi klipy, přesune se klip před něj.
+- **Nový text na úplném konci** (playhead na posledním snímku) přijde za poslední klip. Jinde se vejde do videa jako dřív.
+- **Prázdný projekt** na Domů. První klip se pak přidá za titul, ne pod něj.
+- **Skládání videa se neměnilo,** mezeru už přehrát umělo (náhradní obraz jako u chybějícího klipu, vypnutý, takže je vidět jen pozadí).
+
+## 2026-12-24: Úpravy na LOG záběrech (iOS 1.6 04)
+- Zadání z INBOXu: Úpravy u LOG záběru mají pracovat s celým rozsahem původních 10bitových dat, i když je na klipu filtr nebo LUT. Efekty mají dál pracovat s převedeným obrazem. **Schváleno Krystofem 2026-12-24** (přes INBOX: "Ano, do 1.6") podle obrázků expozice a teploty před a po. Tabule okno, stůl, odstín a vše dohromady neviděl, leží s ostatními v `assets/nahledy/log-upravy-2026-12/` (mimo git).
+- **Kdy platí:** klip, Stack a video ve vrstvě, o kterých appka ví, že jsou v logu: Apple Log ze značky souboru, S-Log3 z údajů kamery, nebo LOG filtr na klipu. Filtr má přednost před souborem. Jen v logu, ne na běžném Rec.709 záběru.
+
+| Nástroj | Kde se počítá | Proč |
+|---|---|---|
+| Expozice | světlo scény, před LUTem | log se rozbalí, vynásobí 2^EV a zabalí zpátky, takže +1 EV je přesně jedna clona. Posuvník 50 = 1 EV, 100 = 2 EV, jako dřív u běžného záběru |
+| Teplota, Odstín | světlo scény, v barvách kamery | je to vyvážení bílé. Celý posuvník = krok mezi 6500 K a 3500 K (žárovka proti dennímu světlu). +100 vrátí přesně to, co udělalo -100 |
+| Kontrast | log, kolem 18 % šedé | šedá karta zůstane na místě, světla ani stíny se neuříznou |
+| Světla, Stíny | log, přes celý rozsah | stejné tvary jako u běžného záběru, ale natažené od černé po nejjasnější věc, kterou kamera umí. Horní konec se hýbe s Expozicí |
+| Křivky | log, před LUTem, rozsah ohnutý tak, že 18 % šedá je na 0,46 | body v editoru křivek sedí na tónech jako u běžného obrazu. Za konci křivka pokračuje, nic neuřízne |
+| Sytost, HSL | až po převodu, na hotových barvách | porovnáno na záběrech: před LUTem modrá obrazovka přešla do tyrkysové se šumem a oranžový vozík do červené, HSL nemělo v šedivém logu co vybírat. Bez převodního filtru se počítají na logu |
+
+- **Vlastní `.cube`** na klipu známém jako log se bere jako převod, takže Úpravy jdou před něj. Černobílý LUT ne, po něm nejsou barvy. Barevné looky appky a LUT na běžném záběru jsou beze změny.
+- **Uložené looky ("Moje"):** uložené před 1.6 se počítají postaru, uložené v 1.6 stejně jako Úpravy.
+- **Beze změny:** efekty, zrno, viněta, záře, LOG filtry a vrstva úprav nad timeline (dostane hotový obraz).
+- **Staré projekty:** pole `math` v Úpravách. Chybí = Úpravy ze starší verze = starý výpočet. Zapíše se `2`, jen když jsou nějaké barvy nastavené, takže klip bez Úprav má v souboru přesně to co dřív. Stačí jeden starý keyframe a celý klip zůstane postaru, aby mezi keyframy nic neskočilo. Resetovat všechny úpravy = nový výpočet. Zkopírovaný vzhled si svůj výpočet nese s sebou.
+- **Pole `log`** na klipu a vrstvě říká, v čem je záběr natočený. U starších projektů se doplní samo při otevření.
+- **Apple Log v plné přesnosti:** jde stejnou cestou jako S-Log3 (`DeepFrameCompositor`, 16bitový float). Běžné klipy ve stejném projektu zůstávají v 8 bitech a jsou na bit stejné. Lehčí export je dál v 8 bitech.
+- **Kopie pro náhled:** nové desetibitové mají příponu `.deep.proxy.mov`. Osmibitové kopie LOG záběrů se udělají znovu na pozadí, stará hraje, dokud nová není hotová, a uklidí se při dalším spuštění.
+- **Opraveno cestou:** HDR export četl Apple Log jako HLG (barvy vedle až o 27 z 255 i se samotným LOG filtrem). Zmrazený snímek, miniatury filtrů a obraz pod prstem při přesunu klipu mají u logu stejné barvy jako přehrávání.
+- **Co se u klipu bez Úprav pohne:** S-Log3 nic, ověřeno na bit na čtyřech záběrech z FX30. Apple Log s LUTem se může lišit o 1 z 255, protože má víc přesnosti než dřív. V HDR exportu se Apple Log změní víc, to je ta oprava výš.
+- **Rychlost (Mac Studio, simulátor):** před a po je to stejné. Vykreslování pro náhled i export, snímků za sekundu, medián z osmi měření: S-Log3 ve 4K s Úpravami 247 a 246, Apple Log ve 4K 285 a 304, Apple Log v 1080p 418 a 431. Samotný krok Úprav stojí ve 4K 0,2 ms na snímek, dřív asi 1 ms. Bez zápisu souboru.
+- **Paměť:** snímek Apple Logu ve 4K má 66 MB místo 33 (stejně jako S-Log3 od 1.5.2). Export hlídá volnou paměť jako dosud a radši skončí s nabídkou lehčího exportu, než aby spadl. Na 4GB iPhonu to změřené není.
+- **Neověřeno:** skutečný iPhone (rychlost, paměť), skutečný záběr v Apple Logu (na Macu žádný není, zkoušeno na vyrobeném souboru se správnou značkou) a Apple Log v ProRes (simulátor ProRes nepřehraje). Pozpátku přehraný klip je dál v 8 bitech. Syté barvy v HDR exportu se od náhledu liší až o 13 z 255, i bez Úprav, šedé a pleť do 4.
+
+## 2026-12-24: Skupina z jakýchkoliv dvou médií (iOS 1.6 05)
+- Krystof: "nejde udělat Skupinu pokud nemám dva main clips, což je blbost, mělo by stačit 2 jakékoliv media."
+- **Tlačítko Seskupit** je vidět, když jsou v projektu aspoň dvě média: klipy, fotky, videa, GIFy, texty, vrstvy úprav (`Project.stackableCount`). Zvuky se nepočítají a do skupiny nepatří.
+- **Vrstva, která neleží nad vybraným klipem,** už skupinu nepokazí: přidají se klipy mezi ní a vybraným klipem, stejně jako mezi dvěma klipy, a appka to řekne (`Project.stackOf`). Dřív se vrstva vynechala, u jednoho klipu skupina nevznikla.
+- **Vše** s jedním klipem vybere i vrstvy, jinak by nebylo co seskupit.
+- Úprava hotové skupiny (Vrstvy) beze změny. Android stejně, `StackAnyTwoTest`.
+
+## 2026-12-24: Ikony Layers a Open stack (iOS 1.6 03)
+- Krystof: "Uprav ikonku Layers u stacku. Přidej plus at se odliší od zbytku. A open Stack by mohl mít "pootevřený" vrchní layer jakože Open."
+- **Layers:** stejné tři vrstvy a malé plus v prázdném rohu vpravo nahoře, v barvě ikony a se stejně silnou čárou.
+- **Open stack:** vrchní vrstva je pootevřená jako víko, vlevo leží a vpravo je nahoře. Ze tří variant vybraná ta, která je v malém nejčitelnější a nepřesahuje řádek ikon.
+- **Beze změny:** Close stack (plná vrchní vrstva tvoří s pootevřenou pár), Stack a Unstack. Popisky a VoiceOver taky.
+- Ikony jsou kreslené v `Bombocut/Editor/StackIcons.swift` podle měr symbolů od Applu, stejně v liště i v rychlé nabídce na timeline. Obrázky: `assets/nahledy/krizky-2026-12/` (mimo git).
+
+## 2026-12-24: Křížek, nebo fajfka: jedno tlačítko pro zavření všude (iOS 1.6 03)
+- Krystof: šedá fajfka u Odstranit ticho "působí jakože to potvrdí tu operaci a je to matoucí", vzhled podle křížku v GIFech, "Check / cross podle toho kde to jak dává smysl".
+- **Křížek:** zavřením se nic nepotvrdí. Panel má velké tlačítko, které ještě neudělalo svou práci, nebo se z něj jen vybírá ťuknutím.
+- **Fajfka:** změny už platí, tlačítko jen říká "hotovo".
+- **Ikona se přepne sama**, když se panel promění: titulky jsou hotové, klip je stabilizovaný, tracking nebo Auto Mix spočítaný. Vytvořit znovu nebo nový výpočet mixu ji vrátí na křížek.
+- **Jen vzhled a ikona.** Co zavření udělá, zůstalo beze změny. Panely nejsou vyšší, náhled videa je stejně velký.
+- **Jeden kód:** `EndButton` (`Bombocut/App/EndButton.swift`). O ikoně panelů rozhoduje `EditorSheet.end`, schválně bez výchozí možnosti, aby se u nového panelu muselo rozhodnout. Šedá `Theme.check` je pryč. Od iOS 26 je kolečko pravé sklo, na iOS 18 až 25 stejně vypadající kresba.
+- VoiceOver čte Zavřít, nebo Hotovo, podle ikony. Bombo u panelů s křížkem mluví o křížku (kotva `editor.panel.cross`).
+
+| Kde | Ikona | Proč |
+|---|---|---|
+| Odstranit ticho | křížek | stříhá až velké tlačítko, a to panel zavře samo |
+| Titulky: ještě nejsou, vytvářejí se, Vytvořit znovu | křížek | nic hotového, co by se potvrzovalo |
+| Titulky: hotové | fajfka | styl i text se mění hned |
+| Stabilizace: před analýzou | křížek | nic se zatím nestalo |
+| Stabilizace: po analýze, nebo drží objekt | fajfka | posuvníky platí hned |
+| Tracking klipu: před / po | křížek / fajfka | stejně jako stabilizace |
+| Tracking vrstvy: před výběrem bodu / po | křížek / fajfka | stejně |
+| Výběr objektu prstem pro tracking | křížek | spouští až tlačítko |
+| Auto Mix: před mixem a během výpočtu / po | křížek / fajfka | stejně |
+| Plátno | křížek | ťuknutí na formát ho nastaví a panel zavře |
+| Export | křížek | dělá ho velké tlačítko |
+| Úpravy, Filtry, Efekty, Audio FX, Rychlost, Plynulost, Hlasitost, Zvuk, Řeč | fajfka | každý pohyb už platí |
+| Oříznout, Maska, Klíčování barvy, Pozadí, Motion blur, Auto Zoom, Animace a přechody | fajfka | každý pohyb už platí |
+| Text a vrstvy, Sociální sítě, Vodítka, Beaty, Oblast vrstvy úprav | fajfka | každý pohyb už platí |
+| Menu přes panel: Barva, Písma, Pořadí efektů (obraz i zvuk), nastavení filtru | fajfka | změna je hned vidět |
+| Konec psaní (text, titulky) | fajfka | text už je napsaný |
+| Uložit jako filtr: Zrušit / Uložit | křížek / fajfka | dvojice zrušit a potvrdit |
+| GIFy, Knihovna zvuků, výběr médií | křížek | knihovna, vybírá se ťuknutím |
+| Robo písnička, Poslouchej | křížek | výsledek vloží až tlačítko |
+| Nastavení, Úložiště | fajfka | přepínače platí hned |
+| O aplikaci, jazyky pro titulky, nákup | křížek | nic se nepotvrzuje |
+
+- **Beze změny zůstaly:** limetková fajfka na hlavní obrazovce (ukončí výběr na timeline) a červený koš vedle ní, křížky, které něco ruší nebo mažou, křížek Bombovy bubliny, dvojice X a OK v malých okýnkách na číslo a systémová okna.
+
+## 2026-12-24: Audio FX, efekty na zvuk (iOS 1.6 02)
+- Krystof: "místo autotune bude celá nová sekce zvukové efekty. Jeden z nich bude autotune." Nejdřív efekty v kódu a ukázky, obrazovka až po jeho výběru. Podrobně v [audio-fx.md](audio-fx.md).
+- **Hlasitost se nemění.** Každý efekt se po výpočtu srovná na stejné LUFS jako před ním a žádná špička nejde nad minus 1 dB. Proto je i Fried naplno jen spálený, ne hlasitý.
+- **Autotune se nestěhuje.** Zůstává uložený, kde byl, se stejným kódem i hotovými soubory, takže staré projekty zní stejně. V nové sekci dostane jen dlaždici a je vždycky první v pořadí.
+- **Klip se neprodlouží.** Co doznívá po jeho konci, se vrací zvlášť a bude hrát přes to, co následuje. Na konci videa se měkce usekne.
+- **Dva druhy výpočtu:** efekty bez dozvuku z celého souboru (střih bez švu, ořez bez čekání), efekty s dozvukem jen z kousku, který klip hraje, aby se do něj neozvalo vystřižené slovo.
+- **Komár a Bzučák:** ze tří pokusů Krystof nechal dva ("1 + 3 jsou super. Zachovej oba."). Komár (Mosquito) je pořád tvůj hlas, jen malý a vysoký. Bzučák (Buzzer) je stroj, který mluví místo tebe. Druhý pokus je z kódu pryč.
+- **Tři nápady navíc:** Větrák, Koktání, Výpadek proudu. Vybrané proto, že je člověk pozná hned.
+- **Jméno Audio FX** česky i anglicky, protože Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
+- **Krystof schválil slovem "Ano."** všechny efekty z ukázek, jméno i obrazovku podle kresby. Postaveno do appky tentýž den.
+- **Střih nic neblokuje.** Efekty i Autotune se v panelu Audio FX dělají na pozadí a panel ukazuje procenta, mezitím hraje zvuk z doby před změnou. Karta "Pracuju na hlasu" zůstala jen u Řeči.
+- **Dlouhé soubory po kouscích.** Efekty nikdy nedrží v paměti celý zvuk (kousky po 15 s, zbytek leží v dočasném souboru). Z dlouhého souboru se navíc počítají jen minuty kolem klipu.
+- **Dozvuk hraje na vlastní stopě** přes to, co následuje. Není, když je klip na konci ztlumený dozníváním nebo pod přechodem, a na konci videa se usekne.
+- **Hotové zvuky** leží v Caches vedle vyčištěné řeči, dohromady nejvýš asi 1 GB, nejstarší se mažou samy. Projekt je nepotřebuje, vyrobí se znovu.
+- **Panel je o kus vyšší než ostatní** (až 60 % okna místo 47 %): posuvníky zůstávají nahoře a pod nimi jsou vidět aspoň dvě řady efektů. Obraz u zvuku tolik nevadí.
+- **Proti kresbě přibylo srdíčko v rohu každé dlaždice**, stejné jako u Efektů na obraz. Bez něj by nebylo jak dát efekt do Oblíbených.
+- **Video ve vrstvě** umí Audio FX i Autotune, dřív neumělo ani Autotune. Vrstva bez zapnutého zvuku to napíše dole v panelu.
+- **Bombo na Androidu** čte stejné znalosti jako iPhone. Dokud tam Audio FX není, efekty nenabízí a ukazuje na staré tlačítko Autotune.
+- **Starší verze a Android:** pole `audioFX` neznají, ale uloží ho zpátky, jak bylo. Nové verzi proto nestačilo číslo formátu zvedat a projekt jde ve starší appce dál upravovat, jen v ní efekty nehrají.
+
+## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
+- Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.
+- **Co to znamená:** PiperSR je ze tří nejvěrnější, nevymýšlí si a má 0,9 MB, ale neodšumí a kostičky z komprese nechá. Upscaler tedy obraz zvětší, nevyčistí.
+- Jestli bude i na iPhonu, se rozhodne až po měření v telefonu. Čísla, obrázky a licence: [upscaler.md](upscaler.md).
+
+## 2026-12-23: Nová stabilizace, motor z obrazu (iOS 1.6 01)
+- Krystof schválil slovem "Ano" a "nový stabilizer bude až na 1.6". Podrobně v [stabilizace.md](stabilizace.md), část Motor A.
+- **Postup:** tuhá struna v tunelu (kvadratická úloha se dvěma členy), ne patentovaný "L1 optimal camera paths". Taky žádná směs homografií po řádcích a žádné vybírání zoomu zkoušením několika ořezů. Rozbor patentů je v stabilizace.md, není to právní rada, před vydáním 1.6 ověřit.
+- **Staré projekty se nemění.** Nový záznam poznáme podle pole `motion`. Bez něj kreslí starý kód. Analyzovat znovu nechá Zamčeno jako Stativ a ručně změněný Max zoom, ostatní dostane nové výchozí hodnoty.
+- **Projekt z 1.6 ve starší verzi:** stará dráha a pole `strength`, `mode`, `maxZoom` se dál vyplňují, takže 1.5.2 a Android stabilizují postaru. Nová pole přežijí uložení (`KeepUnknownTests` a stejný test na Androidu).
+- **Výchozí:** Automaticky, Síla 100, Hladkost 50, Max zoom 25 % (dřív 15), stálý zoom, Opravit vlnění zapnuto. Víc zoomu proto, že dlouhé sklo z ruky se do 15 % nevejde.
+- **Stálý zoom platí pro celý změřený kus**, ne pro dnešní ořez klipu, jinak by po rozdělení skočil na střihu.
+- **Na objekt je režim v panelu**, ale dělá ho tracking (Držet na místě, vyplnit bez okrajů). Přepnutí zpátky na režim kamery tracking jen vypne, nesmaže.
+- **Upozornění "víc zoomu by pomohlo"** se ukáže, když je oprava na hraně zoomu víc než 3 % času. Na záběrech z měření mají ty, co vyšly klidné, nejvýš 2 %, ty s viditelným zbytkem 4 až 15 %.
+- **Stack** se měří z hotového složeného obrazu a bez rovnání vlnění, protože každý klip v něm má jinou kameru.
+- **Kód bez vlastních početních znamének:** matice a síly stabilizátoru se sčítají a násobí pojmenovanými funkcemi (`plus`, `minus`, `times`), ne přes `+ - *`. Každé vlastní znaménko totiž zpomalí překladač u všech součtů v celé appce a starší překladač na GitHubu pak vzdal i cizí testy. Výsledky jsou na bit stejné.
+
+## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
+- Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
 
 ## 2026-12-23: Fotky a GIFy mají barvy originálu (iOS 1.5.2 43)
 - Krystof schválil opravu do 1.5.2 ("ano do 1.5.2").

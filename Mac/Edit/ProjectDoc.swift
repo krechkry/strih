@@ -461,6 +461,15 @@ struct ProjectDoc: Codable {
         bury()
     }
 
+    /// A change that only completes the last one (more of a followed place). No step of its own: it goes back with that
+    /// one, and what was taken back here can still be done again.
+    mutating func fill(_ what: String, _ body: (inout Project) throws -> Void) throws {
+        let undone = redoStack, was = Set(undoStack.map(\.rev))
+        try change(what, still: true, body)
+        if let last = undoStack.last, !was.contains(last.rev) { undoStack.removeLast() }
+        redoStack = undone
+    }
+
     /// The project as it is now is a step to come back to. What was taken back here before can't be done again any more.
     private mutating func remember(_ s: Snapshot) {
         let here = timeline
@@ -1106,14 +1115,6 @@ struct Spoken: Codable, Equatable {
     }
 
     func text(_ from: Int, _ to: Int) -> String { words[(from - 1)...(to - 1)].map(\.text).joined(separator: " ") }
-}
-
-/// An empty place on the timeline (the Mac window makes them, see Mac/App/Cuts.swift): a clip that is switched off, with
-/// no file behind it.
-extension Clip {
-    /// The name it has instead of a media file.
-    static let gapFile = "gap"
-    var isGap: Bool { mediaFile == Self.gapFile }
 }
 
 extension Project {

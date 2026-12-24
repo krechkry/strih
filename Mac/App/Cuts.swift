@@ -9,18 +9,6 @@ import Foundation
 // name things by their id and a piece they make gets the same id both times.
 
 extension Clip {
-    /// How long a gap can be at most (seconds).
-    static let gapLength = 36_000.0
-
-    static func gap(_ length: Double) -> Clip {
-        var c = Clip(mediaFile: gapFile, sourceDuration: gapLength)
-        c.outPoint = min(max(0, length), gapLength)
-        c.disabled = true
-        c.still = true
-        c.volume = 0
-        return c
-    }
-
     /// The part of the clip between two times on the timeline counted from its start (`from` and `to` inside it).
     /// Its look, curve and keyframes stay on their frames. nil: shorter than a gap worth keeping.
     func part(from: Double, to: Double) -> Clip? {
@@ -48,14 +36,12 @@ extension Clip {
 }
 
 extension Project {
-    /// Shorter than this, an empty place is closed (half a frame at 60 fps).
-    static let gapMin = 1.0 / 120
-
     /// A clip and where it starts on the timeline.
     struct Placed {
         var clip: Clip
         var start: Double
         var end: Double { start + clip.duration }
+        var mediaFile: String { clip.mediaFile }
     }
 
     /// The clips with their places, gaps left out.
@@ -63,8 +49,6 @@ extension Project {
         let starts = clipStarts
         return clips.indices.filter { !clips[$0].isGap }.map { Placed(clip: clips[$0], start: starts[$0]) }
     }
-
-    var hasGaps: Bool { clips.contains(where: \.isGap) }
 
     /// The clips back on the main track at their places, with gaps where nothing is. Where one starts before the clip
     /// before it ends (a transition's overlap), it simply follows. A transition into a clip that now comes after an

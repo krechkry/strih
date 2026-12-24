@@ -64,10 +64,10 @@ final class CopyAnywhereTests: XCTestCase {
     func testEveryPanelKindThatCrossesHasAProperty() {
         typealias K = EditorModel.ApplyKind
         let crossing: [K] = [.fx, .overlayFX, .adjust, .overlayAdjust, .filter, .overlayFilter, .crop, .overlayCrop,
-                             .transform, .overlayTransform, .animation, .mask, .overlayMask, .motionBlur, .volume, .autoZoom]
+                             .transform, .overlayTransform, .animation, .mask, .overlayMask, .motionBlur, .volume, .autoZoom, .audioFX]
         for k in crossing { XCTAssertNotNil(k.copyProp, "\(k)") }
         // these stay within their own type
-        for k: K in [.speed, .overlaySpeed, .speech, .cut, .captions, .textFont, .textStyle, .soundFade, .stack, .stackLayers] {
+        for k: K in [.speed, .overlaySpeed, .speech, .cut, .captions, .textFont, .textStyle, .soundFade, .soundAudioFX, .stack, .stackLayers] {
             XCTAssertNil(k.copyProp, "\(k)")
         }
     }

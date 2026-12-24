@@ -287,6 +287,8 @@ final class StageView: NSView {
             return Place(x: Double(e.midX / canvas.width) - 0.5, y: 0.5 - Double(e.midY / canvas.height), w: Double(e.width / canvas.width), h: Double(e.height / canvas.height), turn: 0)
         case .layer(let id):
             guard let o = p.overlays.first(where: { $0.id == id }), now >= o.start - 0.001, now < o.end, !o.isOff, !o.isAdjustment else { return nil }
+            // (a clip is where its tracking, stabilizing and pivot put it, on every track)
+            if o.clip != nil || o.transform.anchored || o.keys.contains(where: \.transform.anchored), let b = s.sight(id, whole: true)?.box(aspect: A) { return Place(x: b.x, y: b.y, w: b.w, h: b.h, turn: b.turn) }
             let tr = OverlayStore.shared.shown(o, at: now), b = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: A)
             return Place(x: tr.x, y: tr.y, w: Double(b.width / canvas.width) * tr.scale * tr.stretchX, h: Double(b.height / canvas.height) * tr.scale * tr.stretchY, turn: tr.rotation)
         case .stack(let id):
@@ -295,8 +297,8 @@ final class StageView: NSView {
             return Place(x: tr.x, y: tr.y, w: tr.scale * tr.stretchX, h: tr.scale * tr.stretchY, turn: tr.rotation)
         case .clip(let id):
             guard let (c, start) = p.clip(at: now), c.id == id, !c.isGap else { return nil }
-            // (what holds the picture still or in the middle moves its frame too)
-            if c.tracking != nil || c.stabilization != nil, let b = s.sight(id)?.box(aspect: A) { return Place(x: b.x, y: b.y, w: b.w, h: b.h, turn: b.turn) }
+            // (what holds the picture still or in the middle moves its frame too, and so does a pivot)
+            if let b = s.sight(id, whole: true)?.box(aspect: A) { return Place(x: b.x, y: b.y, w: b.w, h: b.h, turn: b.turn) }
             let tr = c.look(atSource: c.retime.source(atLocal: now - start)).transform, b = c.baseFraction(canvasAspect: A)
             return Place(x: tr.x, y: tr.y, w: Double(b.width) * tr.scale * tr.stretchX, h: Double(b.height) * tr.scale * tr.stretchY, turn: tr.rotation)
         }

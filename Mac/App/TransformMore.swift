@@ -31,9 +31,12 @@ struct TransformMore: View {
     private var shape: some View {
         let name = L("Stretch and pivot", "Roztažení a bod otáčení"), clips = s.pickedClips, squeezed = clips.contains { $0.desqueeze != nil }
         return Fold(title: name, changed: squeezed || all.contains { $0.transform.stretched || $0.transform.anchored }, open: false, reset: {
-            let p = s.p
-            set(name) { l in (l.transform.stretchX, l.transform.stretchY) = (1, 1); l.transform = p.pivoted(l, 0, 0) }
-            if squeezed { squeeze(1) }
+            let p = s.p, ids = Set(all.map(\.id)), t = s.keyTime
+            s.show(ids)
+            s.change(name, still: true) { q in
+                q.eachLook(ids, at: t) { l in (l.transform.stretchX, l.transform.stretchY) = (1, 1); l.transform = p.pivoted(l, 0, 0) }
+                Self.squeeze(&q, ids, 1)
+            }
         }) {
             dial(loc("Stretch X"), t.stretchX, 0.2...5, 1, "%", \.stretchX) { [linked] t, v in let k = v / max(t.stretchX, 0.0001); t.stretchX = v; if linked { t.stretchY = min(20, max(0.05, t.stretchY * k)) } }
             dial(loc("Stretch Y"), t.stretchY, 0.2...5, 1, "%", \.stretchY) { [linked] t, v in let k = v / max(t.stretchY, 0.0001); t.stretchY = v; if linked { t.stretchX = min(20, max(0.05, t.stretchX * k)) } }
@@ -50,11 +53,12 @@ struct TransformMore: View {
         Dial(title: name, value: v, range: -0.5...0.5, zero: 0, unit: "%", live: { n in let p = s.p; live { l in let a = at(n, l.transform); l.transform = p.pivoted(l, a.0, a.1) } }, done: { s.keepPreview(name, still: true) })
     }
     private func squeeze(_ f: Double) {
-        let ids = Set(s.pickedClips.map(\.id)), new: Double? = abs(f - 1) < 0.001 ? nil : f
-        s.change(loc("Anamorphic de-squeeze"), still: true) { q in
-            let A = q.canvas.aspect
-            q.editClips(ids) { c in let own = (c.aspect ?? A) / (c.desqueeze ?? 1); (c.desqueeze, c.aspect) = (new, own * (new ?? 1)) }
-        }
+        let ids = Set(s.pickedClips.map(\.id))
+        s.change(loc("Anamorphic de-squeeze"), still: true) { Self.squeeze(&$0, ids, f) }
+    }
+    private static func squeeze(_ q: inout Project, _ ids: Set<UUID>, _ f: Double) {
+        let A = q.canvas.aspect, new: Double? = abs(f - 1) < 0.001 ? nil : f
+        q.editClips(ids) { c in guard c.desqueeze != new else { return }; let own = (c.aspect ?? A) / (c.desqueeze ?? 1); (c.desqueeze, c.aspect) = (new, own * (new ?? 1)) }
     }
 }
 // MARK: - AutoZoom

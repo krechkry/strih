@@ -152,7 +152,7 @@ extension Media {
                     result.urls.append(copied)
                     result.rows.append(k)
                 } else {
-                    work?.failed(k, loc("Couldn't copy it"))
+                    work?.failed(k, loc("Couldn't copy it"), why: loc("Couldn't copy it"))
                 }
             case .convert:
                 work?.working(k, loc("Converting the old camera format…"), progress: 0)

@@ -102,4 +102,26 @@ final class ProjectFileTests: XCTestCase {
         XCTAssertEqual(ProjectFile.fileName("a/b:c"), "a b c")
         XCTAssertEqual(ProjectFile.fileName("  ...  "), "BOMBOCUT project")
     }
+
+    #if os(iOS)
+    /// Two .bbc files opened one after the other: the second comes in after the first (it used to be forgotten).
+    @MainActor
+    func testFilesOpenedOneAfterAnother() async throws {
+        let fm = FileManager.default
+        let home = fm.temporaryDirectory.appendingPathComponent("ProjectFileTests-" + UUID().uuidString)
+        let media = home.appendingPathComponent("Media")
+        try fm.createDirectory(at: media, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: home) }
+        let quiet = UserDefaults(suiteName: "ProjectFileTests." + UUID().uuidString)!
+        let store = ProjectStore(folder: home, media: media, cloud: CloudBackup(defaults: quiet, device: "test", root: { nil }))
+        let files = try ["One", "Two"].map { name in
+            try ProjectFile.pack(Project(name: name), into: home.appendingPathComponent(name), progress: Progress())
+        }
+        let transfer = ProjectTransfer()
+        transfer.add([files[0]], to: store)
+        transfer.add([files[1]], to: store)
+        for _ in 0..<250 where store.projects.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(Set(store.projects.map(\.name)), ["One", "Two"])
+    }
+    #endif
 }
