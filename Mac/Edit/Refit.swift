@@ -182,7 +182,7 @@ extension Project {
             if o.isAdjustment { continue }
             if let c = o.asClip(canvas: was) {
                 var n = Overlay.of(r.clip(c, face: faces[o.id]), at: o.start, canvas: to, was: o)
-                (n.start, n.duration) = (o.start, o.duration)
+                (n.start, n.duration, n.disabled) = (o.start, o.duration, o.disabled)
                 q.overlays[k] = n
             } else { q.overlays[k] = r.layer(o) }
         }

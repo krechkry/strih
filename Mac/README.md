@@ -41,6 +41,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Střih**: podle slov, na doby hudby, pořadí, délky, rychlost, výřez. Obraz na šířku ve videu na výšku sám najede na toho, kdo mluví.
 - **Podcast** (`line_up`, `cameras`, `clean`): srovná kamery a mikrofony podle zvuku, i když jejich hodiny nejdou stejně rychle, střihy potom jdou přes všechny naráz a kamery se střídají podle toho, kdo mluví.
 - **Vlog** (`vlog`, `over`, `clean`): řeč do kamery podle času natočení, záběry bez řeči přes ni.
+- **Víc timelin v projektu** (`timelines`): short z úseku dlouhého střihu nebo celý střih v jiném poměru stran, obraz se vyplní a drží na obličeji. Každá má vlastní střih a Zpět, `--timeline JMÉNO` u ostatních příkazů, `export --timeline all` udělá všechny.
 - **Pořádek na timeline** (`tidy`, `parts`): roztřídí všechno na stopy podle druhu beze změny obrazu a zvuku, udělá části videa a z nich kapitoly pro YouTube (`write` chapters).
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
 - **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody, krytí a režim prolnutí na kterékoliv stopě (`composite`).

@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, víc timelin v projektu (Mac / 2.0 / 11, build 5)
+Krystof návrh schválil ("Ano, postav").
+- Hlavní pro mobil je první timeline v řadě. Nepřibylo žádné nastavení: kdo chce v telefonu jinou, přetáhne ji na začátek a okno řekne, co se stalo.
+- Další timeliny jsou nepovinné pole projektu. Starší iPhone i Android otevře projekt jako dřív a ostatní neztratí. Mobil je neukazuje, jen řekne, že na Macu jsou.
+- Zpět má každá timeline svoje. Výjimka je to, co patří všem: smazaná timeline, pořadí, složky, jméno projektu. Vznik timeline jde vzít zpět jen na ní, jinak by Cmd+Z na dlouhém střihu tiše smazalo hotový short.
+- Smazání se neptá, je to krok zpět a okno to řekne.
+- Kopie je samostatná. Propojené timeliny (změna v jedné se projeví v druhé) nejsou, Krystof chtěl klipy v kopii upravovat zvlášť.
+- Obličej appka hledá hned při kopírování, ne až na vyžádání. Co je v klipu nastavené rukou (zvětšení, pohyb), má přednost před obličejem.
+- Plus nabízí napřed označený úsek, když nějaký je. Je to stejné pravidlo jako všude jinde.
+- Export všech jede za sebou, protože na Macu běží vždycky jen jeden. Jedna nepovedená ostatní nezastaví.
+- Claude nová timeline člověka nikam nepřepne. Zůstane, kde je, a záložku uvidí.
+
 ## 2026-12-24: Mac 2.0, zaseknutý export (Mac / 2.0 / 07, build 5)
 INBOX rozhodl vzít opravu do buildu 5, je to chyba, ne nová funkce.
 - Hardwarový kodér od Applu se umí zaseknout a naschvál to vyvolat nejde. Export proto na kodér nikdy nečeká napořád: po 45 s bez nového snímku skončí, rušení doběhne stranou a další export může hned začít.

@@ -14,6 +14,8 @@ NEW IN MAC 2.0
 - Every video is checked before you get it: captions over a face, silence, a black picture, loudness.
 - Clips from a long talk, with SRT, VTT, plain text and a transcript.
 - One job is one undo step, and there is always a version to go back to.
+- More timelines in one project: keep the long cut and make shorts out of it. Mark a part, press + at the top, pick a shape, and you have a short that fills the screen and stays on the face. Every timeline has its own cut, captions and undo, the footage is shared.
+- Export this timeline or all of them at once, each into its own file. Claude can make the shorts for you, too.
 - A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
 - A timeline like in a cutting room, without the technical names: tracks are called by what is on them, Video, B-roll, Texts, Voice, Music, and a double click gives a track your own name. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
 - Room where you need it: drag the line between picture and sound, hold Shift and turn the wheel to make all picture tracks or all sound tracks higher or lower, or pull the edge of a single one. Until you touch it, all tracks fit by themselves and the video stays the biggest. The project remembers it.
@@ -74,6 +76,8 @@ NOVÉ V MACU 2.0
 - Každé video se před odevzdáním zkontroluje: titulky přes obličej, ticho, černý obraz, hlasitost.
 - Klipy z dlouhého rozhovoru, k tomu SRT, VTT, čistý text a přepis.
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
+- Víc timelin v jednom projektu: dlouhý střih si necháš a uděláš z něj shorts. Označíš úsek, nahoře klikneš na plus, vybereš poměr stran a máš short, který vyplní obraz a drží na obličeji. Každá timeline má vlastní střih, titulky i Zpět, záběry jsou společné.
+- Export téhle timeline, nebo všech najednou, každá do svého souboru. Shorts ti může udělat i Claude.
 - Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
 - Timeline jako ve střižně, ale bez technických jmen: stopa se jmenuje podle toho, co v ní je, Video, Ilustrační, Texty, Komentář, Hudba, a dvojklikem jí dáš vlastní jméno. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.
 - Místo tam, kde ho potřebuješ: předěl mezi obrazem a zvukem se dá chytit a posunout, Shift a kolečko zvětší nebo zmenší všechny obrazové nebo všechny zvukové stopy, a jedna stopa se změní tažením za okraj. Dokud na to nesáhneš, všechny stopy se vejdou samy a video zůstane největší. Projekt si to pamatuje.

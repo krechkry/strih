@@ -276,6 +276,40 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 4. **Lupa v přehrávači** přiblíží jen pohled, video a export ne.
 5. **Co nejde:** efekty celé skupiny (Stack) s klipem na vyšší stopu neodejdou, appka to řekne jednou větou. Chtělo by to skupiny, které drží klipy z libovolné stopy (nápad pro 1.6 na všech platformách).
 
+## Víc timelin v jednom projektu (2026-12-24)
+Krystof: "určitě chci mít možnost mít víc timelines v jednom projektu, primárně tedy na to, abych mohl mít víc variant Aspect ratios, např když chci exportovat shorts z delšího střihu."
+
+**V okně** (`Mac/App/TimelineTabs.swift`, `Mac/App/Timelines.swift`)
+- Nahoře vedle poměru stran jsou záložky a plus. S jednou timeline je tam jen plus. Tvar timeline ukazuje malý rámeček před jménem.
+- **Plus** nabídne kopii téhle timeline v poměru stran, na který člověk klikne, a prázdnou timeline. Když je označený úsek In a Out, nabízí se napřed ten, takže short jsou dvě kliknutí. Nová je na konci řady a hned se otevře.
+- Klik přepne, dvojklik přejmenuje, tažení změní pořadí, pravé tlačítko má Přejmenovat, Duplikovat, Kopie v jiném poměru stran, Smazat. Totéž je v menu Rámeček a v Najít funkci.
+- Jméno je podle tvaru (Na šířku, Na výšku, Čtverec) a mění se s ním, úsek na výšku je Short. Jméno napsané rukou zůstane.
+- Když se záložky nevejdou, nejdřív se zkrátí jména, zbytek je pod číslem (+3). Otevřená je vidět vždycky.
+- **Každá timeline má svoje:** tvar, střih, titulky, stopy, části, tempo, In a Out, výšky stop, přiblížení, kde stojí hlava, co je vybrané, a vlastní Zpět. **Společné:** Média, složky, Moje věci a jméno projektu.
+- Co začalo na jedné timeline (titulky, pozpátku, srovnání hlasitosti), doběhne na ní, i když je člověk mezitím na jiné. Okno řekne, kde je hotovo.
+
+**Kopie v jiném poměru stran** (`Mac/Edit/Refit.swift`). Všechno má nová čísla (id), takže změna v jedné se do druhé nedostane.
+- Hlavní obraz vyplní nový tvar a drží na obličeji: podle toho, co už appka o záběru ví, jinak se podívá na pár snímků. Kdo sedí v klidu, zůstane na všech střizích na stejném místě. Kde nikdo není, zůstane střed. Zvětšený nebo posunutý klip nechá uprostřed to, co tam bylo, pohyb mezi klíčovými snímky zůstane pohybem.
+- Malý obraz v rohu zůstane malý a v rohu. Texty zůstanou v obraze, v nouzi se zmenší. Jmenovky mají vlastní pravidlo (viz Jmenovky).
+- Dlouhé řádky titulků se na výšku rozstříhají na krátké a stojí nad tlačítky Reels.
+- Úsek vezme jen to, co v něm je, ze všech stop, i ze zamčených. Z podcastu udělá jednu řadu klipů (kamera, která byla vidět).
+
+**Zpět** (`ProjectDoc`). Krok zpět bere poslední věc udělanou na otevřené timeline. Co patří všem (složky, jméno projektu, smazaná timeline, jejich pořadí a jména), jde vzít zpět odkudkoliv. Že timeline vznikla, jde vzít zpět jen na ní samotné, aby z jiné nezmizela i s prací. Smazaná timeline se vrátí i se svými kroky zpět. Návrat k verzi vrátí všechny timeliny najednou jedním krokem.
+
+**Export.** Tahle timeline, nebo všechny: jedna po druhé, každá do svého souboru "Projekt Jméno timeline.mp4" ve svém tvaru, s titulky a SRT podle volby. Když jedna udělat nejde, ostatní doběhnou a okno řekne proč. Prázdná se přeskočí. Označený úsek platí jen pro jednu.
+
+**Claude.** Nástroj `timelines` je vypíše, založí (`part` z úseku, `copy`, `empty`), přejmenuje a smaže. Ostatní nástroje mají `timeline`, a když ho Claude nenapíše, zůstává na té, na které dělal naposled, poprvé na té, kterou má člověk otevřenou. Každá odpověď říká, na které timeline to je, a klip z jiné timeline odmítne s jejím jménem. Okno člověku nepřepne, jen přibude záložka. Zámky a návrhy patří té timeline, na které vznikly. V příkazech `--timeline Short` a `timelines PROJEKT`.
+
+**Soubor a mobil** (`Bombocut/Model/Timelines.swift`, společné s iPhonem)
+- **Hlavní pro mobil je první v řadě.** Ta leží v souboru přesně tam, kde projekt ležel vždycky, ostatní jsou v nepovinném poli `timelines`. Když si člověk dá na první místo jinou, okno mu to řekne.
+- iPhone a Android ukážou a upraví jen ji. Ostatní neznají, ale neztratí, a záběry použité jen v nich nesmažou, zálohují je a posílají do iCloudu (`Project.mediaFiles` je bere ze všech). Vyzkoušené skutečným kódem iPhonu z `v1.6`: projekt otevřený, upravený, uložený a zkopírovaný v simulátoru má ostatní timeliny do písmene stejné.
+- Kdyby nějaká appka to pole ztratila, Mac si timeliny nechá.
+- V okně je otevřená timeline vždycky nahoře v `ProjectDoc.project` (`look(at:)`), všechno ostatní tedy pracuje s jedinou, jako dřív. `Project.alone` je jen ona sama: to se hraje, kreslí a exportuje.
+
+**Rychlost.** Každá úprava ukládá celý projekt. `DocStore` si proto pamatuje, co naposled četl nebo zapsal, a znovu to nečte. 400 klipů a 5 000 slov: dřív 272 ms, teď 103 ms, s pěti takovými timelinami 285 ms.
+
+**Nevyzkoušené:** skutečná myš na záložkách, skutečný dlouhý rozhovor s obličejem na šířku, podcast z víc kamer jako short, iCloud mezi Macem a iPhonem. První hledání obličejů po instalaci trvá systému i několik vteřin, pak je hned.
+
 ## Zaseknutý export (2026-12-24)
 
 Hardwarový kodér od Applu (`VTEncoderXPCService`) občas přestane odpovídat. Poznali jsme to třikrát za den u různých procesů, příčina v projektu nebyla. Hlídač to viděl za 45 s, ale rušení exportu pak na kodér čekalo 11 minut a drželo zámek pro všechny ostatní exporty.

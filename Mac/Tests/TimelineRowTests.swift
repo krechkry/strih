@@ -404,6 +404,25 @@ final class TimelineRowTests: XCTestCase {
         XCTAssertEqual(k[1].x, 0.1 * wide, accuracy: 0.001)
     }
 
+    /// A podcast in another shape is still one, its cameras and microphones hold together. A part of it is a row of clips.
+    func testAPodcast() async throws {
+        var p = RigTests.project()
+        p.show(camera: 2, 100...110)
+        for k in p.clips.indices { p.clips[k].aspect = 16.0 / 9 }
+        let d = ProjectDoc(p), tall = Canvas(ratioW: 9, ratioH: 16)
+        let whole = try await NewTimeline.copy(of: d, shape: tall).video
+        XCTAssertTrue(whole.isPodcast && whole.isRigged && whole.isInStep)
+        XCTAssertEqual(whole.rigShots.map(\.camera), p.rigShots.map(\.camera))
+        XCTAssertEqual(whole.overlays.map(\.isOff), p.overlays.map(\.isOff))
+        XCTAssertEqual(whole.duration, p.duration, accuracy: 0.001)
+        XCTAssertTrue(whole.clips.allSatisfy(\.fill))
+        let short = try await NewTimeline.copy(of: d, part: 95...125, shape: tall)
+        XCTAssertEqual(short.tab.name, "Short")
+        XCTAssertNil(short.video.rig)
+        XCTAssertEqual(short.video.clips.map(\.mediaFile), ["c1", "c2", "c1"])
+        XCTAssertEqual(short.video.duration, 30, accuracy: 0.01)
+    }
+
     func testNewOnes() async throws {
         let d = EditTests.doc()
         let a = try await NewTimeline.copy(of: d, part: 5...12), b = try await NewTimeline.copy(of: d, part: 5...12, shape: Canvas(ratioW: 16, ratioH: 9)), c = try await NewTimeline.copy(of: d, shape: Canvas(ratioW: 1, ratioH: 1))

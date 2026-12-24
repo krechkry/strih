@@ -111,6 +111,8 @@ Obojí je jen první verze. Dobrý díl dělá až čtení.
 4. `insert_words` od první do poslední věty, výplň a odbočky vynech dalším `insert_words`. Zbytek stejně.
 5. `write PROJEKT srt vtt text transcript` uloží titulky a přepis, `write PROJEKT description "..."` popis k videu, který napíšeš ty.
 
+Když chce shorts nebo jiný poměr stran z videa, které už je sestříhané, nezakládej nový projekt: `timelines PROJEKT new part --from 62 --to 95 --canvas 9:16 --name "Proč odešel"` udělá short jako další timeline, `new copy --canvas 1:1` celý střih v jiném tvaru. Dál se pracuje na ní (`--timeline "Proč odešel"`), dlouhý střih se nezmění. Všechny vyexportuje `export PROJEKT --timeline all`.
+
 Když má Krystof rozhovor otevřený v appce a chce si klipy vybrat sám, nestříhej. `clips PROJEKT A1 @klipy.json` označí navržená místa v textu, video se nezmění. V souboru je seznam `[{"from": 12, "to": 80, "name": "Jméno", "why": "Proč zrovna tohle"}]`, `from` a `to` jsou čísla prvního a posledního slova. Krystof je pak v okně upraví, smaže nebo z nich udělá videa.
 
 ## Co vědět předem
