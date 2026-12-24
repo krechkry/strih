@@ -130,12 +130,18 @@ extension Session {
 
 /// Footage and folders dropped into a folder, from the panel or right from the Finder.
 struct ShelfDrop: DropDelegate {
-    let s: Session, into: UUID?
+    let s: Session, folder: (CGPoint) -> UUID?
     static let types: [UTType] = [.fileURL, .plainText]
+    init(s: Session, into: UUID?) { (self.s, folder) = (s, { _ in into }) }
+    /// One for a whole list, that knows what lies where: one of its own on every row makes scrolling three times slower.
+    init(s: Session, at folder: @escaping (CGPoint) -> UUID?) { (self.s, self.folder) = (s, folder) }
 
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) || info.hasItemsConforming(to: [.plainText]) && Held.what != nil }
-    func dropEntered(info: DropInfo) {
-        guard info.hasItemsConforming(to: [.fileURL]) || Held.what.map({ s.moves($0, to: into) }) == true else { s.landing = nil; return }
+    func dropEntered(info: DropInfo) { aim(info) }
+    private func aim(_ info: DropInfo) {
+        let into = folder(info.location)
+        guard info.hasItemsConforming(to: [.fileURL]) || Held.what.map({ s.moves($0, to: into) }) == true else { if s.landing != nil { s.landing = nil }; return }
+        guard s.landing != Landing(into) else { return }
         s.landing = Landing(into)
         guard let into, s.closed.contains(into) else { return }
         // a closed folder opens after a moment, the way to one inside it
@@ -146,13 +152,16 @@ struct ShelfDrop: DropDelegate {
     }
     func dropUpdated(info: DropInfo) -> DropProposal? {
         ShelfScroll.shared.carry()
+        aim(info)
+        let into = folder(info.location)
         if info.hasItemsConforming(to: [.fileURL]) { return DropProposal(operation: .copy) }
         if case .folder(let f)? = Held.what, f != into, !s.doc.shelf.fits(f, into: into) { return DropProposal(operation: .forbidden) }
         return DropProposal(operation: .move)
     }
-    func dropExited(info: DropInfo) { if s.landing == Landing(into) { s.landing = nil } }
+    func dropExited(info: DropInfo) { s.landing = nil }
     func performDrop(info: DropInfo) -> Bool {
         s.landing = nil
+        let into = folder(info.location)
         // (asked for files it can hand over a text too, so its kind is asked first)
         if info.hasItemsConforming(to: [.fileURL]) {
             let files = info.itemProviders(for: [.fileURL])
@@ -265,6 +274,21 @@ struct ShelfView: View {
         return nil
     }
 
+    /// Where something let go at this height belongs: to the folder there, or to the one the footage there is in.
+    private func under(_ y: CGFloat, _ rows: [Row]) -> UUID? {
+        var sum: CGFloat = 0
+        for r in rows {
+            sum += r.height
+            guard y < sum else { continue }
+            switch r {
+            case .folder(let f, _, _, _): return f.id
+            case .shot(let x, _): return s.doc.shelf.place[x.file]
+            case .cells(let some, _, _): return some.first.flatMap { s.doc.shelf.place[$0.file] }
+            }
+        }
+        return nil
+    }
+
     var body: some View {
         let rows = rows
         ScrollViewReader { reader in
@@ -273,7 +297,8 @@ struct ShelfView: View {
                     ForEach(rows) { r in
                         row(r).padding(.leading, Self.indent(r.depth)).frame(height: r.height).background(alignment: .leading) { Guides(depth: r.depth) }
                     }
-                }.padding(.horizontal, Self.side).padding(.bottom, 24).background(ShelfScroll.Finder())
+                }.onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s) { under($0.y, rows) })
+                    .padding(.horizontal, Self.side).padding(.bottom, 24).background(ShelfScroll.Finder())
                     .frame(maxWidth: .infinity, alignment: .top)
             }
             .onScrollGeometryChange(for: UUID?.self) { g in folder(at: g.contentOffset.y, rows) } action: { _, id in top = id }
@@ -305,14 +330,13 @@ struct ShelfView: View {
     @ViewBuilder private func row(_ r: Row) -> some View {
         switch r {
         case .folder(let f, _, let n, let open): FolderRow(s: s, f: f, count: n, open: open)
-        case .shot(let x, _): ShotRow(s: s, shot: x, used: used.contains(x.file)).padding(.bottom, 1).onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: s.doc.shelf.place[x.file]))
+        case .shot(let x, _): ShotRow(s: s, shot: x, used: used.contains(x.file)).padding(.bottom, 1)
         case .cells(let some, _, let n):
             HStack(alignment: .top, spacing: Self.gap) {
                 ForEach(some) { x in ShotCell(s: s, shot: x, used: used.contains(x.file)).frame(maxWidth: n == 1 ? 190 : .infinity) }
                 if n > some.count { ForEach(some.count..<n, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity).frame(height: 1) } }
             }
             .padding(.horizontal, 2).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
-            .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: some.first.flatMap { s.doc.shelf.place[$0.file] }))
         }
     }
 }
@@ -353,7 +377,6 @@ struct FolderRow: View {
         .contentShape(Rectangle())
         .onTapGesture { if s.naming != id { withAnimation(.easeOut(duration: 0.15)) { s.fold(f.id, deep: NSEvent.modifierFlags.contains(.option)) } } }
         .onDrag { Held.take(.folder(f.id), s.doc.shelf.all(s.laid(true).map(\.file), in: f.id)) } preview: { Label(f.name, systemImage: "folder.fill").font(.system(size: 13, weight: .medium)).padding(8) }
-        .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: f.id))
         .contextMenu { FolderMenu(s: s, f: f) }
         .mouseOver { over = $0 }
         .help(L("Click opens or closes it, with Option everything in it too", "Kliknutím se otevře nebo zavře, s Alt i všechno uvnitř"))
