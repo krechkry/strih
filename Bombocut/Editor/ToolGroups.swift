@@ -34,7 +34,7 @@ enum ToolGroup: Int, Comparable {
     static func of(_ label: String) -> ToolGroup {
         switch label {
         case "Split", "Merge", "Slip", "Speed", "Duplicate",
-             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM":
+             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM", "Close gap":
             return .cut
         case "Freeze", "Reverse", "Forward", "Copy as overlay":
             return .rare
@@ -46,7 +46,7 @@ enum ToolGroup: Int, Comparable {
         case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
              "Import SRT":
             return .text
-        case "Volume", "Speech", "Autotune", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
+        case "Volume", "Speech", "Audio FX", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
              "Auto Mix":
             return .sound
         default:

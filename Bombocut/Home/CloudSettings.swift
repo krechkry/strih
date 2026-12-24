@@ -1,51 +1,5 @@
 import SwiftUI
 
-/// The iCloud page: in the first-launch screens right after Basic / Pro, and once after the update that brought
-/// it. Presets and settings sync starts on, project sync off.
-struct CloudSetupView: View {
-    let done: () -> Void
-    @EnvironmentObject private var store: ProjectStore
-    @AppStorage("icloudAsked") private var asked = false
-    @State private var prefs = CloudPrefs.enabled
-    @State private var projects = CloudBackup.enabled
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Spacer(minLength: 10)
-            Image(systemName: "icloud").font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.accent)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("iCloud").font(.title2.weight(.heavy))
-                Text("It all goes to your own iCloud, never to us. You can change it any time in Settings.")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            CloudToggles(prefs: $prefs, projects: $projects)
-                // chosen on another device meanwhile
-                .onReceive(NotificationCenter.default.publisher(for: CloudSwitches.changed)) { _ in
-                    prefs = CloudPrefs.enabled
-                    projects = CloudBackup.enabled
-                }
-            Spacer(minLength: 10)
-            Button {
-                CloudPrefs.shared.setEnabled(prefs)
-                CloudBackup.shared.setEnabled(projects, store: store)
-                asked = true
-                done()
-            } label: {
-                Text("Continue")
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(22)
-        .readableWidth(560)
-        .background(Theme.bg.ignoresSafeArea())
-    }
-}
-
 /// The two iCloud switches with what they do.
 struct CloudToggles: View {
     @Binding var prefs: Bool

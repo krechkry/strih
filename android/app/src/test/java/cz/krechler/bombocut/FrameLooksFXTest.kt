@@ -3,10 +3,12 @@ package cz.krechler.bombocut
 import cz.krechler.bombocut.model.BomboJson
 import cz.krechler.bombocut.model.ClipFX
 import cz.krechler.bombocut.model.FXKind
+import cz.krechler.bombocut.model.FXMemory
 import cz.krechler.bombocut.model.GaussianBlurFX
 import cz.krechler.bombocut.model.InvertColorFX
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
+import cz.krechler.bombocut.model.HoldFrames
 import cz.krechler.bombocut.model.WiggleFX
 import cz.krechler.bombocut.model.WiggleNoise
 import org.junit.Assert.assertEquals
@@ -96,10 +98,21 @@ class FrameLooksFXTest {
 
     @Test fun wiggleIsSavedAndOffered() {
         val fx = ClipFX.factory(FXKind.wiggle)
-        assertEquals(WiggleFX(), fx.wiggleSettings)
+        assertEquals(WiggleFX(hold = HoldFrames.usual), fx.wiggleSettings)       // a new one is stop motion
         fx.copy(wiggle = fx.wiggleSettings.copy(size = 0.9)).let { assertEquals(it, again(it)) }
-        assertEquals(WiggleFX(), read("""{"kind":"wiggle","wiggle":{}}""").wiggleSettings)
+        // one saved before Hold frames was there flows smoothly
+        assertEquals(WiggleFX(hold = 0), read("""{"kind":"wiggle","wiggle":{}}""").wiggleSettings)
         fitsEverywhere(FXKind.wiggle, "Wiggle")
+        // last used before Hold frames was there: its other settings and stop motion; set to flow on purpose it stays so
+        val read = FXMemory.read; val write = FXMemory.write
+        try {
+            val kept = HashMap<String, String>()
+            FXMemory.read = { kept[it] }; FXMemory.write = { k, v -> kept[k] = v }
+            kept["fxLast.wiggle"] = """{"kind":"wiggle","wiggle":{"amount":0.4,"size":0.2,"speed":0.7}}"""
+            assertEquals(WiggleFX(0.4, 0.2, 0.7, HoldFrames.usual), ClipFX.remembered(FXKind.wiggle).wiggleSettings)
+            ClipFX(FXKind.wiggle, wiggle = WiggleFX(amount = 0.4)).remember()
+            assertTrue(ClipFX.remembered(FXKind.wiggle).wiggleSettings.isSmooth)
+        } finally { FXMemory.read = read; FXMemory.write = write }
     }
 
     // MARK: Gaussian Blur

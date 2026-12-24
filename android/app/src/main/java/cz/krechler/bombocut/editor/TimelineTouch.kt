@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
+import cz.krechler.bombocut.model.isGap
 import cz.krechler.bombocut.model.CleanTap
 import java.util.UUID
 import kotlin.math.abs
@@ -313,6 +314,7 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
                     val before = model.selectedClipID to model.selectedStackID
                     model.tapClip(hit.id)
                     if ((model.selectedClipID to model.selectedStackID) != before) model.bringPlayheadToPick()
+                    model.selectedGap?.let { g -> model.project.clipStarts[model.project.clips.indexOfFirst { it.id == g.id }].let { s -> model.bringPlayhead(s, s + g.duration) } }
                     if (model.quickMenu != null) model.pauseAsk += 1
                 }
             }
@@ -554,6 +556,7 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
     private suspend fun AwaitPointerEventScope.moving(start: PointerInputChange, hit: Hit.OnClip) {
         val p = model.project
         val ids = p.reorderBlock(hit.id)
+        if (p.clips.any { it.id == hit.id && it.isGap } && ids.size == 1) return   // an empty place stays where it is, clips go past it
         val i = p.clips.indexOfFirst { it.id in ids }.takeIf { it >= 0 } ?: return
         val last = i + ids.size - 1
         val at = map.place.starts[i]

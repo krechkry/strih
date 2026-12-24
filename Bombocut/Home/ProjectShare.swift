@@ -76,7 +76,9 @@ final class ProjectTransfer: ObservableObject {
 
     /// Adds .bbc files as projects (each one a new project, a copy if it's already there).
     func add(_ urls: [URL], to store: ProjectStore) {
-        guard job == nil, !urls.isEmpty else { return }
+        guard !urls.isEmpty else { return }
+        // another one is still being added or packed: these come right after it (they used to be forgotten)
+        guard job == nil else { waiting.append((urls, store)); return }
         let p = Progress(totalUnitCount: Int64(urls.count) * 1000)
         start(.adding, p)
         Task {
@@ -165,11 +167,11 @@ final class ProjectTransfer: ObservableObject {
             // already here: added as a copy, a project of its own
             project.id = UUID()
             project.modified = Date()
-            store.save(project)
         } else {
             project.modified = Date()
-            store.save(project)
         }
+        // (said "in your projects now" also when there was no room to write it)
+        guard store.save(project, orNothing: true) else { throw ProjectFile.Failure.noSpace(50_000_000) }
         return (project, note)
     }
 
@@ -198,10 +200,15 @@ final class ProjectTransfer: ObservableObject {
         }
     }
 
+    private var waiting: [(urls: [URL], store: ProjectStore)] = []
+
     private func finish() {
         job = nil
         progress = nil
         shown = nil
+        guard !waiting.isEmpty else { return }
+        let next = waiting.removeFirst()
+        add(next.urls, to: next.store)
     }
 
     var title: String {
@@ -272,6 +279,8 @@ struct ProjectTransferLayer: ViewModifier {
             } message: { p in
                 if let note = transfer.addedNote {
                     Text(verbatim: String(format: loc("“%@” is in your projects now."), p.name) + "\n\n" + note)
+                } else if p.missingFiles > 0 {
+                    Text(verbatim: String(format: loc("“%@” is in your projects now."), p.name))
                 } else {
                     Text(verbatim: String(format: loc("“%@” is in your projects now, with all its clips."), p.name))
                 }
@@ -291,7 +300,7 @@ struct ProjectTransferLayer: ViewModifier {
     }
 
     private func takeInbox() {
-        guard !inbox.pending.isEmpty, transfer.job == nil else { return }
+        guard !inbox.pending.isEmpty else { return }
         let urls = inbox.pending
         inbox.pending = []
         transfer.add(urls, to: store)

@@ -26,6 +26,8 @@ final class ByteStream {
     @discardableResult
     func ensure(_ n: Int) -> Bool {
         if buf.count - pos >= n { return true }
+        // a damaged size: past the end of the file, nothing to read (the rest of it went into memory for nothing)
+        if Int64(n) > size - offset { return false }
         // keep what is left, then read on
         if pos > 0 {
             buf.removeSubrange(0..<pos)

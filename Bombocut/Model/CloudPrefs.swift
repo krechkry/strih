@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings > iCloud > Sync presets and settings (on by default): caption and text presets, my colors, liked fonts
+/// Settings > iCloud > Sync presets and settings (off until turned on): caption and text presets, my colors, liked fonts
 /// and filters, Defaults, the quick menu, export and safe-zone choices and Basic / Pro follow the Apple ID through
 /// Apple's iCloud key-value store (up to 1 MB, in the user's own iCloud, nothing goes to us). The store keeps
 /// changes while offline and sends them later. Without iCloud it simply stays on the device.
@@ -10,9 +10,16 @@ import Foundation
 final class CloudPrefs {
     static let shared = CloudPrefs()
     static let enabledKey = "icloud.prefs"
-    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    static var enabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
     /// This device's settings were merged with the cloud's once (cleared when sync is turned off).
-    private static let joinedKey = "icloud.prefs.joined"
+    static let joinedKey = "icloud.prefs.joined"
+
+    /// Until 1.5.1 this sync was on without anyone saying so. Where it has been running it stays on: written down
+    /// before anything reads the switch. A new install starts with it off and nobody is asked (Krystof 2026-12-23).
+    static func keepRunning(_ defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: enabledKey) == nil, defaults.bool(forKey: joinedKey) else { return }
+        defaults.set(true, forKey: enabledKey)
+    }
 
     /// UserDefaults keys that follow the Apple ID. Not here: things about this device (downloaded models,
     /// subtitle languages: each needs its model downloaded on the device) and panel tabs. The iCloud switches
@@ -64,12 +71,12 @@ final class CloudPrefs {
 
     // MARK: - Merging
 
-    /// First time on this device: the cloud's settings win (except Basic / Pro, just picked here), presets
+    /// First time on this device: the cloud's settings win (except Basic / Pro, when it was picked here), presets
     /// from both sides are kept (the cloud's version of the same preset wins), then everything goes up.
     private func join() {
         let ud = UserDefaults.standard
         for key in Self.keys {
-            if key != UIMode.key, let c = kv.object(forKey: key) {
+            if key != UIMode.key || ud.object(forKey: key) == nil, let c = kv.object(forKey: key) {
                 if !same(c, ud.object(forKey: key)) {
                     ud.set(c, forKey: key)
                     Self.took(key, c)
@@ -150,7 +157,7 @@ final class CloudPrefs {
 /// device's go up. Later the last change on any device wins.
 enum CloudSwitches {
     static let keys = [CloudPrefs.enabledKey, CloudFiles.enabledKey, "icloud.projects"]
-    /// Switches changed from another device (Settings / the iCloud page refresh their toggles).
+    /// Switches changed from another device (Settings refresh their toggles).
     static let changed = Notification.Name("CloudSwitches.changed")
     private static var observer: NSObjectProtocol?
 
@@ -158,6 +165,7 @@ enum CloudSwitches {
 
     /// At launch, before CloudPrefs / CloudFiles / CloudBackup start.
     static func start() {
+        CloudPrefs.keepRunning()
         let kv = NSUbiquitousKeyValueStore.default
         kv.synchronize()
         let ud = UserDefaults.standard
@@ -168,8 +176,6 @@ enum CloudSwitches {
                 kv.set(l, forKey: cloudKey(k))
             }
         }
-        // decided on another device: the iCloud page isn't asked again here
-        if keys.contains(where: { kv.object(forKey: cloudKey($0)) != nil }) { ud.set(true, forKey: "icloudAsked") }
         guard observer == nil else { return }
         observer = NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
                                                           object: kv, queue: .main) { n in
@@ -199,9 +205,6 @@ enum CloudSwitches {
             default: CloudBackup.shared.setEnabled(on)
             }
         }
-        if any {
-            UserDefaults.standard.set(true, forKey: "icloudAsked")
-            NotificationCenter.default.post(name: changed, object: nil)
-        }
+        if any { NotificationCenter.default.post(name: changed, object: nil) }
     }
 }

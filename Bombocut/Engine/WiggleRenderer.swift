@@ -7,14 +7,18 @@ import CoreImage
 /// the edge moves with the rest, out into the see-through part too: the layer's room is made bigger by the reach
 /// and nothing is cut back to the old shape.
 ///
-/// The noise runs on time in seconds (not frames), so 24, 30 and 60 fps wiggle alike, and each clip or layer has
-/// its own seed from its name (`WiggleFX.seed`), so the preview and the export are the same picture.
+/// Held shapes (Hold frames) change at moments of the clip and the smooth noise runs on seconds, never on the
+/// export's frames, so 24, 30 and 60 fps wiggle alike, and each clip or layer has its own seed from its name
+/// (`WiggleFX.seed`), so the preview and the export are the same picture. `steps`, `lead`: Stop Motion on the same
+/// clip or layer, so both jump together (`HoldFrames.index`).
 enum WiggleRenderer {
     /// The whole finished picture of a clip, a Stack or what an adjustment layer covers, `size` big at 0, 0: its
     /// edges held (the frame's border pixels carried out), so no black comes in at the sides.
-    static func render(_ img: CIImage, _ w: WiggleFX, at t: Double, size: CGSize, key: String) -> CIImage {
+    static func render(_ img: CIImage, _ w: WiggleFX, at t: Double, size: CGSize, key: String,
+                       steps: FrameSteps? = nil, lead: Double = 0) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
-        guard let out = warp(img.clampedToExtent(), w, at: t, short: Double(min(size.width, size.height)),
+        guard let out = warp(img.clampedToExtent(), w, phase: w.phase(at: t, steps: steps, lead: lead),
+                             short: Double(min(size.width, size.height)),
                              seed: WiggleFX.seed(key), extent: frame) else { return img }
         return out.cropped(to: frame)
     }
@@ -22,23 +26,23 @@ enum WiggleRenderer {
     /// A layer's own picture (at 0, 0, `box` big, see-through around it). `short`: the canvas's short side in the
     /// layer's pixels, so a small sticker wiggles as far and in waves as big as the clip under it. The result is
     /// bigger by the reach on each side (the edge can move out), the layer's picture still at 0, 0.
-    static func layer(_ img: CIImage, _ w: WiggleFX, at t: Double, box: CGSize, short: Double, key: String) -> CIImage {
+    static func layer(_ img: CIImage, _ w: WiggleFX, at t: Double, box: CGSize, short: Double, key: String,
+                      steps: FrameSteps? = nil) -> CIImage {
         let reach = w.reach(short: short)
         guard reach > 0.05 else { return img }
         let pad = CGFloat(min(reach, Double(max(box.width, box.height))).rounded(.up)) + 2
         let room = CGRect(origin: .zero, size: box).insetBy(dx: -pad, dy: -pad)
         // outside the layer the picture is see-through (not carried out): that is where the edge wobbles into
         let own = img.cropped(to: CGRect(origin: .zero, size: box))
-        return warp(own, w, at: t, short: short, seed: WiggleFX.seed(key), extent: room) ?? img
+        return warp(own, w, phase: w.phase(at: t, steps: steps), short: short, seed: WiggleFX.seed(key), extent: room) ?? img
     }
 
-    /// The warp itself over `extent` (nil: nothing to move).
-    static func warp(_ src: CIImage, _ w: WiggleFX, at t: Double, short: Double, seed: Int, extent: CGRect) -> CIImage? {
+    /// The warp itself over `extent`, the noise at `z` in its time (nil: nothing to move).
+    static func warp(_ src: CIImage, _ w: WiggleFX, phase z: Float, short: Double, seed: Int, extent: CGRect) -> CIImage? {
         let reach = w.reach(short: short)
         guard reach > 0.05, let k = kernel, extent.width.isFinite, extent.height.isFinite,
               extent.width > 0, extent.height > 0 else { return nil }
         let wl = w.wavelength(short: short)
-        let z = WiggleNoise.phase(t, rate: w.rate)
         let r = CGFloat(reach) + 2
         return k.apply(extent: extent, roiCallback: { _, rect in rect.insetBy(dx: -r, dy: -r) }, image: src,
                        arguments: [CIVector(x: CGFloat(1 / wl), y: CGFloat(reach), z: CGFloat(z), w: CGFloat(seed))])

@@ -137,7 +137,7 @@ struct DocText {
     static func changed(_ e: Effects) -> String {
         func values(_ e: Effects) -> [String: NSObject] { (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(e))) as? [String: NSObject] ?? [:] }
         let was = values(Effects()), names = ["bloom": "glow", "bloomSize": "glow_size", "bloomThreshold": "glow_threshold"]
-        return values(e).filter { was[$0.key] != $0.value }.sorted { $0.key < $1.key }.map { k, v in (names[k] ?? k) + ((v as? NSNumber).map { " " + $0.doubleValue.short } ?? "") }.joined(separator: ", ")
+        return values(e).filter { was[$0.key] != $0.value && $0.key != "math" }.sorted { $0.key < $1.key }.map { k, v in (names[k] ?? k) + ((v as? NSNumber).map { " " + $0.doubleValue.short } ?? "") }.joined(separator: ", ")
     }
 
     func who(_ w: Who) -> String {

@@ -44,7 +44,7 @@ final class MatroskaDemuxer: LegacyDemuxer {
             guard size >= 0 else { break }
             if id == EBML.info || id == EBML.tracks, size < 16 << 20, let body = s.read(Int(size)) {
                 if id == EBML.info {
-                    for (cid, d) in EBML.children(body[...]) where cid == 0x2AD7B1 { timecodeScale = max(1, Int64(EBML.uint(d))) }
+                    for (cid, d) in EBML.children(body[...]) where cid == 0x2AD7B1 { timecodeScale = max(1, EBML.int64(EBML.uint(d))) }
                 } else {
                     tracks = EBML.children(body[...]).filter { $0.id == 0xAE }.map { Self.parseTrack($0.data) }
                 }
@@ -94,19 +94,19 @@ final class MatroskaDemuxer: LegacyDemuxer {
         var t = TrackSetup()
         for (id, v) in EBML.children(d) {
             switch id {
-            case 0xD7: t.number = Int(EBML.uint(v))
-            case 0x83: t.type = Int(EBML.uint(v))
+            case 0xD7: t.number = EBML.int(EBML.uint(v))
+            case 0x83: t.type = EBML.int(EBML.uint(v))
             case 0x86: t.codecID = String(decoding: v.prefix { $0 != 0 }, as: UTF8.self)
             case 0x63A2: t.codecPrivate = Array(v)
-            case 0x23E383: t.defaultDuration = Int64(EBML.uint(v))
-            case 0x56AA: t.codecDelay = Int64(EBML.uint(v))
+            case 0x23E383: t.defaultDuration = EBML.int64(EBML.uint(v))
+            case 0x56AA: t.codecDelay = EBML.int64(EBML.uint(v))
             case 0xE0:
                 for (vid, vv) in EBML.children(v) {
                     switch vid {
-                    case 0xB0: t.width = Int(EBML.uint(vv))
-                    case 0xBA: t.height = Int(EBML.uint(vv))
-                    case 0x54B0: t.displayWidth = Int(EBML.uint(vv))
-                    case 0x54BA: t.displayHeight = Int(EBML.uint(vv))
+                    case 0xB0: t.width = EBML.int(EBML.uint(vv))
+                    case 0xBA: t.height = EBML.int(EBML.uint(vv))
+                    case 0x54B0: t.displayWidth = EBML.int(EBML.uint(vv))
+                    case 0x54BA: t.displayHeight = EBML.int(EBML.uint(vv))
                     case 0x9A: t.interlaced = EBML.uint(vv) == 1
                     default: break
                     }
@@ -116,8 +116,8 @@ final class MatroskaDemuxer: LegacyDemuxer {
                     switch aid {
                     case 0xB5: t.sampleRate = EBML.float(av)
                     case 0x78B5: t.sampleRate = EBML.float(av)          // SBR output rate
-                    case 0x9F: t.channels = Int(EBML.uint(av))
-                    case 0x6264: t.bitDepth = Int(EBML.uint(av))
+                    case 0x9F: t.channels = EBML.int(EBML.uint(av))
+                    case 0x6264: t.bitDepth = EBML.int(EBML.uint(av))
                     default: break
                     }
                 }
@@ -129,7 +129,7 @@ final class MatroskaDemuxer: LegacyDemuxer {
                             var algo = 0
                             var settings: [UInt8] = []
                             for (cid, cv) in EBML.children(ev) {
-                                if cid == 0x4254 { algo = Int(EBML.uint(cv)) }
+                                if cid == 0x4254 { algo = EBML.int(EBML.uint(cv)) }
                                 if cid == 0x4255 { settings = Array(cv) }
                             }
                             if algo == 3 { t.headerStrip = settings } else { t.encrypted = true }
@@ -270,13 +270,17 @@ enum EBML {
             let b = i + il + sl
             let e = min(d.endIndex, b + Int(size))
             guard b <= e else { break }
-            out.append((id: UInt32(id), data: d[b..<e]))
+            out.append((id: UInt32(truncatingIfNeeded: id), data: d[b..<e]))
             i = e
         }
         return out
     }
 
     static func uint(_ d: ArraySlice<UInt8>) -> UInt64 { d.prefix(8).reduce(0) { $0 << 8 | UInt64($1) } }
+
+    /// Numbers of a damaged file never stop the app: kept within what the rest counts with.
+    static func int(_ v: UInt64) -> Int { Int(min(v, 1 << 30)) }
+    static func int64(_ v: UInt64) -> Int64 { Int64(min(v, 1 << 56)) }
 
     static func float(_ d: ArraySlice<UInt8>) -> Double {
         let bits = uint(d)
@@ -319,7 +323,7 @@ final class MKVBlockReader {
                 continue                                   // step inside (known or unknown size)
             case 0xE7:                                     // cluster timecode
                 guard let b = s.read(Int(max(0, size))) else { return nil }
-                clusterTime = Int64(EBML.uint(b[...]))
+                clusterTime = EBML.int64(EBML.uint(b[...]))
             case 0xA3:                                     // SimpleBlock
                 guard size > 0 else { continue }
                 block(size: Int(size), simple: true, hasReference: false)
@@ -353,7 +357,9 @@ final class MKVBlockReader {
         let rel = Int64(Int16(bitPattern: UInt16(d[nl]) << 8 | UInt16(d[nl + 1])))
         let flags = d[nl + 2]
         let key = simple ? flags & 0x80 != 0 : !hasReference
-        let pts = (clusterTime + rel) * scale
+        // (a damaged time: this one block is left out)
+        let (pts, over) = (clusterTime + rel).multipliedReportingOverflow(by: scale)
+        guard !over, abs(pts) < 1 << 57 else { return }
         if headerOnly { queue.append(Frame(data: [], pts: pts, key: key)); return }
         var i = nl + 3
         let lacing = (flags >> 1) & 3

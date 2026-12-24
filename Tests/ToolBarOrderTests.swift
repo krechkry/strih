@@ -62,7 +62,7 @@ final class ToolBarOrderTests: XCTestCase {
         XCTAssertEqual(ToolGroup.of("Area"), .frame)       // next to Track, which moves it
         XCTAssertEqual(ToolGroup.of("Export"), .text)
         XCTAssertEqual(ToolGroup.of("Add sound"), .sound)
-        XCTAssertEqual(ToolGroup.of("Autotune"), .sound)   // session 29 adds it: it lands with the sounds
+        XCTAssertEqual(ToolGroup.of("Audio FX"), .sound)
         XCTAssertEqual(ToolGroup.of("Disable"), .other)    // always last
         XCTAssertEqual(ToolGroup.of("Enable"), .other)
         XCTAssertEqual(ToolGroup.of("Chroma Key"), .look)   // its own tool since 1.5, next to Mask
@@ -72,15 +72,11 @@ final class ToolBarOrderTests: XCTestCase {
     func testChromaKeyOwnToolMagicMaskHidden() {
         XCTAssertEqual(QuickAction.chromaKey.title, "Chroma Key")
         XCTAssertTrue(QuickAction.chromaKey.pro)
-        XCTAssertTrue(EditorMock.proTools.contains { $0.1 == "Chroma Key" })
         XCTAssertFalse(MagicMask.enabled)
     }
 
-    /// Sound library (Bombo Library) is on in 1.5 (in 1.4 it was hidden), on the Basic / Pro screen too.
+    /// Sound library (Bombo Library) is on in 1.5 (in 1.4 it was hidden).
     func testSoundLibraryIsOnIn15() {
         XCTAssertTrue(SoundLibraryFeature.on)
-        XCTAssertTrue(EditorMock.basicTools.contains { $0.1 == "Sound library" })
-        XCTAssertTrue(EditorMock.proTools.contains { $0.1 == "Sound library" })
-        XCTAssertTrue(EditorMock.basicTools.contains { $0.1 == "Add sound" })
     }
 }

@@ -90,6 +90,9 @@ struct PreviewArea: View {
         // the zoom stays when something gets selected or a panel closes (iOS 1.5.2 30): the fingers then move what
         // is selected, one to one at any zoom; tap off it in the timeline and pinch out to see it all again
         .onChange(of: model.fullscreen) { resetViewZoom() }
+        // picking what to track: the box is drawn on the whole picture. On a zoomed one it landed (and tracked)
+        // somewhere else than under the finger (audit 1.5.2)
+        .onChange(of: model.trackPick) { _, on in if on { resetViewZoom() } }
     }
 
     // MARK: Eyedropper
@@ -580,7 +583,8 @@ struct PreviewArea: View {
                 twoFingers = true
                 pinching = true
                 viewGrab = (viewZoom, viewOffset)
-                fingersFrom = p
+                // (the fingers are told in the whole area's points, the zoom counts in the canvas's)
+                fingersFrom = ViewZoom.onCanvas(p, canvas: canvas, area: area)
             },
             changed: { p, spread in
                 // holding the captions (Captions > Layout): the pinch sizes them, the view stays
@@ -589,7 +593,8 @@ struct PreviewArea: View {
                     if pinchSizesCaptions { return }
                 }
                 guard let s = viewGrab else { return }
-                let v = ViewZoom.pinch(zoom0: s.zoom, offset0: s.offset, from: fingersFrom, to: p, spread: spread,
+                let v = ViewZoom.pinch(zoom0: s.zoom, offset0: s.offset, from: fingersFrom,
+                                       to: ViewZoom.onCanvas(p, canvas: canvas, area: area), spread: spread,
                                        canvas: canvas, area: area)
                 viewZoom = v.zoom
                 viewOffset = v.offset
@@ -689,7 +694,7 @@ struct PreviewArea: View {
         ZStack {
             Color.black
             if model.project.clips.isEmpty {
-                Text("Add a clip to start").foregroundStyle(Theme.muted)
+                Text("Add a clip, text or GIF to start").foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.horizontal, 12)
             } else {
                 PlayerLayerView(player: model.player)
                 if let l = model.live, let img = l.frame {
@@ -703,7 +708,11 @@ struct PreviewArea: View {
                 }
             }
             if let e = model.buildError {
-                Text(e).font(.footnote).padding(8)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(e).font(.footnote)
+                    if let c = model.errorCode { Text(verbatim: c).font(.caption2).opacity(0.8) }
+                }
+                    .padding(8)
                     .background(.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
                     .padding(12)
                     .onTapGesture { model.hideNote() }

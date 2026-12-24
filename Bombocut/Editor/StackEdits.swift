@@ -93,7 +93,7 @@ extension EditorModel {
         let layer = st.clipIDs.first.flatMap { StackStore.shared.layer($0) }
         let src = CGSize(width: 1000 * project.canvas.aspect, height: 1000)
         let p = FrameCompositor.placement(source: src, fill: false, transform: tr,
-                                          stab: layer?.stab.map { $0.pose(at: local) },
+                                          stab: layer?.stab.map { $0.pose(at: local, between: true) },
                                           follow: layer?.track.map { $0.follow(at: local) },
                                           flip: st.crop.flipScale,
                                           in: canvas)
@@ -169,6 +169,7 @@ extension EditorModel {
                     mutateLook {
                         $0.stacks[j].tracking = Tracking(samples: samples, mode: mode == .off ? .center : mode,
                                                          smooth: smooth, anchor: anchor, noBorders: forStab ? true : nil)
+                        if forStab { $0.stacks[j].stabilization?.use(.subject) }
                     }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     if forStab { openStabilizeSheet = true } else { openTrackSheet = true }
@@ -187,22 +188,25 @@ extension EditorModel {
         pause()
         let st = project.stacks[k]
         let id = st.id
-        let strength = st.stabilization?.strength ?? 0.6
         let length = t.end - t.start
         let snapshot = project
         let cuts = Analyzer.stackCuts(project, id)
+        let held = holdsSubject
         analysis = AnalysisState(title: "Analyzing shake", progress: 0)
         analysisTask = Task {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
-                    let path = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.cameraPath(.stack(snapshot, id), from: 0, to: length, cuts: cuts, progress: { f in
+                    let motion = try await Task.detached(priority: .userInitiated) {
+                        try await Analyzer.cameraMotion(.stack(snapshot, id), from: 0, to: length, cuts: cuts, progress: { f in
                             Task { @MainActor in self.analysis?.progress = f }
                         }, isCancelled: { flag.isSet })
                     }.value
                     guard let j = project.stacks.firstIndex(where: { $0.id == id }) else { return }
-                    mutateLook { $0.stacks[j].stabilization = Stabilization(strength: strength, path: path) }
+                    mutateLook {
+                        $0.stacks[j].stabilization = Stabilization(motion, like: st.stabilization)
+                        if held { $0.stacks[j].tracking?.mode = .off }
+                    }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 } catch {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
@@ -295,12 +299,19 @@ extension EditorModel {
         let pickedClips = project.clips.filter { ids.contains($0.id) }.count
         let change: (inout Project) -> Void = { $0.putStack(st) }
         // other clips under the Stack's speed or sound: the video is built again
-        let sound = abs(st.speed - 1) > 1e-6 || abs(st.volume - 1) > 0.001 || st.fadeIn > 0 || st.fadeOut > 0
+        let sound = st.changesSound || leavesSound(st)
         if st.clipIDs != old.clipIDs && sound { mutate(change) } else { mutateLook(change) }
         selectStack(stackID)
         if dropped > 0 { showNote(loc("Only a layer over the Stack's clips can join it.")) }
         else if st.clipIDs.count > pickedClips { showNote(loc("The clips between joined the Stack too.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    /// A clip of this Stack comes out of another one that has its own speed or sound: it drops back to its own, so
+    /// everything after it moves in time and the video is built again. Without it captions, texts and sounds stayed
+    /// where they were (audit 1.5.2).
+    func leavesSound(_ st: ClipStack) -> Bool {
+        project.stacks.contains { s in s.id != st.id && s.changesSound && s.clipIDs.contains { st.clipIDs.contains($0) } }
     }
 
     // MARK: Clip tools on a whole Stack
@@ -431,6 +442,7 @@ extension EditorModel {
                 let (file, d, speech) = try await AudioExtract.clipSound(c)
                 var a = AudioItem(file: file, name: loc("Clip sound"), sourceDuration: d, start: starts[i], duration: c.duration)
                 a.speech = speech
+                a.audioFX = c.audioFX
                 a.speed = c.hasCurve ? 1 : c.rate
                 a.duration = c.hasCurve ? min(d, c.duration) : c.duration
                 a.volume = c.volume * st.volume

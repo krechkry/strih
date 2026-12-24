@@ -837,7 +837,7 @@ struct EditInput {
             let url = Paths.mediaURL(try await bring(s))
             let sound = Footage.kind(url) == .sound, length = try await length(of: s, url)
             var c = Clip(mediaFile: s.media, sourceDuration: length)
-            if !sound, let l = try await like(s) { (c.aspect, c.fill, c.filter) = (l.aspect, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            if !sound, let l = try await like(s) { (c.aspect, c.fill, c.filter) = (l.aspect, l.fill, l.filter.map { LookFilter(id: $0) }); c.log = LogCurve.of(c.filter, file: nil) }
             c.motionBlurOn = false
             made[s.media] = c
             files.append(.init(file: s.media, name: s.title ?? s.name, isSound: sound, length: length, aspect: c.aspect, taken: s.taken))

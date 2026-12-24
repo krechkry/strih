@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
+import cz.krechler.bombocut.model.isGap
+import cz.krechler.bombocut.model.isCut
+import cz.krechler.bombocut.model.footage
 import cz.krechler.bombocut.model.layerFits
 import cz.krechler.bombocut.model.stack
 import java.util.UUID
@@ -68,10 +71,11 @@ private fun EditorModel.putPicked(ids: Set<UUID>) {
 private fun EditorModel.refuse(text: String) { tick(Tick.warning); toast(loc(text)) }
 
 /** What a drag over the clips may pick: not the source, and only what can take the setting. */
-fun EditorModel.canPick(id: UUID): Boolean = applyPick?.let { it.source != id && it.can(id) } ?: true
+fun EditorModel.canPick(id: UUID): Boolean = (project.clips.none { it.id == id && it.isGap }) && (applyPick?.let { it.source != id && it.can(id) } ?: true)
 
 /** A tap on `id` while picking: adds it or takes it away, or says why it can't. */
 fun EditorModel.togglePick(id: UUID) {
+    if (project.clips.any { it.id == id && it.isGap }) return   // an empty place takes nothing
     val picked = pickedIDs
     when (pickKind) {
         null -> return
@@ -118,7 +122,7 @@ fun EditorModel.setPicked(ids: Set<UUID>) {
     when (pickKind) {
         PickKind.stackLayers -> { val (sid, _) = stackLayersPick!!; stackLayersPick = sid to stackPickTidied(sid, mine + rest) }
         PickKind.apply, PickKind.cuts -> putPicked(mine.filterTo(HashSet()) { canPick(it) } + rest)
-        else -> putPicked(mine + rest)
+        else -> putPicked(mine.filterTo(HashSet()) { canPick(it) } + rest)
     }
 }
 
@@ -136,8 +140,12 @@ fun EditorModel.pickAll() {
             stackLayersPick = sid to stackPickTidied(sid, all, quiet = true)
         }
         PickKind.apply -> applyPick = everyone(applyPick!!)
-        PickKind.cuts -> putPicked(project.clips.drop(1).map { it.id }.filterTo(HashSet()) { canPick(it) })
-        PickKind.stack, PickKind.captions -> putPicked(project.clips.mapTo(HashSet()) { it.id })
+        PickKind.cuts -> putPicked(project.clips.indices.drop(1).filter { project.isCut(it - 1) }.map { project.clips[it].id }.filterTo(HashSet()) { canPick(it) })
+        PickKind.stack, PickKind.captions -> {
+            // a Stack from one clip or none: the layers too (iOS 1.6 05)
+            val layers = if (pickKind == PickKind.stack && project.footage.size < 2) project.overlays.map { it.id } else emptyList()
+            putPicked((project.footage.map { it.id } + layers).toHashSet())
+        }
     }
     tick(Tick.select)
 }

@@ -17,6 +17,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import cz.krechler.bombocut.model.footage
 import cz.krechler.bombocut.model.DiskSpace
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.cutAfter
@@ -217,7 +218,7 @@ object Exporter {
         // Auto Mix: the finished mix is measured first, its master stage goes by that
         if (mask == MaskOut.none) MasterStage.measure(context, project, part?.let { (a, b) -> a * fd..b * fd })
         work?.done(0)
-        work?.working(1, cz.krechler.bombocut.app.locf("%lld clips, effects, captions and sound", whole.clips.size))
+        work?.working(1, cz.krechler.bombocut.app.locf("%lld clips, effects, captions and sound", whole.footage.size))
         val comp = CompositionBuilder.build(project, w, h, settings.fps, mask = mask,
                                             hdrMode = HdrExport.mode(settings.hdr && mask == MaskOut.none)) ?: return Result.Failed("Nothing to export")
         val wantsHdr = settings.hdr && mask == MaskOut.none

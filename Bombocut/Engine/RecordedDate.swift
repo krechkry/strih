@@ -26,7 +26,16 @@ enum RecordedDate {
     }
 
     /// The date in the footage itself: a photo's EXIF (or TIFF) date, a video's creation date.
-    static func shot(_ url: URL) -> Date? {
+    static func shot(_ url: URL) -> Date? { photoDate(url) ?? videoDate(url) }
+
+    /// The same without holding the thread up (for making a movie out of it).
+    static func found(in url: URL) async -> Date? {
+        if let d = photoDate(url) { return d }
+        guard let item = try? await AVURLAsset(url: url).load(.creationDate) else { return nil }
+        return try? await item.load(.dateValue)
+    }
+
+    private static func photoDate(_ url: URL) -> Date? {
         if let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 0,
            let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] {
             let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any]
@@ -36,7 +45,17 @@ enum RecordedDate {
                 return d
             }
         }
-        return videoDate(url)
+        return nil
+    }
+
+    /// The date to write in a movie made from other footage (a photo, a frozen frame, a clip played backwards), so it
+    /// still says when that was shot.
+    static func stamp(_ date: Date) -> AVMetadataItem {
+        let item = AVMutableMetadataItem()
+        item.identifier = .quickTimeMetadataCreationDate
+        item.dataType = kCMMetadataBaseDataType_UTF8 as String
+        item.value = ISO8601DateFormatter().string(from: date) as NSString
+        return item
     }
 
     /// "2026:12:22 15:48:47" (+ "+01:00"): without an offset it is the phone's own time zone.
