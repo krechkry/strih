@@ -34,9 +34,24 @@ enum LookShot {
             let s = (f.steps?.step ?? 0.1), u = (t / s).rounded(.down) * s
             return shifted(base, dx: sin(u * 2) * 0.1)
         case .cameraShake: f.shake?.intensity = 0.7
+        case .dropShadow, .contactShadow:   // on a light table, the picture smaller, so there is somewhere for a shadow to fall
+            let k = 0.6, place = CGAffineTransform(scaleX: k, y: k).concatenating(CGAffineTransform(translationX: size.width * (1 - k) / 2, y: size.height * 0.26))
+            let img = shadowed(f, base.transformed(by: place))
+            return img.composited(over: CIImage(color: CIColor(red: 0.86, green: 0.86, blue: 0.84))).cropped(to: CGRect(origin: .zero, size: size))
         default: break
         }
         return FXRenderer.wholeFrame(base, [f], at: t, size: size, preview: true).cropped(to: CGRect(origin: .zero, size: size))
+    }
+    /// The shadow itself, as strong as a small picture needs.
+    private static func shadowed(_ f: ClipFX, _ i: CIImage) -> CIImage {
+        if f.kind == .contactShadow { return FXRenderer.contactShadow(i, f.contactSettings, size: size) }
+        var s = f.shadowSettings
+        s.distance = max(s.distance, 0.4)
+        return FXRenderer.dropShadow(i, s, scale: 1, size: size)
+    }
+    /// More of them at once, in their order.
+    static func effects(_ base: CIImage, _ all: [ClipFX], at t: Double) -> CIImage {
+        FXRenderer.wholeFrame(base, all.filter { FXKind.wholeFrame.contains($0.kind) }, at: t, size: size, preview: true).cropped(to: CGRect(origin: .zero, size: size))
     }
     private static func shifted(_ i: CIImage, dx: Double) -> CIImage {
         i.clampedToExtent().transformed(by: CGAffineTransform(translationX: size.width * dx, y: 0)).cropped(to: CGRect(origin: .zero, size: size))

@@ -141,4 +141,30 @@ final class LooksTests: XCTestCase {
         XCTAssertEqual(p.clipAnywhere(up)!.duration, 2, accuracy: 1e-6)
         XCTAssertEqual(p.overlays.first { $0.id == up }!.start, 12, accuracy: 1e-6)
     }
+
+    /// The pivot goes elsewhere, the picture stays: every place of the footage is seen where it was.
+    func testPivot() throws {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        c.aspect = 1.5
+        (c.transform.scale, c.transform.rotation, c.transform.stretchX, c.transform.x) = (1.3, 0.4, 1.2, 0.1)
+        var p = Project(name: "x")
+        p.clips = [c]
+        let was = try XCTUnwrap(p.sight(c.id, at: 1)), t = p.pivoted(Looks(c), 0.3, -0.2)
+        XCTAssertEqual(t.anchorX, 0.3)
+        p.clips[0].transform = t
+        let now = try XCTUnwrap(p.sight(c.id, at: 1))
+        for x in [CGPoint(x: 0, y: 0), CGPoint(x: 0.9, y: 0.4)] {
+            XCTAssertEqual(was.seen(x).x, now.seen(x).x, accuracy: 1e-6)
+            XCTAssertEqual(was.seen(x).y, now.seen(x).y, accuracy: 1e-6)
+        }
+    }
+    func testZoomTurned() {
+        var z = AutoZoom()
+        (z.start.zoom, z.end.zoom, z.end.x) = (1, 1.5, 0.2)
+        let away = z.turned(closer: false)
+        XCTAssertEqual(away.start.zoom, 1.5); XCTAssertEqual(away.start.x, 0.2); XCTAssertEqual(away.end.zoom, 1)
+        XCTAssertEqual(away.turned(closer: false), away)
+        z.end.zoom = 1
+        XCTAssertGreaterThan(z.turned(closer: true).end.zoom, 1.1)
+    }
 }

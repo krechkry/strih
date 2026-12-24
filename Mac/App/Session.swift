@@ -75,6 +75,11 @@ final class Session {
     var slipping = false { didSet { if slipping, !oldValue { pickedKeys = [] } } }
     /// The crop is dragged or a color is clicked in the picture.
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
+    /// What is being marked and followed in the picture (Following.swift).
+    var follow: Follow?
+    /// Places that things stick to being followed further, and stretches that were tried already.
+    @ObservationIgnored var pinning = false
+    @ObservationIgnored var pinsTried: Set<String> = []
     /// The clip whose chroma key shows in black and white.
     var matte: UUID? { didSet { if matte != oldValue { tellPicture() } } }
     /// Files selected in the panel, or folders there: never both.
@@ -146,6 +151,9 @@ final class Session {
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
+    /// Captions being put into another language.
+    let translating = TranslateJob()
+    var wantsTranslate = false
     /// Cameras and microphones of a podcast being lined up.
     let cameras = RigJob()
     let switching = SwitchJob()
@@ -164,6 +172,8 @@ final class Session {
     var adding = false
     /// Safe zones of the networks over the picture.
     var guides = false
+    /// Lines to compose by were changed (Guides.swift).
+    var gridsSeen = 0
     /// The caption track in the panel.
     var track = 0
     /// The captions show as a text, what is deleted there leaves the video.
@@ -280,7 +290,7 @@ final class Session {
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.footage.map(\.clip).compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
-        stage.changes.append { [weak self] in if let self, stage.playing { inPicture = nil } }
+        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil } else { fillPins() } } }
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
@@ -293,6 +303,7 @@ final class Session {
 
     func close() {
         words.cancel()
+        translating.cancel()
         cameras.cancel()
         switching.cancel()
         if keeping != nil { keepShots() }

@@ -10,7 +10,10 @@ struct Inspector: View {
         let several = s.kind == .mixed, looks = p.looks(ids, at: s.keyTime).filter { l in several || !(p.overlays.first { $0.id == l.id }?.isText ?? false) }
         VStack(spacing: 0) {
             if s.tab == .captions, !ids.isEmpty, ids == s.brought { StylesPanel(s: s).lit([.style]) }
-            else if !several, let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
+            else if !several, let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) {
+                // (its colors and effects are set as on any picture)
+                if s.shownPage == .adjust { LooksPart(s: s, all: p.looks([o.id], at: s.keyTime)) } else { TextPart(s: s, o: o).id(o.id) }
+            }
             else if !looks.isEmpty { LooksPart(s: s, all: looks) }
             else if p.audio.contains(where: { ids.contains($0.id) }) { SoundPart(s: s, all: p.audio.filter { ids.contains($0.id) }) }
             else if let id = s.pickedCut, let j = p.joints.first(where: { $0.id == id }) { CutPart(s: s, j: j) }

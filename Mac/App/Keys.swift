@@ -5,7 +5,7 @@ extension Session {
     /// The one thing whose keyframes are at hand.
     var keyed: UUID? {
         guard picked.count == 1, let id = picked.first, !(p.clips.first { $0.id == id }?.isGap ?? false) else { return nil }
-        return p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id && !$0.isAdjustment } ? id : nil
+        return p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } ? id : nil
     }
     /// The moment that changes of the picture belong to: the playhead, once something selected moves by keyframes.
     var keyTime: Double? { picked.contains { p.hasKeys($0) } ? stage.time : nil }
@@ -34,7 +34,7 @@ extension Session {
     }
 
     func toggleKey() {
-        guard let id = keyed ?? atHand.first(where: { id in !p.overlays.contains { $0.id == id && $0.isAdjustment } }), let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else {
+        guard let id = keyed ?? atHand.first, let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else {
             return Desk.shared.say(L("Click a clip first.", "Nejdřív klikni na klip."), bad: true)
         }
         stage.pause()

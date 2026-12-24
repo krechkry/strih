@@ -27,6 +27,8 @@ struct DocText {
             if let t = c.cut, t.kind != .none || t.style != nil { l += " transition \(t.style?.kind.rawValue ?? t.kind.rawValue)" }
             if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
             if c.effects != Effects() { l += " adjusted (\(Self.changed(c.effects)))" }
+            if let t = c.tracking { l += " follows (\(t.mode.rawValue))" }
+            if let r = c.crop, !r.keepsAll { l += " cropped (\(r.kind.rawValue))" }
             if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }
             l += Self.mixing(c.keyframes.first?.look.opacity ?? c.opacity, moves: Set(c.keyframes.map(\.look.opacity)).count > 1, c.blend)
             if let v = c.speech, v.isActive { l += " voice cleaned" }
@@ -83,9 +85,13 @@ struct DocText {
             var place = ""
             if o.kind.isSticker || o.loop != nil || o.kind.mediaFile.map(Clip.isClear) == true { place = ", size \(o.markSize.short) at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" }
             if case .text = o.kind { place = ", size \(o.style.size.short3)" + (o.keys.isEmpty ? " at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" : ", moves") }
+            if let a = o.area { place += ", works \(a.invert ? "outside of" : "only on") \(a.shape.rawValue)" + (a.shape.drawn ? " x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short) w \((o.transform.scale * o.transform.stretchX).short) h \((o.transform.scale * o.transform.stretchY).short)" : "") }
+            if o.pin != nil { place += ", sticks to a place of the video" }
+            if let t = o.clip?.clip.tracking { place += ", follows (\(t.mode.rawValue))" }
             out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)\(Self.mixing(o.keys.first?.opacity ?? o.opacity, moves: Set(o.keys.map(\.opacity)).count > 1, o.blend)) on \(Project.name(lane[o.id] ?? 2))")
         }
-        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))") }
+        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))\(a.beatsOn == true ? ", beats marked" : "")") }
+        if let t = p.tempo { out.append("grid of the project: \(ProjectTempo.written(t.bpm)) BPM, \(t.beatsPerBar) beats in a bar, a bar begins at \(t.offset.short)\(t.on ? "" : " (switched off)")") }
         if let m = p.autoMix {
             let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
             let some = m.part == nil ? "" : ", only a part of the video: \(p.mixed(by: m).map { doc.name($0.id) }.joined(separator: ", "))"
@@ -172,6 +178,7 @@ struct DocText {
         doc.project.tabs.enumerated().map { k, t in
             let v = doc.project.holding(t.id) ?? doc.project
             var l = "\(k + 1). \"\(t.name)\" \(v.canvas.label), \(v.duration.short) s, \(v.clips.filter { !$0.isGap }.count) clips"
+            if let z = v.videoSize?.said { l += ", made in \(z)" }
             if t.id == doc.timeline { l += ", you work on this one" }
             if t.id == open { l += ", the person has it open" }
             if k == 0 { l += ", the one a phone shows" }
@@ -229,6 +236,10 @@ struct DocText {
         case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
         case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
         case let .composite(id, see, mode): return "\(n(id)) mixes \(mode == .normal ? "normally" : "by \(mode.rawValue)")" + (see.map { ", opacity \($0.short)" } ?? "")
+        case let .track(id, t): return t == nil ? "\(n(id)) follows nothing" : "\(n(id)) follows what was marked in it, \(t!.mode.rawValue)"
+        case let .stick(id, t): return "\(n(id)) \(t == nil ? "lets go of the video" : "sticks to a place of the video")"
+        case let .area(id, a, _): return "\(n(id)) works \(a.map { ($0.invert ? "outside of " : "only on ") + $0.shape.rawValue } ?? "on the whole picture")"
+        case let .crop(id, c): return "\(n(id)) \(c == nil ? "isn't cropped" : "is cropped to a \(c!.kind.rawValue)")"
         case let .transition(id, t): return "transition into \(n(id)): \(t.map { $0.style?.kind.rawValue ?? $0.kind.rawValue } ?? "none")"
         case let .voice(id, v): return "voice of \(n(id)): \(v == nil ? "as recorded" : "cleaned")"
         case let .fades(id, a, b): return "sound of \(n(id)) fades \(a.short) in, \(b.short) out"
@@ -238,6 +249,8 @@ struct DocText {
         case let .deleteSound(id): return "delete sound \(n(id))"
         case let .captions(p): return "captions (\(p.language))" + (p.part.map { " from \($0.from.short) of \(n($0.first)) to \($0.to.short) of \(n($0.last))" } ?? "")
         case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
+        case let .captionTrack(c, at): return "captions in \(c.language)" + (at.map { " instead of track \($0 + 1)" } ?? " on a track of their own")
+        case let .deleteCaptionTrack(k): return "delete caption track \(k + 1)"
         case let .textStyle(id, _): return "style of \(n(id))"
         case let .placeText(id, x, y): return "\(n(id)) at x \(x.short), y \(y.short)"
         case let .cameras(p, _, _): return "line up by the sound: " + p.map { $0.at == nil ? "\(f($0.file)) not found" : "\(f($0.file)) \($0.isMic ? "microphone" : "camera") \($0.number)" }.joined(separator: ", ")
@@ -249,6 +262,9 @@ struct DocText {
         case let .over(x): return "\(f(x.media)) \(x.from.short)-\(x.to.short) silent over the talk at \(x.at.short) of \(n(x.clip)) as \(n(x.new))"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)" + (m.only.map { " of \($0.map(n).sorted().joined(separator: ", "))" } ?? "")
         case let .canvas(c): return "canvas \(c.label)"
+        case let .size(side, fps): return "made in \(side.map { "\($0)p" } ?? "the usual size"), \(fps.map { "\(VideoSize.rate($0)) fps" } ?? "fps of the footage")"
+        case let .tempo(t): return t.map { "grid of \(ProjectTempo.written($0.bpm)) BPM\($0.on ? "" : " (off)")" } ?? "no grid of beats"
+        case let .beats(id, note): return note == nil ? "no beat marks on \(n(id))" : "beat marks on \(n(id))"
         }
     }
 }
