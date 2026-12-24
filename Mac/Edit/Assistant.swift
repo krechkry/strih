@@ -22,14 +22,26 @@ final class Assistant {
 
     init(store: DocStore, client: String = "unknown") { (self.store, self.client) = (store, client) }
 
-    private func folder(_ args: [String: Any]) throws -> URL {
+    /// There may be a window where the person can let it into a folder.
+    var mayAsk = false
+
+    private func folder(_ args: [String: Any]) async throws -> URL {
         let subs = folders.flatMap { f in [f] + Folders.children(of: f).filter(\.hasDirectoryPath) }
-        guard let s = args["folder"] as? String else { throw EditError("\"folder\" is missing. Folders: \(subs.map(\.path).joined(separator: "; "))") }
-        let u = (subs.first { $0.lastPathComponent == s } ?? URL(fileURLWithPath: s)).standardizedFileURL.resolvingSymlinksInPath()
-        guard folders.contains(where: { let r = $0.standardizedFileURL.resolvingSymlinksInPath().path; return u.path == r || u.path.hasPrefix(r + "/") }) else {
-            throw EditError("the person has not given you this folder. Folders: \(subs.map(\.path).joined(separator: "; "))")
-        }
+        guard let s = args["folder"] as? String, !s.trimmingCharacters(in: .whitespaces).isEmpty else { throw EditError("\"folder\" is missing. Folders: \(subs.map(\.path).joined(separator: "; "))") }
+        if let u = given(s) { return u }
+        guard mayAsk else { throw EditError("the person has not given you this folder. Folders: \(subs.map(\.path).joined(separator: "; "))") }
+        let gave = try await FolderAsk.ask(s, who: client, store)
+        // (they may have let it into a folder above the one it asked for, or into another one)
+        guard let u = given(s) ?? given(gave.path) else { throw EditError("the person let you into \"\(gave.path)\", but it can't be opened now. Is its disk connected?") }
         return u
+    }
+
+    /// A folder it may look into, by its path or name.
+    private func given(_ s: String) -> URL? {
+        let subs = folders.flatMap { f in [f] + Folders.children(of: f).filter(\.hasDirectoryPath) }
+        let u = (subs.first { $0.lastPathComponent == s } ?? URL(fileURLWithPath: FolderAsk.long(s))).standardizedFileURL.resolvingSymlinksInPath()
+        let mine = folders.contains { let r = $0.standardizedFileURL.resolvingSymlinksInPath().path; return u.path == r || u.path.hasPrefix(r + "/") }
+        return mine ? u : nil
     }
 
     /// The server a connection talks to.
@@ -136,10 +148,10 @@ final class Assistant {
                       description: "Every video, photo and song of a project (what the person put into the window, on the timeline or not: no folder and no permission needed) or of a folder, measured by the app: when it was shot, how long, what is said and whether to the camera, sounds that stand out (a shout, laughter), only noise or not, sharp and calm parts good for a short shot, day or night, log, the beat of songs. Notes in the folder too. Measured once, a lot of new footage takes minutes: the answer says how far it is. Files only in iCloud are downloaded. Originals are only read.",
                       schema: Self.object(["project": Self.prop("string", "Project id or name, from projects. Its footage, by the names look uses (A1)."),
                                            "src": ["type": "array", "items": ["type": "string"], "description": "With project: only these (A1, A5)."],
-                                           "folder": Self.prop("string", "Instead of a project: the folder's path, or the name of a folder with a brief from the phone."),
+                                           "folder": Self.prop("string", "Instead of a project: the folder's path, or the name of a folder with a brief from the phone. When you may not look into it yet, the person gets a question in the Bombocut window and lets you in with one click."),
                                            "language": Self.prop("string", "What is spoken in the folder (cs, en...).")]), readOnly: true) { [self] args in
                 if args["project"] != nil { return .text(try await footage(args)) }
-                let u = try folder(args), found = try await Footage.look(at: u, language: args["language"] as? String, progress: files), o = Footage.others(in: u)
+                let u = try await folder(args), found = try await Footage.look(at: u, language: args["language"] as? String, progress: files), o = Footage.others(in: u)
                 return .text((found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
             },
             BomboTool(name: "storyboard", title: "See footage at a glance",
@@ -159,7 +171,7 @@ final class Assistant {
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
                                            "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage)."),
                                            "link": Self.prop("boolean", "true: the footage isn't copied into the app, the projects play it from its disk and only when that is connected. For big footage on another disk.")], required: ["folder", "names"]), readOnly: false) { [self] args in
-                .text(try await start(try folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String, link: args["link"] as? Bool ?? false, progress: files))
+                .text(try await start(try await folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String, link: args["link"] as? Bool ?? false, progress: files))
             },
             BomboTool(name: "library", title: "Presets, LUTs, filters and effects",
                       description: "Names for edits: the person's own caption presets and imported LUTs first, then those of the app. When the brief names one that is not here, take the nearest one and say so.",
@@ -377,7 +389,7 @@ final class Assistant {
             notes = [left, Ready.shared.missing(files)].compactMap { $0 }
             (title, to) = (doc.project.name, Delivery.folder(of: doc))
         } else {
-            let u = try folder(args)
+            let u = try await folder(args)
             for x in try await Footage.look(at: u, progress: files) where src?.contains(x.file.name) ?? true { list.append(await Overview.shown(x)) }
             (title, to) = (u.lastPathComponent, u.appendingPathComponent(Delivery.folderName, isDirectory: true))
         }

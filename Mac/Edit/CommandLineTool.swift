@@ -367,11 +367,12 @@ public enum BombocutTool {
     /// port to guard and no password. (The window will need both, a second program then talks to a running app.)
     @MainActor
     /// `folders` is worked out anew on every call of a tool.
-    static func serve(_ store: DocStore, folders: @autoclosure @escaping () -> [URL] = []) async {
+    static func serve(_ store: DocStore, mayAsk: Bool = false, folders: @autoclosure @escaping () -> [URL] = []) async {
         // stray prints from the engine must not land between the messages
         let out = FileHandle(fileDescriptor: dup(STDOUT_FILENO), closeOnDealloc: false)
         dup2(STDERR_FILENO, STDOUT_FILENO)
         let assistant = Assistant(store: store), server = assistant.server()
+        assistant.mayAsk = mayAsk
         assistant.given = { [Footage.briefs] + folders() }
         do {
             for try await line in FileHandle.standardInput.bytes.lines where !line.isEmpty {

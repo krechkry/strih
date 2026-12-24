@@ -103,6 +103,8 @@ enum SelfDrive {
         case "claude":   // "claude edit {...}": what Claude would do, through the same line. PROJECT is the open one. "claude quit" hangs up.
             let i = rest.firstIndex(of: " ") ?? rest.endIndex
             try await claude(String(rest[..<i]), rest[i...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "PROJECT", with: (desk.session?.id ?? desk.projects.first?.id)?.uuidString ?? "").replacingOccurrences(of: "REV", with: String(desk.session?.doc.rev ?? 0)))
+        case "later":   // "later 2 click @Text": meanwhile the next lines go on
+            Task { await wait(n.first ?? 1); do { try await run(rest.drop { $0.isNumber || $0 == "." || $0 == " " }.description) } catch { log("FAILED later \(rest): \(error.localizedDescription)"); exit(1) } }
         case "answer": guard answered.contains(rest) else { throw EditError("Claude was not told: \(rest)") }
         case "speech":   // "speech FOLDER": the speech model from there, in a sandbox that has none
             let to = SpeechModel.parakeet.folder

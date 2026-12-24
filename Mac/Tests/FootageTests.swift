@@ -500,4 +500,63 @@ final class FootageTests: XCTestCase {
         now = [folder]
         _ = try await tool.run(["folder": folder.path])
     }
+
+    /// A model asks for a folder, the person answers in the window.
+    func testAModelAsksToBeLetIn() async throws {
+        let a = Assistant(store: store, client: "m"), tool = a.tools.first { $0.name == "footage" }!
+        a.mayAsk = true
+        var given: [URL] = []
+        a.given = { given }
+        func asked(_ path: String) async -> String {
+            do { _ = try await tool.run(["folder": path]); return "" } catch { return (error as? EditError)?.text ?? "\(error)" }
+        }
+        /// The window: shows the question, and the person clicks.
+        func window(_ answer: FolderAsk.Answer) -> Task<Int, Never> {
+            Task {
+                for _ in 0..<200 {
+                    if var q = FolderAsk.all(self.store).last(where: { $0.isOpen }) {
+                        q.shown = true
+                        try? q.write(self.store)
+                        try? await Task.sleep(for: .milliseconds(300))
+                        if answer == .yes { given = [self.folder]; q.gave = self.folder.path }
+                        q.answer = answer
+                        try? q.write(self.store)
+                        return 1
+                    }
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+                return 0
+            }
+        }
+        // too much, and no window
+        for wide in ["/", "/Users", "/Volumes", NSHomeDirectory(), NSHomeDirectory() + "/Library/Mail", "/System"] {
+            let t = await asked(wide)
+            XCTAssertTrue(t.contains("is too much"), "\(wide): \(t)")
+        }
+        XCTAssertTrue(FolderAsk.all(store).isEmpty)
+        let alone = await asked(folder.path)
+        XCTAssertTrue(alone.contains("window isn't open"), alone)
+        // no, and it isn't asked again
+        var person = window(.no)
+        let no = await asked(folder.path)
+        XCTAssertTrue(no.contains("said no"), no)
+        var clicks = await person.value
+        XCTAssertEqual(clicks, 1)
+        let again = await asked(folder.path)
+        XCTAssertTrue(again.contains("said no") && FolderAsk.all(store).filter(\.isOpen).isEmpty, again)
+        // yes, to a folder it only knew by name: the same call goes on
+        person = window(.yes)
+        guard case let .text(t) = try await tool.run(["folder": "Klub"]) else { return XCTFail() }
+        clicks = await person.value
+        XCTAssertEqual(clicks, 1)
+        XCTAssertTrue(t.contains("C0001.mov"), t)
+        // shown, but nobody clicks: it says where the question is
+        FolderAsk.limit = 1
+        defer { FolderAsk.limit = 28 }
+        given = []
+        let quiet = Task { while !Task.isCancelled { for var q in FolderAsk.all(self.store) where !q.shown { q.shown = true; try? q.write(self.store) }; try? await Task.sleep(for: .milliseconds(30)) } }
+        let waits = await asked("/Volumes/Disk/Klub")
+        quiet.cancel()
+        XCTAssertTrue(waits.contains("Pustit"), waits)
+    }
 }

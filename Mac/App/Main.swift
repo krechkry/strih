@@ -185,6 +185,7 @@ struct Root: View {
             if let u = desk.asked { AskCard(desk: desk, urls: u) }
             if let r = desk.reel { ReelCard(desk: desk, shots: r) }
             if let b = desk.bringing { BringCard(b: b) }
+            FolderQuestion()
             if desk.showsKeys { KeysCard(desk: desk) }
             if desk.settings != nil { SettingsCard(desk: desk) }
             if let s = desk.says { SayLine(say: s).padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity)) }

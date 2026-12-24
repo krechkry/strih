@@ -20,6 +20,8 @@ final class ClaudeLink {
     /// What models did last, the newest first.
     private(set) var acts: [Activity] = []
     private(set) var folders: [Folder] = []
+    /// Claude asks to be let into a folder.
+    private(set) var asks: [FolderAsk] = []
     @ObservationIgnored private var eyes: [DispatchSourceFileSystemObject] = []
     @ObservationIgnored private var again: Task<Void, Never>?
     @ObservationIgnored private var inHand: InHand?
@@ -37,7 +39,7 @@ final class ClaudeLink {
         refresh()
         folders = Self.saved()
         let acts = Desk.shared.store.root.appendingPathComponent("activity", isDirectory: true)
-        for u in [Folders.support, acts, Paths.projects] {
+        for u in [Folders.support, acts, Paths.projects, FolderAsk.folder(Desk.shared.store)] {
             try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
             let fd = Darwin.open(u.path, O_EVTONLY)
             guard fd >= 0 else { continue }
@@ -68,6 +70,7 @@ final class ClaudeLink {
         lines = Self.written()
         look()
         acts = Activity.all(Desk.shared.store)
+        hear()
         // between two steps it thinks: it still works, until it is quiet for a while
         if acts.contains(where: recent) { Task { try? await Task.sleep(for: .seconds(5)); refresh() } }
     }
@@ -119,6 +122,46 @@ final class ClaudeLink {
         folders.removeAll { $0.path == u.path }
         folders.append(Folder(path: u.path, mark: m))
         keep()
+    }
+
+    /// Questions about folders, on the screen as soon as they come.
+    private func hear() {
+        let store = Desk.shared.store
+        var now = FolderAsk.all(store).filter(\.isOpen)
+        for k in now.indices where !now[k].shown {
+            now[k].shown = true
+            try? now[k].write(store)
+            if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
+        }
+        if now != asks { withAnimation(.easeOut(duration: 0.2)) { asks = now } }
+        // (Claude may leave without an answer)
+        if !now.isEmpty { Task { try? await Task.sleep(for: .seconds(5)); hear() } }
+    }
+
+    /// Only the person answers, here. A folder the app can already read (Movies) is let in at once, for another one the
+    /// system wants to see it picked: its own window opens right in that folder.
+    func answer(_ a: FolderAsk, _ yes: Bool) {
+        var a = a
+        if yes {
+            let u = URL(fileURLWithPath: a.folder, isDirectory: true)
+            if a.isPath, (try? FileManager.default.contentsOfDirectory(atPath: u.path)) != nil, (try? u.bookmarkData(options: .withSecurityScope)) != nil {
+                letIn(u)
+                a.gave = u.path
+            } else {
+                let o = NSOpenPanel()
+                (o.canChooseFiles, o.canChooseDirectories) = (false, true)
+                if a.isPath { o.directoryURL = u }
+                o.message = L("Let Claude into \"\(u.lastPathComponent)\"? It will look for footage there and save finished videos there.", "Pustit Claude do složky „\(u.lastPathComponent)“? Bude v ní hledat záběry a ukládat do ní hotová videa.")
+                o.prompt = L("Let in", "Pustit")
+                guard !SelfDrive.on, o.runModal() == .OK, let picked = o.url else { return }
+                letIn(picked)
+                a.gave = picked.path
+            }
+        }
+        a.answer = yes ? .yes : .no
+        try? a.write(Desk.shared.store)
+        withAnimation(.easeOut(duration: 0.2)) { asks.removeAll { $0.id == a.id } }
+        if yes { Desk.shared.say(L("Claude can look into \"\((a.gave! as NSString).lastPathComponent)\" now.", "Claude se teď může dívat do složky „\((a.gave! as NSString).lastPathComponent)“.")) }
     }
     func dropFolder(_ f: Folder) { folders.removeAll { $0.path == f.path }; keep() }
 
@@ -200,7 +243,7 @@ final class ClaudeLink {
         }
         // looked up on every call, so what the person adds or takes away in Settings counts at once
         var open: [Folder: URL] = [:]
-        await BombocutTool.serve(store, folders: {
+        await BombocutTool.serve(store, mayAsk: true, folders: {
             let now = saved()
             for (f, u) in open where !now.contains(f) { u.stopAccessingSecurityScopedResource(); open[f] = nil }
             return now.compactMap { f in
@@ -340,7 +383,7 @@ extension Activity {
         case "look", "projects", "library": L("Looking at the project", "Dívá se na projekt")
         case "words", "listen": L("Reading what is said", "Čte, co se říká")
         case "frames": L("Looking at the picture", "Prohlíží si obraz")
-        case "footage": L("Going through the footage", "Prochází záběry")
+        case "footage", "storyboard": L("Going through the footage", "Prochází záběry")
         case "start": L("Starting projects", "Zakládá projekty")
         case "check": L("Checking the result", "Kontroluje výsledek")
         case "export": L("Making the video file", "Dělá hotové video")
