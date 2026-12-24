@@ -37,6 +37,7 @@ public enum BombocutTool {
     commands is a model called claude [--as NAME] and does what the project allows it.
       footage FOLDER [--language cs]        what is in a folder of footage: when, how long, what is said, sounds, picture
                                             (each file is measured once, --again measures anew, --json for programs)
+      footage PROJECT [A1 A5...]            the same about the footage of a project, wherever it came from
       start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
                                             [--link: footage stays on its disk, isn't copied] [--to FOLDER: for the results]
       library                               caption presets, LUTs, filters, effects and transitions by name
@@ -82,6 +83,8 @@ public enum BombocutTool {
         guard let what = args.first, what != "help", what != "--help" else { return args.dropFirst().first == "edit" ? EditInput.help : help }
         func said(_ o: String) -> String? { args.firstIndex(of: "--" + o).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } }
         let model = Assistant(store: store, client: said("as") ?? "claude")
+        // (a command takes as long as it takes, only a line to a model has to answer soon)
+        if what != "mcp" { Patience.limit = 7200 }
         guard !person else { return try await act(what, args, store: store, person: true, model: model) }
         // the window shows what a model is at
         return try await model.working(what, on: args.dropFirst().first.flatMap { try? store.find($0).id }, said("job") ?? said("title")) {
@@ -124,8 +127,11 @@ public enum BombocutTool {
 
         switch what {
         case "footage":
-            let language = option("language") ?? "cs", again = flag("again"), json = flag("json")
+            let language = option("language"), again = flag("again"), json = flag("json")
             try need(1)
+            if !FileManager.default.fileExists(atPath: rest[0]), let p = try? store.find(rest[0]) {
+                return try await model.footage(["project": p.id.uuidString].merging(rest.count > 1 ? ["src": Array(rest.dropFirst())] : [:]) { a, _ in a })
+            }
             let found = try await Footage.look(at: URL(fileURLWithPath: rest[0]), language: language, again: again, progress: tell)
             if json {
                 let e = JSONEncoder()
@@ -141,7 +147,7 @@ public enum BombocutTool {
             return new.isEmpty ? "nothing new in this folder" : "added: " + new.joined(separator: ", ")
 
         case "start":
-            let language = option("language") ?? "cs", canvas = option("canvas"), link = flag("link"), results = option("to").map { URL(fileURLWithPath: $0) }
+            let language = option("language"), canvas = option("canvas"), link = flag("link"), results = option("to").map { URL(fileURLWithPath: $0) }
             try need(2)
             return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language, link: link, results: results, short: true, progress: tell)
 
@@ -193,8 +199,10 @@ public enum BombocutTool {
             return Assistant.list(await Review.timeline(try proposal.map { try doc.result(of: $0).project } ?? doc.project, doc, length: length))
         case "words":
             try need(1)
+            let left = await Ready.shared.wait([try await store.copy(p.id).file(rest[0])], Patience.limit)
             return try await store.session(p.id) { doc in
                 let s = try doc.file(rest[0])
+                if s.words.isEmpty, let n = left ?? Ready.shared.missing([s]) { throw EditError("\(s.name): \(n)") }
                 return s.words.enumerated().map { "\($0.offset + 1)  \($0.element.from.short)-\($0.element.to.short)  \($0.element.text)" }.joined(separator: "\n")
             }
         case "listen":
@@ -227,7 +235,7 @@ public enum BombocutTool {
             for r in rest.dropFirst() {
                 let q = r.split(separator: "@").map(String.init), s = try doc.file(q[0])
                 let inside = Paths.mediaURL(s.media), u = FileManager.default.fileExists(atPath: inside.path) ? inside : URL(fileURLWithPath: s.path ?? inside.path)
-                list.append((u, try await Footage.measure(u), q[0], q.count > 1 ? try seconds(q[1]) : nil))
+                list.append((u, try await { if let f = Footage.known(s) { f } else { try await Footage.quick(u) } }(), q[0], q.count > 1 ? try seconds(q[1]) : nil))
             }
             try await Footage.frames(list).write(to: URL(fileURLWithPath: rest[0]))
             return rest[0]

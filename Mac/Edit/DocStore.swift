@@ -30,6 +30,8 @@ struct Access: Codable, Equatable {
 @MainActor
 final class DocStore {
     let root: URL
+    /// What the window has in its list for a project, for a program without it.
+    var list: ((UUID) -> [Listed]?)?
     init(root: URL = Folders.support.appendingPathComponent("Edits", isDirectory: true)) {
         self.root = root
         Paths.ensure()
@@ -80,6 +82,8 @@ final class DocStore {
         defer { flock(fd, LOCK_UN) }
         let (old, stale) = try load(id)
         var doc = old
+        if let l = list?(id) { doc.know(l) }
+        doc.measured()
         let out = try await body(&doc)
         // (made by a newer version with something this one doesn't know: writing it would lose that)
         if old.project.isSealed, doc.rev != old.rev { throw EditError("this project was made in a newer version of BOMBOCUT and uses something this one doesn't know. Here it can only be looked at") }

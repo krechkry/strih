@@ -271,7 +271,7 @@ final class Session {
 
     /// Claude can use everything that is in the list.
     private func tellShots() {
-        let list = shots.map { (media: $0.file, title: $0.name, length: $0.length, sound: $0.kind == .sound) }
+        let list = shots.map(\.listed)
         waiting.append { $0.know(list) }
         save()
     }

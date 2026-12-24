@@ -7,7 +7,9 @@ import SwiftUI
 final class WordsJob {
     enum State: Equatable { case none, asks, runs(String, Double?), failed(String) }
     private(set) var state = State.none
-    var language: String = UserDefaults.standard.string(forKey: "macLanguage") ?? (Tongue.czech ? "cs" : Locale.current.language.languageCode?.identifier).flatMap { CaptionLanguage.item($0) != nil ? $0 : nil } ?? "en" {
+    /// What was spoken last time, or the language of the window.
+    static var language: String { UserDefaults.standard.string(forKey: "macLanguage") ?? (Tongue.czech ? "cs" : Locale.current.language.languageCode?.identifier).flatMap { CaptionLanguage.item($0) != nil ? $0 : nil } ?? "en" }
+    var language = WordsJob.language {
         didSet { UserDefaults.standard.set(language, forKey: "macLanguage") }
     }
     /// Names and words it should know how to write.

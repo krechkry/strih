@@ -17,7 +17,7 @@ enum Review {
             let n = doc.name(c.id)
             if !c.still, let u = used.first(where: { $0.clip.mediaFile == c.mediaFile && min($0.clip.outPoint, c.outPoint) - max($0.clip.inPoint, c.inPoint) > 0.3 }) { out.append("\(n) shows a part of the same picture as \(u.name)") }
             used.append((c, n))
-            guard let s = doc.spoken.first(where: { $0.media == c.mediaFile }), let f = s.key.flatMap(Footage.known) else { continue }
+            guard let s = doc.spoken.first(where: { $0.media == c.mediaFile }), let f = Footage.known(s) else { continue }
             if f.log != nil, f.filter != nil, c.filter == nil { out.append("\(n) is \(f.log!) without a filter, it looks grey") }
             guard !c.still else { continue }
             if start < 0.01, let best = f.moments.map(\.sharp).max(), let m = f.moments.min(by: { abs($0.at - c.inPoint) < abs($1.at - c.inPoint) }), m.shake > 2.5 || m.pan > 8 || m.sharp < best * 0.4 {
@@ -121,7 +121,7 @@ enum Review {
 
     /// The biggest face in the picture at this moment of the video, in parts of the picture from the left top.
     private static func face(_ p: Project, _ doc: ProjectDoc, at t: Double) -> CGRect? {
-        guard let l = p.locate(t), let f = doc.spoken.first(where: { $0.media == l.media })?.key.flatMap(Footage.known), f.height > 0,
+        guard let l = p.locate(t), let f = doc.spoken.first(where: { $0.media == l.media }).flatMap(Footage.known), f.height > 0,
               let m = f.moments.min(by: { abs($0.at - l.src) < abs($1.at - l.src) }), abs(m.at - l.src) < 0.5, let who = m.who?.max(by: { $0.size < $1.size }) else { return nil }
         let c = p.clips[l.index], ratio = Double(f.width) / Double(f.height) / p.canvas.aspect
         // the picture against the video: filling it, or whole inside it

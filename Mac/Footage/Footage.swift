@@ -19,6 +19,13 @@ enum Footage {
 
     /// Off in tests: the speech model would have to be downloaded.
     static var transcribes = true
+    /// The model that turns speech into words is on this Mac. It is never downloaded from here: only the person does that.
+    static var hears: () -> Bool = { transcribes && SpeechModels.complete(.parakeet) }
+    static var ears: (URL, Double, String) async throws -> [Spoken.Word] = { try await Listening.words($0, length: $1, language: $2) }
+    /// What is spoken in footage nobody said it about.
+    static var language: () -> String = { "cs" }
+    /// How much of the Mac the measuring may take: less when nobody waits for it.
+    @TaskLocal nonisolated static var pace = TaskPriority.userInitiated
 
     struct Found {
         var url: URL
@@ -53,7 +60,7 @@ enum Footage {
     }
 
     /// Measures a folder. `progress`: a line for every file as it is done.
-    static func look(at folder: URL, language: String = "cs", again: Bool = false, progress: @escaping (String) -> Void = { _ in }) async throws -> [Found] {
+    static func look(at folder: URL, language: String? = nil, again: Bool = false, progress: @escaping (String) -> Void = { _ in }) async throws -> [Found] {
         let urls = try files(in: folder)
         guard !urls.isEmpty else { return [] }
         try await bring(urls, progress: progress)
@@ -99,28 +106,110 @@ enum Footage {
 
     private struct Saved: Codable { var version: Int, language: String, file: FootageFile }
 
-    /// What is known about a file, measured now when it isn't yet.
-    static func measure(_ url: URL, language: String = "cs", again: Bool = false) async throws -> FootageFile {
-        let key = try key(url), at = store.appendingPathComponent(key + ".json")
-        if !again, let d = try? Data(contentsOf: at), let s = try? JSONDecoder().decode(Saved.self, from: d), s.version == version, s.language == language || s.file.words.isEmpty {
-            var f = s.file
-            f.name = url.lastPathComponent
+    nonisolated private static func at(_ key: String, _ ext: String) -> URL { store.appendingPathComponent(key + "." + ext) }
+
+    /// What was measured before, when it is still good. `language`: nil takes the words in whatever language they are.
+    private static func saved(_ key: String, _ language: String?) -> (saved: Saved, whole: Bool)? {
+        guard let d = try? Data(contentsOf: at(key, "json")), let s = try? JSONDecoder().decode(Saved.self, from: d), s.version == version else { return nil }
+        let other = language != nil && s.language != language && !s.file.words.isEmpty
+        return (s, !(other || s.file.unheard == true) || !hears())
+    }
+
+    /// What is known about a file, measured now when it isn't yet. The window and the line to a model are two programs:
+    /// whoever comes second waits for the first one and takes what it found.
+    static func measure(_ url: URL, language: String? = nil, again: Bool = false) async throws -> FootageFile {
+        let key = try key(url)
+        func named(_ f: FootageFile) -> FootageFile { var f = f; f.name = url.lastPathComponent; return f }
+        if !again, let s = saved(key, language), s.whole { return named(s.saved.file) }
+        return try await InWork.alone(key, url.lastPathComponent) { meter in
+            let was = again ? nil : saved(key, language), spoken = language ?? was?.saved.language ?? Self.language()
+            if let was, was.whole { return named(was.saved.file) }
+            var f: FootageFile, levels: [Float]
+            if let was {
+                // (only the words are missing)
+                (f, levels) = (was.saved.file, Self.levels(of: key) ?? [])
+                meter.picture = 1
+            } else { (f, levels) = try await fresh(url, key: key, meter) }
+            meter.sound = 0.5
+            if f.unheard == true, hears() {
+                f.words = Edges.settle(try await ears(url, f.length, spoken), levels)
+                f.talk = Watching.talk(f.moments, f.words)
+                f.unheard = nil
+            }
+            try? FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
+            if was == nil { try? Data(levels.map { UInt8(min(200, max(0, ($0 + 100) * 2))) }).write(to: at(key, "levels"), options: .atomic) }
+            try? JSONEncoder().encode(Saved(version: version, language: spoken, file: f)).write(to: at(key, "json"), options: .atomic)
+            open[key] = f
+            heard = [:]
             return f
         }
-        let (f, levels) = try await fresh(url, key: key, language: language)
-        try? FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
-        try? Data(levels.map { UInt8(min(200, max(0, ($0 + 100) * 2))) }).write(to: store.appendingPathComponent(key + ".levels"), options: .atomic)
-        try? JSONEncoder().encode(Saved(version: version, language: language, file: f)).write(to: at, options: .atomic)
-        open[key] = f
-        heard = [:]
+    }
+
+    /// Measures a file of the Media folder, and remembers which one it is: the window gives files names of its own.
+    @discardableResult
+    static func measure(media: String, at url: URL? = nil, language: String? = nil) async throws -> FootageFile {
+        let f = try await measure(url ?? Paths.mediaURL(media), language: language)
+        try? FileManager.default.createDirectory(at: names, withIntermediateDirectories: true)
+        let n = Note(key: f.key, version: version, mute: f.unheard == true, words: f.words.count)
+        try? JSONEncoder().encode(n).write(to: names.appendingPathComponent(media), options: .atomic)
+        notes[media] = n
         return f
     }
 
-    /// What was measured before about a file in the Media folder.
+    /// The little that has to be known about many files at once, without reading all that was measured.
+    private struct Note: Codable { var key: String, version: Int, mute: Bool, words: Int }
+    nonisolated private static var names: URL { store.appendingPathComponent("names", isDirectory: true) }
+    private static var notes: [String: Note] = [:]
+
+    private static func note(_ media: String) -> Note? {
+        if let n = notes[media] { return n }
+        let n = (try? Data(contentsOf: names.appendingPathComponent(media))).flatMap { try? JSONDecoder().decode(Note.self, from: $0) }
+        // (its words may still come, from another program too)
+        if n?.mute != true { notes[media] = n }
+        return n
+    }
+
+    /// The print of a file, once it was measured.
+    private static func key(_ s: Spoken) -> String? {
+        s.key ?? note(s.media)?.key ?? (s.media.hasPrefix("f-") ? String((s.media as NSString).deletingPathExtension.dropFirst(2)) : nil)
+    }
+
+    /// Someone speaks in it and nobody could write it down yet.
+    static func isMute(_ s: Spoken) -> Bool { note(s.media)?.mute ?? (known(s)?.unheard == true) }
+    /// Everything is known about a file, or as much as this Mac can tell.
+    static func isDone(_ s: Spoken) -> Bool {
+        guard let n = note(s.media), n.version == version else { return known(s) != nil && (!isMute(s) || !hears()) }
+        return !n.mute || !hears()
+    }
+    static func isSilent(_ s: Spoken) -> Bool { note(s.media).map { !$0.mute && $0.words == 0 } ?? false }
+
+    /// What was measured before about a file.
     static func known(_ key: String) -> FootageFile? {
         if let f = open[key] { return f }
-        let f = (try? Data(contentsOf: store.appendingPathComponent(key + ".json"))).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }?.file
-        open[key] = f
+        let f = (try? Data(contentsOf: at(key, "json"))).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+        // (its words may still come, from another program too)
+        guard f?.version == version else { return nil }
+        if f?.file.unheard != true { open[key] = f?.file }
+        return f?.file
+    }
+
+    static func known(_ s: Spoken) -> FootageFile? {
+        guard let k = key(s), var f = known(k) else { return nil }
+        if s.still == true { (f.kind, f.dated, f.good, f.passes) = (.photo, s.taken != nil, [], []) }
+        if s.path == nil, let t = s.title { f.name = t }
+        // (a file made into another one lost its date, the window kept it)
+        if let t = s.taken, s.still == true || !f.dated { f.shot = t }
+        return f
+    }
+
+    /// The little an edit can't do without, read in a moment: how big the picture is and whether it is log.
+    static func quick(_ url: URL) async throws -> FootageFile {
+        var f = FootageFile(key: "", name: url.lastPathComponent, kind: kind(url) ?? .video)
+        guard f.kind == .video else { return f }
+        let info = try await Media.probe(url)
+        (f.length, f.width, f.height) = (info.duration, Int(info.size.width.rounded()), Int(info.size.height.rounded()))
+        f.problem = await CameraVideo.problem(url)
+        f.filter = await LogFootage.kind(url)?.filter
         return f
     }
 
@@ -128,28 +217,31 @@ enum Footage {
 
     private static var heard: [String: [Float]] = [:]
 
+    private static func levels(of key: String) -> [Float]? { (try? Data(contentsOf: at(key, "levels")))?.map { Float($0) / 2 - 100 } }
+
     /// How loud the sound of a file is every 10 ms, for the edges of words. Of footage that was measured, or of a file
     /// in the Media folder.
     static func levels(_ s: Spoken) async -> [Float] {
         if let l = heard[s.media] { return l }
         var l: [Float] = []
-        if let k = s.key, let d = try? Data(contentsOf: store.appendingPathComponent(k + ".levels")) { l = d.map { Float($0) / 2 - 100 } }
+        if let k = key(s), let d = levels(of: k) { l = d }
         else if FileManager.default.fileExists(atPath: Paths.mediaURL(s.media).path) { l = (await Listening.listen(Paths.mediaURL(s.media)))?.levels ?? [] }
         heard[s.media] = l
         return l
     }
 
-    private static func fresh(_ url: URL, key: String, language: String) async throws -> (FootageFile, [Float]) {
+    /// Everything but the words (`unheard`: someone speaks in it).
+    private static func fresh(_ url: URL, key: String, _ meter: InWork.Meter) async throws -> (FootageFile, [Float]) {
         var f = FootageFile(key: key, name: url.lastPathComponent, kind: kind(url) ?? .video)
-        let camera = await Task.detached { RecordedDate.shot(url) ?? MovieDate.of(url) }.value
-        f.shot = camera ?? (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
+        let camera = await Task.detached(priority: pace) { RecordedDate.shot(url) ?? MovieDate.of(url) }.value
+        f.shot = camera ?? (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.creationDateKey]))?.creationDate
         f.dated = camera != nil
         if f.kind == .photo {
             if let s = CGImageSourceCreateWithURL(url as CFURL, nil), let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any] {
                 let w = p[kCGImagePropertyPixelWidth] as? Int ?? 0, h = p[kCGImagePropertyPixelHeight] as? Int ?? 0
                 (f.width, f.height) = (p[kCGImagePropertyOrientation] as? Int ?? 1) > 4 ? (h, w) : (w, h)
             }
-            let r = await Task.detached { Watching.watch(photo: url) }.value
+            let r = await Task.detached(priority: pace) { Watching.watch(photo: url) }.value
             (f.moments, f.tags, f.night) = (r.moments, r.tags, r.night)
             return (f, [])
         }
@@ -178,21 +270,22 @@ enum Footage {
 
         var levels: [Float] = []
         let filter = f.filter, video = f.kind == .video
-        async let picture = video ? Watching.watch(url, filter: filter) : Watching.Result()
+        async let picture = video ? Watching.watch(url, filter: filter) { meter.picture = $0 } : Watching.Result()
         if let s = await Listening.listen(url) {
             f.hasSound = true
             levels = s.levels
             (f.loudness, f.floor, f.sounds, f.noise) = (s.loudness.map(round1), s.floor.map(round1), s.sounds, s.noise)
             if !video, s.music > 0.3 { f.song = await Listening.song(url) }
-            if s.voice, f.song == nil, transcribes { f.words = Edges.settle(try await Listening.words(url, length: f.length, language: language), s.levels) }
+            if s.voice, f.song == nil { f.unheard = true }
+            meter.sound = 0.3
         }
         let p = try await picture
+        meter.picture = 1
         (f.moments, f.tags, f.night) = (p.moments, p.tags, p.night)
         f.passes = Moving.passes(p.steps, length: f.length)
         // (a camera that never holds still, someone running with it: what is sharpest and calmest of that)
         let steady = f.passes.map { x in let b = Moving.best(x); return FootageFile.Good(from: b.from, to: b.to, score: x.score) }.filter { $0.to - $0.from >= 1.2 }
         f.good = steady.isEmpty ? Watching.good(p.moments, length: f.length) : steady
-        f.talk = Watching.talk(p.moments, f.words)
         return (f, levels)
     }
 

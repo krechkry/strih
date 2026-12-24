@@ -98,6 +98,11 @@ enum SelfDrive {
         case "claude":   // "claude edit {...}": what Claude would do, through the same line. PROJECT is the open one. "claude quit" hangs up.
             let i = rest.firstIndex(of: " ") ?? rest.endIndex
             try await claude(String(rest[..<i]), rest[i...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "PROJECT", with: (desk.session?.id ?? desk.projects.first?.id)?.uuidString ?? "").replacingOccurrences(of: "REV", with: String(desk.session?.doc.rev ?? 0)))
+        case "answer": guard answered.contains(rest) else { throw EditError("Claude was not told: \(rest)") }
+        case "speech":   // "speech FOLDER": the speech model from there, in a sandbox that has none
+            let to = SpeechModel.parakeet.folder
+            try FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if !FileManager.default.fileExists(atPath: to.path) { try FileManager.default.copyItem(at: URL(fileURLWithPath: rest), to: to) }
         case "home": desk.goHome(); await wait(0.5)
         case "settled":
             for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }
@@ -359,9 +364,11 @@ enum SelfDrive {
             _ = try await ask(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, answer: false)
         }
         let a = try await ask(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"\#(tool)","arguments":\#(args.isEmpty ? "{}" : args)}}"#)
-        log("  claude \(tool): " + a.prefix(700))
+        answered = a
+        log("  claude \(tool): " + a.prefix(3000))
         await wait(0.5)
     }
+    private static var answered = ""
     private static func say() { log("  says: " + (Desk.shared.says?.text ?? "nothing")) }
 
     private static func state(_ note: String) {

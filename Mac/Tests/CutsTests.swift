@@ -189,10 +189,14 @@ final class CutsTests: XCTestCase {
     /// Footage in the window's list that isn't in the video: a model knows it and can put it there.
     func testFootageThatIsntInTheVideo() throws {
         var (d, _) = start()
-        d.know([("a.mov", "Kopec", 40, false), ("c.mov", "Ulice", 9, false), ("n.m4a", "Píseň", 60, true)])
-        d.know([("c.mov", "Ulice", 9, false)])
+        let street = Listed(media: "c.mov", title: "Ulice", length: 9), song = Listed(media: "n.m4a", title: "Píseň", length: 60, sound: true)
+        d.know([Listed(media: "a.mov", title: "Kopec", length: 40), street, song])
+        d.know([street, song])
         XCTAssertEqual(d.spoken.map(\.name), ["A1", "A2", "A3", "M1"])
         XCTAssertEqual(d.unused.map(\.media), ["c.mov", "n.m4a"])
         XCTAssertEqual(d.unused[0].title, "Ulice")
+        // taken out of the list: it isn't offered any more
+        d.know([street])
+        XCTAssertEqual(d.unused.map(\.media), ["c.mov"])
     }
 }

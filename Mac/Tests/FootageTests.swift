@@ -82,7 +82,8 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(Footage.others(in: folder).notes.map(\.text), ["Krátký střih"])
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("C0001.mov")), was)
         // known by what is in it, wherever it lies
-        XCTAssertEqual(Footage.known(f.key), f)
+        // (the same file under another name is the same footage)
+        XCTAssertEqual(Footage.known(f.key).map { var k = $0; k.name = f.name; return k }, f)
         try FileManager.default.moveItem(at: folder.appendingPathComponent("C0001.mov"), to: folder.appendingPathComponent("jinak.mov"))
         XCTAssertEqual(try Footage.key(folder.appendingPathComponent("jinak.mov")), f.key)
     }

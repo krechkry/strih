@@ -69,7 +69,9 @@ enum Delivery {
         if let r = doc.results { return URL(fileURLWithPath: r, isDirectory: true) }
         if let f = doc.folder, FileManager.default.fileExists(atPath: f) { return URL(fileURLWithPath: f, isDirectory: true).appendingPathComponent(folderName, isDirectory: true) }
         if let home = ProcessInfo.processInfo.environment["BOMBOCUT_HOME"] { return URL(fileURLWithPath: home, isDirectory: true).appendingPathComponent("Exports", isDirectory: true) }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies", isDirectory: true).appendingPathComponent(folderName, isDirectory: true)
+        // (in the sandbox Movies is a way through to the person's own folder, they get to read the real place)
+        let movies = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies", isDirectory: true).resolvingSymlinksInPath()
+        return movies.appendingPathComponent(folderName, isDirectory: true)
     }
 
     /// A name nothing has yet: "Klub.mp4", "Klub 2.mp4".

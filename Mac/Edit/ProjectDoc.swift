@@ -41,6 +41,8 @@ struct ProjectDoc: Codable {
     private(set) var jobs: [Job] = []
     /// The project as it was at some moment, to come back to. One is made before every job.
     private(set) var versions: [SavedVersion] = []
+    /// The window's list as it is now, when someone told (a file taken out of it isn't offered any more).
+    private var listed: Set<String>?
     /// Versions not on the disk yet, see `DocStore`.
     private(set) var unsaved: [String: Project] = [:]
     static let versionLimit = 30
@@ -608,17 +610,41 @@ struct ProjectDoc: Codable {
     }
 
     /// Files the person has in the window's list, on the timeline or not: a model can use them all.
-    mutating func know(_ list: [(media: String, title: String, length: Double, sound: Bool)]) {
-        for x in list where !spoken.contains(where: { $0.media == x.media }) {
-            let letter = x.sound ? "M" : "A", n = spoken.compactMap { $0.name.hasPrefix(letter) ? Int($0.name.dropFirst()) : nil }.max() ?? 0
-            spoken.append(Spoken(name: letter + String(n + 1), media: x.media, words: [], length: x.length, title: x.title))
+    mutating func know(_ list: [Listed]) {
+        listed = Set(list.map(\.media))
+        for x in list {
+            let k: Int
+            if let i = spoken.firstIndex(where: { $0.media == x.media }) { k = i } else {
+                let letter = x.sound ? "M" : "A", n = spoken.compactMap { $0.name.hasPrefix(letter) ? Int($0.name.dropFirst()) : nil }.max() ?? 0
+                spoken.append(Spoken(name: letter + String(n + 1), media: x.media, words: []))
+                k = spoken.count - 1
+            }
+            // (one that was on the timeline first has only its name)
+            if spoken[k].length == nil { spoken[k].length = x.length }
+            if spoken[k].title == nil { spoken[k].title = x.title }
+            if x.still { spoken[k].still = true }
+            if let t = x.taken { spoken[k].taken = t }
+        }
+    }
+
+    /// What was measured since the project was opened last. Footage from the window then has all that footage from a folder
+    /// has. Words the person has already (from captions made in the window) stay as they are, the rest of the file comes
+    /// around them.
+    @MainActor mutating func measured() {
+        for k in spoken.indices where spoken[k].key == nil || (spoken[k].words.isEmpty && !Footage.isSilent(spoken[k])) {
+            guard let f = Footage.known(spoken[k]), f.problem == nil else { continue }
+            if spoken[k].key == nil {
+                spoken[k].key = f.key
+                spoken[k].length = spoken[k].length ?? (f.length > 0 ? f.length : nil)
+                spoken[k].words = Spoken.whole(spoken[k].words, f.words)
+            } else { spoken[k].words = f.words }
         }
     }
 
     /// Footage that isn't in the video (yet).
     var unused: [Spoken] {
         let used = project.mediaFiles
-        return spoken.filter { !used.contains($0.media) }
+        return spoken.filter { s in !used.contains(s.media) && (s.path != nil || listed?.contains(s.media) ?? true) }
     }
 
     /// The words of a file from a speech model.
@@ -651,6 +677,13 @@ extension Project {
     var ids: Set<UUID> { Set(clips.map(\.id) + overlays.map(\.id) + captionTracks.flatMap(\.cues).map(\.id)) }
 }
 
+/// A file in the window's list, as the window knows it.
+struct Listed {
+    var media: String, title: String, length: Double
+    var sound = false, still = false
+    var taken: Date?
+}
+
 /// What is said in one file. The numbers of the words never change, so edits can name them.
 struct Spoken: Codable, Equatable {
     struct Word: Codable, Equatable {
@@ -669,6 +702,20 @@ struct Spoken: Codable, Equatable {
     var key: String?
     var length: Double?
     var title: String?
+    /// A photo (a short film of it lies in the Media folder), and when it was taken.
+    var still: Bool?
+    var taken: Date?
+
+    /// The words a file has here and those a later listening to all of it found: where some are already, they are right.
+    static func whole(_ own: [Word], _ all: [Word]) -> [Word] {
+        guard !own.isEmpty else { return all }
+        var known: [(from: Double, to: Double)] = []
+        for w in own.sorted(by: { $0.from < $1.from }) {
+            if let l = known.last, w.from - l.to < 2 { known[known.count - 1].to = max(l.to, w.to) } else { known.append((w.from, w.to)) }
+        }
+        let rest = all.filter { w in let m = (w.from + w.to) / 2; return !known.contains { m > $0.from - 0.15 && m < $0.to + 0.15 } }
+        return (own + rest).sorted { $0.from < $1.from }
+    }
 
     /// Words by file, from the captions made on the timeline: each word goes back to the moment of footage it is on.
     static func words(from p: Project) -> [String: [Word]] {

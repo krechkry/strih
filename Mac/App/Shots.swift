@@ -21,6 +21,9 @@ struct Shot: Codable, Hashable, Identifiable {
     var id: String { file }
     var size: CGSize? { aspect.map { CGSize(width: $0 * 1000, height: 1000) } }
 
+    /// What a model is told about it.
+    var listed: Listed { Listed(media: file, title: name, length: length, sound: kind == .sound, still: clip?.still == true, taken: taken) }
+
     /// A new clip of it (the picked part).
     func made() -> Clip {
         var c = clip ?? Clip(mediaFile: file, sourceDuration: length)
@@ -43,7 +46,7 @@ struct ShotList: Codable {
     /// It opens on the page with the text.
     var talk: Bool?
 
-    private static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
+    static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
 
     static func load(_ id: UUID) -> ShotList {

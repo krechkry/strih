@@ -181,15 +181,18 @@ final class ClaudeLink {
         Files.guest = true
         try? JSONEncoder().encode(written().filter { Running.is($0.pid) } + [Line(pid: getpid())]).write(to: lineURL, options: .atomic)
         let store = DocStore()
+        // everything in the window's list counts, also what isn't in the video and what an older version put there
+        store.list = { ShotList.load($0).shots.map(\.listed) }
+        Footage.language = { WordsJob.language }
         /// The files of all projects can be read here too, also of those that come later.
         let reach = Task {
             var was: Date?
             while !Task.isCancelled {
-                let now = (try? FileManager.default.attributesOfItem(atPath: Files.store.path))?[.modificationDate] as? Date
+                let now = [Files.store, ShotList.folder].compactMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }.max()
                 if now != was || was == nil {
                     was = now
                     Files.again()
-                    Files.reach(store.projects().reduce(into: []) { $0.formUnion($1.mediaFiles) })
+                    Files.reach(store.projects().reduce(into: []) { $0.formUnion($1.mediaFiles); $0.formUnion(ShotList.load($1.id).shots.map(\.file)) })
                 }
                 try? await Task.sleep(for: .seconds(2))
             }

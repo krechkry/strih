@@ -18,7 +18,7 @@ enum Watching {
     nonisolated(unsafe) private static let ci = CIContext(options: [.cacheIntermediates: false])
 
     /// `filter`: what turns log footage into normal colors, the picture is judged as it will look.
-    static func watch(_ url: URL, filter: String?) async throws -> Result {
+    static func watch(_ url: URL, filter: String?, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Result {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { return Result() }
         let (size, turn, range) = try await track.load(.naturalSize, .preferredTransform, .timeRange)
@@ -32,14 +32,16 @@ enum Watching {
         reader.add(out)
         guard reader.startReading() else { throw reader.error ?? EditError("the picture can't be read") }
         let up = FrameCompositor.orientation(for: turn), length = range.duration.seconds
-        return try await Task.detached(priority: .userInitiated) {
+        return try await Task.detached(priority: Footage.pace) {
             var eye = Eye(filter: filter, up: up, tagEvery: max(1, length / 10))
-            var next = 0.0
+            var next = 0.0, breath = Breath()
             while let sb = out.copyNextSampleBuffer() {
                 let t = sb.presentationTimeStamp.seconds
                 guard t >= next - 1e-4, let pb = CMSampleBufferGetImageBuffer(sb) else { continue }
                 next = max(next + fine, t + fine * 0.5)
                 autoreleasepool { eye.see(pb, at: t) }
+                await breath.take()
+                progress(min(1, t / max(0.1, length)))
             }
             if reader.status == .failed { throw reader.error ?? EditError("the picture can't be read") }
             return eye.result()

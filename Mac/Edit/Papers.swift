@@ -75,7 +75,7 @@ enum Papers {
         let s = try doc.file(src), a = max(1, from ?? 1), b = min(s.words.count, to ?? a + 2999)
         guard !s.words.isEmpty else { return "\(s.name) has no transcript yet" }
         guard a <= b else { throw EditError("\(s.name) has words 1 to \(s.words.count)") }
-        var sounds = (s.key.flatMap(Footage.known)?.sounds ?? []).filter { $0.sure > 0.6 && $0.to >= s.words[a - 1].from && $0.from <= s.words[b - 1].to }[...]
+        var sounds = (Footage.known(s)?.sounds ?? []).filter { $0.sure > 0.6 && $0.to >= s.words[a - 1].from && $0.from <= s.words[b - 1].to }[...]
         var out: [String] = [], start = a
         for k in a...b {
             let w = s.words[k - 1], next = k < b ? s.words[k].from : .infinity

@@ -1,0 +1,232 @@
+import AVFoundation
+import XCTest
+@testable import Bombocut
+
+/// Footage the person dropped into the window, and a model that wants to work with it: no folder was let in, nothing was
+/// measured yet, and the project may be from an older version. (The voice is the Mac's own, the words of the speech model
+/// are given here: it isn't on every Mac.)
+@MainActor
+final class ReadyTests: XCTestCase {
+    private var store: DocStore!
+    private static var heard = 0
+    private static let said: [(String, Double, Double)] = [("dobrý", 0.3, 0.6), ("den", 0.65, 0.9), ("jmenuju", 1.0, 1.4), ("se", 1.42, 1.5), ("Zkouška", 1.55, 2.1)]
+
+    override func setUp() async throws {
+        store = DocStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("edits-" + UUID().uuidString))
+        for u in Folders.children(of: Paths.projects) { try? FileManager.default.removeItem(at: u) }
+        Self.heard = 0
+        Footage.hears = { true }
+        Footage.ears = { _, _, _ in
+            Self.heard += 1
+            return Self.said.map { Spoken.Word(text: $0.0, from: $0.1, to: $0.2) }
+        }
+    }
+
+    override func tearDown() async throws {
+        Footage.hears = { Footage.transcribes && SpeechModels.complete(.parakeet) }
+        Footage.ears = { try await Listening.words($0, length: $1, language: $2) }
+        Patience.limit = 45
+    }
+
+    /// Someone speaking in a picture, under a name like the window gives. Each time another file.
+    static func talk(_ text: String) async throws -> String {
+        let name = UUID().uuidString + ".mov", voice = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".aiff")
+        let say = Process()
+        say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+        say.arguments = ["-o", voice.path, text]
+        try say.run()
+        while say.isRunning { try await Task.sleep(for: .milliseconds(20)) }
+        defer { try? FileManager.default.removeItem(at: voice) }
+        let film = AVURLAsset(url: Paths.mediaURL(try await AssistantTests.movie())), sound = AVURLAsset(url: voice), both = AVMutableComposition()
+        let v = try await film.loadTracks(withMediaType: .video)[0], a = try await sound.loadTracks(withMediaType: .audio)[0]
+        let length = min(try await sound.load(.duration), try await film.load(.duration))
+        try both.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)!.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: v, at: .zero)
+        try both.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)!.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: a, at: .zero)
+        try await AVAssetExportSession(asset: both, presetName: AVAssetExportPreset640x480)!.export(to: Paths.mediaURL(name), as: .mov)
+        return name
+    }
+
+    private static let line = "Hello, my name is Test and I am speaking to you from this window for a while."
+
+    /// A project with this footage in the window's list, nothing on the timeline.
+    private func dropped(_ files: [String]) throws -> UUID {
+        var d = ProjectDoc(Project(name: "Okno"))
+        d.know(files.enumerated().map { Listed(media: $1, title: "C000\($0 + 1)", length: 4) })
+        try store.add(d)
+        return d.project.id
+    }
+
+    private func connect(_ s: DocStore? = nil) async throws -> (String, [String: Any]) async throws -> (text: String, error: Bool) {
+        let a = Assistant(store: s ?? store), server = a.server()
+        func send(_ m: String, _ params: [String: Any]) async throws -> [String: Any] {
+            let r = await server.handle(try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": m, "params": params]))
+            return try JSONSerialization.jsonObject(with: XCTUnwrap(r)) as! [String: Any]
+        }
+        _ = try await send("initialize", ["protocolVersion": "2025-06-18", "clientInfo": ["name": "tester", "version": "1"]])
+        return { tool, args in
+            _ = a
+            let reply = try await send("tools/call", ["name": tool, "arguments": args]), result = try XCTUnwrap(reply["result"] as? [String: Any], "\(reply)")
+            return ((result["content"] as! [[String: Any]]).compactMap { $0["text"] as? String }.joined(), result["isError"] as! Bool)
+        }
+    }
+
+    /// The whole way of 2026-12-23: footage dropped into the window, no folder let in, and Claude makes a video with
+    /// captions from it. It used to end with "nothing is said in these clips".
+    func testAModelWorksWithFootageFromTheWindow() async throws {
+        let id = try dropped([try await Self.talk(Self.line)]), call = try await connect(), p = String(id.uuidString.prefix(8))
+        let look = try await call("look", ["project": p])
+        XCTAssertTrue(look.text.contains("A1 \"C0001\""), look.text)
+        let known = try await call("footage", ["project": p])
+        XCTAssertFalse(known.error, known.text)
+        XCTAssertTrue(known.text.contains("A1 C0001") && known.text.contains("w1-5") && known.text.contains("dobrý den") && known.text.contains("LUFS"), known.text)
+        let words = try await call("words", ["project": p, "src": "A1"])
+        XCTAssertTrue(words.text.contains("5@") && words.text.contains("Zkouška"), words.text)
+        let read = try await call("words", ["project": p, "src": "A1", "sentences": true])
+        XCTAssertTrue(read.text.contains("dobrý den"), read.text)
+        let edit = try await call("edit", ["project": p, "job": "Zkouška", "title": "Střih", "edits": [["do": "insert_words", "src": "A1", "from": 1, "to": 5, "after": "start", "as": "x"], ["do": "captions"]]])
+        XCTAssertFalse(edit.error, edit.text)
+        let after = try await call("look", ["project": p, "captions": true])
+        XCTAssertTrue(after.text.contains("w1-5"), after.text)
+        let doc = try await store.copy(id)
+        XCTAssertEqual(doc.project.captionTracks.first?.words.map(\.text).joined(separator: " ").lowercased(), "dobrý den jmenuju se zkouška")
+        XCTAssertEqual(Self.heard, 1)
+    }
+
+    /// A project saved by a version that knew nothing about this: it opens whole, and its footage gets words too, on the
+    /// timeline or not.
+    func testAnOlderProjectGetsWhatItMissed() async throws {
+        let a = try await Self.talk(Self.line), b = try await Self.talk("And another one, somebody is talking here as well.")
+        var p = Project(name: "Starý")
+        p.clips = [Clip(mediaFile: a, sourceDuration: 3)]
+        var d = ProjectDoc(p)
+        d.know([Listed(media: b, title: "C0002", length: 3)])
+        try d.perform([.volume(clip: p.clips[0].id, to: 0.5)], what: "tišeji")
+        try store.add(d)
+        // as the older version wrote it: only a name, the file and no words
+        let at = store.root.appendingPathComponent("\(p.id.uuidString)/state.json")
+        var state = try JSONSerialization.jsonObject(with: Data(contentsOf: at)) as! [String: Any]
+        state["spoken"] = [["name": "A1", "media": a, "words": []], ["name": "A2", "media": b, "words": [], "title": "C0002", "length": 3]]
+        try JSONSerialization.data(withJSONObject: state).write(to: at)
+
+        let call = try await connect(), id = String(p.id.uuidString.prefix(8))
+        for n in ["A1", "A2"] { let w = try await call("words", ["project": id, "src": n]); XCTAssertTrue(w.text.contains("5 words"), w.text) }
+        let e = try await call("edit", ["project": id, "job": "Titulky", "title": "Titulky", "edits": [["do": "captions"]]])
+        XCTAssertFalse(e.error, e.text)
+        let doc = try await store.copy(p.id)
+        XCTAssertEqual(doc.project.clips.first?.volume, 0.5)
+        XCTAssertEqual(doc.log.map(\.what), ["tišeji", "Titulky"])
+        XCTAssertEqual(doc.spoken.map(\.name), ["A1", "A2"])
+        XCTAssertTrue(doc.spoken.allSatisfy { $0.key != nil && $0.words.count == 5 })
+    }
+
+    /// The program with the model in it gives up after about a minute. The answer comes before that and says how it goes,
+    /// the work goes on.
+    func testAnAnswerNeverTakesLong() async throws {
+        let id = try dropped([try await Self.talk(Self.line)]), call = try await connect(), p = String(id.uuidString.prefix(8))
+        Footage.ears = { _, _, _ in
+            Self.heard += 1
+            try await Task.sleep(for: .seconds(3))
+            return Self.said.map { Spoken.Word(text: $0.0, from: $0.1, to: $0.2) }
+        }
+        Patience.limit = 1
+        let began = Date(), first = try await call("words", ["project": p, "src": "A1"])
+        XCTAssertLessThan(Date().timeIntervalSince(began), 2)
+        XCTAssertTrue(first.text.contains("still getting the footage ready: 0 of 1"), first.text)
+        let no = try await call("edit", ["project": p, "job": "x", "title": "x", "edits": [["do": "insert_words", "src": "A1", "from": 1, "to": 2, "after": "start"]]])
+        XCTAssertTrue(no.error && no.text.contains("nothing was done") && no.text.contains("ask again"), no.text)
+        var text = first.text
+        for _ in 0..<12 where !text.contains("5 words") { text = try await call("words", ["project": p, "src": "A1"]).text }
+        XCTAssertTrue(text.contains("5 words"), text)
+        XCTAssertEqual(Self.heard, 1)
+    }
+
+    /// Any long tool: the same call again gets what the first one made, it isn't done twice.
+    func testLongWorkIsPickedUp() async throws {
+        Patience.limit = 0.2
+        let patience = Patience()
+        var runs = 0
+        func ask() async throws -> String {
+            let out = try await patience.run("export", ["project": "x", "size": "full"]) {
+                runs += 1
+                Patience.meter?.tell(0.4, "C0001")
+                try await Task.sleep(for: .milliseconds(500))
+                return .text("hotovo")
+            }
+            if case .text(let t) = out { return t } else { return "" }
+        }
+        let first = try await ask()
+        XCTAssertTrue(first.contains("still working on it: 40 %, C0001"), first)
+        var last = ""
+        for _ in 0..<5 where last != "hotovo" { last = try await ask() }
+        XCTAssertEqual(last, "hotovo")
+        XCTAssertEqual(runs, 1)
+    }
+
+    /// Without the speech model everything else is there, the model is told what the person has to do, and when it comes,
+    /// only the words are made.
+    func testWithoutTheSpeechModel() async throws {
+        Footage.hears = { false }
+        let id = try dropped([try await Self.talk(Self.line)]), call = try await connect(), p = String(id.uuidString.prefix(8))
+        let words = try await call("words", ["project": p, "src": "A1"])
+        XCTAssertTrue(words.text.contains("Nastavení") && words.text.contains("650 MB"), words.text)
+        let known = try await call("footage", ["project": p])
+        XCTAssertTrue(known.text.contains("LUFS") && known.text.contains("isn't written down yet"), known.text)
+        XCTAssertFalse(known.text.contains("ONLY NOISE"), known.text)
+        let no = try await call("edit", ["project": p, "job": "x", "title": "x", "edits": [["do": "insert", "src": "A1", "from": 0, "to": 2, "after": "start"], ["do": "captions"]]])
+        XCTAssertTrue(no.error && no.text.contains("Nastavení"), no.text)
+        let cut = try await call("edit", ["project": p, "job": "x", "title": "x", "edits": [["do": "insert", "src": "A1", "from": 0, "to": 2, "after": "start"]]])
+        XCTAssertFalse(cut.error, cut.text)
+        XCTAssertEqual(Self.heard, 0)
+        Footage.hears = { true }
+        let now = try await call("words", ["project": p, "src": "A1"])
+        XCTAssertTrue(now.text.contains("5 words"), now.text)
+    }
+
+    /// The window and the line to a model at the same file: the second one waits and takes what the first one found.
+    func testTwoProgramsDontMeasureTheSameFile() async throws {
+        let m = try await Self.talk(Self.line), url = Paths.mediaURL(m), key = try Footage.key(url)
+        Footage.ears = { _, _, _ in
+            Self.heard += 1
+            try await Task.sleep(for: .milliseconds(400))
+            return []
+        }
+        async let a = Footage.measure(url), b = Footage.measure(url), c = Footage.measure(media: m)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertNotNil(InWork.now()[m])
+        _ = try await (a, b, c)
+        XCTAssertEqual(Self.heard, 1)
+        XCTAssertTrue(InWork.now().isEmpty)
+        // another program that holds it
+        var done = false
+        let hold = Task { try await InWork.alone(key, m) { _ in try await Task.sleep(for: .milliseconds(500)) } }
+        try await Task.sleep(for: .milliseconds(100))
+        let mine = Task { _ = try await Footage.measure(url, again: true); done = true }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(done)
+        try await hold.value
+        try await mine.value
+        XCTAssertTrue(done)
+    }
+
+    /// Words the person corrected in the captions stay, the rest of the file comes around them, and a model that counted
+    /// the words before that is stopped.
+    func testWordsOfThePersonStay() async throws {
+        func w(_ t: String, _ a: Double) -> Spoken.Word { .init(text: t, from: a, to: a + 0.3) }
+        let own = [w("Bombocut", 5), w("umí", 5.4)], all = [w("ahoj", 1), w("bomba", 5.02), w("cat", 5.2), w("umí", 5.4), w("ehm", 5.7), w("konec", 9)]
+        XCTAssertEqual(Spoken.whole(own, all).map(\.text), ["ahoj", "Bombocut", "umí", "konec"])
+        XCTAssertEqual(Spoken.whole([], all), all)
+
+        let id = try dropped([try await Self.talk(Self.line)]), call = try await connect(), p = String(id.uuidString.prefix(8))
+        _ = try await call("words", ["project": p, "src": "A1"])
+        try await store.session(id) { d in try d.heard((d.spoken[0].words + [Spoken.Word(text: "navíc", from: 2.4, to: 2.6)]), in: d.spoken[0].media) }
+        let no = try await call("edit", ["project": p, "job": "x", "title": "x", "edits": [["do": "insert_words", "src": "A1", "from": 1, "to": 2, "after": "start"]]])
+        XCTAssertTrue(no.error && no.text.contains("Read words again"), no.text)
+    }
+
+    /// Something that can't be measured doesn't stop the rest, and it is said.
+    func testAMissingFileIsNamed() async throws {
+        let id = try dropped([try await Self.talk(Self.line), "není.mov"]), call = try await connect(), p = String(id.uuidString.prefix(8))
+        let all = try await call("footage", ["project": p])
+        XCTAssertTrue(all.text.contains("w1-5") && all.text.contains("A2 \"C0002\" can't be measured"), all.text)
+    }
+}

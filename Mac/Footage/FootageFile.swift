@@ -91,6 +91,8 @@ struct FootageFile: Codable, Equatable, Sendable {
     /// What the rest sounds like ("wind", "traffic").
     var noise: [String] = []
     var words: [Spoken.Word] = []
+    /// Someone speaks here, but nobody could write it down yet: the speech model wasn't on this Mac.
+    var unheard: Bool?
     /// Someone in the picture talks to the camera here.
     var talk: [Span] = []
     var song: Song?
@@ -101,11 +103,11 @@ struct FootageFile: Codable, Equatable, Sendable {
     /// Nothing worth keeping is heard in this part: no words, no shout the ear is sure about, no music.
     func noise(_ from: Double, _ to: Double) -> Bool {
         func inside(_ a: Double, _ b: Double) -> Bool { a < to - 0.05 && b > from + 0.05 }
-        return song == nil && !words.contains { inside($0.from, $0.to) } && !sounds.contains { $0.sure > Self.sure && inside($0.from, $0.to) }
+        return song == nil && unheard != true && !words.contains { inside($0.from, $0.to) } && !sounds.contains { $0.sure > Self.sure && inside($0.from, $0.to) }
     }
 
     /// Nothing in the sound is worth keeping: no words, no shout, no music.
-    var onlyNoise: Bool { hasSound && words.isEmpty && sounds.isEmpty && song == nil }
+    var onlyNoise: Bool { hasSound && words.isEmpty && unheard != true && sounds.isEmpty && song == nil }
 }
 
 extension FootageFile {
@@ -191,6 +193,7 @@ extension FootageFile {
             s += sounds.sorted { $0.sure > $1.sure }.prefix(12).sorted { $0.from < $1.from }.map { "\($0.name) \($0.from.short)-\($0.to.short) (\(Int($0.sure * 100)) %)" }
             if !s.isEmpty { out.append("  sound: " + s.joined(separator: "; ")) }
         }
+        if unheard == true { out.append("  someone speaks here, but it isn't written down yet") }
         if !talk.isEmpty { out.append("  talks to the camera: " + talk.map { "\($0.from.short)-\($0.to.short)" }.joined(separator: ", ")) }
         var left = most
         for (a, b) in sentences where left > 0 {

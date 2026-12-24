@@ -433,11 +433,13 @@ struct EditInput {
     /// How a file nobody used yet goes on the timeline: log footage in normal colors, filling the picture.
     private mutating func like(_ s: Spoken) async throws -> EditCommand.NewClip? {
         _ = try await bring(s)
-        guard let f = s.key.flatMap(Footage.known), !now.clips.contains(where: { $0.mediaFile == s.media }) else { return nil }
+        guard !now.clips.contains(where: { $0.mediaFile == s.media }) else { return nil }
+        let f: FootageFile
+        if let k = Footage.known(s) { f = k } else { f = try await Footage.quick(Paths.mediaURL(s.media)) }
         guard f.kind != .sound else { throw EditError("\(s.name) is a sound, put it in with music") }
         if let p = f.problem { throw EditError("\(s.name) can't be used: \(p)") }
         let aspect = f.height > 0 ? Double(f.width) / Double(f.height) : nil
-        return EditCommand.NewClip(aspect: aspect, still: f.kind == .photo, fill: aspect.map { abs($0 / now.canvas.aspect - 1) > 0.01 } ?? false, filter: f.filter)
+        return EditCommand.NewClip(aspect: aspect, still: f.kind == .photo || s.still == true, fill: aspect.map { abs($0 / now.canvas.aspect - 1) > 0.01 } ?? false, filter: f.filter)
     }
 
     /// A wide picture in a tall video follows the one who talks: how far to the side it has to go.
@@ -450,7 +452,7 @@ struct EditInput {
 
     private func reframe(_ id: UUID, _ s: Spoken, _ from: Double, _ to: Double, after put: EditCommand) -> [EditCommand] {
         var p = now
-        guard let f = s.key.flatMap(Footage.known), f.height > 0, Double(f.width) / Double(f.height) > now.canvas.aspect * 1.2, (try? p.apply(put)) != nil,
+        guard let f = Footage.known(s), f.height > 0, Double(f.width) / Double(f.height) > now.canvas.aspect * 1.2, (try? p.apply(put)) != nil,
               let c = p.clips.first(where: { $0.id == id }), c.fill, var t = Optional(c.transform), let x = Self.onSpeaker(f, from, to, zoom: t.scale, canvas: p.canvas.aspect), abs(x - t.x) > 0.01 else { return [] }
         t.x = x
         return [.frame(clip: id, fill: true, t)]
@@ -458,7 +460,7 @@ struct EditInput {
 
     /// What is known about the footage of a clip.
     private func facts(_ c: Clip) async -> FootageFile? {
-        if let k = doc.spoken.first(where: { $0.media == c.mediaFile })?.key, let f = Footage.known(k) { return f }
+        if let f = doc.spoken.first(where: { $0.media == c.mediaFile }).flatMap(Footage.known) { return f }
         return try? await Footage.measure(Paths.mediaURL(c.mediaFile))
     }
 

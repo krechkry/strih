@@ -36,7 +36,7 @@ enum Listening {
     static func listen(_ url: URL) async -> Result? {
         let asset = AVURLAsset(url: url)
         guard let track = await AudioPick.track(asset) else { return nil }
-        return await Task.detached(priority: .userInitiated) { read(asset, track) }.value
+        return await Task.detached(priority: Footage.pace) { read(asset, track) }.value
     }
 
     private static func read(_ asset: AVAsset, _ track: AVAssetTrack) -> Result? {
@@ -148,7 +148,7 @@ enum Listening {
         guard let track = await AudioPick.track(asset) else { return [] }
         let wav = FileManager.default.temporaryDirectory.appendingPathComponent("footage-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: wav) }
-        try await Task.detached(priority: .userInitiated) {
+        try await Task.detached(priority: Footage.pace) {
             let reader = try AVAssetReader(asset: asset)
             let out = AVAssetReaderTrackOutput(track: track, outputSettings: Transcriber.monoSettings)
             reader.add(out)
@@ -178,7 +178,7 @@ enum Listening {
     /// The beat of a song and how loud each of its bars is.
     static func song(_ url: URL) async -> FootageFile.Song? {
         guard let x = await BeatDetector.samples(url), x.count > Int(BeatDetector.sampleRate * 6) else { return nil }
-        return await Task.detached(priority: .userInitiated) {
+        return await Task.detached(priority: Footage.pace) {
             guard let a = try? BeatThis.activations(x), let g = BeatFit.grid(a, bpm: nil) else { return nil }
             let bar = 60 / g.bpm * 4, first = g.barLine - (g.barLine / bar).rounded(.down) * bar, rate = BeatDetector.sampleRate
             var bars: [Double] = [], t = first
