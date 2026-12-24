@@ -20,7 +20,8 @@ enum Page: String, CaseIterable {
     static func of(_ t: Tool) -> Page? {
         switch t {
         case .words, .style: .text
-        case .transform, .crop, .fill, .zoom, .keyframes: .transform
+        case .transform, .crop, .fill, .zoom, .keyframes, .track: .transform
+        case .area: .adjust
         case .speed: .speed
         case .adjust, .filters, .effects, .mask, .key, .blur, .transition, .blend: .adjust
         case .speech, .volume, .silence, .fades, .beats: .sound
@@ -38,7 +39,7 @@ extension Session {
             let loud = pickedClips.contains { !$0.still } || pickedLayers.contains(where: \.kind.isVideo) || p.audio.contains { picked.contains($0.id) }
             return [.transform, .adjust] + (loud ? [.sound] : [])
         case .clips, .layers:
-            if picksLayer { return [.adjust] }
+            if picksLayer { return [.adjust] }   // (its area and what it goes with are there too)
             if picksDrawn { return [.transform, .adjust] }
             let moves = pickedClips.contains { !$0.still && $0.gifLoop == nil }, loud = moves || pickedLayers.contains { $0.kind.isVideo && $0.clip?.clip.still != true }
             return [.transform] + (moves ? [.speed] : []) + [.adjust] + (loud ? [.sound] : [])
@@ -60,9 +61,9 @@ extension Session {
     func isChanged(_ x: Page) -> Bool {
         switch x {
         case .text: false
-        case .transform: [.transform, .crop, .zoom].contains(where: isOn) || picked.contains { p.hasKeys($0) }
+        case .transform: [.transform, .crop, .zoom, .track].contains(where: isOn) || picked.contains { p.hasKeys($0) }
         case .speed: isOn(.speed)
-        case .adjust: [.blend, .transition, .filters, .effects, .mask, .key, .blur, .adjust].contains(where: isOn)
+        case .adjust: [.blend, .area, .transition, .filters, .effects, .mask, .key, .blur, .adjust].contains(where: isOn)
         case .sound: [.volume, .speech, .fades, .beats].contains(where: isOn)
         }
     }

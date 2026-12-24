@@ -9,7 +9,8 @@ struct StageHost: NSViewRepresentable {
     var lens: Lens?
     func makeNSView(context: Context) -> StageView { StageView(s, lens) }
     func updateNSView(_ v: StageView, context: Context) {
-        _ = (s.picked, s.p, s.guides, s.track, s.tab, lens?.zoom, lens?.x, lens?.y)
+        _ = (s.picked, s.p, s.guides, s.track, s.tab, s.page, lens?.zoom, lens?.x, lens?.y)
+        _ = (s.follow?.phase, s.follow?.box, s.follow?.live)
         v.mode = s.inPicture
         v.whole = picture
         v.needsMarks()
@@ -116,6 +117,8 @@ final class StageView: NSView {
     private let zone = CAShapeLayer(), frameLine = CAShapeLayer(), snapLine = CAShapeLayer(), dots = CAShapeLayer()
     /// The color under the mouse while one is being picked.
     private let drop = CAShapeLayer()
+    /// A line that is only a help (where a shape will close).
+    private let soft = CAShapeLayer()
 
     init(_ s: Session, _ lens: Lens?) {
         self.s = s
@@ -143,11 +146,13 @@ final class StageView: NSView {
             fine.actions = ["contents": NSNull(), "hidden": NSNull(), "position": NSNull(), "bounds": NSNull()]
             fine.isHidden = true
             layer!.insertSublayer(fine, below: marks)
-            for l in [zone, frameLine, snapLine, dots, drop] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
+            for l in [zone, soft, frameLine, snapLine, dots, drop] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
             zone.fillRule = .evenOdd
             frameLine.lineWidth = 1.5
             snapLine.lineWidth = 1
             drop.lineWidth = 3
+            soft.lineWidth = 1.2
+            soft.lineDashPattern = [5, 4]
         }
         listen()
         needsLayout = true
@@ -280,6 +285,8 @@ final class StageView: NSView {
             return Place(x: tr.x, y: tr.y, w: Double(b.width / canvas.width) * tr.scale * tr.stretchX, h: Double(b.height / canvas.height) * tr.scale * tr.stretchY, turn: tr.rotation)
         case .clip(let id):
             guard let (c, start) = p.clip(at: now), c.id == id, !c.isGap else { return nil }
+            // (what holds the picture still or in the middle moves its frame too)
+            if c.tracking != nil || c.stabilization != nil, let b = s.sight(id)?.box(aspect: A) { return Place(x: b.x, y: b.y, w: b.w, h: b.h, turn: b.turn) }
             let tr = c.look(atSource: c.retime.source(atLocal: now - start)).transform, b = c.baseFraction(canvasAspect: A)
             return Place(x: tr.x, y: tr.y, w: Double(b.width) * tr.scale * tr.stretchX, h: Double(b.height) * tr.scale * tr.stretchY, turn: tr.rotation)
         }
@@ -353,11 +360,12 @@ final class StageView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             frameLine.strokeColor = Ink.nsLime.cgColor
             dots.fillColor = Ink.nsLime.cgColor
+            soft.strokeColor = Ink.nsLime.withAlphaComponent(0.75).cgColor
             snapLine.strokeColor = Ink.nsWarn.cgColor
             zone.fillColor = NSColor(srgbRed: 1, green: 0.35, blue: 0.2, alpha: 0.28).cgColor
         }
-        drop.path = nil
-        if mode != nil { drawMode() } else if let t = chosen, let q = seen(t) {
+        (drop.path, soft.path) = (nil, nil)
+        if let hand { drawHand(hand) } else if mode != nil { drawMode() } else if let t = chosen, let q = seen(t) {
             let k = grips(q), p = CGMutablePath(), d = CGMutablePath()
             p.addLines(between: k)
             p.closeSubpath()
@@ -395,6 +403,7 @@ final class StageView: NSView {
         (window as? MainWindow)?.endTyping()
         let m = convert(e.locationInWindow, from: nil)
         if space { panning = m; NSCursor.closedHand.set(); return }
+        if let h = hand, h.down(m, in: picture, press(e)) { inHand = h; return handMoved() }
         if mode != nil { return modeDown(m) }
         if e.clickCount == 2, zooms, !lens.isWhole { change { lens.reset() }; return }
         s.stage.pause()
@@ -428,6 +437,7 @@ final class StageView: NSView {
 
     override func mouseDragged(with e: NSEvent) {
         if pan(e) { return }
+        if let h = inHand { h.dragged(convert(e.locationInWindow, from: nil), in: picture, press(e)); return handMoved() }
         if mode != nil { return modeDragged(convert(e.locationInWindow, from: nil), exact: e.modifierFlags.contains(.command)) }
         guard var h = held else { return }
         let m = convert(e.locationInWindow, from: nil)
@@ -449,6 +459,7 @@ final class StageView: NSView {
     }
     override func mouseUp(with e: NSEvent) {
         if panning != nil { panning = nil; if space { NSCursor.openHand.set() }; return }
+        if let h = inHand { inHand = nil; h.up(convert(e.locationInWindow, from: nil), in: picture, press(e)); return handMoved() }
         if mode != nil { return modeUp() }
         defer { held = nil; inFront = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
         if held?.moved == false, let u = inFront {
@@ -488,14 +499,32 @@ final class StageView: NSView {
                 p.captionTracks[track].style.y = min(0.97, max(0.03, p.captionTracks[track].style.y + dy))
                 p.captionTracks[track].style.size = min(0.3, max(0.015, p.captionTracks[track].style.size * k))
             case .layer(let id):
-                p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
+                let pin = OverlayStore.shared.pinPath(id), A = p.canvas.aspect
+                p.eachLook([id], at: now) { l in
+                    // (what it sticks to moves it too: only its own part of the way is changed)
+                    if let pin { l.transform = pin.remove(from: moved(pin.apply(l.transform, at: now, aspect: A)), at: now, aspect: A) } else { l.transform = moved(l.transform) }
+                }
             case .clip(let id):
                 p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
             }
         }
     }
 
+    // MARK: A hand of its own (PictureHand.swift)
+
+    private var modeHand: PictureHand?, inHand: PictureHand?
+    private lazy var areaHand = AreaHand(s: s)
+    private lazy var censorHand = CensorHand(s: s)
+    private var hand: PictureHand? { modeHand ?? inHand ?? (CensorHand.shown(s) != nil ? censorHand : s.shownArea == nil ? nil : areaHand) }
+    private func press(_ e: NSEvent) -> Press { Press(clicks: e.clickCount, shift: e.modifierFlags.contains(.shift), exact: e.modifierFlags.contains(.command)) }
+    private func handMoved() { window?.invalidateCursorRects(for: self); needsMarks() }
+    private func drawHand(_ h: PictureHand) {
+        let k = h.marks(in: picture)
+        (frameLine.path, dots.path, soft.path, snapX, snapY) = (k.line, k.dots, k.dashes, k.x, k.y)
+    }
+
     override func resetCursorRects() {
+        if let hand { for (r, c) in hand.cursors(in: picture) { let q = r.intersection(bounds); if !q.isNull, !q.isEmpty { addCursorRect(q, cursor: c) } }; return }
         guard case .crop = mode, let b = box else { return addCursorRect(picture, cursor: picksColor ? .crosshair : .arrow) }
         addCursorRect(bounds, cursor: .arrow)
         guard abs(b.place.turn) < 0.01 else { return }
@@ -513,7 +542,8 @@ final class StageView: NSView {
     var mode: Session.InPicture? {
         didSet {
             guard mode != oldValue else { return }
-            (held, pull, pixels) = (nil, nil, nil)
+            (held, pull, pixels, inHand) = (nil, nil, nil, nil)
+            modeHand = s.makeHand()
             window?.invalidateCursorRects(for: self)
             needsMarks()
             finer()

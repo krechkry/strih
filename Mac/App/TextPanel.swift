@@ -72,6 +72,7 @@ struct TextPart: View {
         Fold(tool: .transform, changed: t != ClipTransform(), reset: { set(what) { $0.transform = ClipTransform() } }) {
             PlaceDials(t: t, live: live) { name in { s.keepPreview(name, still: true) } }
         }
+        FollowPart(s: s, id: o.id)
         KeysPart(s: s, id: o.id)
     }
     private func dress(_ l: TextLook) {

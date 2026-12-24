@@ -19,7 +19,9 @@ struct SmallTool {
     let go: () -> Void
 }
 
-extension ShapeMenu {
+/// The shapes a video can have.
+enum ShapeMenu {
+    struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
     static var all: [Shape] {
         [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")),
          Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Cinema 21:9", "Kino 21:9"))]
@@ -84,6 +86,7 @@ extension Session {
         let timelines = L("Timelines", "Timeliny"), alone = tabs.count < 2 ? L("There is only one timeline", "Timeline je jen jedna") : nil
         out.append(SmallTool(id: "line.new", group: .frame, title: L("New timeline…", "Nová timeline…"), words: "timeline sequence sekvence short reels kopie copy pomer stran varianta verze", icon: "plus.rectangle.on.rectangle", under: timelines, short: L("New…", "Nová…"), apart: true) { [self] in adding = true })
         out.append(SmallTool(id: "line.copy", group: .frame, title: L("Duplicate this timeline", "Duplikovat tuhle timeline"), words: "timeline sequence sekvence duplikovat kopie copy", icon: "plus.square.on.square", under: timelines, short: L("Duplicate", "Duplikovat")) { [self] in copyTimeline(again: true) })
+        out.append(SmallTool(id: "line.size", group: .frame, title: L("Resolution and frame rate…", "Rozlišení a snímky za sekundu…"), words: "timeline resolution fps size 1080p 4k rozliseni velikost snimky", icon: "rectangle.badge.checkmark", under: timelines, short: L("Resolution and frame rate…", "Rozlišení a snímky za sekundu…")) { [self] in shaping = true })
         out.append(SmallTool(id: "line.next", group: .frame, title: L("Next timeline", "Další timeline"), words: "timeline sequence sekvence prepnout switch dalsi", icon: "arrow.right.square", under: timelines, short: L("Next", "Další"), why: alone) { [self] in
             if let k = tabs.firstIndex(where: { $0.id == timeline }) { see(tabs[(k + 1) % tabs.count].id) }
         })

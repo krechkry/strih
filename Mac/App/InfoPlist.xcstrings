@@ -1,0 +1,13 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : { "stringUnit" : { "state" : "translated", "value" : "Nahraje tvůj hlas k videu. Mikrofon poslouchá, jen když máš otevřené Nahrát hlas." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Records your voice over the video. The microphone only listens while Voiceover is open." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
