@@ -276,6 +276,19 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 4. **Lupa v přehrávači** přiblíží jen pohled, video a export ne.
 5. **Co nejde:** efekty celé skupiny (Stack) s klipem na vyšší stopu neodejdou, appka to řekne jednou větou. Chtělo by to skupiny, které drží klipy z libovolné stopy (nápad pro 1.6 na všech platformách).
 
+## Zaseknutý export (2026-12-24)
+
+Hardwarový kodér od Applu (`VTEncoderXPCService`) občas přestane odpovídat. Poznali jsme to třikrát za den u různých procesů, příčina v projektu nebyla. Hlídač to viděl za 45 s, ale rušení exportu pak na kodér čekalo 11 minut a drželo zámek pro všechny ostatní exporty.
+
+- `Exporter` nečeká na kodér napřímo. Spuštění, snímky i dokončení souboru jdou stranou a čekání na ně umí kdykoliv skončit (`step`). `cancel()` jen řekne konec a vrátí se, čtečky a zapisovač pustí vlastní fronta (`close`). Po zrušení se na ně počká nejvýš 2 s, aby běžné zrušení uklidilo hned.
+- Hlídač běží od startu do hotového souboru. Při dokončování sleduje, jestli soubor roste.
+- `Delivery.film` je jeden export pro okno i pro Clauda: po prvním zaseknutí to zkusí znovu, po druhém vrátí větu pro člověka. Zrušení úlohy ho zastaví hned.
+- `Drawing.alone` píše do zámku, kdo exportuje a jaké video. Ostatní to přečtou a ukážou, na co čekají. Claudovi to přijde s odpovědí, jak je daleko.
+- Dočasný soubor se jmenuje `Bombocut_čas_proces_pořadí.mp4`. Úklid nechá soubory, které někdo píše.
+- Testy: `Tests/ExportStuckTests.swift` (společné s iPhonem) a `Mac/Tests/StuckExportTests.swift`. Kodér, který se zasekne na zvoleném místě, napodobuje `HangingEncoder` přes háček `Exporter.encoding`. V okně totéž umí `encoder hangs 2` a `busy JMÉNO` ve skriptu.
+
+**Nevyzkoušené:** skutečně zaseknutý kodér. Není jisté, že mu druhý pokus ve stejné appce pomůže. Když ne, člověk to ví do dvou minut a okno dál funguje.
+
 ## Pořadí
 1. [x] Návrh celé cesty, dva kritici
 2. [x] Kostra appky: start, projekty, import, ukládání, menu, světlý a tmavý vzhled, čeština a angličtina

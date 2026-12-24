@@ -50,6 +50,7 @@ NEW IN MAC 2.0
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
 - Export with a real preview, presets by where the video goes, and captions as a separate file.
+- An export never hangs for long minutes any more: when the Mac's video encoder gets stuck, the app tries it once more by itself and only then tells you. Stop works right away, and an export that waits for another one says so.
 - Claude in the window: you see what it does and did, and you can take it back or stop it.
 - Claude can suggest clips from an interview: they show marked in the text with a reason, you change them, drop them or make videos from them.
 - Drop a pile of footage into a project and Claude knows all of it: what is said, sounds, calm places. No folders to allow, it gets ready in the background while you cut.
@@ -109,6 +110,7 @@ NOVÉ V MACU 2.0
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
 - Export se skutečným náhledem, předvolby podle toho, kam video jde, a titulky jako zvláštní soubor.
+- Export už nestojí dlouhé minuty: když se v Macu zasekne kodér videa, appka to sama zkusí ještě jednou a teprve pak ti to řekne. Zastavit zabere hned a export, který čeká na jiný, to napíše.
 - Claude v okně: vidíš, co dělá a co udělal, a můžeš to vrátit nebo ho zastavit.
 - Claude umí navrhnout klipy z rozhovoru: v textu je uvidíš označené i s důvodem, upravíš je, smažeš, nebo z nich uděláš videa.
 - Hoď do projektu hromadu záběrů a Claude je všechny zná: co se říká, zvuky, klidná místa. Žádné povolování složek, připraví se na pozadí, zatímco stříháš.

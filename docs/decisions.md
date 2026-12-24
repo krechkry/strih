@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, zaseknutý export (Mac / 2.0 / 07, build 5)
+INBOX rozhodl vzít opravu do buildu 5, je to chyba, ne nová funkce.
+- Hardwarový kodér od Applu se umí zaseknout a naschvál to vyvolat nejde. Export proto na kodér nikdy nečeká napořád: po 45 s bez nového snímku skončí, rušení doběhne stranou a další export může hned začít.
+- Hlídá se celá cesta: spuštění, snímky i dokončení souboru. Při dokončování snímky nechodí, hlídá se tam, jestli soubor roste.
+- Zaseknutý export appka jednou sama zopakuje a řekne to. Víckrát ne, to by člověk čekal minuty na něco, co nepomáhá. Po druhém zaseknutí ukáže větu, co se stalo a co s tím.
+- Zastavit se nikdy neopakuje a nikdy nečeká na kodér, okno zůstane živé.
+- Najednou dál jede na celém Macu jen jeden export. Kdo čeká, napíše na co ("Čekám, až Claude dodělá video ..."). Jméno je v zámku v dočasné složce appky a po exportu z něj zmizí.
+- Dočasný soubor má ve jménu číslo programu a pořadí. Úklid starých exportů nesahá na soubor, který někdo píše, a soubory po ukončeném programu smaže.
+- `Exporter.swift` je společný s iPhonem. Do větví iPhonu se přenáší zvlášť, opakování a čekání jsou jen na Macu.
+
 ## 2026-12-24: Mac 2.0, build 4 (Mac / 2.0 / 02)
 Krystof: "Postav rovnou build 4 na Mac."
 - V buildu je, co bylo hotové a vyzkoušené, když se stavělo: okno po buildu 2, timeline, Média, podcast a vlog, Uklidit, In a Out, kdo mluví. Na rozdělané se nečekalo.

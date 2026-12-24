@@ -8,14 +8,16 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 
 **Build 4 je postavený** (Mac 2.0 02, 2026-12-24) z commitu `07c0f164`, leží v `backups/mac-test/Bombocut-2.0.zip`, build 3 vedle jako `Bombocut-2.0-build3.zip`. Co se do `mac-native` dostalo později (timeline, která se sama vejde do okna), jde do buildu 5.
 - [ ] Build 4 vyzkoušet na MacBooku: otevřít projekt z buildu 2 nebo 3, pravý panel, tažení myší na timeline, Média a Moje věci, podcast se skutečnými kamerami
-- [ ] Testy exportu z více sessions najednou si vezmou stejné jméno dočasného souboru (`Exporter`, jméno podle vteřiny) a spadnou. Appky se to netýká, exporty za sebou hlídá zámek (`Drawing.alone`). Stačí přidat do jména náhodnou část
+- [x] Testy exportu z více sessions najednou si už neberou stejné jméno dočasného souboru, má v sobě číslo programu a pořadí (Mac 2.0 07, 2026-12-24), pro build 5
 - [x] Přechod na střihu na obrázcích z okna (`SelfDrive`) chyběl, na obrazovce byl: vrstvy timeline mají teď správné pořadí samy, takže je vidět i na obrázku (2026-12-24, po buildu 4)
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): obrazové a zvukové stopy, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
 - [x] Podcast z víc kamer a mikrofonů a Vlog, šest začátků na úvodu, totéž umí Claude (Mac 2.0 08, 2026-12-24), pro build 4. Popis a čísla: [docs/mac-native.md](mac-native.md), část Podcast a Vlog
 - [ ] Podcast vyzkoušet se skutečnými kamerami a mikrofony: srovnání, čí je která kamera podle tváří, přeslech mezi mikrofony v jedné místnosti
-- [ ] Export se umí zaseknout v hardwarovém kodéru od Applu (`VTEncoderXPCService`, 2026-12-24 třikrát za den u různých procesů). Hlídač to pozná za 45 s, ale `Exporter.cancel()` pak čeká na kodér ještě minuty a drží zámek, takže stojí i další exporty. Ukončit čekání hned, rušení nechat doběhnout stranou a export jednou zopakovat. Soubor je společný s iPhonem (našel Mac 2.0 08)
-- [ ] `Exporter.removeOldExports` maže ve společné dočasné složce i video, které právě píše jiný proces. Appky se to netýká (okno i Claude exportují přes zámek), ale zkoušky běžící naráz si exporty ničí a `EndCardOverlayTests` pak padají. Stačí číslo procesu ve jménu souboru. Soubor je společný s iPhonem (našel Mac 2.0 08)
+- [x] Zaseknutý hardwarový kodér (`VTEncoderXPCService`): export skončí po hlídači (45 s), rušení doběhne stranou, zámek je hned volný, appka to jednou sama zopakuje, Zastavit zabere hned a čekající export napíše na co (Mac 2.0 07, 2026-12-24), pro build 5. Popis: [docs/mac-native.md](mac-native.md), Zaseknutý export
+- [ ] Zaseknutý export přenést na iPhone: `Bombocut/Engine/Exporter.swift` a `Tests/ExportStuckTests.swift` jsou v jednom commitu, na `v1.6` sedí beze změny. Přenos domlouvá INBOX
+- [ ] U skutečně zaseknutého kodéru ověřit, že druhý pokus ve stejné appce opravdu projde. Naschvál to vyvolat nejde, zatím je vyzkoušený jen napodobený
+- [x] `Exporter.removeOldExports` už nemaže video, které právě píše někdo jiný (Mac 2.0 07, 2026-12-24), pro build 5
 - [ ] Podcast a vlog, nápady od kritiků (Mac 2.0 08): export jen zvuku, čtení dílu přes celé okno, čas u dílu nad hodinu ať se neplete s minutami, srovnat hlasitost dvou lidí v jedné společné nahrávce, vyměnit ilustrační záběr jedním klikem
 - [ ] Další čtení zvuku v 16 kHz (rozbor hlasů, vlna, ticho) používá převod od Applu, který se na mnohahodinových souborech rozchází až o desetiny sekundy. Srovnání a přepis už čtou po svém (`Aligning.read`), ostatní zatím ne (našel Mac 2.0 08)
 - [x] Jména stop podle obsahu místo V1 a A1, předěl mezi obrazem a zvukem, výšky stop, náhledy nebo jen barvy, nastavení timeline (Mac 2.0 06, 2026-12-24), pro build 4
