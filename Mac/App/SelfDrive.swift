@@ -171,6 +171,22 @@ enum SelfDrive {
             q.contentView.scroll(to: q.contentView.constrainBoundsRect(q.contentView.bounds.offsetBy(dx: 0, dy: n[2])).origin)   // (not past the end, as by hand)
             q.reflectScrolledClipView(q.contentView)
             await wait(0.3)
+        case "glide":   // "glide x y 40 200": 200 frames, 40 points each, and how long each of them took to make
+            let v = w.contentView!.hitTest(CGPoint(x: n[0], y: w.contentView!.bounds.height - n[1]))
+            guard let q = v as? NSScrollView ?? v?.enclosingScrollView else { throw EditError("nothing scrolls there") }
+            var took: [Double] = [], down = n[2]
+            for _ in 0..<Int(n[3]) {
+                let from = CACurrentMediaTime(), was = q.contentView.bounds.origin.y
+                q.contentView.scroll(to: q.contentView.constrainBoundsRect(q.contentView.bounds.offsetBy(dx: 0, dy: down)).origin)
+                q.reflectScrolledClipView(q.contentView)
+                w.contentView!.layoutSubtreeIfNeeded(); w.displayIfNeeded(); CATransaction.flush()
+                RunLoop.main.run(mode: .default, before: Date())
+                took.append((CACurrentMediaTime() - from) * 1000)
+                if q.contentView.bounds.origin.y == was { down = -down }
+                await wait(0.004)
+            }
+            took.sort()
+            log(String(format: "  a frame: half of them under %.1f ms, 95 of 100 under %.1f ms, the longest %.1f ms, over 16.7 ms: ", took[took.count / 2], took[took.count * 95 / 100], took.last ?? 0) + "\(took.filter { $0 > 16.7 }.count) of \(took.count)")
         case "with": hands = rest.contains("alt") ? .option : rest.contains("cmd") ? .command : rest.contains("shift") ? .shift : []   // "with alt": held until the next "with"
         case "space":   // "space down PLACE", "space up": held over something while the mouse does something
             if rest.hasPrefix("down") { let p = try at(String(rest.dropFirst(5))); wheelAt = CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y) }
