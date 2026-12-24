@@ -14,6 +14,16 @@ struct LayerClip: Codable, Hashable {
     var canvas: Double
 }
 
+extension Effects {
+    /// The same sliders. How they are counted (`math`) belongs to the clip with all its keyframes, a layer shows only the
+    /// first of them.
+    func isSame(as o: Effects) -> Bool {
+        var e = self
+        e.math = o.math
+        return e == o
+    }
+}
+
 extension Overlay {
     /// How much bigger a layer's scale is than the clip's for the same size on screen (a layer starts at 70 % of the
     /// canvas, a clip fits or fills it).
@@ -106,7 +116,7 @@ extension Overlay {
         }
         if aspect != was.aspect { c.aspect = aspect }
         if desqueeze != was.desqueeze { c.desqueeze = desqueeze }
-        if effects != was.effects {
+        if !effects.isSame(as: was.effects) {
             c.effects = effects
             for k in c.keyframes.indices { c.keyframes[k].look.effects = effects }
         }

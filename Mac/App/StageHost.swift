@@ -273,7 +273,7 @@ final class StageView: NSView {
 
     // MARK: What lies where
 
-    enum Thing: Equatable { case captions, layer(UUID), clip(UUID) }
+    enum Thing: Equatable { case captions, layer(UUID), clip(UUID), stack(UUID) }
     /// A thing's place in the picture, in parts of its width and height, from the middle.
     struct Place { var x: Double, y: Double, w: Double, h: Double, turn: Double }
 
@@ -289,6 +289,10 @@ final class StageView: NSView {
             guard let o = p.overlays.first(where: { $0.id == id }), now >= o.start - 0.001, now < o.end, !o.isOff, !o.isAdjustment else { return nil }
             let tr = OverlayStore.shared.shown(o, at: now), b = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: A)
             return Place(x: tr.x, y: tr.y, w: Double(b.width / canvas.width) * tr.scale * tr.stretchX, h: Double(b.height / canvas.height) * tr.scale * tr.stretchY, turn: tr.rotation)
+        case .stack(let id):
+            // (all that is in it is one picture as big as the video)
+            guard let t = p.stack(named: id).flatMap(p.stackTime), now >= t.start - 0.001, now < t.end, let tr = p.looks([id], at: now).first?.transform else { return nil }
+            return Place(x: tr.x, y: tr.y, w: tr.scale * tr.stretchX, h: tr.scale * tr.stretchY, turn: tr.rotation)
         case .clip(let id):
             guard let (c, start) = p.clip(at: now), c.id == id, !c.isGap else { return nil }
             // (what holds the picture still or in the middle moves its frame too)
@@ -300,7 +304,7 @@ final class StageView: NSView {
     /// Only the part that a crop leaves.
     private func seen(_ t: Thing) -> Place? {
         guard var q = place(t) else { return nil }
-        let id: UUID? = switch t { case .captions: nil; case .layer(let i), .clip(let i): i }
+        let id: UUID? = switch t { case .captions: nil; case .layer(let i), .clip(let i), .stack(let i): i }
         guard let id, let c = s.p.looks([id], at: s.stage.time).first?.crop, !c.keepsAll, c.kind != .curve, !(c.kind == .ellipse && c.invert) else { return q }
         let b = CropBox(c, aspect: aspect(q)), A = Double(picture.width / picture.height)
         let x = ((b.x0 + b.x1) / 2 - 0.5) * q.w * A, y = ((b.y0 + b.y1) / 2 - 0.5) * q.h
@@ -347,6 +351,7 @@ final class StageView: NSView {
         if s.p.overlays.contains(where: { $0.id == id }) { return .layer(id) }
         if s.p.clips.contains(where: { $0.id == id }) { return .clip(id) }
         if s.captions?.cues.contains(where: { $0.id == id }) == true { return .captions }
+        if s.p.stack(named: id) != nil { return .stack(id) }
         return nil
     }
 
@@ -435,13 +440,17 @@ final class StageView: NSView {
             }
         }
         inFront = keeps && front != before ? front : nil
-        guard let t = keeps ? before : front else { s.picked = []; return }
+        guard var t = keeps ? before : front else { s.picked = []; return }
+        // (a part of a closed Stack is the Stack)
+        if case .layer(let id) = t, let x = s.p.folded([id], open: s.openStacks).first, x != id { t = .stack(x) }
+        if case .clip(let id) = t, let x = s.p.folded([id], open: s.openStacks).first, x != id { t = .stack(x) }
         switch t {
         case .captions: if let q = s.captions?.cue(at: s.stage.time) { s.tab = .captions; s.picked = [q.id] }
-        case .layer(let id), .clip(let id): s.picked = [id]
+        case .layer(let id), .clip(let id), .stack(let id): s.picked = [id]
         }
         // the video itself only moves when it was picked before, so a click never shifts it
         if case .clip = t, before != t { return }
+        if case .stack = t, before != t { return }
         if let q = seen(t), let mid = place(t) { held = Held(thing: t, scales: false, from: m, was: q, mid: mid, project: s.p) }
     }
 
@@ -473,7 +482,7 @@ final class StageView: NSView {
         if mode != nil { return modeUp() }
         defer { held = nil; inFront = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
         if held?.moved == false, let u = inFront {
-            switch u { case .captions: break; case .layer(let id), .clip(let id): s.picked = [id] }
+            switch u { case .captions: break; case .layer(let id), .clip(let id), .stack(let id): s.picked = [id] }
         }
         guard let h = held, h.moved else { return }
         s.keepPreview(h.scales ? L("Size", "Velikost") : L("Move in the picture", "Posunout v obraze"), still: true)
@@ -514,7 +523,7 @@ final class StageView: NSView {
                     // (what it sticks to moves it too: only its own part of the way is changed)
                     if let pin { l.transform = pin.remove(from: moved(pin.apply(l.transform, at: now, aspect: A)), at: now, aspect: A) } else { l.transform = moved(l.transform) }
                 }
-            case .clip(let id):
+            case .clip(let id), .stack(let id):
                 p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
             }
         }
@@ -571,7 +580,7 @@ final class StageView: NSView {
 
     private struct Box { var place: Place; var crop: CropRect; var box: CropBox }
     private var box: Box? {
-        guard case .crop(let id) = mode, let l = s.p.looks([id], at: s.stage.time).first, let q = place(s.p.clips.contains { $0.id == id } ? .clip(id) : .layer(id)) else { return nil }
+        guard case .crop(let id) = mode, let l = s.p.looks([id], at: s.stage.time).first, let q = place(s.p.clips.contains { $0.id == id } ? .clip(id) : s.p.stack(named: id) != nil ? .stack(id) : .layer(id)) else { return nil }
         let c = l.crop ?? CropRect()
         return Box(place: q, crop: c, box: CropBox(c, aspect: aspect(q)))
     }

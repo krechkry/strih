@@ -105,7 +105,7 @@ extension Project {
     /// Which of these keyframes are there, with whose they are and when.
     func marks(of keys: Set<UUID>) -> [(owner: UUID, mark: KeyMark)] {
         guard !keys.isEmpty else { return [] }
-        let some = clips.filter { !$0.keyframes.isEmpty }.map(\.id) + overlays.filter { !$0.keys.isEmpty || !($0.clip?.clip.keyframes.isEmpty ?? true) }.map(\.id)
+        let some = clips.filter { !$0.keyframes.isEmpty }.map(\.id) + overlays.filter { !$0.keys.isEmpty || !($0.clip?.clip.keyframes.isEmpty ?? true) }.map(\.id) + stacks.filter { !$0.keyframes.isEmpty }.map(\.id)
         return some.flatMap { id in keyMarks(id).filter { keys.contains($0.id) }.map { (id, $0) } }
     }
 
@@ -115,7 +115,7 @@ extension Project {
     func keyWalls(_ keys: Set<UUID>) -> (room: ClosedRange<Double>, clip: (before: Bool, after: Bool)) {
         var lo = -Double.infinity, hi = Double.infinity, before = false, after = false
         for id in Set(marks(of: keys).map(\.owner)) {
-            guard let start = clipStart(id), let long = clipAnywhere(id)?.duration ?? overlays.first(where: { $0.id == id })?.duration else { continue }
+            guard let start = clipStart(id), let long = clipAnywhere(id)?.duration ?? overlays.first(where: { $0.id == id })?.duration ?? stack(named: id).flatMap(stackTime).map({ $0.end - $0.start }) else { continue }
             let all = keyMarks(id).sorted { $0.at < $1.at }
             for (n, k) in all.enumerated() where keys.contains(k.id) {
                 let a = n > 0 && !keys.contains(all[n - 1].id) ? all[n - 1].at + Self.keysApart : n > 0 ? -.infinity : start
@@ -132,6 +132,10 @@ extension Project {
         let d = keyRoom(keys).clamp(by)
         guard abs(d) > 1e-6 else { return }
         for id in Set(marks(of: keys).map(\.owner)) {
+            if stackKeys(id, at: .infinity, { s, long in
+                for k in s.keyframes.indices where keys.contains(s.keyframes[k].id) { s.keyframes[k].t = min(max(0, s.keyframes[k].t + d), long) }
+                s.keyframes.sort { $0.t < $1.t }
+            }) { continue }
             if clipAnywhere(id) != nil {
                 editClips([id]) { c in
                     let rt = c.retime

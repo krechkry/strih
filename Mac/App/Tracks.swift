@@ -498,9 +498,16 @@ extension Project {
 
     // MARK: Edges
 
-    /// One edge of a thing on a picture track. `close`: the rest of the track follows, otherwise the edge leaves an
-    /// empty place or goes over the neighbour.
+    /// One edge of a thing on a picture track, also of a whole Stack. `close`: the rest of the track follows, otherwise the
+    /// edge leaves an empty place or goes over the neighbour.
     mutating func pull(_ id: UUID, leading: Bool, toLength length: Double, close: Bool) {
+        guard !stacks.isEmpty else { return pullClip(id, leading: leading, toLength: length, close: close) }
+        if stack(named: id) != nil { return pullStack(id, leading: leading, toLength: length, close: close) }
+        let was = self
+        pullClip(id, leading: leading, toLength: length, close: close)
+        if stack(of: id) != nil { pinLayers(since: was) }
+    }
+    mutating func pullClip(_ id: UUID, leading: Bool, toLength length: Double, close: Bool) {
         if let k = index(id) {
             if close || clips[k].isGap {
                 let start = clipStarts[k], long = clips[k].duration, d = clips[k].trimmed(toLength: clips[k].trimLengthRange(leading: leading).clamp(length), leading: leading).duration - long
@@ -568,20 +575,24 @@ extension Project {
         if close, copy == nil { takeOut(ids, close: true, alone: true) }
         var pic = copy == nil ? (close ? picture : was) : was
         if copy == nil { for l in pic.lanes.keys { pic.lanes[l]!.removeAll { ids.contains($0.id) } } }
-        put(mine.map { ($0.lane + u, ($0.piece.at($0.piece.start + d))) }, copy, into: &pic)
+        let whole = copy == nil ? [] : wholeStacks(ids)
+        put(mine.map { ($0.lane + u, ($0.piece.at($0.piece.start + d))) }, copy, whole, into: &pic)
         lay(pic, was: was)
+        if let copy { stackCopies(of: whole) { .made(from: $0.uuidString, "copy", copy.uuidString) } }
         // (closed up on V1 the video is shorter now than what was in the hand)
         if close { reach(mine.map { $0.piece.end + d }.max() ?? 0) }
     }
 
-    private func put(_ some: [(Int, Piece)], _ copy: UUID?, into pic: inout Board) {
+    /// `whole`: Stacks that are copied with everything in them. Clips of others are clips of their own then.
+    private func put(_ some: [(Int, Piece)], _ copy: UUID?, _ whole: [ClipStack] = [], into pic: inout Board) {
+        let held = Set(whole.flatMap(\.clipIDs))
         for (l, p) in some { pic.lanes[l] = Board.carved(pic.lanes[l] ?? [], p.start...p.end, canvas.aspect) }
-        for (l, p) in some { pic.lanes[l, default: []].append(copy.map { p.alone.named(.made(from: p.id.uuidString, "copy", $0.uuidString)) } ?? p) }
+        for (l, p) in some { pic.lanes[l, default: []].append(copy.map { (held.contains(p.id) ? p : p.alone).copy(.made(from: p.id.uuidString, "copy", $0.uuidString)) } ?? p) }
     }
 
     /// Room for `length` seconds on these tracks from `t` on, what plays there is cut. The tracks above go along (not
     /// with `alone`). `fill`: an empty place that is there already is used first.
-    private mutating func room(at t: Double, _ length: Double, on lanes: Set<Int>, alone: Bool = false, fill: Bool = false) -> Board {
+    mutating func room(at t: Double, _ length: Double, on lanes: Set<Int>, alone: Bool = false, fill: Bool = false) -> Board {
         guard let low = lanes.min() else { return picture }
         let e = Self.gapMin / 2
         var pic = picture
@@ -601,8 +612,30 @@ extension Project {
     }
 
     /// With gaps closed: things go between the others on their new track, after `prev` or before `next` (nil both: to
-    /// its end).
+    /// its end). The layers of a Stack go with its clips.
     mutating func tuck(_ ids: Set<UUID>, after prev: UUID? = nil, before next: UUID?, on lane: Int, up: Int, copy: UUID? = nil) {
+        let whole = wholeStacks(ids).filter { !$0.isLayersOnly }, over = Set(whole.flatMap(\.layerIDs)), was = self
+        guard !over.isEmpty else {
+            tuckPieces(ids, after: prev, before: next, on: lane, up: up, copy: copy)
+            if let copy { stackCopies(of: whole) { .made(from: $0.uuidString, "copy", copy.uuidString) } }
+            return
+        }
+        func name(_ id: UUID) -> UUID { copy.map { .made(from: id.uuidString, "copy", $0.uuidString) } ?? id }
+        tuckPieces(ids.subtracting(over), after: prev, before: next, on: lane, up: up, copy: copy)
+        let lanes = was.overlayLanes
+        for s in whole {
+            guard let c = s.clipIDs.first(where: { id in was.clips.contains { $0.id == id && !$0.isGap } }), let a = was.clipStart(at: c), let b = clipStart(at: name(c)) else { continue }
+            for o in was.overlays where s.layerIDs.contains(o.id) {
+                guard case .layer(var n) = copy == nil ? .layer(o) : Piece.layer(o).copy(name(o.id)) else { continue }
+                n.start = max(0, o.start + b - a)
+                overlays.removeAll { $0.id == n.id }
+                bring(n, lane: lanes[o.id] ?? 2)
+            }
+        }
+        if copy != nil { stackCopies(of: whole, name) }
+    }
+    private func clipStart(at id: UUID) -> Double? { index(id).map { clipStarts[$0] } }
+    private mutating func tuckPieces(_ ids: Set<UUID>, after prev: UUID? = nil, before next: UUID?, on lane: Int, up: Int, copy: UUID? = nil) {
         let was = picture
         let mine = was.lanes.flatMap { l, some in some.filter { ids.contains($0.id) }.map { (lane: l, piece: $0) } }
         guard let from = mine.map(\.piece.start).min(), let to = mine.map(\.piece.end).max(), let low = mine.map(\.lane).min(),
@@ -622,18 +655,20 @@ extension Project {
         var t: Double = some.map(\.end).max() ?? 0
         if let n = next, let p = some.first(where: { $0.id == n }) { t = p.start }
         if let n = prev, let p = some.first(where: { $0.id == n }) { t = p.end }
+        let whole = copy == nil ? [] : wholeStacks(ids.union(stacks.flatMap(\.layerIDs)))
         var pic = room(at: t, to - from, on: Set(mine.map { $0.lane + u }), alone: true)
-        put(mine.map { ($0.lane + u, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
+        put(mine.map { ($0.lane + u, $0.piece.at(t + $0.piece.start - from)) }, copy, whole, into: &pic)
         lay(pic, was: was)
     }
 
     /// Copied things put down at `t`, every one on the track it came from. `insert`: the rest makes room (`fill`: only
-    /// as much as is missing).
-    mutating func paste(_ some: [(lane: Int, piece: Piece)], at t: Double, insert: Bool, fill: Bool = false, copy: UUID) {
+    /// as much as is missing). `whole`: Stacks they made up where they were copied.
+    mutating func paste(_ some: [(lane: Int, piece: Piece)], _ whole: [ClipStack] = [], at t: Double, insert: Bool, fill: Bool = false, copy: UUID) {
         guard let from = some.map(\.piece.start).min(), let to = some.map(\.piece.end).max() else { return }
         var pic = insert ? room(at: t, to - from, on: Set(some.map(\.lane)), fill: fill) : picture
-        put(some.map { ($0.lane, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
+        put(some.map { ($0.lane, $0.piece.at(t + $0.piece.start - from)) }, copy, whole, into: &pic)
         lay(pic)
+        stackCopies(of: whole) { .made(from: $0.uuidString, "copy", copy.uuidString) }
     }
 
     /// Everything selected, of any kind: pictures `up` tracks, sounds `down`, captions only along.
@@ -961,7 +996,9 @@ extension Project {
         let pics = picture.lanes.filter { t.locked.contains(Self.name($0.key)) }.values.flatMap { $0.map(\.id) }
         let sounds = soundLanes.filter { t.locked.contains(Self.name($0.value, sound: true)) }.keys
         let empty = holes.filter { t.locked.contains(Self.name($0.lane, sound: $0.sound)) }.map(\.id)
-        return Set(pics).union(sounds).union(empty).union(t.locked.contains("V1") ? clips.filter(\.isGap).map(\.id) : [])
+        let shut = Set(pics).union(sounds).union(empty).union(t.locked.contains("V1") ? clips.filter(\.isGap).map(\.id) : [])
+        // (a Stack with something on a locked track can't be moved as a whole)
+        return shut.union(stacks.filter { !members($0).isDisjoint(with: shut) }.map(\.id))
     }
 
     enum Switch { case hidden, silent, alone, locked }

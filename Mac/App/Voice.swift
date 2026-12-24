@@ -268,7 +268,7 @@ final class Voice {
         guard let spot = VoiceoverTiming.place(firstTimeline: first, from: from, takeLength: take.duration, projectDuration: to) else {
             return forget(L("That was too short for a recording.", "Na nahrávku to bylo moc krátké."))
         }
-        let names = Set((s.doc.project.holding(line ?? s.timeline) ?? s.p).audio.map(\.name)), n = (1...).first { !names.contains(String(format: loc("Voice %lld"), $0)) } ?? 1
+        let names = Set((s.doc.project.holding(line ?? s.timeline) ?? s.p).audio.filter { $0.id != again }.map(\.name)), n = (1...).first { !names.contains(String(format: loc("Voice %lld"), $0)) } ?? 1
         var x = AudioItem(file: take.url.lastPathComponent, name: String(format: loc("Voice %lld"), n), sourceDuration: take.duration, start: spot.start, duration: spot.duration)
         x.inPoint = spot.inPoint
         x.said = .voice

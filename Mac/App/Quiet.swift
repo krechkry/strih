@@ -48,6 +48,8 @@ struct QuietPart: View {
     private struct Inside: View {
         let s: Session, clips: [Clip], part: ClosedRange<Double>?
         @Binding var o: Silence.Settings
+        /// The pieces of each clip become one Stack (the iPhone's setting, on from the start).
+        @AppStorage("silenceMergeStack") private var together = true
         var body: some View {
             let q = Quiet.shared, all = clips.map { ($0, s.pauses(of: $0, o, in: part)) }, ready = all.allSatisfy { $0.1 != nil }
             let count = all.reduce(0) { $0 + ($1.1?.count ?? 0) }
@@ -75,7 +77,8 @@ struct QuietPart: View {
                 Dial(title: L("Before speech", "Před řečí"), value: o.before, range: 0...0.5, zero: 0.1, times: 1, unit: "s", digits: 2, live: { o.before = $0 }, done: {})
                 Dial(title: L("After speech", "Za řečí"), value: o.after, range: 0...0.5, zero: 0.15, times: 1, unit: "s", digits: 2, live: { o.after = $0 }, done: {})
                 Dial(title: L("Soft cuts", "Měkké střihy"), value: o.fade, range: 0...0.2, zero: 0.03, times: 1, unit: "s", digits: 2, live: { o.fade = $0 }, done: {})
-                Button { s.cutQuiet(clips, o, in: part) } label: { Text(L("Cut the pauses out", "Vystřihnout pauzy") + (part.map { Scope.part($0).ending } ?? "")).frame(maxWidth: .infinity) }.buttonStyle(Main()).disabled(count == 0 || !ready).padding(.top, 2)
+                SwitchRow(title: L("Merge into a Stack", "Sloučit do skupiny"), on: together, note: loc("The pieces of each clip stay together as one")) { together = $0 }
+                Button { s.cutQuiet(clips, o, in: part, stack: together) } label: { Text(L("Cut the pauses out", "Vystřihnout pauzy") + (part.map { Scope.part($0).ending } ?? "")).frame(maxWidth: .infinity) }.buttonStyle(Main()).disabled(count == 0 || !ready).padding(.top, 2)
             }
             .onAppear { q.read(clips) }
             .onChange(of: clips.map { Quiet.key($0) }) { q.read(clips) }
@@ -121,7 +124,7 @@ extension Session {
         return all.flatMap { $0.within([a...b]) }.filter { $0.long >= 0.1 }
     }
 
-    func cutQuiet(_ clips: [Clip], _ o: Silence.Settings, in r: ClosedRange<Double>? = nil) {
+    func cutQuiet(_ clips: [Clip], _ o: Silence.Settings, in r: ClosedRange<Double>? = nil, stack: Bool = false) {
         var plan: [UUID: [Clip]] = [:], count = 0, gone = 0.0, holes: [ClosedRange<Double>] = []
         for c in clips {
             guard let cuts = pauses(of: c, o, in: r), !cuts.isEmpty, let parts = Silence.pieces(c, cutting: cuts, fade: o.fade) else { continue }
@@ -138,7 +141,7 @@ extension Session {
             arrange(Tool.silence.name) { q in
                 let was = q
                 for k in q.captionTracks.indices { q.captionTracks[k].startAfter(holes) }
-                for (id, parts) in plan { try q.fall(id, into: parts) }
+                for (id, parts) in plan { try q.fall(id, into: parts, stack: stack) }
                 q.keepLooks(since: was, but: shut)
                 q.musicToEnd(from: was, all: true)
             }

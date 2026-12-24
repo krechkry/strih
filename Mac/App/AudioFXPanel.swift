@@ -268,7 +268,9 @@ final class FXPeek {
 extension Session {
     /// The selected things that have a sound.
     var soundingIDs: Set<UUID> {
-        Set(p.footage.map(\.clip).filter { picked.contains($0.id) && !$0.still && $0.gifLoop == nil }.map(\.id) + p.audio.filter { picked.contains($0.id) }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.kind.isVideo && $0.loop == nil && $0.clip?.clip.still != true }.map(\.id))
+        // (a Stack sounds by its clips)
+        if kind == .stack { return Set(stackedClips.filter { !$0.still }.map(\.id)) }
+        return Set(p.footage.map(\.clip).filter { picked.contains($0.id) && !$0.still && $0.gifLoop == nil }.map(\.id) + p.audio.filter { picked.contains($0.id) }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.kind.isVideo && $0.loop == nil && $0.clip?.clip.still != true }.map(\.id))
     }
     /// The effects of the first of them that has some.
     func soundFX(_ ids: Set<UUID>) -> (speech: SpeechFX?, chain: [AudioFXItem]) {
@@ -313,6 +315,7 @@ extension Session {
     }
     /// Where the first of them lies.
     private func soundSpan(_ ids: Set<UUID>) -> ClosedRange<Double>? {
+        if kind == .stack, let k = pickedStacks.first, let t = p.stackTime(k) { return t.start...t.end }
         if let x = p.footage.first(where: { ids.contains($0.clip.id) }) { return x.start...(x.start + x.clip.duration) }
         if let a = p.audio.first(where: { ids.contains($0.id) }) { return a.start...max(a.start, min(a.end, p.duration)) }
         return p.overlays.first { ids.contains($0.id) }.map { $0.start...$0.end }

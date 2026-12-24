@@ -5,7 +5,7 @@ extension Session {
     /// The one thing whose keyframes are at hand.
     var keyed: UUID? {
         guard picked.count == 1, let id = picked.first, !(p.clips.first { $0.id == id }?.isGap ?? false) else { return nil }
-        return p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } ? id : nil
+        return p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } || p.stack(named: id) != nil ? id : nil
     }
     /// The moment that changes of the picture belong to: the playhead, once something selected moves by keyframes.
     var keyTime: Double? { picked.contains { p.hasKeys($0) } ? stage.time : nil }
@@ -23,7 +23,7 @@ extension Session {
     /// From when to when they are seen, `cut`: how long they come in.
     private func spans(_ ids: Set<UUID>) -> [(from: Double, to: Double, cut: Double)] {
         ids.compactMap { id in
-            guard let a = p.clipStart(id), let d = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else { return nil }
+            guard let a = p.clipStart(id), let d = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration ?? p.stackLength(id) else { return nil }
             // (past the transition or the coming in, where it isn't seen yet)
             let comes = p.overlays.first { $0.id == id }.map { o in
                 if case .sticker(let name, _) = o.kind, let x = Sticker(id: name) { return 2 * x.stillMoment }
@@ -34,7 +34,7 @@ extension Session {
     }
 
     func toggleKey() {
-        guard let id = keyed ?? atHand.first, let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else {
+        guard let id = keyed ?? atHand.first, let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration ?? p.stackLength(id) else {
             return Desk.shared.say(L("Click a clip first.", "Nejdřív klikni na klip."), bad: true)
         }
         stage.pause()

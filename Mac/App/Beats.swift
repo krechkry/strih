@@ -36,8 +36,8 @@ struct TempoRows: View {
             step("plus", L("Faster by 1", "O 1 rychleji")) { set { $0.bpm = ProjectTempo.clamped(($0.bpm + 1).rounded()); $0.on = true } }
         }.frame(height: 30)
         HStack(spacing: 6) {
-            wide(loc("Tap"), "hand.tap", L("Click in the rhythm of the music and it counts the BPM", "Klikej do rytmu hudby a BPM se spočítá")) { if let v = taps.tap(CACurrentMediaTime()) { set { $0.bpm = (v * 10).rounded() / 10; $0.on = true } } }
-            wide(loc("First beat here"), "arrow.right.to.line", L("A bar begins at the playhead", "Takt začne na playheadu")) { let at = s.stage.time; set { $0.offset = ProjectTempo.tidyOffset(at, bpm: $0.bpm, beatsPerBar: $0.beatsPerBar); $0.on = true } }
+            wide(loc("Tap"), nil, L("Click in the rhythm of the music and it counts the BPM", "Klikej do rytmu hudby a BPM se spočítá")) { if let v = taps.tap(CACurrentMediaTime()) { set { $0.bpm = (v * 10).rounded() / 10; $0.on = true } } }
+            wide(loc("First beat here"), .infinity, L("A bar begins at the playhead", "Takt začne na playheadu")) { let at = s.stage.time; set { $0.offset = ProjectTempo.tidyOffset(at, bpm: $0.bpm, beatsPerBar: $0.beatsPerBar); $0.on = true } }
         }.frame(height: 32)
         if let song, let x = song.bpm.rounded() == t?.bpm && on && lies(song, t!) ? nil : song {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -67,9 +67,9 @@ struct TempoRows: View {
     /// The grid is on this music already.
     private func lies(_ x: SongTempo, _ t: ProjectTempo) -> Bool { abs(t.nearest(x.first, note: 1) - x.first) < 0.02 }
 
-    /// Half of the panel.
-    private func wide(_ name: String, _ icon: String, _ help: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { Label(name, systemImage: icon).minimumScaleFactor(0.75).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(help)
+    /// `most`: how wide it may get.
+    private func wide(_ name: String, _ most: CGFloat?, _ help: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) { Text(name).minimumScaleFactor(0.75).frame(maxWidth: most) }.buttonStyle(Plain()).help(help)
     }
     private func step(_ icon: String, _ name: String, _ go: @escaping () -> Void) -> some View {
         Button(action: go) { Image(systemName: icon).font(.system(size: 11, weight: .semibold)).frame(width: 12, height: 14) }.buttonStyle(Plain(bare: true)).help(name).accessibilityLabel(name)

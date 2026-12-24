@@ -290,6 +290,7 @@ final class AudioFXAppTests: XCTestCase {
 
     /// A black video `seconds` long.
     private func movie(seconds: Int) async throws -> String {
+        Paths.ensure()
         let name = "audiofx-\(UUID().uuidString).mov"
         made.append(name)
         let w = try AVAssetWriter(outputURL: Paths.mediaURL(name), fileType: .mov)
@@ -316,6 +317,7 @@ final class AudioFXAppTests: XCTestCase {
     }
 
     private func sound(seconds: Int, _ f: (Double) -> Double) throws -> String {
+        Paths.ensure()
         let name = "audiofx-\(UUID().uuidString).caf"
         made.append(name)
         let fmt = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
