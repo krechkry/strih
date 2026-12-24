@@ -125,6 +125,23 @@ enum SelfDrive {
             q.contentView.scroll(to: CGPoint(x: q.contentView.bounds.minX, y: q.contentView.bounds.minY + n[2]))
             q.reflectScrolledClipView(q.contentView)
             await wait(0.3)
+        case "with": hands = rest.contains("alt") ? .option : rest.contains("cmd") ? .command : rest.contains("shift") ? .shift : []   // "with alt": held until the next "with"
+        case "space":   // "space down PLACE", "space up": held over something while the mouse does something
+            if rest.hasPrefix("down") { let p = try at(String(rest.dropFirst(5))); wheelAt = CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y) }
+            await space(down: rest.hasPrefix("down"))
+            wheelAt = nil
+        case "wheel":   // "wheel PLACE -> 12 [cmd] [x 5]": the wheel over something
+            let parts = rest.components(separatedBy: " -> "), p = try at(parts[0]), more = parts[1].split(separator: " ").map(String.init)
+            guard let v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)),
+                  let c = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(more[0])!, wheel2: Int32(more.last!) ?? 0, wheel3: 0) else { throw EditError("nothing there") }
+            if more.contains("cmd") { c.flags = .maskCommand }
+            let at = w.convertPoint(toScreen: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y))
+            c.location = CGPoint(x: at.x, y: (NSScreen.screens.first?.frame.height ?? 0) - at.y)
+            guard let e = NSEvent(cgEvent: c) else { throw EditError("no wheel") }
+            wheelAt = CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)
+            v.scrollWheel(with: e)
+            wheelAt = nil
+            await wait(0.3)
         case "who": log("  writes in: \(w.firstResponder.map { String(describing: $0).prefix(60) } ?? "nobody")" + (n.count < 2 ? "" : ", under the mouse: " + String(describing: w.contentView!.hitTest(CGPoint(x: n[0], y: w.contentView!.bounds.height - n[1])) as Any).prefix(90)))
         case "lines": for t in desk.session?.p.captionTracks ?? [] { log("  \(t.style.fontName ?? "system") lines \(t.style.lines)x\(t.style.maxChars): " + t.cues.map { String(format: "%.2f-%.2f ", $0.start, $0.end) + $0.text.replacingOccurrences(of: "\n", with: "/") + ($0.disabled == true ? " (off)" : "") }.joined(separator: " | ")) }
         case "state": state(rest)
@@ -215,7 +232,7 @@ enum SelfDrive {
 
     private static func mouse(_ type: NSEvent.EventType, _ p: CGPoint, count: Int = 1, flags: NSEvent.ModifierFlags = []) {
         number += 1
-        let e = NSEvent.mouseEvent(with: type, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+        let e = NSEvent.mouseEvent(with: type, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: flags.union(hands), timestamp: ProcessInfo.processInfo.systemUptime,
                                    windowNumber: w.windowNumber, context: nil, eventNumber: number, clickCount: count, pressure: type == .leftMouseUp ? 0 : 1)!
         // SwiftUI follows its own events through the application's queue
         NSApp.postEvent(e, atStart: false)
@@ -252,7 +269,16 @@ enum SelfDrive {
         mouse(.leftMouseUp, b)
         await wait(0.35)
     }
-    private static var holding = false, held = CGPoint.zero
+    private static var holding = false, held = CGPoint.zero, hands: NSEvent.ModifierFlags = []
+    /// Where the mouse of a walk is in the window, for what asks the system about the real one.
+    static var wheelAt: CGPoint?
+    private static func space(down: Bool) async {
+        number += 1
+        let e = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
+                                 characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)!
+        NSApp.postEvent(e, atStart: false)
+        await wait(0.2)
+    }
 
     private static func key(_ t: String, text: Bool = false) async {
         var flags: NSEvent.ModifierFlags = [], c = t
@@ -306,10 +332,12 @@ enum SelfDrive {
                 c.restoreGState()
             }
             func stage(_ v0: NSView) -> StageView? { if let x = v0 as? StageView { return x }; for q in v0.subviews { if let x = stage(q) { return x } }; return nil }
-            if s.peek == nil, s.export == nil, let st = stage(v), let i = await s.stage.picture(side: 1400) {
-                let f = st.convert(st.picture, to: v)
+            if s.peek == nil, s.export == nil, let st = stage(v), let i = st.isFine ? await s.stage.fine(side: 2160) : await s.stage.picture(side: 1400) {
+                let f = st.convert(st.picture, to: v), b = st.convert(st.bounds, to: v)
+                c.saveGState()
+                c.clip(to: CGRect(x: b.minX, y: v.isFlipped ? high - b.maxY : b.minY, width: b.width, height: b.height))
                 c.draw(i, in: CGRect(x: f.minX, y: v.isFlipped ? high - f.maxY : f.minY, width: f.width, height: f.height))
-                let b = st.convert(st.bounds, to: v)
+                c.restoreGState()
                 c.saveGState()
                 c.translateBy(x: b.minX, y: (v.isFlipped ? high - b.maxY : b.minY) + b.height)
                 c.scaleBy(x: 1, y: -1)

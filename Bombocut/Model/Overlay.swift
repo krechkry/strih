@@ -127,6 +127,11 @@ struct Overlay: Codable, Hashable, Identifiable {
     var loop: Double?
     /// Adjustment layers (iOS 1.5.2 28): the part of the picture they work on (nil: the whole frame). See AdjustArea.
     var area: AdjustArea?
+    /// The whole clip this layer is (Mac 2.0): it is drawn and sounds like a clip on the first track, see LayerClip.
+    var clip: LayerClip?
+    /// The picture track it lies on in the Mac's timeline, counted from the bottom (1: the one the clips are on, over
+    /// an empty place there). What is on top of what still goes by `track`; one that doesn't match it is not used.
+    var lane: Int?
     /// The GIF loop its edges snap to (a video at a constant speed).
     var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     /// Timeline moment its footage's first frame would be at (where the loops count from).
@@ -214,7 +219,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, clip, lane
     }
 
     var isOff: Bool { disabled == true }
@@ -263,6 +268,8 @@ struct Overlay: Codable, Hashable, Identifiable {
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
+        clip = try? c.decodeIfPresent(LayerClip.self, forKey: .clip)
+        lane = try? c.decodeIfPresent(Int.self, forKey: .lane)
         extra = try c.decode(Extra.self, forKey: .extra)
         // what a newer version put into the kind itself (an enum can't hold it)
         if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {

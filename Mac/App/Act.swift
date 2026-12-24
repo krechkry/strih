@@ -13,7 +13,7 @@ enum Act: String, CaseIterable {
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
-    case fit, bigger, smaller, snap, close, full, tabShots, tabCaptions, tabMusic, tabEffects
+    case fit, bigger, smaller, snap, close, full, wholePicture, tabShots, tabCaptions, tabMusic, tabEffects
     case keys, settings
 
     enum Part: CaseIterable { case project, edit, clip, play, view }
@@ -24,7 +24,7 @@ enum Act: String, CaseIterable {
         case .undo, .redo, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
         case .split, .trimStart, .trimEnd, .trimStart2, .trimEnd2, .nudgeBack, .nudgeOn, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
-        case .fit, .bigger, .smaller, .snap, .close, .full, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .view
+        case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .view
         }
     }
 
@@ -71,6 +71,7 @@ enum Act: String, CaseIterable {
         case .snap: L("Snapping", "Přichytávání")
         case .close: L("Close gaps", "Zavírat mezery")
         case .full: L("Full screen picture", "Obraz na celou obrazovku")
+        case .wholePicture: L("Whole picture in the player", "Celý obraz v přehrávači")
         case .tabShots: L("Footage", "Záběry")
         case .tabCaptions: L("Captions", "Titulky")
         case .tabMusic: L("Music", "Hudba")
@@ -124,6 +125,7 @@ enum Act: String, CaseIterable {
         case .smaller: "-"
         case .snap: "n"
         case .full: "f"
+        case .wholePicture: "0"
         case .tabShots: "1"
         case .tabCaptions: "2"
         case .tabMusic: "3"
@@ -136,7 +138,7 @@ enum Act: String, CaseIterable {
 
     var mods: NSEvent.ModifierFlags {
         switch self {
-        case .new, .open, .add, .export, .projects, .undo, .split, .selectAll, .bigger, .smaller, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
+        case .new, .open, .add, .export, .projects, .undo, .split, .selectAll, .bigger, .smaller, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
         case .copyStyle, .pasteStyle: [.command, .option]
         case .redo: [.command, .shift]
         case .deleteClose, .trimStart, .trimEnd, .fit: .shift
@@ -230,6 +232,7 @@ enum Act: String, CaseIterable {
         case .snap: s.snapping.toggle()
         case .close: s.closeGaps.toggle()
         case .full: s.fullPicture.toggle()
+        case .wholePicture: s.lens.reset()
         case .tabShots: s.tab = .shots
         case .tabCaptions: s.tab = .captions
         case .tabMusic: s.tab = .music
@@ -328,7 +331,7 @@ enum Menus {
             lm.addItem(i)
         }
         looks.submenu = lm
-        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabMusic), act(.tabEffects), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), line(), looks, act(.full),
+        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabMusic), act(.tabEffects), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), line(), looks, act(.full), act(.wholePicture),
                                       plain(L("Full screen window", "Okno na celou obrazovku"), #selector(NSWindow.toggleFullScreen), "f", [.command, .control])])
         menu(L("Window", "Okno"), [plain(L("Minimize", "Minimalizovat"), #selector(NSWindow.performMiniaturize), "m"), plain(L("Zoom", "Zvětšit"), #selector(NSWindow.performZoom)),
                                    plain(L("Close window", "Zavřít okno"), #selector(NSWindow.performClose), "w", [.command, .shift])])
@@ -357,7 +360,7 @@ final class ClosureItem: NSMenuItem, NSMenuItemValidation {
 struct KeysCard: View {
     let desk: Desk
     private let columns: [[(String, [Act])]] = [
-        [(L("Playing", "Přehrávání"), [.play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn]), (L("View", "Zobrazení"), [.fit, .bigger, .smaller, .snap, .full])],
+        [(L("Playing", "Přehrávání"), [.play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn]), (L("View", "Zobrazení"), [.fit, .bigger, .smaller, .snap, .full, .wholePicture])],
         [(L("Editing", "Střih"), [.split, .delete, .deleteClose, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .off, .text, .markIn, .markOut]), (L("From the footage", "Ze záběrů"), [.insert, .overwrite, .over])],
     ]
     var body: some View {

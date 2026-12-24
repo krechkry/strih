@@ -166,44 +166,4 @@ extension Project {
     mutating func cue(_ id: UUID, _ change: (inout CaptionCue) -> Void) {
         for k in captionTracks.indices { if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { change(&captionTracks[k].cues[q]); return } }
     }
-
-    /// The clips put before another one (nil: to the end), the rest makes room.
-    mutating func reorder(_ ids: Set<UUID>, before: UUID?) {
-        let moving = clips.filter { ids.contains($0.id) }
-        guard !moving.isEmpty, before.map({ !ids.contains($0) }) ?? true else { return }
-        var rest = clips.filter { !ids.contains($0.id) }
-        let at = before.flatMap { id in rest.firstIndex { $0.id == id } } ?? rest.count
-        rest.insert(contentsOf: moving, at: at)
-        // a transition stays only between two clips that were next to each other
-        for k in rest.indices where rest[k].cut != nil {
-            let was = index(rest[k].id)!
-            if was == 0 || k == 0 || clips[was - 1].id != rest[k - 1].id { rest[k].cut = nil }
-        }
-        clips = rest
-    }
-}
-
-extension CaptionCue {
-    /// The whole line and its words `d` seconds later.
-    mutating func shift(_ d: Double) {
-        let d = max(d, -start)
-        start += d; end += d
-        for k in words.indices { words[k].start += d; words[k].end += d }
-    }
-}
-
-extension Overlay {
-    /// Shorter or longer from one side.
-    func withLength(_ l: Double, leading: Bool) -> Overlay {
-        let d = duration - l
-        if d > 0 { return trimmed(head: leading ? d : 0, tail: leading ? 0 : d) ?? self }
-        var o = self
-        if leading {
-            if case .video(let f, let long, let from) = kind { o.kind = .video(file: f, sourceDuration: long, inPoint: max(0, from + d * speed)) }
-            o.start += d
-            for k in o.keys.indices { o.keys[k].t -= d }
-        }
-        o.duration = l
-        return o
-    }
 }

@@ -32,6 +32,9 @@ struct AudioItem: Codable, Hashable, Identifiable {
     /// user adds the real song on Instagram or TikTok.
     var robo: SongMap?
     var isRobo: Bool { robo != nil }
+    /// The sound track on the Mac's timeline it lies on, 1 = A1 (nil: the first one that is free). Nothing but its
+    /// place on the timeline.
+    var lane: Int?
 
     var end: Double { start + duration }
     /// The sound as the speech tools see it: always the forward file (the result is turned round for a reversed one).

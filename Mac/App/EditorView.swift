@@ -147,7 +147,7 @@ struct Picture: View {
             ZStack(alignment: .topLeading) {
                 Color.clear
                 Rectangle().fill(.black).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
-                if !s.fullPicture { StageHost(s: s, picture: r) }
+                if !s.fullPicture { StageHost(s: s, picture: r, lens: s.lens) }
                 if let k = s.peek { PeekPicture(s: s, peek: k).frame(width: g.size.width, height: g.size.height) }
                 if s.p.clips.isEmpty && s.p.overlays.isEmpty {
                     let ready = s.sorted.filter { $0.kind != .sound }
@@ -207,6 +207,7 @@ struct PlayBar: View {
                         .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
                 }
                 Spacer()
+                LensButton(lens: s.lens)
                 LoudMenu(s: s)
                 GuideButton(s: s)
                 Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))

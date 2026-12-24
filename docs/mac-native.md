@@ -39,6 +39,16 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Hraje systémový přehrávač. Zkracování a krokování kreslí vlastní čtečka snímků stejným kreslením jako přehrávač a export (`FrameRequest` ve `FrameCompositor`). Soubory zůstávají mezi úpravami otevřené (`OpenFiles` v `CompositionBuilder`).
 - Import ze stejného disku je klon (nezabere místo). Z jiného disku se nekopíruje, projekt si soubor pamatuje a řekne, když disk chybí.
 
+## Plán: timeline jako ve střižně a lupa v přehrávači (2026-12-24, noc)
+Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média. Timeline má fungovat jako normální timeline, ne jako ta z mobilu.
+
+1. **Stopy.** Odspoda V1, V2, V3, pod nimi A1, A2, titulky mají vlastní pás. Klip vypadá a ovládá se všude stejně a smí kamkoliv.
+2. **Soubor zůstává.** V1 jsou dál `clips`, vyšší stopy `overlays`, aby se projekt otevřel na iPhonu i ze staré appky. Vrstva dostane dvě nová nepovinná pole: `clip` (celý klip, kterým je, se vším, co vrstva sama neumí) a `lane` (číslo stopy). Starší appka je přečte, nechá a ukáže vrstvu jako dřív. Když vrstvu někdo na iPhonu změní, platí jeho změna a ze zapsaného klipu se vezme jen zbytek.
+3. **Kreslení.** Klip na vyšší stopě kreslí a ozvučuje stejný kód jako klip na V1, jen na průhledném pozadí. Vrstvy z iPhonu bez pole `clip` se kreslí přesně jako dosud.
+4. **Jedna sada pravidel pro všechny stopy** (`Mac/App/Tracks.swift`): položit, přepsat, vložit, vzít pryč, zkrátit, posunout střih, rozdělit. Mezery jsou normální.
+5. **Lupa v přehrávači.** Přiblíží se jen pohled, video a export ne.
+6. Testy na cestu mezi stopami tam a zpátky, stejný snímek na V1 a V2, starý projekt. Průchod appkou snímky, nezávislý kritik.
+
 ## Pořadí
 1. [x] Návrh celé cesty, dva kritici
 2. [x] Kostra appky: start, projekty, import, ukládání, menu, světlý a tmavý vzhled, čeština a angličtina

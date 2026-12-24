@@ -17,6 +17,8 @@ final class OverlayStore: @unchecked Sendable {
     /// Stabilization and subject tracking curves of video overlays copied from clips (worked out once per change).
     private var motion: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
 
+    private var states: [UUID: LookState] = [:]
+
     /// The overlay whose cut-out gets a lime outline in the preview (its Mask panel is open). Never in exports.
     var outlineOverlay: UUID? {
         get { lock.lock(); defer { lock.unlock() }; return outline }
@@ -148,11 +150,20 @@ final class OverlayStore: @unchecked Sendable {
                 m[o.id] = (o.stabilization?.curve(aspect: o.aspect ?? 16.0 / 9), o.tracking?.curve())
             }
         }
+        var looks: [UUID: LookState] = [:]
+        for o in overlays where o.clip != nil { looks[o.id] = o.asClip(canvas: canvasAspect)?.lookState }
         lock.lock()
         list = overlays
+        states = looks
         motion = m
         self.canvasAspect = canvasAspect
         lock.unlock()
+    }
+
+    /// How a layer that is a whole clip (LayerClip) looks now, like `LookStore` for the clips of the first track.
+    func clipState(_ id: UUID) -> LookState? {
+        lock.lock(); defer { lock.unlock() }
+        return states[id]
     }
 
     func motion(_ id: UUID) -> (stab: StabCurve?, track: TrackCurve?)? {
@@ -295,6 +306,18 @@ final class OverlayRenderer: @unchecked Sendable {
                 out = adjusted(out, o, at: t, size: size, preview: preview)
                 continue
             }
+            func put(_ img: CIImage) {
+                if let name = o.blend.filter {
+                    out = img.applyingFilter(name, parameters: [kCIInputBackgroundImageKey: out]).cropped(to: frame)
+                } else {
+                    out = img.composited(over: out).cropped(to: frame)
+                }
+            }
+            if o.clip != nil, o.kind.isVideo {
+                // a whole clip (Mac 2.0): the compositor drew it like a clip on the first track, with its own fades
+                if let (img, _) = video(o.id) { put(img) }
+                continue
+            }
             guard var img = layer(o, at: t, size: size, canvasAspect: A, preview: preview, video: video) else { continue }
             // Stop Motion / Slow Shutter: the fades and opacity keyframes step with the held frames too
             let th = Self.held(o, at: t, preview: preview)
@@ -303,11 +326,7 @@ final class OverlayRenderer: @unchecked Sendable {
             if opacity < 0.999 {
                 img = img.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))])
             }
-            if let name = o.blend.filter {
-                out = img.applyingFilter(name, parameters: [kCIInputBackgroundImageKey: out]).cropped(to: frame)
-            } else {
-                out = img.composited(over: out).cropped(to: frame)
-            }
+            put(img)
         }
         return out
     }
