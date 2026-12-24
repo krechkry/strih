@@ -125,7 +125,7 @@ struct EffectsPanel: View {
     private var hint: String {
         let n = s.aimed.count
         return switch part {
-        case 3: L("Click to put it over the video, at the playhead.", "Kliknutí ho dá přes video, na playhead.")
+        case 3: L("Click to put it in the picture, at the playhead.", "Kliknutí ho dá do obrazu, na playhead.")
         case 1: s.p.joints.isEmpty ? L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") : s.pickedCut != nil ? L("Click to put it on the picked cut.", "Kliknutí ho dá na označený střih.") : L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
         default: n > 1 ? L("Applies to what is selected (\(n)).", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") : s.picksLayer ? L("Applies to the adjustment layer.", "Použije se na vrstvu úprav."): L("Applies to the selected clip.", "Použije se na označený klip.")
         }
