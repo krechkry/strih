@@ -3,6 +3,10 @@
 package cz.krechler.bombocut.editor
 
 import cz.krechler.bombocut.engine.timelineBeats
+import cz.krechler.bombocut.model.isCut
+import cz.krechler.bombocut.model.holdsVideo
+import cz.krechler.bombocut.model.GAP_MIN
+import cz.krechler.bombocut.model.GAP_LENGTH
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.CaptionStyle
 import cz.krechler.bombocut.model.Clip
@@ -156,19 +160,40 @@ internal fun EditorModel.clipEdgeSnap(t: Double, reach: Double, skipPlayhead: Bo
 
 enum class LaneDrag { move, head, tail }
 
+/** How far (seconds) a layer is held on the video's start or end before it goes past it (iOS 1.6 05). */
+internal fun endHold(reach: Double) = reach * TimelineSnap.holdPoints / TimelineSnap.reachPoints
+
+/** Empty places a dragged layer is about to open in front of the first clip and after the last one: shown on the main track
+ *  while the finger is down (iOS openingGaps). */
+val EditorModel.openingGaps: List<ClosedFloatingPointRange<Double>>
+    get() {
+        val base = clipLift?.base ?: laneSnapshot ?: return emptyList()
+        val was = base.overlays.associateBy { it.id }
+        val o = clipLift?.let { l -> project.overlays.firstOrNull { it.id == l.overlay.id } }
+            ?: project.overlays.firstOrNull { o -> was[o.id]?.let { it.start != o.start || it.end != o.end } == true } ?: return emptyList()
+        if (!o.holdsVideo) return emptyList()
+        return listOfNotNull((o.start..0.0).takeIf { o.start < -GAP_MIN }, (duration..o.end).takeIf { o.end > duration + GAP_MIN })
+    }
+
 /** A layer moved or trimmed by `dt` seconds from where it was when the drag began (iOS overlayTiming). */
 fun EditorModel.dragOverlay(id: UUID, mode: LaneDrag, dt: Double, reach: Double = 0.0) {
     if (preciseTrim != null) return   // the popup has this layer now
     laneDragChanged { p ->
         val o = p.overlays.firstOrNull { it.id == id } ?: return@laneDragChanged p
+        // past the ends of the video: held there first (an adjustment layer stays inside)
+        val free = o.holdsVideo; val hold = endHold(reach)
+        fun edge(t: Double) = snapEdge(if (free) TimelineSnap.past(t, p.duration, hold) else t, id, p, reach)
         val n = when (mode) {
-            LaneDrag.move -> o.timed(snapMove(o.start + dt, o.duration, id, p, reach), o.duration, p.duration, p.clipEdgeTimes)
+            LaneDrag.move -> {
+                val to = if (free && dt != 0.0) TimelineSnap.past(o.start + dt, o.duration, p.duration, hold) else o.start + dt
+                o.timed(snapMove(to, o.duration, id, p, reach), o.duration, p.duration, p.clipEdgeTimes)
+            }
             LaneDrag.head -> {
-                val s = snapEdge(o.start + dt, id, p, reach).coerceIn(0.0, o.end - 0.2)
+                val s = edge(o.start + dt).coerceIn(if (free) -GAP_LENGTH else 0.0, o.end - 0.2)
                 o.timed(s, o.end - s, p.duration, p.clipEdgeTimes)
             }
             LaneDrag.tail -> {
-                val d = maxOf(0.2, snapEdge(o.end + dt, id, p, reach) - o.start)
+                val d = maxOf(0.2, edge(o.end + dt) - o.start)
                 // (not a move: the start stays, whatever the length)
                 o.timed(o.start, d, p.duration, p.clipEdgeTimes)
             }
@@ -191,10 +216,16 @@ fun EditorModel.laneTrimEnded() {
     val e = laneTrim ?: return   // the popup took it over
     laneTrim = null
     trimView = null
-    project.overlays.firstOrNull { it.id == e.first }?.let {
-        currentTime = if (e.second) it.start else maxOf(0.0, minOf(it.end, duration) - 0.001)
-    }
+    toLayerEdge(e.first, e.second)
     laneDragEnded()
+    toLayerEdge(e.first, e.second)   // (let go outside the video as long as it was until then: it reaches there now)
+}
+
+/** The playhead on a layer's start or end. */
+private fun EditorModel.toLayerEdge(id: UUID, leading: Boolean) {
+    project.overlays.firstOrNull { it.id == id }?.let {
+        currentTime = if (leading) maxOf(0.0, it.start) else maxOf(0.0, minOf(it.end, duration) - 0.001)
+    }
 }
 
 /** A sound moved or trimmed; trimming its start trims into the file (its in point follows). */
@@ -284,7 +315,7 @@ fun EditorModel.cueToText(track: Int, id: UUID, start: Double) {
 /** Can the edge of this clip roll (is there a clip on the other side of it)? */
 fun EditorModel.canRoll(id: UUID, leading: Boolean): Boolean {
     val i = project.clips.indexOfFirst { it.id == id }
-    return i >= 0 && if (leading) i > 0 else i < project.clips.size - 1
+    return i >= 0 && project.isCut(if (leading) i - 1 else i)   // (an empty place next to it has nothing to give)
 }
 
 /** The trim turns into a roll (the handle was held still): undo whatever the first touch did, quietly. */
@@ -393,12 +424,14 @@ private fun EditorModel.openPreciseLayerTrim() {
     val s = laneSnapshot ?: return
     val o0 = s.overlays.firstOrNull { it.id == id } ?: return
     val o = project.overlays.firstOrNull { it.id == id } ?: return
-    // how far each end can go: the start not before 0 (a video not before its footage), the end not past the video's
-    // end or the footage's
+    // how far each end can go: a video not past its footage, an adjustment layer not past the video; the others may start
+    // before the first clip and end after the last one (iOS 1.6 05)
+    val free = o0.holdsVideo; val longestLayer = 600.0
     val v = o0.kind as? OverlayKind.Video
     val back = v?.let { o0.curveRetime?.local(it.inPoint) ?: (it.inPoint / maxOf(o0.speed, 0.05)) }
-    val earliest = if (back == null) 0.0 else maxOf(0.0, o0.start - back)
-    val longest = if (leading) o0.end - earliest else minOf(o0.maxDuration ?: Double.POSITIVE_INFINITY, maxOf(0.2, duration - o0.start))
+    val first = if (free) o0.end - longestLayer else 0.0
+    val earliest = if (back == null) first else maxOf(first, o0.start - back)
+    val longest = if (leading) o0.end - earliest else minOf(o0.maxDuration ?: Double.POSITIVE_INFINITY, if (free) longestLayer else maxOf(0.2, duration - o0.start))
     preciseSnapshot = s
     laneSnapshot = null
     laneTargets = null
@@ -445,13 +478,13 @@ fun EditorModel.applyPreciseTrim(length: Double) {
     val changed = next != s
     project = next
     if (changed) pushUndo(s)
-    if (p.layer) project.overlays.firstOrNull { it.id == p.id }?.let {
-        currentTime = if (p.leading) it.start else maxOf(0.0, minOf(it.end, duration) - 0.001)
-    } else project.clips.indexOfFirst { it.id == p.id }.takeIf { it >= 0 }?.let {
+    if (p.layer) toLayerEdge(p.id, p.leading)
+    else project.clips.indexOfFirst { it.id == p.id }.takeIf { it >= 0 }?.let {
         val start = project.clipStarts[it]
         currentTime = if (p.leading) start else maxOf(0.0, start + project.clips[it].duration - 0.001)
     }
     if (changed) commit()
+    if (changed && p.layer) toLayerEdge(p.id, p.leading)
 }
 
 /** Back to how it was before the edge was grabbed. */
@@ -526,7 +559,7 @@ fun EditorModel.reorderEnded(ids: List<UUID>, held: UUID, from: Int, to: Int) {
 /** Nothing is picked any more. */
 fun EditorModel.selectNothing() {
     selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
-    mergePick = null; quickMenu = null
+    gapID = null; mergePick = null; quickMenu = null
 }
 
 // MARK: Scrubbing by hand (iOS scrubFrame), keyframes tapped

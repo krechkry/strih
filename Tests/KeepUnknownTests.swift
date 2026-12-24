@@ -91,7 +91,8 @@ final class KeepUnknownTests: XCTestCase {
     /// The shared file (Android and the Mac app read the same one): the whole way of a project, open, split, copy,
     /// undo, save, compare.
     func testSharedProjectGoesTheWholeWay() async throws {
-        // (delete the file and run this test to make it again, say after a new saved type)
+        // (delete the file and run this test to make it again, say after a new saved type; when the clips then end up
+        // with the same unknown value, add the new fields to the old file by hand instead)
         let url = Self.shared.appendingPathComponent("unknown-fields.json")
         if !FileManager.default.fileExists(atPath: url.path) {
             let enc = JSONEncoder()

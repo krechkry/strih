@@ -648,12 +648,48 @@ Průběžně:
 
 - [x] Android parita s iOS 1.5 24 (2026-12-16 noc, ve `v1.5`): pořadí lišty, Přidat do skupiny, čisté přesunutí klipu do jiné skupiny, skupina jen z vrstev, Kopírovat na mezi druhy. Vybrat napříč druhy hotové. Nově z iOS (2026-12-16): starý Stack s jedinou věcí a bez vzhledu se po přesunu rozpustí (`Project.putStack`), na Androidu hotové 2026-12-16 ráno. Export části má zase kartu za částí a druhý krok trvá zlomek sekundy. Zbývá: export části pořád kóduje začátek před částí, ale klipy víc než 3 s před ní hraje jako malé černé video (nedekódují se ani nepočítají efekty), pád dekodéru koncové karty v emulátoru ověřit na telefonu. Hotové 2026-12-16 ráno: Track a Maska u fotky v hlavní stopě, Upravit u textu, Rozpustit u klipu se starou vnořenou skupinou, Efekty a AutoZoom u skupiny jen z vrstev (efekty přes celou skupinu jako iOS, a už neukazuje Zapnout, jako by byla vypnutá), lehčí Rozmazání objektivu při přehrávání (HeavyFX)
 
-## 1.6
+## 1.6 (větev `v1.6`)
 
-- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Krystof schválil 2026-12-23, až do 1.6, ne do 1.5.2. Motor staví iOS / 1.6 / 01. Test gyra je hotový (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
+Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou dál na `v1.5` a odtud se slučují sem, opačně nic.
+
+- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Zadání, jak to funguje, čísla a slabá místa: [stabilizace.md](stabilizace.md)
+  - [x] Nový motor z obrazu a panel s režimy na iPhonu (iOS 1.6 01, 2026-12-23, na `v1.6`). Šest srovnávacích videí je v `assets/nahledy/stabilizace-2026-12/` (mimo git). Celá sada testů, parity i build na `v1.6` prošly na GitHubu 2026-12-23
+  - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, jestli výchozí zoom do 25 % není moc, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
+  - [ ] Změřit čas a paměť na skutečném iPhonu (zatím jen Mac Studio a simulátor)
+  - [ ] Srovnání s DaVinci na stejných záběrech (nikdo zatím nedělal)
+  - [ ] Chůze se širokáčem: na 16 ze 74 přeměřených záběrů zbylo otřesu o něco víc než dřív (cukání je menší na 71). Možný další krok i čísla jsou v stabilizace.md, část Čísla. Nejdřív se na to podívat okem na iPhonu
+  - [ ] Před vydáním 1.6 nechat ověřit patenty (rozbor je v stabilizace.md)
+  - [ ] Mac: panel s režimy a gyro (test gyra je hotový, Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
+  - [ ] Android: přepsat motor podle `shared/parity/stabilizer.json`. Do té doby projekt z 1.6 stabilizuje postaru
+- [ ] Audio FX: nová sekce efektů na zvuk, Autotune je v ní jeden z nich (Krystof 2026-12-24, starší plán AUD-00). Efekty, zapojení a čísla: [audio-fx.md](audio-fx.md)
+  - [x] 16 efektů v kódu a testy (iOS 1.6 02, 2026-12-24). Ukázky a kresba obrazovky jsou v `assets/nahledy/audio-fx-2026-12/` (mimo git)
+  - [x] Komár: ze tří pokusů zůstávají dva (Krystof 2026-12-24: "1 + 3 jsou super. Zachovej oba."), jmenují se Komár (Mosquito) a Bzučák (Buzzer)
+  - [x] V appce (iOS 1.6 02, 2026-12-24, na `v1.6`, Krystof schválil "Ano."): jedno tlačítko místo Autotune u klipu, Stacku, zvuku a videa ve vrstvě, pořadí, Oblíbené, Použít na, náhled i export, dozvuk za koncem klipu, dlouhé zvuky po kouscích, Bombo efekty najde
+  - [ ] Krystof: vyzkoušet na iPhonu, až bude build 1.6 (seznam je v audio-fx.md). Když pošle reelsko, Komár se podle něj ještě doladí
+  - [ ] Změřit rychlost a paměť na iPhonu (zatím jen Mac Studio: deset minut stereo zvuku nejvýš 149 MB)
+  - [ ] Mac: soubory z `Engine/AudioFX` si vezme, jak jsou, obrazovku má vlastní
+  - [ ] Android: přepsat efekty a obrazovku, seznam je v [android.md](android.md). Do té doby projekt otevře a efekty v něm nechá, jen nehrají
+- [x] Křížky a fajfky: jedno tlačítko pro zavření panelů a menu ve vzhledu křížku z GIFů, křížek nebo fajfka podle toho, jestli změny už platí (iOS 1.6 03, 2026-12-24). Tabulka: [decisions.md](decisions.md). Snímky před a po: `assets/nahledy/krizky-2026-12/` (mimo git), jsou z okna na Macu ve velikosti iPhonu, protože se simulátory ten den nerozběhly
+  - [ ] Krystof: vyzkoušet na iPhonu, až bude build 1.6. Odstranit ticho má křížek a zavře se bez střihu. Titulky mají křížek, po vytvoření se změní na fajfku, Vytvořit znovu ho vrátí. Stabilizace a Tracking stejně. Úpravy, Rychlost, Hlasitost a Oříznout mají fajfku. GIFy, Knihovna zvuků, Písma, Barva, Nastavení a Úložiště: tlačítko vypadá stejně jako v panelech. Čitelnost nad světlým a pohyblivým videem. Trefí se na něj palcem
+  - [ ] Android převzít: [android.md](android.md), "Převzít z iOS 1.6: křížky a fajfky"
+- [x] Skupina z jakýchkoliv dvou médií, iPhone i Android (iOS 1.6 05, 2026-12-24)
+  - [ ] Krystof: na iPhonu v projektu s jedním klipem a textem ťuknout na Seskupit, vybrat oba. Totéž se dvěma GIFy a s klipem a textem, který leží jinde (přidají se klipy mezi nimi)
+- [x] Timeline začíná a končí textem, fotkou, videem nebo GIFem, prázdný projekt, iPhone i Android (iOS 1.6 05, na `v1.6`, schváleno Krystofem 2026-12-24). Chování: [decisions.md](decisions.md). Snímky: `assets/nahledy/timeline-zacatek-konec-2026-12/` (mimo git). Android jen v emulátoru, body pro telefon jsou v [android.md](android.md)
+  - [ ] Krystof: na iPhonu přetáhnout text před první klip a GIF za poslední, vrátit je zpátky, smazat. Rychle přitáhnout text na začátek (nesmí se nic posunout). Vybrat mezeru a zavřít ji. Založit prázdný projekt, začít textem, přidat klip. Otevřít starý projekt s dlouhou hudbou (stejná délka). Export videa, které začíná titulem. Projekt z Macu s mezerami tam a zpátky přes iCloud
+  - [ ] Mac: při sloučení `v1.6` do `mac-native` zůstane jedna definice `Clip.gapFile`, `isGap`, `gap(_:)`, `gapMin`, `hasGaps` (dnes jsou i v `Mac/Edit/ProjectDoc.swift` a `Mac/App/Cuts.swift`)
+- [x] Ikony u Stacku: Layers s plusem, Open stack s pootevřenou vrchní vrstvou (iOS 1.6 03, 2026-12-24)
+  - [ ] Krystof: na iPhonu vybrat Stack a podívat se, jestli jdou Otevřít skupinu a Vrstvy v liště od sebe poznat na první pohled. Totéž v rychlé nabídce (druhé ťuknutí na vybraný Stack) a s vrstvami ve Stacku, kdy jsou Vrstvy limetkové
+- [x] Úpravy na LOG záběrech pracují s celým rozsahem kamery, Apple Log v 10 bitech (iOS 1.6 04, na `v1.6`, schváleno Krystofem 2026-12-24). Co se u kterého nástroje rozhodlo a čísla: [decisions.md](decisions.md)
+  - [x] Kód a testy: expozice proti výpočtu v S-Log3 a Apple Logu, návrat přepalu, hladký přechod, staré projekty, keyframy, kopírování, stejné barvy ve všech místech appky
+  - [x] Krystof viděl obrázky expozice a teploty před a po: "Ano, do 1.6" (2026-12-24). Všechny jsou v `assets/nahledy/log-upravy-2026-12/` (popis je v `co-je-co.txt`)
+  - [ ] Vyzkoušet na iPhonu, až bude build 1.6: seznam je v [co-testovat.md](co-testovat.md). Hlavně rychlost a paměť ve 4K a skutečný záběr v Apple Logu, i ProRes
+  - [ ] Mac: `LogCurve.swift` a `LogGrade.swift` jsou společné, vezme si je při dalším sloučení. Projekt musí mít na klipu `log` (`fillLogs` po otevření, `treat` při importu) a po každé úpravě zavolat `settleLooks()`, jinak se počítá postaru. Vlastní obrazovky kreslit přes `LogGrade.apply`, ne přímo `EffectsRenderer.color`
+  - [ ] Android: přepsat podle `shared/parity/loggrade.json`, viz [android.md](android.md). Do té doby počítá postaru
 - [ ] Menší chyby z auditu 1.5.2, seznam "Počká do 1.6" a "Podezření" v [audit-1.5.2.md](audit-1.5.2.md)
 - [ ] Barvy textů, podkladů, samolepek, Základních GIFů, obrázků jako vrstva a pozadí podle originálu (dnes 34 vyjde jako 52, 128 jako 146). Krystof 2026-12-23: "až v 1.6 a jen u nových projektů". Projekt si musí pamatovat, podle čeho se kreslí, starý vypadá pořád stejně, i zkopírovaný nebo otevřený na jiném zařízení. Stejně na Macu a Androidu (`OverlayRenderer.swift`, `Ink.kt`). Měření: decisions.md, iOS 1.5.2 43.
-- [ ] Upscaler (Krystof 2026-12-23, do 1.6, když bude na mobil moc těžký, tak aspoň Mac). Průzkum: [upscaler.md](upscaler.md). Srovnání modelů na záběrech Krystof schválil 2026-12-23, Mac / 2.0 / 05 hotovo 2026-12-23 (větev `claude/mac-20-05-upscaler-b85455`, nesloučeno). Krystof vybral 2026-12-23: jen PiperSR, Real-ESRGAN vůbec, model Applu ne. iPhone až po změření rychlosti v telefonu, jinak jen Mac. Do appky se zatím nic nestaví
+- [ ] Upscaler (Krystof 2026-12-23, do 1.6, když bude na mobil moc těžký, tak aspoň Mac). Srovnání modelů na záběrech je hotové (Mac / 2.0 / 05, na `v1.6`): [upscaler.md](upscaler.md). **Krystof vybral 2026-12-23 jen PiperSR**, Real-ESRGAN ani model Applu se nepoužijí. Do appky se zatím nic nestaví
+  - [ ] Změřit PiperSR ve skutečném iPhonu (čas, zahřívání, paměť). Podle toho se rozhodne, jestli bude i na iPhonu, nebo jen na Macu
+  - [ ] Zadání a stavba v appce, až řekne Krystof
 - [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.
 
 ## Android

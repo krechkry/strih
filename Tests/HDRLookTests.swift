@@ -1,6 +1,8 @@
 import AVFoundation
 import CoreImage
+#if canImport(UIKit)
 import UIKit
+#endif
 import XCTest
 @testable import Bombocut
 
@@ -116,6 +118,35 @@ final class HDRLookTests: XCTestCase {
         try await crop("curve crop") {
             $0.kind = .curve
             $0.points = [CropPoint(x: 0, y: 0), CropPoint(x: 1, y: 0), CropPoint(x: 1, y: 1), CropPoint(x: 0, y: 1)]
+        }
+    }
+
+    /// Log footage with a LOG filter and Adjust in the light of the scene (iOS 1.6): greys and skin the same, strong
+    /// colors close (Rec. 709's and HLG's conversions differ there, with the filter alone too).
+    func testLogFootage() async throws {
+        let movies = LogMovieTests()
+        for (kind, log, filter) in LogMovieTests.logs {
+            let file = try await movies.movie(kind)
+            defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+            var p = Project(name: "log")
+            var clip = Clip(mediaFile: file, sourceDuration: 1)
+            clip.aspect = 2
+            clip.log = log
+            clip.filter = LookFilter(id: filter)
+            // the picture is 180 x 90 in the middle, the patches in its upper half
+            func spots(_ which: [Int]) -> [CGRect] {
+                which.map { CGRect(x: Double($0) * 22.5 + 7, y: 124, width: 8, height: 26) }
+            }
+            p.clips = [clip]
+            func check(_ what: String) async throws {
+                try await same(p, "\(kind) with \(what)", off: 4, spots: spots([0, 1, 2, 3, 7]))
+                try await same(p, "\(kind) with \(what), colors", off: 13, spots: spots([4, 5, 6]))
+            }
+            try await check(filter)
+            p.clips[0].effects = LogMovieTests.look
+            try await check("\(filter) and Adjust")
+            p.clips[0].filter = nil
+            try await check("Adjust")
         }
     }
 

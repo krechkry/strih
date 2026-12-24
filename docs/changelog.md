@@ -130,6 +130,58 @@ NOVÉ V MACU 2.0
 - Přichytávání a zavírání mezer mají jméno a na první pohled je vidět, jestli jsou zapnuté.
 - Měň víc věcí najednou, klipy i texty dohromady. Různé hlasitosti zůstanou různé, jen jdou všechny nahoru nebo dolů.
 
+## 1.6 (rozpracovaná na `v1.6`, ještě nevydaná)
+
+EN
+NEW IN 1.6
+- New stabilizer. It follows every frame of your footage, holds the camera steady or lets it glide in a straight, calm move, and no longer lets go in the middle of a big shake. Panning, walking and orbits stay the way you shot them.
+- Modes for different shots: Automatic picks one for you, Perspective is the best for most handheld shots, No perspective and Shift only for shots that lean or bend, Tripod for a camera that stood still, and On subject keeps a person or a thing in its place.
+- Strength, Calmness and Max zoom sliders (up to 50 %), and the zoom can stay constant or move slowly with the shot. Changing any of it needs no new analysis.
+- Fix wobble straightens the jelly look of quick moves.
+- LOG footage is measured properly too.
+- The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
+- Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
+- Audio FX: one new button instead of Autotune, with 17 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, and Autotune the way you know it.
+- Tap an effect and it plays right away, tap it again to take it off. Use as many as you like, the numbers show their order and Order changes it. The sliders of the last one are always on top, and favorites are one tap away.
+- An effect never makes the sound louder, only different. Echo and reverb ring on after the end of the clip.
+- Effects stay with the clip when you cut, copy or duplicate it, and Apply to puts them on other clips or sounds.
+- Autotune works on video layers too.
+- The buttons that close panels and menus have one look: a dark glass circle with a lime icon, easy to see over any video. A cross closes and confirms nothing (Remove silence, Generate captions, GIFs, Sound library). A check means your changes already hold (Adjust, Speed, Volume, Crop and the rest). Once your captions are made or your clip is stabilized, the cross turns into a check.
+- A Stack's Open stack and Layers buttons are easy to tell apart: Open stack has its top layer ajar, Layers has a plus.
+- Adjust on LOG footage works with everything your camera recorded, also under a LOG filter or your own LUT. Exposure is like the aperture on a lens: turn it down and the blown sky or window comes back, turn it up and a dark shot gets brighter instead of burning out. Temp and Tint work like the white balance in the camera.
+- Apple Log is read in full 10 bits, the same as S-Log3, so skies and skin stay smooth. The light preview copies of your Apple Log clips are made again in the background, you don't have to do anything.
+- Clips you have already adjusted look exactly the same. Reset all adjustments on a clip to use the new way.
+- Stack works with any two things: a clip and a text, a photo and a GIF, two texts. You don't need two main clips any more. When they are apart, the clips between them join too.
+- The video can start and end with anything. Drag a text, picture, video or GIF in front of your first clip or past the last one, and the video starts or ends with it, on the background color. The empty place shows as a faint outline on the timeline: tap it and Close gap.
+- Empty project on the home screen: start with a text or a GIF and add clips later.
+- With the playhead on the very end, a new text or GIF goes after the last clip.
+- Your older projects stay exactly as long as they were, music longer than the picture too.
+
+CS
+NOVINKY V 1.6
+- Nová stabilizace. Sleduje každý snímek záběru, drží kameru na místě nebo ji nechá plynule jet rovně a už nepovolí uprostřed velkého otřesu. Panning, chůze a orbit zůstanou, jak jsi je natočil.
+- Režimy pro různé záběry: Automaticky vybere sama, Perspektiva je nejlepší pro většinu záběrů z ruky, Bez perspektivy a Jen posun na záběry, které se naklání nebo ohýbají, Stativ pro kameru, která stála, a Na objekt drží člověka nebo věc na místě.
+- Posuvníky Síla, Hladkost a Max. přiblížení (až 50 %), zoom může být stálý, nebo se pomalu měnit se záběrem. Nic z toho nepotřebuje novou analýzu.
+- Opravit vlnění narovná rosolovitý obraz při rychlých pohybech.
+- Pořádně se měří i LOG záběry.
+- Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
+- Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
+- Audio FX: jedno nové tlačítko místo Autotune a v něm 17 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu a Autotune, jak ho znáš.
+- Ťukni na efekt a hned ho slyšíš, dalším ťuknutím ho vypneš. Můžeš jich dát víc, čísla ukazují pořadí a tlačítko Pořadí ho změní. Posuvníky posledního efektu jsou vždycky nahoře a oblíbené máš po ruce.
+- Efekt zvuk nikdy nezesílí, jen změní. Echo a reverb doznějí i po konci klipu.
+- Efekty zůstanou u klipu, když ho rozdělíš, zkopíruješ nebo zduplikuješ, a přes Použít na je dáš na další klipy a zvuky.
+- Autotune jde i na video ve vrstvě.
+- Tlačítka, která zavírají panely a menu, vypadají všude stejně: tmavé skleněné kolečko s limetkovou ikonou, dobře vidět na jakémkoli videu. Křížek jen zavře a nic nepotvrdí (Odstranit ticho, Vytvořit titulky, GIFy, Knihovna zvuků). Fajfka znamená, že změny už platí (Úpravy, Rychlost, Hlasitost, Oříznout a další). Jakmile jsou titulky hotové nebo klip stabilizovaný, křížek se změní na fajfku.
+- Tlačítka Otevřít skupinu a Vrstvy u Stacku od sebe hned poznáš: Otevřít skupinu má pootevřenou vrchní vrstvu, Vrstvy mají plus.
+- Úpravy na LOG záběrech pracují se vším, co kamera natočila, i pod LOG filtrem nebo tvým vlastním LUTem. Expozice je jako clona na objektivu: stáhni ji a přepálená obloha nebo okno se vrátí, přidej a tmavý záběr zesvětlá a nepřepálí se. Teplota a Odstín fungují jako vyvážení bílé v kameře.
+- Apple Log se čte v plných 10 bitech, stejně jako S-Log3, takže obloha a pleť zůstanou hladké. Lehké kopie Apple Log klipů pro náhled se udělají znovu samy na pozadí.
+- Klipy, které už máš upravené, vypadají pořád stejně. Nový způsob zapneš tak, že u klipu resetuješ všechny úpravy.
+- Seskupit jde jakékoliv dvě věci: klip a text, fotka a GIF, dva texty. Už nepotřebuješ dva hlavní klipy. Když neleží u sebe, přidají se do skupiny i klipy mezi nimi.
+- Video může začínat i končit čímkoliv. Přetáhni text, fotku, video nebo GIF před první klip nebo za poslední a video jím začne nebo skončí, na barvě pozadí. Prázdné místo je na timeline vidět jako nenápadný obrys: ťukni na něj a Bez mezery.
+- Prázdný projekt na úvodní obrazovce: začni textem nebo GIFem a klipy přidej potom.
+- Když je playhead úplně na konci, nový text nebo GIF přijde až za poslední klip.
+- Starší projekty jsou pořád stejně dlouhé, i když je hudba delší než obraz.
+
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
 EN

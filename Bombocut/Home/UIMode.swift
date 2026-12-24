@@ -118,7 +118,8 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(loc("Done")) { dismiss() }.font(.body.weight(.bold))
+                    // what's switched in here holds at once
+                    EndButton(end: .done, inBar: true) { dismiss() }
                         .helperAnchor(HelperAnchor.settingsDone)
                 }
             }

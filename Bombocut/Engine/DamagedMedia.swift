@@ -99,6 +99,13 @@ enum DamagedMedia {
         var at: Double { suspect.place(source) }
     }
 
+    /// The app's own copy that plays instead of a file's sound (cleaned speech, effects), and the second of the file it
+    /// starts at.
+    private static func madeSound(_ src: SpeechSource?) -> (URL?, Double) {
+        guard let f = SpeechCleanup.sound(src), !isLeftOut(f.url, .sound) else { return (nil, 0) }
+        return (f.url, f.offset.seconds)
+    }
+
     /// Everything the preview (or an `export`, which reads the originals) reads for this project, without what is left
     /// out already.
     static func suspects(_ p: Project, export: Bool = false) -> [Suspect] {
@@ -130,11 +137,12 @@ enum DamagedMedia {
             add(Suspect(url: light ?? file, part: .picture, owner: .clip(k + 1), own: light != nil, from: a.src0, to: z.src0 + z.srcLen,
                         start: start, end: end, place: place))
             if c.volume > 0.001 {
-                let clean = SpeechCleanup.readyURL(c).flatMap { isLeftOut($0, .sound) ? nil : $0 }
-                add(Suspect(url: clean ?? file, part: .sound, owner: .clip(k + 1), own: clean != nil, from: a.src0, to: z.src0 + z.srcLen,
-                            start: start, end: end, place: place))
+                let (made, off) = madeSound(p.soundSource(clip: k))
+                add(Suspect(url: made ?? file, part: .sound, owner: .clip(k + 1), own: made != nil, from: a.src0 - off, to: z.src0 + z.srcLen - off,
+                            start: start, end: end, place: { place($0 + off) }))
             }
         }
+        let up = p.upperSounds(end: p.duration)
         for o in p.overlays where !o.isOff {
             guard case .video(let name, _, let inPoint) = o.kind else { continue }
             let file = Paths.mediaURL(name), to = o.sourceTime(at: o.end)
@@ -144,14 +152,16 @@ enum DamagedMedia {
             add(Suspect(url: light ?? file, part: .picture, owner: .layer(gif: o.loop != nil), own: light != nil, from: inPoint, to: to,
                         start: o.start, end: o.end, place: place))
             if o.volume > 0.001 {
-                add(Suspect(url: file, part: .sound, owner: .layer(gif: false), own: false, from: inPoint, to: to, start: o.start, end: o.end, place: place))
+                let (made, off) = madeSound(up[o.id] ?? p.soundSource(o, end: p.duration))
+                add(Suspect(url: made ?? file, part: .sound, owner: .layer(gif: false), own: made != nil, from: inPoint - off, to: to - off,
+                            start: o.start, end: o.end, place: { place($0 + off) }))
             }
         }
         for a in p.audio where !a.isOff && a.volume > 0.001 {
-            let clean = SpeechCleanup.readyURL(a).flatMap { isLeftOut($0, .sound) ? nil : $0 }
-            add(Suspect(url: clean ?? Paths.mediaURL(a.file), part: .sound, owner: .sound(a.name), own: clean != nil,
-                        from: a.inPoint, to: a.inPoint + a.duration * a.speed, start: a.start, end: a.end,
-                        place: { a.start + ($0 - a.inPoint) / max(a.speed, 0.01) }))
+            let (made, off) = madeSound(p.soundSource(a, end: p.duration))
+            add(Suspect(url: made ?? Paths.mediaURL(a.file), part: .sound, owner: .sound(a.name), own: made != nil,
+                        from: a.inPoint - off, to: a.inPoint + a.duration * a.speed - off, start: a.start, end: a.end,
+                        place: { a.start + ($0 + off - a.inPoint) / max(a.speed, 0.01) }))
         }
         return out
     }

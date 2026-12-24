@@ -64,7 +64,7 @@ struct SilenceSheet: View {
     }
 
     /// Always at the bottom, inside the panel: the lime button that does it (like Export).
-    /// The panel's own check above only closes it.
+    /// The panel's own cross above only closes it.
     private var removeBar: some View {
         VStack(spacing: 0) {
             Button { remove() } label: {

@@ -103,6 +103,7 @@ final class ProjectFileTests: XCTestCase {
         XCTAssertEqual(ProjectFile.fileName("  ...  "), "BOMBOCUT project")
     }
 
+    #if os(iOS)
     /// Two .bbc files opened one after the other: the second comes in after the first (it used to be forgotten).
     @MainActor
     func testFilesOpenedOneAfterAnother() async throws {
@@ -122,4 +123,5 @@ final class ProjectFileTests: XCTestCase {
         for _ in 0..<250 where store.projects.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(Set(store.projects.map(\.name)), ["One", "Two"])
     }
+    #endif
 }

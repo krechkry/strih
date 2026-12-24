@@ -71,7 +71,7 @@ struct OverlaySheet: View {
                 HStack(spacing: 6) {
                     if compact {
                         Spacer()
-                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { typing = false }
+                        EndButton(end: .done) { typing = false }
                     } else {
                         if tabs(o).count == 1 {
                             Text(loc(title(shown, o))).font(.title3.weight(.heavy))

@@ -6,6 +6,7 @@ what is really there:
   selected for it to show and whether it is Advanced (Pro) only
 - tips: the tips shown while importing and exporting (Home/ImportWait.swift)
 - switches: every OnOffRow with a description (settings and panels)
+- effects: every tile of the Audio FX panel (Model/AudioFXLibrary.swift)
 
 English comes from the code, Czech from Localizable.xcstrings. Written by hand: the few sentences that say where
 a tool is (CONTEXTS) and what each tool and its panel does (TOOLS, English and Czech). --check fails when a tool
@@ -43,12 +44,15 @@ CONTEXTS = {
     "stack": {"until": "Open stack",
               "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
               "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."},
+    "gap": {"until": "Close gap",
+            "en": "Select an empty place on the timeline, then find it in the tools at the bottom.",
+            "cs": "Vyber prázdné místo v timeline a najdeš ho v nástrojích dole."},
     "adjustment": {"until": "Opacity",
                    "en": "Select an adjustment layer on the timeline, then find it in the tools at the bottom.",
                    "cs": "Vyber vrstvu úprav v timeline a najdeš ho v nástrojích dole."},
 }
 # When a tool is in several bars, the guide goes to the first of these.
-PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment"]
+PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment", "gap"]
 # What each tool (and the panel it opens) does, in a sentence or two. Only what is really in the app (1.4.1):
 # check against the panel when a tool changes. The Sound library line stays generic (its insides are reworked).
 TOOLS = {
@@ -112,8 +116,8 @@ TOOLS = {
     "Sound from video": ("Takes the clip's sound out as its own sound on the timeline.",
                          "Vyndá zvuk klipu jako samostatný zvuk do timeline."),
     "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
-    "Autotune": ("Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. Lime while it's on.",
-                 "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Když je zapnutý, svítí limetkově."),
+    "Audio FX": ("Effects on a sound: Autotune, echo, reverb, a phone line, a robot, 8D and more. Tap one and it plays right away, tap it again to take it off. More at once work too, Order says which goes first. The sliders are on top. Lime while one is on.",
+                 "Efekty na zvuk: Autotune, echo, reverb, telefon, robot, 8D a další. Ťukni na efekt a hned se přehraje, dalším ťuknutím ho vypneš. Můžeš jich dát víc naráz, Pořadí řekne, který jde první. Posuvníky jsou nahoře. Když je nějaký zapnutý, svítí limetkově."),
     "Remove silence": ("Cuts the quiet parts out of talking clips. With Merge into Stack on, the pieces of each clip stay together as one Stack.",
                        "Vystřihne tichá místa z mluvených klipů. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
@@ -131,9 +135,10 @@ TOOLS = {
              "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
              "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
     "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
-    "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
-    "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",
-              "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na)."),
+    "Text": ("Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
+             "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."),
+    "Stack": ("Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",
+              "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na)."),
     "Overlay": ("Puts a picture or video on a layer above your clips.", "Dá obrázek nebo video do vrstvy nad klipy."),
     "Add sound": ("A song or sound from Files, or the sound of a video from Photos.",
                   "Písnička nebo zvuk ze Souborů, nebo zvuk videa z Fotek."),
@@ -151,12 +156,42 @@ TOOLS = {
     "Beats": ("Finds the beats of the song so clip edges, texts and captions snap to them.",
               "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),
     "Opacity": ("How strong the adjustment layer is.", "Jak silná je vrstva úprav."),
+    "Close gap": ("Closes the empty place in front of the first clip or after the last one. What comes after it moves up, the text or GIF over it stays.",
+                  "Zavře prázdné místo před prvním klipem nebo za posledním. Co je za ním, se posune, text nebo GIF nad ním zůstane."),
     "Open stack": ("Opens the Stack to change the clips inside.", "Otevře Stack, abys mohl upravit klipy uvnitř."),
     "Layers": ("What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a Stack or take something out.",
                "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Když klip podržíš, až zavibruje, a přejedeš prstem, přidáš jich víc naráz. Jinak se do skupiny přidávat ani z ní ubírat nedá."),
     "Disable": ("Turns it off: it keeps its place on the timeline but shows and plays nothing.",
                 "Vypne to: zůstane na místě v timeline, ale nic neukáže ani nepřehraje."),
     "Enable": ("Turns it back on.", "Zase to zapne."),
+}
+# What each tile in the Audio FX panel does (the names come from Model/AudioFXLibrary.swift).
+EFFECTS = {
+    "Autotune": ("Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. It finds the key by itself.",
+                 "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Tóninu najde sám."),
+    "Mosquito": ("Your voice as a mosquito at your ear: tiny, high and hard tuned.",
+                 "Tvůj hlas jako komár u ucha: malý, vysoký a natvrdo naladěný."),
+    "Buzzer": ("A synth buzzes instead of your voice and your words shape it.",
+               "Místo hlasu bzučí syntezátor a tvoje slova ho tvarují."),
+    "Fried": ("Blown out and distorted like a broken speaker, but not louder. Bass adds the boom.",
+              "Přebuzený a zkreslený zvuk jako z rozbitého repráku, ale ne hlasitější. Basy přidají dunění."),
+    "Echo": ("Repeats the sound from side to side. Time sets how far apart.",
+             "Ozvěna: opakuje zvuk zleva doprava. Čas nastaví, jak daleko od sebe."),
+    "Reverb": ("The sound of a place: a room, a hall or a church.", "Dozvuk místa: pokoj, hala nebo kostel."),
+    "Voice pitch": ("A higher or deeper voice, up to an octave, at the same speed. Natural keeps it the same person. Voice changer.",
+                    "Vyšší nebo hlubší hlas, až o oktávu, ve stejné rychlosti. Přirozeně: zůstane to stejný člověk. Změna hlasu."),
+    "Phone": ("An old telephone line.", "Stará telefonní linka."),
+    "Megaphone": ("A megaphone, Street adds the houses answering.", "Megafon, Ulice přidá ozvěnu od domů."),
+    "Underwater": ("Muffled and wavy, like under the water, with bubbles.", "Tlumené a vlní se, jako pod vodou, s bublinami."),
+    "Next door": ("The party next door: only the bass comes through the wall.", "Párty u sousedů: přes zeď projdou jen basy."),
+    "Robot": ("A metallic robot voice. One note holds it on a single tone.", "Kovový hlas robota. Jeden tón ho drží na jedné výšce."),
+    "Cassette": ("An old tape: it wobbles, hisses and drops out now and then.", "Stará kazeta: kolísá, šumí a občas vypadne."),
+    "8D": ("The sound circles around your head. For headphones.", "Zvuk krouží kolem hlavy. Do sluchátek."),
+    "Fan": ("Talking into a fan.", "Mluvení do větráku."),
+    "Stutter": ("The starts of words get stuck and repeat, the sound stays in time.",
+                "Začátky slov se zaseknou a opakují, zvuk zůstane v čase."),
+    "Power cut": ("The power goes out: at the end the sound slows down to a stop.",
+                  "Výpadek proudu: na konci se zvuk zpomalí a zastaví."),
 }
 # Where a tool is found when the bar isn't the main way to it.
 WHERE = {
@@ -171,7 +206,6 @@ PANELS = {
     "CropSheet.swift": "Crop",   # Invert lives in the crop (its own tool since 1.4 18)
     "FXSheet.swift": "Effects",
     "OverlaySheet.swift": "Edit",
-    "AutotuneSheet.swift": "Autotune",
 }
 # A few switches sit in a file with several panels.
 PANEL_BY_TITLE = {"Remove noise": "Speech", "Enhance voice": "Speech"}
@@ -214,7 +248,7 @@ def tool_occurrences():
             src[-1] = src[-1] + " " + l.strip()
         else:
             src.append(l)
-    # tools behind a small helper var (`autotuneButton`, `disableButton`): put their ToolButton lines in where
+    # tools behind a small helper var (`audioFXButton`, `disableButton`): put their ToolButton lines in where
     # the bars use them
     helpers = {}
     for i, l in enumerate(src):
@@ -240,6 +274,8 @@ def tool_occurrences():
             sections.append((i, None))
         elif "private func soundTools" in l:
             sections.append((i, "sound"))
+        elif "private var gapTools" in l:
+            sections.append((i, "gap"))
         elif "private var adjustmentTools" in l:
             sections.append((i, "adjustment"))
         elif "private func stackTools" in l:
@@ -328,6 +364,14 @@ def switches():
     return out
 
 
+def effects():
+    """The names of the tiles in the Audio FX panel, in its order (English keys)."""
+    src = (APP / "Model" / "AudioFXLibrary.swift").read_text(encoding="utf-8")
+    body = src[src.index("extension AudioFXKind"):]
+    body = body[body.index("var title: String"):]
+    return ["Autotune"] + re.findall(r'case \.\w+: return "([^"]+)"', body[:body.index("    }\n\n")])
+
+
 def strip_tip(s):
     s = re.sub(r"^Tip:\s*", "", s)
     return s[:1].upper() + s[1:]
@@ -369,6 +413,25 @@ def build():
             "until": "tool." + CONTEXTS[primary]["until"],
             "contexts": ctxs,
             "pro": pro,
+        })
+
+    fx_contexts = [c for c in PRIORITY if any(o[0] == "Audio FX" and o[1] == c for o in occ)]
+    for name in effects():
+        own = EFFECTS.get(name)
+        if not own:
+            NO_TEXT.append(name)
+        where = CONTEXTS[fx_contexts[0]]
+        entries.append({
+            "id": "effect." + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"),
+            "kind": "effect",
+            "title": both(name),
+            "text": {"en": own[0], "cs": own[1]} if own else {"en": "", "cs": ""},
+            "where": {"en": "In the Audio FX panel. " + where["en"], "cs": "V panelu Audio FX. " + where["cs"]},
+            "anchor": "tool.Audio FX",
+            "context": fx_contexts[0],
+            "until": "tool." + where["until"],
+            "contexts": fx_contexts,
+            "pro": False,
         })
 
     for t in tip_texts:
@@ -468,7 +531,7 @@ def main():
             print("no Czech text for: " + m)
             ok = False
         for t in sorted(set(NO_TEXT)):
-            print('tool "%s" has no line in TOOLS (what it does, English and Czech)' % t)
+            print('tool "%s" has no line in TOOLS or EFFECTS (what it does, English and Czech)' % t)
             ok = False
         print("Helper knowledge: %d entries, %s" % (len(kb["entries"]), "OK" if ok else "PROBLEMS"))
         sys.exit(0 if ok else 1)
@@ -482,7 +545,7 @@ def main():
     for m in missing:
         print("no Czech text for: " + m)
     for t in sorted(set(NO_TEXT)):
-        print('PROBLEM: tool "%s" has no line in TOOLS' % t)
+        print('PROBLEM: tool "%s" has no line in TOOLS or EFFECTS' % t)
 
 
 if __name__ == "__main__":

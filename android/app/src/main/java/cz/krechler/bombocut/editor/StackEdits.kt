@@ -5,6 +5,7 @@
 package cz.krechler.bombocut.editor
 
 import cz.krechler.bombocut.model.layerFits
+import cz.krechler.bombocut.model.stackOf
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,39 +20,22 @@ import java.util.UUID
 
 val EditorModel.selectedStack: ClipStack? get() = selectedStackID?.let { id -> project.stacks.firstOrNull { it.id == id } }
 
-/** The picked clips (and any between them) become a Stack (a clip in another Stack moves over). One clip alone
- *  makes no Stack on Android (iOS: only with a layer over it). */
+/** The picked clips (and any between them) and layers become a Stack (a clip in another Stack moves over): any two
+ *  media (iOS stackClips, `Project.stackOf`). */
 fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
-    val idx = project.clips.indices.filter { project.clips[it].id in ids }
-    val a = idx.minOrNull() ?: run {
-        // no clips: a Stack of layers only (iOS 1.5 24), two layers or more, in their drawing order
-        val layers = project.overlays.filter { it.id in ids }.map { it.id }
-        if (layers.size < 2) return false
-        val st = ClipStack(clipIDs = emptyList(), layerIDs = layers)
-        mutate { p -> p.putStack(st).syncStackSpeeds() }
-        selectedOverlayID = null; selectedClipID = null
-        selectedStackID = st.id
-        return true
+    val new = project.stackOf(ids)
+    if (new == null) {
+        // a clip and a layer over no clip at all
+        val said = ids.size > 1
+        if (said) note = cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it.")
+        return said
     }
-    val b = idx.max()
-    val members = project.clips.subList(a, b + 1).map { it.id }
-    var st = ClipStack(clipIDs = members)
-    // picked texts, pictures and videos join it too when they sit over its clips (a frame at least), in the order
-    // they are drawn (iOS stackClips)
-    val probe = project.copy(stacks = project.stacks + st)
-    val picked = project.overlays.filter { it.id in ids }
-    val fits = picked.filter { probe.layerFits(it, st) }
-    // one clip makes a Stack only with a layer over it
-    if (b == a && fits.isEmpty()) {
-        if (picked.isNotEmpty()) note = cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it.")
-        return picked.isNotEmpty()
-    }
-    st = st.copy(layerIDs = fits.map { it.id })
     // clips (and layers) that were in another Stack move over cleanly (iOS 1.5 24 putStack)
-    mutate { p -> p.putStack(st).syncStackSpeeds() }
+    mutate { p -> p.putStack(new.stack).syncStackSpeeds() }
     selectedClipID = null; selectedOverlayID = null
-    selectedStackID = st.id
-    if (fits.size < picked.size) note = cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it.")
+    selectedStackID = new.stack.id
+    if (new.dropped > 0) note = cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it.")
+    else if (new.reached) note = cz.krechler.bombocut.app.loc("The clips between joined the Stack too.")
     return true
 }
 

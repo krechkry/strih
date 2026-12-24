@@ -12,12 +12,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import cz.krechler.bombocut.app.Exporting
 import cz.krechler.bombocut.engine.Proxies
+import cz.krechler.bombocut.model.footage
 import cz.krechler.bombocut.model.OverlayKind
 
 @Composable
 fun EditorProxies(model: EditorModel, preview: PreviewState) {
     val context = LocalContext.current
-    val files = model.project.clips.map { it.mediaFile } + model.project.overlays.mapNotNull { (it.kind as? OverlayKind.Video)?.file }
+    val files = model.project.footage.map { it.mediaFile } + model.project.overlays.mapNotNull { (it.kind as? OverlayKind.Video)?.file }
     LaunchedEffect(files.distinct()) { Proxies.want(context, files.distinct()) }
     LaunchedEffect(preview.playing) { Proxies.playing = preview.playing }
     DisposableEffect(Unit) { onDispose { Proxies.playing = false } }

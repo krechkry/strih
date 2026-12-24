@@ -479,6 +479,7 @@ final class PaperFXTests: XCTestCase {
         }
     }
 
+    #if os(iOS)
     /// Hold frames all the way left: the paper stays where it is also behind a cut. A clip and a layer cut in two
     /// (Split, the layer with keyframes that make it grow), and a clip with its pauses cut out (Remove silence): in the
     /// preview and in the exports every picture has the same paper. With other values each piece has its own sheets.
@@ -495,7 +496,7 @@ final class PaperFXTests: XCTestCase {
         func split(_ hold: Int) throws -> Project {
             var c = clip
             c.fxs = paper(hold)
-            let (a, b) = try XCTUnwrap(EditorModel.clipHalves(c, at: 0.6))
+            let (a, b) = try XCTUnwrap(c.halves(at: 0.6))
             XCTAssertNotEqual(a.id, b.id)
             var p = Project(name: "split")
             p.clips = [a, b]
@@ -554,4 +555,5 @@ final class PaperFXTests: XCTestCase {
             }
         }
     }
+    #endif
 }

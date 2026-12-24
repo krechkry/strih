@@ -74,7 +74,8 @@ struct Held {
             for l in layers.sorted(by: { $0.element.id.uuidString < $1.element.id.uuidString }) {
                 let o = l.element
                 var x = o, times = [max(o.start, a) - a, min(o.end, b) - a]
-                (x.start, x.duration, x.track, x.lane) = (0, 0, nil, nil)
+                (x.start, x.duration, x.track, x.lane, x.log) = (0, 0, nil, nil, nil)
+                x.clip?.clip.log = nil
                 // a picture that moves is at another moment when its start slid, a still text over the whole part isn't
                 let moves = o.kind.isVideo || o.kind.isSticker || !o.keys.isEmpty || o.autoZoom != nil || o.spinTrigger != nil
                 if moves || o.anim.inAnim != .none && o.start + o.anim.inDur > a { times.append(o.start - a) }

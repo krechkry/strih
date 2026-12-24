@@ -46,7 +46,21 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),
     ]
 
-    var sourcePixelBufferAttributes: [String: any Sendable]? { Self.hdr || Self.deep ? Self.hdrPixelAttrs : Self.pixelAttrs }
+    #if os(macOS)
+    /// (given the choice, a Mac hands ProRes over in 8 bits)
+    private static let deepFormats = [kCVPixelFormatType_64RGBAHalf]
+    #else
+    private static let deepFormats = [kCVPixelFormatType_32BGRA, kCVPixelFormatType_64RGBAHalf]
+    #endif
+    private static let deepPixelAttrs: [String: any Sendable] = [
+        kCVPixelBufferPixelFormatTypeKey as String: deepFormats,
+        kCVPixelBufferMetalCompatibilityKey as String: true,
+        kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),
+    ]
+
+    var sourcePixelBufferAttributes: [String: any Sendable]? {
+        Self.hdr ? Self.hdrPixelAttrs : Self.deep ? Self.deepPixelAttrs : Self.pixelAttrs
+    }
     var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] { Self.hdr ? Self.hdrPixelAttrs : Self.pixelAttrs }
     var supportsHDRSourceFrames: Bool { Self.hdr }
     var supportsWideColorSourceFrames: Bool { Self.hdr }
@@ -88,10 +102,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         return pb
     }
 
-    /// The color space a source frame is in.
+    /// The color space a source frame is in. Apple Log comes with its numbers as they were recorded, in an HDR export
+    /// too: they aren't HLG there, a LOG filter reads them as Rec. 709's.
     static func space(of pb: CVPixelBuffer) -> CGColorSpace {
         CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_64RGBAHalf
-            && CVBufferCopyAttachment(pb, deepKey, nil) == nil ? hlgSpace : videoSpace
+            && CVBufferCopyAttachment(pb, deepKey, nil) == nil
+            && CVBufferCopyAttachment(pb, kCVImageBufferLogTransferFunctionKey, nil) == nil ? hlgSpace : videoSpace
     }
 
     /// One clip's frame, ready to be drawn: the (maybe motion-blurred) source and how it should look.
@@ -105,6 +121,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         var heldT: Double? = nil
         /// Only for finding the subject in: no captions behind it
         var forMask = false
+        /// The picture was made between two frames of the footage (smooth slow motion)
+        var between = false
     }
 
     func startRequest(_ request: AVAsynchronousVideoCompositionRequest) { draw(request) }
@@ -208,12 +226,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // color, effects and masks are worked out on a quarter of the pixels (export keeps the full source)
         let render = request.size
         let most = max(render.width, render.height) * CGFloat(max(1, look.transform.scale))
-        func ready(_ img: CIImage) {
+        func ready(_ img: CIImage, between: Bool = false) {
             // (frames from the frame engine are already about the output size)
             let long = max(img.extent.width, img.extent.height)
             let cap = info.preview && long.isFinite && long > 0 ? min(1, most / long) : 1
             let small = cap < 0.95 ? img.transformed(by: CGAffineTransform(scaleX: cap, y: cap)) : img
-            done(Prepared(layer: layer, source: small, look: look, state: state, srcT: srcT, heldT: heldT))
+            done(Prepared(layer: layer, source: small, look: look, state: state, srcT: srcT, heldT: heldT, between: between))
         }
         // the frame engine works at (about) the output size, not the source's 4K: much faster, same look
         let work = SmoothFrames.workSize(source: CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src)),
@@ -235,7 +253,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 if info.light {
                     var img = SmoothFrames.blend(src, next, phase)
                     if state.motionBlur > 0.001 { img = Self.lightBlur(img, src, nil, next, state.motionBlur) }
-                    ready(img)
+                    ready(img, between: true)
                     return
                 }
                 RenderProbe.shared.mark("smooth slow motion")
@@ -246,7 +264,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                         image = SmoothFrames.average(src, nil, next, state.motionBlur * 0.5)
                             .applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img, kCIInputTimeKey: 0.6])
                     }
-                    ready(image)
+                    ready(image, between: true)
                 }
                 return
             }
@@ -580,7 +598,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let pose = given ?? anim
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
                                  transform: editingCrop ? tr.flat : tr,
-                                 stab: state.stab.map { $0.pose(at: srcT) },
+                                 stab: state.stab.map { $0.pose(at: srcT, between: p.between) },
                                  follow: state.track.map { $0.follow(at: srcT) },
                                  crop: upright ? nil : (cropNow ?? (editingCrop ? CropRect() : nil)),
                                  cropEditing: !upright && editingCrop,
@@ -601,7 +619,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(state.key, preview: info.preview)
         let showMatte = info.preview && key != nil && LookStore.shared.keyMatte == info.clipID
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
-        var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
+        var colored = showMatte ? source : LogGrade.apply(source, look.effects, filter, log: state.log)
         // Censor Blur: on the upright source (its areas live there), before the picture is placed
         for c in fxs.compactMap(\.censorRendered) where !showMatte {
             colored = Self.censorSource(colored, c, prefTransform: info.transform, at: srcT,
@@ -793,7 +811,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         func geometry(_ src: CIImage, _ given: ClipTransform? = nil) -> CIImage {
             let tr = given ?? tr
             var out = Self.place(src, prefTransform: .identity, fill: false, transform: editingCrop ? tr.flat : tr,
-                                 stab: l.stab.map { $0.pose(at: local) },
+                                 stab: l.stab.map { $0.pose(at: local, between: true) },
                                  follow: l.track.map { $0.follow(at: local) },
                                  crop: cropNow ?? (editingCrop ? CropRect() : nil), cropEditing: editingCrop,
                                  flip: cropNow.flipScale, in: size)
@@ -808,7 +826,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(s.key, preview: preview)
         let showMatte = preview && key != nil && LookStore.shared.keyMatte == l.id
         let keyed = KeyRenderer.apply(img, key, showMatte: showMatte)
-        let colored = showMatte ? keyed : FilterRenderer.apply(EffectsRenderer.color(keyed, look.effects), filter)
+        let colored = showMatte ? keyed : LogGrade.apply(keyed, look.effects, filter, log: l.log)
         var image: CIImage
         if let sh = shake, sh.shutter > 1, !editingCrop {
             // Camera Shake's own motion blur: the picture placed at moments across the shutter and averaged
@@ -978,13 +996,17 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         let p = placement(source: CGSize(width: w, height: h), fill: fill, transform: t, stab: stab, follow: follow,
                           flip: flip, desqueeze: desqueeze, in: size)
-        if stab != nil {
-            img = img.transformed(by: p.stab).cropped(to: CGRect(x: 0, y: 0, width: w, height: h))
-        }
+        if let stab { img = steadied(img, stab, CGSize(width: w, height: h)) }
         if t.has3D {
             return turned(img, place: p.place, t, anchor: anchorInSource(CGSize(width: w, height: h), t, flip: flip), in: size)
         }
         return img.transformed(by: p.place)
+    }
+
+    /// The upright picture (its corner at 0, 0) without the shake, inside its own frame.
+    static func steadied(_ img: CIImage, _ stab: StabPose, _ size: CGSize) -> CIImage {
+        if let warp = stab.warp { return SteadyRenderer.render(img, warp, size: size) }
+        return img.transformed(by: stab.plain(size)).cropped(to: CGRect(origin: .zero, size: size))
     }
 
     /// The crop on the upright picture: outside the kept rectangle see-through, with a soft edge and rounded corners.
@@ -1017,8 +1039,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                                 kCIInputMaskImageKey: mask]).cropped(to: full)
     }
 
-    /// The two transforms used by `place` (Core Image coordinates: y-up, source pixels -> output pixels).
-    /// `stab` moves and zooms the upright source (it is then cropped to the source rect); `place` puts it on the canvas.
+    /// The two transforms of `place` (Core Image coordinates: y-up, source pixels -> output pixels).
+    /// `stab` moves and zooms the upright source (it is then cropped to the source rect; the picture itself goes through
+    /// `steadied`, exactly), `place` puts it on the canvas.
     static func placement(source: CGSize, fill: Bool, transform t: ClipTransform,
                           stab: StabPose?,
                           follow: Follow?,
@@ -1026,18 +1049,6 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                           desqueeze: CGFloat = 1,
                           in size: CGSize) -> (stab: CGAffineTransform, place: CGAffineTransform) {
         let w = source.width, h = source.height
-        // stabilization: undo the shake (zoom, turn, shift around the frame's center), then zoom in just
-        // enough to hide the edges
-        var stabT = CGAffineTransform.identity
-        if let st = stab {
-            stabT = CGAffineTransform(translationX: -w / 2, y: -h / 2)
-                .concatenating(CGAffineTransform(scaleX: exp(st.z), y: exp(st.z)))
-                .concatenating(CGAffineTransform(rotationAngle: st.a))
-                .concatenating(CGAffineTransform(translationX: st.x * w, y: st.y * h))
-                .concatenating(CGAffineTransform(scaleX: st.crop, y: st.crop))
-                .concatenating(CGAffineTransform(translationX: w / 2, y: h / 2))
-        }
-
         // an anamorphic picture is fitted as wide as it really is (its pixels are squeezed `desqueeze` times)
         let d = max(desqueeze, 0.01)
         let sx = size.width / max(w * d, 1e-6), sy = size.height / max(h, 1e-6)
@@ -1051,7 +1062,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             .concatenating(t.picture(bw, bh, yUp: true))
             .concatenating(CGAffineTransform(translationX: size.width / 2 + t.x * size.width,
                                              y: size.height / 2 - t.y * size.height))
-        return (stabT, following(m, stabT: stabT, source: source, follow: follow, in: size))
+        return (stab?.plain(source) ?? .identity, following(m, stab: stab, source: source, follow: follow, in: size))
     }
 
     /// The anchor of a picture `source` (upright pixels) in its own pixels (y up), mirrored with the picture.
@@ -1086,29 +1097,20 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     static func motion(_ m: CGAffineTransform, source: CGSize, stab: StabPose?,
                        follow: Follow?,
                        in size: CGSize) -> (stab: CGAffineTransform, place: CGAffineTransform) {
-        let w = source.width, h = source.height
-        var stabT = CGAffineTransform.identity
-        if let st = stab {
-            stabT = CGAffineTransform(translationX: -w / 2, y: -h / 2)
-                .concatenating(CGAffineTransform(scaleX: exp(st.z), y: exp(st.z)))
-                .concatenating(CGAffineTransform(rotationAngle: st.a))
-                .concatenating(CGAffineTransform(translationX: st.x * w, y: st.y * h))
-                .concatenating(CGAffineTransform(scaleX: st.crop, y: st.crop))
-                .concatenating(CGAffineTransform(translationX: w / 2, y: h / 2))
-        }
-        return (stabT, following(m, stabT: stabT, source: source, follow: follow, in: size))
+        (stab?.plain(source) ?? .identity, following(m, stab: stab, source: source, follow: follow, in: size))
     }
 
     /// Tracking: shifts placement `m` so the subject stays centered or where it was picked (with no borders, zooms
     /// so the picture always covers the canvas; with retain size, zooms so the subject keeps its size).
-    private static func following(_ placed: CGAffineTransform, stabT: CGAffineTransform, source: CGSize,
+    private static func following(_ placed: CGAffineTransform, stab: StabPose?, source: CGSize,
                                   follow: Follow?,
                                   in size: CGSize) -> CGAffineTransform {
         let w = source.width, h = source.height
         var m = placed
         if let f = follow, f.mode != .off {
             func onCanvas(_ u: Double, _ v: Double) -> CGPoint {
-                CGPoint(x: u * w, y: (1 - v) * h).applying(stabT).applying(m)
+                let p = CGPoint(x: u * w, y: (1 - v) * h)
+                return (stab?.moved(p, source) ?? p).applying(m)
             }
             let now = onCanvas(f.now.x, f.now.y)
             let target = f.mode == .center ? CGPoint(x: size.width / 2, y: size.height / 2) : onCanvas(f.start.x, f.start.y)

@@ -182,7 +182,7 @@ final class OverlayStore: @unchecked Sendable {
         guard stab != nil || (follow.map { $0.mode != .off } ?? false) else { return nil }
         let p = FrameCompositor.placement(source: source, fill: false, transform: ClipTransform(), stab: stab,
                                           follow: follow, in: source)
-        return Reframe(stab: p.stab, place: p.place, size: source, stabilized: stab != nil)
+        return Reframe(stab: p.stab, place: p.place, size: source, pose: stab)
     }
 
     /// The same, as a map of the layer's picture in 0...1 across and down (y down): raw footage -> reframed picture
@@ -207,8 +207,9 @@ struct Reframe {
     var stab: CGAffineTransform
     var place: CGAffineTransform
     var size: CGSize
-    var stabilized: Bool
-    /// Raw picture pixels -> reframed picture pixels.
+    /// The stabilization itself (nil: none).
+    var pose: StabPose?
+    /// Raw picture pixels -> reframed picture pixels (the closest plain transform with the new stabilizer).
     var map: CGAffineTransform { stab.concatenating(place) }
 
     /// The picture (or a matte of it) reframed, inside the picture's own frame (see-through where nothing is left).
@@ -216,7 +217,7 @@ struct Reframe {
         let frame = CGRect(origin: .zero, size: size)
         var out = img
         // like the clip: the stabilization's zoom hides the moving edges
-        if stabilized { out = out.transformed(by: stab).cropped(to: frame) }
+        if let pose { out = FrameCompositor.steadied(out, pose, size) }
         return out.transformed(by: place).cropped(to: frame)
     }
 }
@@ -365,6 +366,7 @@ final class OverlayRenderer: @unchecked Sendable {
         for c in fxs.compactMap(\.censorRendered) {
             base = LiveCensor.shared.apply(base, c, key: memo, at: seen, size: size, preview: preview).cropped(to: frame)
         }
+        // (always like on ordinary footage: it works on the finished picture under it)
         var img = FilterRenderer.apply(EffectsRenderer.color(base, o.effects), o.filter)
         img = EffectsRenderer.canvas(img, fx, size: size, frame: Int((t * 30).rounded())).cropped(to: frame)
         if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: local, size: size, preview: preview,
@@ -699,7 +701,7 @@ final class OverlayRenderer: @unchecked Sendable {
             }
         }
         let filter = o.isMedia ? o.filter : nil
-        out = FilterRenderer.apply(EffectsRenderer.color(out, o.effects), filter)
+        out = LogGrade.apply(out, o.effects, filter, log: o.log)
         var fx = FilterRenderer.effects(o.effects, filter)
         let grain = fx.grain
         fx.grain = 0

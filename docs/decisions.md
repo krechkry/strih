@@ -383,6 +383,132 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Nový efekt Paper texture jde ještě do 1.5.2. Fotky papíru jen CC0.
 - Jeden build 1.5.2 do TestFlightu, až budou oba efekty ve `v1.5`.
 
+## 2026-12-24: Timeline začíná a končí čímkoliv (iOS 1.6 05)
+- Krystof: "měli bychom mít možnost u iOS (i Android) verze moct začít a končit timeline např. overlay, text i gif. Teď to nejde." A "musí fungovat sync s ios verzí, tzn. že si nesmí protiřečit funkce". Schváleno "Ano, postav", hotové chování podle obrázků **schváleno Krystofem 2026-12-24** (přes INBOX: "Ano do 1.6").
+- **Stejný zápis jako na Macu:** prázdné místo je vypnutý klip se souborem `gap` (`Bombocut/Model/Gap.swift`, na Macu `ProjectDoc.swift` a `Cuts.swift`). Nic nového ve formátu projektu, starší verze (1.5.x) projekt otevře, prázdné místo hraje jako pozadí, jen u něj píše chybějící klip.
+- **Klipy na sebe dál navazují.** Střih, zkrácení, smazání ani přesun klipu mezeru nikdy neudělá.
+- **Mezeru dělá jen vrstva, kterou někdo přetáhne nebo natáhne ven.** U začátku a konce se vrstva nejdřív zastaví (44 bodů tahu) a pustí se dál, až když se táhne dál. Rychlé přitažení textu na začátek tak nic neposune.
+- **Video začíná a končí tam, kde vrstva.** Když se vrstva zkrátí, posune zpátky nebo smaže, mezera se zmenší nebo zavře sama. Černo bez ničeho na začátku tedy na mobilu udělat nejde, to umí jen Mac, a mobil takové místo z Macu nechá být.
+- **Před první klip:** klipy, ostatní vrstvy, zvuky i titulky se posunou všechny spolu, playhead zůstane na stejném místě videa.
+- **Hudba, titulky a vrstva úprav video neprodlouží.** Není v nich nic vidět.
+- **Starý projekt se nezmění.** Vrstva, která přečnívala přes poslední klip, se dál uřízne, dokud ji někdo sám nepřetáhne. Délka i snímky ověřené testy (`GapTests`, `GapRenderTests`).
+- **Vybraná mezera** má v liště Bez mezery, Text, Překrytí a GIFy. Přechod, prolnutí hran, skupina ani Použít na se u ní nenabízí. Titul s mezerou jde zařadit i mezi klipy, přesune se klip před něj.
+- **Nový text na úplném konci** (playhead na posledním snímku) přijde za poslední klip. Jinde se vejde do videa jako dřív.
+- **Prázdný projekt** na Domů. První klip se pak přidá za titul, ne pod něj.
+- **Skládání videa se neměnilo,** mezeru už přehrát umělo (náhradní obraz jako u chybějícího klipu, vypnutý, takže je vidět jen pozadí).
+
+## 2026-12-24: Úpravy na LOG záběrech (iOS 1.6 04)
+- Zadání z INBOXu: Úpravy u LOG záběru mají pracovat s celým rozsahem původních 10bitových dat, i když je na klipu filtr nebo LUT. Efekty mají dál pracovat s převedeným obrazem. **Schváleno Krystofem 2026-12-24** (přes INBOX: "Ano, do 1.6") podle obrázků expozice a teploty před a po. Tabule okno, stůl, odstín a vše dohromady neviděl, leží s ostatními v `assets/nahledy/log-upravy-2026-12/` (mimo git).
+- **Kdy platí:** klip, Stack a video ve vrstvě, o kterých appka ví, že jsou v logu: Apple Log ze značky souboru, S-Log3 z údajů kamery, nebo LOG filtr na klipu. Filtr má přednost před souborem. Jen v logu, ne na běžném Rec.709 záběru.
+
+| Nástroj | Kde se počítá | Proč |
+|---|---|---|
+| Expozice | světlo scény, před LUTem | log se rozbalí, vynásobí 2^EV a zabalí zpátky, takže +1 EV je přesně jedna clona. Posuvník 50 = 1 EV, 100 = 2 EV, jako dřív u běžného záběru |
+| Teplota, Odstín | světlo scény, v barvách kamery | je to vyvážení bílé. Celý posuvník = krok mezi 6500 K a 3500 K (žárovka proti dennímu světlu). +100 vrátí přesně to, co udělalo -100 |
+| Kontrast | log, kolem 18 % šedé | šedá karta zůstane na místě, světla ani stíny se neuříznou |
+| Světla, Stíny | log, přes celý rozsah | stejné tvary jako u běžného záběru, ale natažené od černé po nejjasnější věc, kterou kamera umí. Horní konec se hýbe s Expozicí |
+| Křivky | log, před LUTem, rozsah ohnutý tak, že 18 % šedá je na 0,46 | body v editoru křivek sedí na tónech jako u běžného obrazu. Za konci křivka pokračuje, nic neuřízne |
+| Sytost, HSL | až po převodu, na hotových barvách | porovnáno na záběrech: před LUTem modrá obrazovka přešla do tyrkysové se šumem a oranžový vozík do červené, HSL nemělo v šedivém logu co vybírat. Bez převodního filtru se počítají na logu |
+
+- **Vlastní `.cube`** na klipu známém jako log se bere jako převod, takže Úpravy jdou před něj. Černobílý LUT ne, po něm nejsou barvy. Barevné looky appky a LUT na běžném záběru jsou beze změny.
+- **Uložené looky ("Moje"):** uložené před 1.6 se počítají postaru, uložené v 1.6 stejně jako Úpravy.
+- **Beze změny:** efekty, zrno, viněta, záře, LOG filtry a vrstva úprav nad timeline (dostane hotový obraz).
+- **Staré projekty:** pole `math` v Úpravách. Chybí = Úpravy ze starší verze = starý výpočet. Zapíše se `2`, jen když jsou nějaké barvy nastavené, takže klip bez Úprav má v souboru přesně to co dřív. Stačí jeden starý keyframe a celý klip zůstane postaru, aby mezi keyframy nic neskočilo. Resetovat všechny úpravy = nový výpočet. Zkopírovaný vzhled si svůj výpočet nese s sebou.
+- **Pole `log`** na klipu a vrstvě říká, v čem je záběr natočený. U starších projektů se doplní samo při otevření.
+- **Apple Log v plné přesnosti:** jde stejnou cestou jako S-Log3 (`DeepFrameCompositor`, 16bitový float). Běžné klipy ve stejném projektu zůstávají v 8 bitech a jsou na bit stejné. Lehčí export je dál v 8 bitech.
+- **Kopie pro náhled:** nové desetibitové mají příponu `.deep.proxy.mov`. Osmibitové kopie LOG záběrů se udělají znovu na pozadí, stará hraje, dokud nová není hotová, a uklidí se při dalším spuštění.
+- **Opraveno cestou:** HDR export četl Apple Log jako HLG (barvy vedle až o 27 z 255 i se samotným LOG filtrem). Zmrazený snímek, miniatury filtrů a obraz pod prstem při přesunu klipu mají u logu stejné barvy jako přehrávání.
+- **Co se u klipu bez Úprav pohne:** S-Log3 nic, ověřeno na bit na čtyřech záběrech z FX30. Apple Log s LUTem se může lišit o 1 z 255, protože má víc přesnosti než dřív. V HDR exportu se Apple Log změní víc, to je ta oprava výš.
+- **Rychlost (Mac Studio, simulátor):** před a po je to stejné. Vykreslování pro náhled i export, snímků za sekundu, medián z osmi měření: S-Log3 ve 4K s Úpravami 247 a 246, Apple Log ve 4K 285 a 304, Apple Log v 1080p 418 a 431. Samotný krok Úprav stojí ve 4K 0,2 ms na snímek, dřív asi 1 ms. Bez zápisu souboru.
+- **Paměť:** snímek Apple Logu ve 4K má 66 MB místo 33 (stejně jako S-Log3 od 1.5.2). Export hlídá volnou paměť jako dosud a radši skončí s nabídkou lehčího exportu, než aby spadl. Na 4GB iPhonu to změřené není.
+- **Neověřeno:** skutečný iPhone (rychlost, paměť), skutečný záběr v Apple Logu (na Macu žádný není, zkoušeno na vyrobeném souboru se správnou značkou) a Apple Log v ProRes (simulátor ProRes nepřehraje). Pozpátku přehraný klip je dál v 8 bitech. Syté barvy v HDR exportu se od náhledu liší až o 13 z 255, i bez Úprav, šedé a pleť do 4.
+
+## 2026-12-24: Skupina z jakýchkoliv dvou médií (iOS 1.6 05)
+- Krystof: "nejde udělat Skupinu pokud nemám dva main clips, což je blbost, mělo by stačit 2 jakékoliv media."
+- **Tlačítko Seskupit** je vidět, když jsou v projektu aspoň dvě média: klipy, fotky, videa, GIFy, texty, vrstvy úprav (`Project.stackableCount`). Zvuky se nepočítají a do skupiny nepatří.
+- **Vrstva, která neleží nad vybraným klipem,** už skupinu nepokazí: přidají se klipy mezi ní a vybraným klipem, stejně jako mezi dvěma klipy, a appka to řekne (`Project.stackOf`). Dřív se vrstva vynechala, u jednoho klipu skupina nevznikla.
+- **Vše** s jedním klipem vybere i vrstvy, jinak by nebylo co seskupit.
+- Úprava hotové skupiny (Vrstvy) beze změny. Android stejně, `StackAnyTwoTest`.
+
+## 2026-12-24: Ikony Layers a Open stack (iOS 1.6 03)
+- Krystof: "Uprav ikonku Layers u stacku. Přidej plus at se odliší od zbytku. A open Stack by mohl mít "pootevřený" vrchní layer jakože Open."
+- **Layers:** stejné tři vrstvy a malé plus v prázdném rohu vpravo nahoře, v barvě ikony a se stejně silnou čárou.
+- **Open stack:** vrchní vrstva je pootevřená jako víko, vlevo leží a vpravo je nahoře. Ze tří variant vybraná ta, která je v malém nejčitelnější a nepřesahuje řádek ikon.
+- **Beze změny:** Close stack (plná vrchní vrstva tvoří s pootevřenou pár), Stack a Unstack. Popisky a VoiceOver taky.
+- Ikony jsou kreslené v `Bombocut/Editor/StackIcons.swift` podle měr symbolů od Applu, stejně v liště i v rychlé nabídce na timeline. Obrázky: `assets/nahledy/krizky-2026-12/` (mimo git).
+
+## 2026-12-24: Křížek, nebo fajfka: jedno tlačítko pro zavření všude (iOS 1.6 03)
+- Krystof: šedá fajfka u Odstranit ticho "působí jakože to potvrdí tu operaci a je to matoucí", vzhled podle křížku v GIFech, "Check / cross podle toho kde to jak dává smysl".
+- **Křížek:** zavřením se nic nepotvrdí. Panel má velké tlačítko, které ještě neudělalo svou práci, nebo se z něj jen vybírá ťuknutím.
+- **Fajfka:** změny už platí, tlačítko jen říká "hotovo".
+- **Ikona se přepne sama**, když se panel promění: titulky jsou hotové, klip je stabilizovaný, tracking nebo Auto Mix spočítaný. Vytvořit znovu nebo nový výpočet mixu ji vrátí na křížek.
+- **Jen vzhled a ikona.** Co zavření udělá, zůstalo beze změny. Panely nejsou vyšší, náhled videa je stejně velký.
+- **Jeden kód:** `EndButton` (`Bombocut/App/EndButton.swift`). O ikoně panelů rozhoduje `EditorSheet.end`, schválně bez výchozí možnosti, aby se u nového panelu muselo rozhodnout. Šedá `Theme.check` je pryč. Od iOS 26 je kolečko pravé sklo, na iOS 18 až 25 stejně vypadající kresba.
+- VoiceOver čte Zavřít, nebo Hotovo, podle ikony. Bombo u panelů s křížkem mluví o křížku (kotva `editor.panel.cross`).
+
+| Kde | Ikona | Proč |
+|---|---|---|
+| Odstranit ticho | křížek | stříhá až velké tlačítko, a to panel zavře samo |
+| Titulky: ještě nejsou, vytvářejí se, Vytvořit znovu | křížek | nic hotového, co by se potvrzovalo |
+| Titulky: hotové | fajfka | styl i text se mění hned |
+| Stabilizace: před analýzou | křížek | nic se zatím nestalo |
+| Stabilizace: po analýze, nebo drží objekt | fajfka | posuvníky platí hned |
+| Tracking klipu: před / po | křížek / fajfka | stejně jako stabilizace |
+| Tracking vrstvy: před výběrem bodu / po | křížek / fajfka | stejně |
+| Výběr objektu prstem pro tracking | křížek | spouští až tlačítko |
+| Auto Mix: před mixem a během výpočtu / po | křížek / fajfka | stejně |
+| Plátno | křížek | ťuknutí na formát ho nastaví a panel zavře |
+| Export | křížek | dělá ho velké tlačítko |
+| Úpravy, Filtry, Efekty, Audio FX, Rychlost, Plynulost, Hlasitost, Zvuk, Řeč | fajfka | každý pohyb už platí |
+| Oříznout, Maska, Klíčování barvy, Pozadí, Motion blur, Auto Zoom, Animace a přechody | fajfka | každý pohyb už platí |
+| Text a vrstvy, Sociální sítě, Vodítka, Beaty, Oblast vrstvy úprav | fajfka | každý pohyb už platí |
+| Menu přes panel: Barva, Písma, Pořadí efektů (obraz i zvuk), nastavení filtru | fajfka | změna je hned vidět |
+| Konec psaní (text, titulky) | fajfka | text už je napsaný |
+| Uložit jako filtr: Zrušit / Uložit | křížek / fajfka | dvojice zrušit a potvrdit |
+| GIFy, Knihovna zvuků, výběr médií | křížek | knihovna, vybírá se ťuknutím |
+| Robo písnička, Poslouchej | křížek | výsledek vloží až tlačítko |
+| Nastavení, Úložiště | fajfka | přepínače platí hned |
+| O aplikaci, jazyky pro titulky, nákup | křížek | nic se nepotvrzuje |
+
+- **Beze změny zůstaly:** limetková fajfka na hlavní obrazovce (ukončí výběr na timeline) a červený koš vedle ní, křížky, které něco ruší nebo mažou, křížek Bombovy bubliny, dvojice X a OK v malých okýnkách na číslo a systémová okna.
+
+## 2026-12-24: Audio FX, efekty na zvuk (iOS 1.6 02)
+- Krystof: "místo autotune bude celá nová sekce zvukové efekty. Jeden z nich bude autotune." Nejdřív efekty v kódu a ukázky, obrazovka až po jeho výběru. Podrobně v [audio-fx.md](audio-fx.md).
+- **Hlasitost se nemění.** Každý efekt se po výpočtu srovná na stejné LUFS jako před ním a žádná špička nejde nad minus 1 dB. Proto je i Fried naplno jen spálený, ne hlasitý.
+- **Autotune se nestěhuje.** Zůstává uložený, kde byl, se stejným kódem i hotovými soubory, takže staré projekty zní stejně. V nové sekci dostane jen dlaždici a je vždycky první v pořadí.
+- **Klip se neprodlouží.** Co doznívá po jeho konci, se vrací zvlášť a bude hrát přes to, co následuje. Na konci videa se měkce usekne.
+- **Dva druhy výpočtu:** efekty bez dozvuku z celého souboru (střih bez švu, ořez bez čekání), efekty s dozvukem jen z kousku, který klip hraje, aby se do něj neozvalo vystřižené slovo.
+- **Komár a Bzučák:** ze tří pokusů Krystof nechal dva ("1 + 3 jsou super. Zachovej oba."). Komár (Mosquito) je pořád tvůj hlas, jen malý a vysoký. Bzučák (Buzzer) je stroj, který mluví místo tebe. Druhý pokus je z kódu pryč.
+- **Tři nápady navíc:** Větrák, Koktání, Výpadek proudu. Vybrané proto, že je člověk pozná hned.
+- **Jméno Audio FX** česky i anglicky, protože Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
+- **Krystof schválil slovem "Ano."** všechny efekty z ukázek, jméno i obrazovku podle kresby. Postaveno do appky tentýž den.
+- **Střih nic neblokuje.** Efekty i Autotune se v panelu Audio FX dělají na pozadí a panel ukazuje procenta, mezitím hraje zvuk z doby před změnou. Karta "Pracuju na hlasu" zůstala jen u Řeči.
+- **Dlouhé soubory po kouscích.** Efekty nikdy nedrží v paměti celý zvuk (kousky po 15 s, zbytek leží v dočasném souboru). Z dlouhého souboru se navíc počítají jen minuty kolem klipu.
+- **Dozvuk hraje na vlastní stopě** přes to, co následuje. Není, když je klip na konci ztlumený dozníváním nebo pod přechodem, a na konci videa se usekne.
+- **Hotové zvuky** leží v Caches vedle vyčištěné řeči, dohromady nejvýš asi 1 GB, nejstarší se mažou samy. Projekt je nepotřebuje, vyrobí se znovu.
+- **Panel je o kus vyšší než ostatní** (až 60 % okna místo 47 %): posuvníky zůstávají nahoře a pod nimi jsou vidět aspoň dvě řady efektů. Obraz u zvuku tolik nevadí.
+- **Proti kresbě přibylo srdíčko v rohu každé dlaždice**, stejné jako u Efektů na obraz. Bez něj by nebylo jak dát efekt do Oblíbených.
+- **Video ve vrstvě** umí Audio FX i Autotune, dřív neumělo ani Autotune. Vrstva bez zapnutého zvuku to napíše dole v panelu.
+- **Bombo na Androidu** čte stejné znalosti jako iPhone. Dokud tam Audio FX není, efekty nenabízí a ukazuje na staré tlačítko Autotune.
+- **Starší verze a Android:** pole `audioFX` neznají, ale uloží ho zpátky, jak bylo. Nové verzi proto nestačilo číslo formátu zvedat a projekt jde ve starší appce dál upravovat, jen v ní efekty nehrají.
+
+## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
+- Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.
+- **Co to znamená:** PiperSR je ze tří nejvěrnější, nevymýšlí si a má 0,9 MB, ale neodšumí a kostičky z komprese nechá. Upscaler tedy obraz zvětší, nevyčistí.
+- Jestli bude i na iPhonu, se rozhodne až po měření v telefonu. Čísla, obrázky a licence: [upscaler.md](upscaler.md).
+
+## 2026-12-23: Nová stabilizace, motor z obrazu (iOS 1.6 01)
+- Krystof schválil slovem "Ano" a "nový stabilizer bude až na 1.6". Podrobně v [stabilizace.md](stabilizace.md), část Motor A.
+- **Postup:** tuhá struna v tunelu (kvadratická úloha se dvěma členy), ne patentovaný "L1 optimal camera paths". Taky žádná směs homografií po řádcích a žádné vybírání zoomu zkoušením několika ořezů. Rozbor patentů je v stabilizace.md, není to právní rada, před vydáním 1.6 ověřit.
+- **Staré projekty se nemění.** Nový záznam poznáme podle pole `motion`. Bez něj kreslí starý kód. Analyzovat znovu nechá Zamčeno jako Stativ a ručně změněný Max zoom, ostatní dostane nové výchozí hodnoty.
+- **Projekt z 1.6 ve starší verzi:** stará dráha a pole `strength`, `mode`, `maxZoom` se dál vyplňují, takže 1.5.2 a Android stabilizují postaru. Nová pole přežijí uložení (`KeepUnknownTests` a stejný test na Androidu).
+- **Výchozí:** Automaticky, Síla 100, Hladkost 50, Max zoom 25 % (dřív 15), stálý zoom, Opravit vlnění zapnuto. Víc zoomu proto, že dlouhé sklo z ruky se do 15 % nevejde.
+- **Stálý zoom platí pro celý změřený kus**, ne pro dnešní ořez klipu, jinak by po rozdělení skočil na střihu.
+- **Na objekt je režim v panelu**, ale dělá ho tracking (Držet na místě, vyplnit bez okrajů). Přepnutí zpátky na režim kamery tracking jen vypne, nesmaže.
+- **Upozornění "víc zoomu by pomohlo"** se ukáže, když je oprava na hraně zoomu víc než 3 % času. Na záběrech z měření mají ty, co vyšly klidné, nejvýš 2 %, ty s viditelným zbytkem 4 až 15 %.
+- **Stack** se měří z hotového složeného obrazu a bez rovnání vlnění, protože každý klip v něm má jinou kameru.
+- **Kód bez vlastních početních znamének:** matice a síly stabilizátoru se sčítají a násobí pojmenovanými funkcemi (`plus`, `minus`, `times`), ne přes `+ - *`. Každé vlastní znaménko totiž zpomalí překladač u všech součtů v celé appce a starší překladač na GitHubu pak vzdal i cizí testy. Výsledky jsou na bit stejné.
+
 ## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
 - Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
 

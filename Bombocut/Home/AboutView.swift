@@ -80,7 +80,7 @@ struct AboutView: View {
             } message: { Text(restoreAnswer ?? "") }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.body.weight(.bold)) }
+                ToolbarItem(placement: .topBarTrailing) { EndButton(end: .close, inBar: true) { dismiss() } }
             }
         }
     }

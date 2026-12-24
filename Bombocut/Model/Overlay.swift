@@ -119,6 +119,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     var tracking: Tracking?            // video copied from a clip: its subject tracking, baked into its own picture
     var crop: CropRect?                // its own picture cropped (soft edge, rounded corners)
     var filter: LookFilter?            // pictures and videos: a look from the Filters gallery, after Adjust
+    var log: LogCurve?                 // videos: the log the footage was shot in (Adjust counts in the scene's light)
     var key: ChromaKey?                // pictures and videos: chroma key (a green / blue screen made see-through)
     var spinTrigger: SpinTrigger?      // Spin-That-Shit trigger (seconds from its start)
     var desqueeze: Double?             // pictures and videos: anamorphic de-squeeze (`aspect` already includes it)
@@ -143,6 +144,11 @@ struct Overlay: Codable, Hashable, Identifiable {
     var lane: Int?
     /// Somebody's name, or the title under it (Mac 2.0): the two belong together, and all of them look the same.
     var tag: NameTag?
+    /// A video layer's sound (1.6): only its Autotune is set here; the effects of Audio FX go on after it.
+    var speech: SpeechFX?
+    var audioFX: [AudioFXItem]?
+    /// A video layer with a sound of its own (a GIF has none).
+    var hasSound: Bool { kind.isVideo && loop == nil }
     /// The GIF loop its edges snap to (a video at a constant speed).
     var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     /// Timeline moment its footage's first frame would be at (where the loops count from).
@@ -230,7 +236,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, clip, lane, tag
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, clip, lane, tag, log, speech, audioFX
     }
 
     var isOff: Bool { disabled == true }
@@ -282,6 +288,9 @@ struct Overlay: Codable, Hashable, Identifiable {
         clip = try? c.decodeIfPresent(LayerClip.self, forKey: .clip)
         lane = try? c.decodeIfPresent(Int.self, forKey: .lane)
         tag = try? c.decodeIfPresent(NameTag.self, forKey: .tag)
+        log = try? c.decodeIfPresent(LogCurve.self, forKey: .log)
+        speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
+        audioFX = try? c.decodeIfPresent([AudioFXItem].self, forKey: .audioFX)
         extra = try c.decode(Extra.self, forKey: .extra)
         // what a newer version put into the kind itself (an enum can't hold it)
         if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {

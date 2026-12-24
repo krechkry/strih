@@ -142,15 +142,10 @@ struct PaywallView: View {
                 HStack {
                     Spacer()
                     if mode == .buy {
-                        Button { dismiss() } label: {
-                            Image(systemName: "xmark").font(.body.weight(.bold))
-                                .frame(width: 36, height: 36)
-                                .background(Theme.panel2, in: Circle())
-                        }
-                        .buttonStyle(.plain)
+                        EndButton(end: .close, size: EndButton.screen) { dismiss() }
                     }
                 }
-                .frame(height: 36)
+                .frame(height: 44)
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text(headline).font(.system(size: 32, weight: .heavy)).fixedSize(horizontal: false, vertical: true)

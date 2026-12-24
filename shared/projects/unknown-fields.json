@@ -1259,6 +1259,7 @@
         ]
       },
       "stabilization" : {
+        "fixWobble" : false,
         "fromTheFuture" : [
           1,
           {
@@ -1267,6 +1268,21 @@
         ],
         "maxZoom" : 0.15,
         "mode" : "smooth",
+        "motion" : {
+          "aspect" : 1.7777777777777777,
+          "cuts" : [
+            2
+          ],
+          "fromTheFuture" : "new motion",
+          "moves" : "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADNzMw9zcxMPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "readout" : [
+            0,
+            -0.01
+          ],
+          "sure" : "\/\/\/\/",
+          "times" : "AAAAAAAAAAAAAAAAAADgPwAAAAAAAPA\/"
+        },
+        "movingZoom" : true,
         "path" : [
           {
             "a" : 0,
@@ -1285,7 +1301,9 @@
             "z" : 0
           }
         ],
-        "strength" : 0.4
+        "power" : 0.9,
+        "strength" : 0.4,
+        "way" : "perspective"
       },
       "still" : false,
       "tracking" : {

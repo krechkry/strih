@@ -304,14 +304,15 @@ final class Exporter: @unchecked Sendable {
             OverlayStore.shared.update(drawn)
         }
         defer { letGo() }
-        // cleaned-up speech the editor has not made yet
-        let cleaning = await !SpeechCleanup.shared.missing(in: project).isEmpty
-        await work?.working(0, cleaning ? loc("Cleaning up speech…") : loc("Checking clips and sound…"))
+        // cleaned-up speech and sound effects the editor has not made yet
+        let missing = await SpeechCleanup.shared.missing(in: project)
+        await work?.working(0, missing.isEmpty ? loc("Checking clips and sound…")
+                            : missing.contains { $0.effects == nil } ? loc("Cleaning up speech…") : loc("Making the sound effects…"))
         await SpeechCleanup.shared.prepare(project)
         // cancelled meanwhile: the shared stores are the editor's again
         if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
         await work?.done(0)
-        await work?.working(1, String(format: loc("%lld clips, effects, captions and sound"), project.clips.count))
+        await work?.working(1, String(format: loc("%lld clips, effects, captions and sound"), project.footage.count))
         let built = try await CompositionBuilder.build(project: project,
                                                        renderSize: CGSize(width: w, height: h),
                                                        fps: settings.fps, endCard: endCard, light: light, hdr: hdr)

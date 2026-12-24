@@ -161,6 +161,7 @@ final class DamagedMediaTests: XCTestCase {
 
     // MARK: The editor
 
+    #if os(iOS)
     func testTheEditorPlaysOnWithoutADamagedSound() async throws {
         let v = try await video(8), bad = try damaged(try tone(8))
         var p = project([v])
@@ -277,6 +278,7 @@ final class DamagedMediaTests: XCTestCase {
         m.showNote("something else")
         XCTAssertNil(m.errorCode)
     }
+    #endif
 
     // MARK: The export
 
@@ -460,6 +462,7 @@ final class DamagedMediaTests: XCTestCase {
 
     // MARK: The log and the feedback mail
 
+    #if os(iOS)
     func testTheMailCarriesNumbersOnly() throws {
         let e = NSError(domain: AVFoundationErrorDomain, code: -11821, userInfo: [
             NSUnderlyingErrorKey: NSError(domain: NSOSStatusErrorDomain, code: 1_650_549_857),
@@ -474,6 +477,7 @@ final class DamagedMediaTests: XCTestCase {
         UserDefaults.standard.set(["old", String(Int(Date().timeIntervalSince1970) - 8 * 86_400)], forKey: PlaybackLog.troubleKey)
         XCTAssertNil(PlaybackLog.lastTrouble)
     }
+    #endif
 
     // MARK: Helpers
 
@@ -528,12 +532,14 @@ final class DamagedMediaTests: XCTestCase {
         try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 180, height: 320), fps: 30, preview: preview, light: light)
     }
 
+    #if os(iOS)
     private func editor(_ p: Project) async throws -> EditorModel {
         let m = EditorModel(project: p, store: ProjectStore())
         try await wait("ready") { m.player.currentItem?.status == .readyToPlay }
         try await Task.sleep(for: .milliseconds(500))
         return m
     }
+    #endif
 
     private func wait(_ what: String, _ done: () -> Bool) async throws {
         let until = Date().addingTimeInterval(20)

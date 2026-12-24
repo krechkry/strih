@@ -277,7 +277,7 @@ final class Session {
     func began(_ start: Start?) {
         self.start = start
         Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
-        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.footage.map(\.clip).compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
+        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in ([s.p] + s.doc.project.videos).flatMap(\.soundSources).compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
         stage.changes.append { [weak self] in if let self, stage.playing { inPicture = nil } }
@@ -315,6 +315,8 @@ final class Session {
         let long = p.isPodcast ? Set(p.footage.map(\.clip).filter { $0.sourceDuration > 1200 }.map(\.mediaFile)) : []
         let files = p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } }
         Proxies.shared.want(files.filter { !long.contains($0) })
+        let logs = p.filesWithoutLog
+        if !logs.isEmpty { Task { await LogFiles.look(logs) } }   // (Adjust counts differently on them, see `settleLight`)
         let speech = SpeechCleanup.shared.missing(in: p)
         if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
     }

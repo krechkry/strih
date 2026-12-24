@@ -137,6 +137,14 @@ struct FilterDef: Identifiable, Hashable {
     let id: String
     let name: String
     let colors: Colors
+    /// The log this filter turns into normal colors (nil: a look for ordinary pictures).
+    var log: LogCurve? {
+        switch colors {
+        case .bundled: return .appleLog
+        case .sLog3(let gamut, _): return LogCurve(gamut)
+        case .builtIn, .lut, .own: return nil
+        }
+    }
     var fx = FilterFX()
     /// Black and white (the gallery groups them).
     var mono = false
@@ -184,6 +192,9 @@ enum FilterLibrary {
 
     /// Every filter that only suits log footage (the LOG tab).
     static let log: [FilterDef] = appleLog + sonyLog
+
+    /// The log each of them was made for, by its key.
+    static let logCurves: [String: LogCurve] = Dictionary(uniqueKeysWithValues: log.compactMap { d in d.log.map { (d.id, $0) } })
 
     static func lutID(_ file: String) -> String { "lut:" + file }
 
@@ -260,6 +271,13 @@ enum LUTLibrary {
 struct CubeLUT {
     let size: Int
     let data: [Float]
+
+    /// Only greys come out of it.
+    var isMono: Bool {
+        stride(from: 0, to: data.count, by: 4).allSatisfy { i in
+            abs(data[i] - data[i + 1]) < 0.002 && abs(data[i + 1] - data[i + 2]) < 0.002
+        }
+    }
 
     /// Reads a .cube file (Resolve and others): a 3D LUT up to 65 points, or a 1D LUT (made into 3D), with
     /// DOMAIN_MIN / DOMAIN_MAX (other domains are resampled onto 0...1).

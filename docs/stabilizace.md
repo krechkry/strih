@@ -1,8 +1,8 @@
 # Stabilizace: průzkum a zadání
 
-Průzkum 2026-12-23 (Krystof: "lepší stabilizaci, která funguje stejně dobře jako DaVinci", do všech platforem, na Macu navíc gyro). Krystof schválil 2026-12-23, patří až do 1.6. Motor staví session iOS / 1.6 / 01, test gyra Mac / 2.0 / 04.
+Průzkum 2026-12-23 (Krystof: "lepší stabilizaci, která funguje stejně dobře jako DaVinci", do všech platforem, na Macu navíc gyro). Krystof schválil 2026-12-23, patří až do 1.6. Motor z obrazu je hotový na `v1.6` (iOS / 1.6 / 01, část [Motor A](#motor-a-jak-funguje-ios--16--01-2026-12-23-na-v16)), na iPhonu ho zatím nikdo nezkoušel. Test gyra dělá Mac / 2.0 / 04.
 
-## Proč je dnešní stabilizace slabá (přečteno z kódu)
+## Proč byla stabilizace do 1.5.2 slabá (přečteno z kódu)
 Měření `Analyzer.cameraPath` a `CameraMotion`, vyhlazení `Stabilization.curve` (`Model/Motion.swift`), kreslení `FrameCompositor.placement`.
 1. Opravuje jen posun, natočení a zoom. Neumí perspektivu ani rolling shutter (obraz se vlní jako želé).
 2. Měří na obrazu 480 bodů a nejvýš 30krát za sekundu. U 60 fps se každý druhý snímek jen dopočítá.
@@ -21,7 +21,75 @@ Dobré a zůstává: pohyblivé věci v záběru se do pohybu kamery nepočítaj
 
 Názory na DaVinci proti gyru (diskuse DPReview, jen úryvky z hledání): DaVinci je z obrazu překvapivě dobrý, gyro výrazně lepší na chůzi a složitější pohyby. Srovnávací články jsou většinou reklamní, brát s rezervou.
 
-## Zadání A: nový motor z obrazu (iPhone, Mac, Android)
+## Motor A: jak funguje (iOS / 1.6 / 01, 2026-12-23, na `v1.6`)
+
+**Měření** (`Engine/SteadyTracker.swift`, `SteadyReader.swift`): každý snímek, obraz 960 bodů, LOG se před měřením roztáhne na plný kontrast. Body se drží vzoru z klíčového snímku, takže se chyba nesčítá snímek po snímku. Z bodů se počítá pohyb s perspektivou, lidé a věci, které se hýbou jinak než pozadí, vypadnou. Rolling shutter (jak dlouho čip čte snímek) se pozná z toho, jak se obraz zkosí, když kamera změní rychlost. Když si jím motor není jistý, nechá nulu a nic nerovná. Snímky, které jsou v záběru dvakrát (24 v 30, dlouhá závěrka u 60 fps), pozná a rychlost počítá jen ze skutečných.
+
+**Dráha** (`Model/SteadyCurve.swift`, `SteadyPath.swift`): představa je tuhá napnutá struna v tunelu. Tunel je v každém okamžiku tak široký, kolik oprava smí, aby nebyl vidět okraj. Struna v něm drží co nejrovněji a ohne se, jen když musí, proto oprava uprostřed otřesu nezeslábne. Tvar obrazu (zoom, zkosení, náklon) se uklidňuje zvlášť a předem, aby se obraz neohýbal jen kvůli místu.
+
+**Zoom:** stálý je jeden pro celý změřený kus klipu. Neřídí se dnešním ořezem klipu, jinak by po rozdělení měla každá půlka jiný zoom a na střihu by to skočilo. Po zkrácení klipu proto pomůže Analyzovat znovu. Plynulý se mění pomalu a nikdy není menší, než kolik snímek potřebuje.
+
+**Automaticky** vybere Stativ, když kamera stála a jen se chvěla, Bez perspektivy, když se obraz měřil špatně, jinak Perspektivu.
+
+**Kreslení** (`Engine/SteadyRenderer.swift`): jeden průchod na grafickém čipu, stejný v náhledu, exportu, u vrstev, Stacků i masek. Oprava patří přesně tomu snímku, který je na obrazovce (testy na 23.976, 30 a 59.94 fps, s ořezem i rychlostí).
+
+**V projektu:** naměřený pohyb se ukládá celý, takže změna režimu nebo posuvníku nepotřebuje novou analýzu (10 minut při 60 fps má asi 2 MB). Vedle něj zůstává i stará dráha: 1.5.2 a Android otevřou projekt z 1.6 a stabilizují ho postaru. Starý záznam se kreslí starým kódem beze změny, dokud člověk nedá Analyzovat znovu.
+
+**Rychlost a paměť (Mac Studio, na iPhonu neměřeno):** 4K 10 bitů i s dekódováním 5 až 9 ms na snímek (dřív 9 až 15). Paměť při analýze 4K do 100 MB. Dráha pro klip 15 s za 0,05 s, pro 10 minut při 60 fps za 1,5 až 4 s a 140 MB.
+
+### Čísla
+Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otřes = kolik se obraz chvěje kolem klidné dráhy, škubání = náhlé změny rychlosti. Dřívější má svoje výchozí nastavení (zoom do 15 %), nová taky (do 25 %, bere jen kolik potřebuje).
+
+| Záběr | Otřes originál / dřív / teď | Škubání originál / dřív / teď | Zoom dřív / teď |
+|---|---|---|---|
+| tele z ruky, stojí | 20.4 / 7.0 / 2.3 | 7.9 / 5.5 / 1.2 | 15 / 25 % |
+| široký, chůze | 14.6 / 4.2 / 3.8 | 0.7 / 0.8 / 0.4 | 13 / 17 % |
+| široký, dílna | 6.3 / 2.3 / 1.5 | 1.4 / 0.6 / 0.25 | 15 / 21 % |
+| tele, chůze | 41.0 / 24.7 / 7.2 | 2.2 / 1.8 / 0.6 | 15 / 25 % |
+| tele, silný otřes | 44.8 / 28.5 / 13.9 | 9.5 / 12.1 / 2.0 | 15 / 25 % |
+| tele, chůze, nejtěžší | 55.9 / 46.0 / 38.6 | 3.7 / 3.3 / 3.6 | 15 / 25 % |
+
+- Část zlepšení dělá větší výchozí zoom. Při stejných 15 % zbude na lehčích záběrech asi polovina otřesu proti dřívějšku, na nejtěžších zhruba stejně, ale bez cukání.
+
+**Větší vzorek (2026-12-23 večer, 74 záběrů z FX30: 58 ručním širokáčem 9 mm, 16 delším sklem).** Prostřední hodnoty, body z výšky 1080, originál / dřív / teď:
+
+| | Otřes | Škubání | Zoom dřív / teď | Teď je lepší než dřív |
+|---|---|---|---|---|
+| všechny, z hotového obrazu | 6.3 / 2.1 / 1.7 | 1.3 / 1.1 / 0.3 | 8 / 10 % | otřes 58 ze 74, škubání 71 ze 74 |
+| široké | 5.5 / 1.9 / 1.5 | 1.0 / 0.8 / 0.3 | 7 / 8 % | otřes 45 z 58, škubání 55 z 58 |
+| delší sklo | 36.3 / 11.6 / 9.1 | 3.5 / 3.3 / 1.1 | 15 / 25 % | otřes 13 z 16, škubání 16 z 16 |
+| vzdálené věci podle gyra | 5.6 / 3.2 / 2.7 | neporovnáváme | | otřes 67 ze 74 |
+
+- **Největší zisk je cukání, ne celkový otřes.** Na lehčích záběrech už dřívější stabilizace otřes zmenšila dost, jen přitom škubala.
+- **Na 16 ze 74 záběrů zbylo otřesu o něco víc než dřív.** Většinou je to chůze se širokáčem: nová drží vzdálené věci, dřívější průměrovala blízké i vzdálené. Obojí naráz jedna oprava na snímek neumí. Na 3 záběrech je o něco víc škubání (dva jsou skoro nehybné a jde o zlomky bodu).
+- **Měření pohybu proti gyru:** rozdíl je typicky 2 body na snímek (desetina záběrů pod 0.6, desetina nad 4.8), u klipů v Active 0.8. Je v tom i posun blízkých věcí, o kterém gyro neví, takže to není čistá chyba motoru. Dřív tu stálo 0.3 až 1.5, to platilo pro menší a lehčí vzorek a po jednotlivých složkách pohybu.
+- **Doba čtení čipu:** motor ji pozná na 51 ze 74 záběrů, většinou 9 až 17 ms, opravdu je 14 až 16 ms. Vlnění se tak narovná z větší části. Na zbylých 23 nechá obraz být. Tam by nepomohla ani správná hodnota: rozdíl proti gyru je s ní i bez ní stejný (2.5 bodu).
+- **Zkoušeno a nepoužito:** měření, které bere ohled i na body mírně mimo hlavní rovinu (`fitMove`, `scale` nejmíň 3 body místo 0.45). Na 20 záběrech asi o 7 % míň otřesu, na některých ale víc, a lidé v záběru by ho víc strhávali. Případný další krok pro chůzi se širokáčem.
+- S DaVinci zatím nikdo neporovnal.
+
+### Kde je to slabé
+- Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Panel to napíše oranžově, pomůže větší Max zoom (jde do 50 %).
+- Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane. Motor drží vzdálené věci, blízké se proto někdy hýbou víc než dřív.
+- Hodně přiblížený záběr s velkým pohybem (tři klipy ze 74): pohyb je mnohem větší než povolený zoom, otřes nezmenší dřívější ani nová, nová jen cuká asi o polovinu míň.
+- Snímky rozmazané prudkým trhnutím: obraz se srovná, rozmazání zůstane.
+- Detail jen se svislými pruhy nebo prázdná stěna: není podle čeho měřit.
+- Stativ u kamery, která se opravdu posouvala: obraz se může viditelně naklonit. Automaticky ho v takovém záběru nevybere.
+- Stack se měří 30krát (nebo 60krát) za sekundu a vlnění se u něj nerovná. Export v jiné frekvenci opravu dopočítá mezi snímky.
+- Pozpátku stabilizaci pořád zahodí, je potřeba nová analýza (jako dřív).
+
+### Patenty (hledání podle textů nároků, není to právní rada, před vydáním ověřit)
+- **US 8,531,535** (Google, "L1 optimal camera paths", do 2031): nároky chtějí vážený součet první, druhé i třetí derivace dráhy a omezení ořezem. Náš postup nemá třetí derivaci, absolutní hodnoty ani lineární program. Je to kvadratická úloha (struna) se dvěma členy.
+- **US 8,860,825 a US 9,635,261** (Google, do 2033): směs homografií pro skupiny řádků. My máme jeden pohyb na snímek a jednu dobu čtení pro celý klip.
+- **US 9,554,043 a EP 2805482** (dynamický ořez, do 2032): zkouší postupně menší ořezy a vybírá podle plynulosti dráhy. My žádné velikosti nezkoušíme: plynulý zoom je jen klidná čára nad tím, kolik snímky potřebují. **Zoom proto nikdy nevybírat zkoušením několika ořezů podle toho, jak hladká dráha vyjde.**
+- **US 8,872,928** (Adobe, subspace warp, do 2033): obraz neohýbáme po částech.
+
+### Měřicí nástroj
+`bench/stabilization/build.sh` sestaví `stabbench` (jen Mac, není v appce): `synth` umělé záběry se známým otřesem, `clip` skutečný klip (s `--truth` proti gyru, s `--far` kolik se chvějí vzdálené věci podle gyra, s `--blind` z hotového obrazu), `video` srovnání vedle sebe. Záběry ani čísla z klientských klipů do gitu nepatří.
+
+### Pro Android
+`shared/parity/stabilizer.json` (píše `ParityFixtures.testWriteStabilizer`): matematika, uložený záznam, řešení dráhy, všechny režimy, kreslení jednotlivých bodů a měření na umělém obrazu. Matematika je schválně v obyčejných číslech bez knihoven Applu, aby šla přepsat řádek po řádku. `android/` zatím beze změny: projekt z 1.6 otevře a stabilizuje postaru.
+
+## Zadání A: nový motor z obrazu (iPhone, Mac, Android), hotové pro iPhone
 - **Měření:** všechny snímky, větší obraz (vyzkoušet 960 bodů), body sledované přes víc snímků, ne jen mezi dvěma sousedy (Zamknout pak neujíždí). LOG před měřením zkontrastnit. Perspektiva (homografie) a odhad rolling shutteru po řádcích.
 - **Dráha:** hledá se klidná dráha kamery, která se po celou dobu vejde do povoleného zoomu: kamera stojí, jede rovně, nebo se plynule rozjede a zastaví. Žádné zeslabení opravy uprostřed otřesu. Záměrná jízda, orbit a panning zůstanou. Pozor na patenty Googlu na výpočet "L1 optimal camera paths" (US 8,531,535 a příbuzné): použít jiný postup a před vydáním to prověřit.
 - **Režimy:** Automaticky (výchozí, vybere podle naměřeného pohybu a nejmenšího zkreslení), Perspektiva, Posun + natočení + zoom, Jen posun, Stativ, Na objekt (už máme).
@@ -46,10 +114,10 @@ Názory na DaVinci proti gyru (diskuse DPReview, jen úryvky z hledání): DaVin
 - Záběry a snímky z nich nikdy do gitu.
 
 ## Pořadí
-1. Měřicí sada a nový motor A ve sdíleném Swift kódu, první srovnání vedle sebe.
-2. Panel s režimy na iPhonu a na Macu.
+1. Měřicí sada a nový motor A ve sdíleném Swift kódu, první srovnání vedle sebe. Hotovo 2026-12-23.
+2. Panel s režimy na iPhonu (hotovo 2026-12-23) a na Macu.
 3. Gyro na Macu.
-4. Android podle stejných fixtures.
+4. Android podle stejných fixtures (`shared/parity/stabilizer.json` je připravený).
 
 ## Zdroje
 - DaVinci: https://borisfx.com/blog/how-to-stabilize-video-in-davinci-resolve/

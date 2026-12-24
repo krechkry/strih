@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
+import cz.krechler.bombocut.model.footage
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.CopyProp
@@ -234,7 +235,7 @@ data class ApplyOutcome(val changed: Int, val eligible: Int) {
 /** `a` with everything that can take it picked (the All button). */
 internal fun EditorModel.everyone(a: ApplyPick): ApplyPick {
     val ids = when (a.target) {
-        PickTarget.clips -> project.clips.map { it.id }
+        PickTarget.clips -> project.footage.map { it.id }
         PickTarget.layers, PickTarget.texts -> project.overlays.map { it.id }
         PickTarget.sounds -> project.audio.map { it.id }
         PickTarget.any -> cz.krechler.bombocut.model.CrossCopy.all(project).map { it.id }
@@ -391,7 +392,7 @@ fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
     if (model.selectedStack != null || BasicMode.hides(kind)) return
     // a layer's filter: the layer row (All overlays / Pick overlays)
     if (kind == ApplyKind.filter && model.selectedOverlay != null) { LayerApplyRow(model, LayerApply.filter); return }
-    if (model.selectedIndex == null || model.project.clips.size < 2) return
+    if (model.selectedIndex == null || model.project.footage.size < 2) return
     Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text(loc("All clips"), color = Color.White, fontWeight = FontWeight.Bold,

@@ -140,7 +140,7 @@ final class HoldFramesTests: XCTestCase {
         whole.outPoint = 1.6
         whole.aspect = 9.0 / 16
         whole.fxs = [ClipFX(kind: .wiggle, wiggle: WiggleFX(amount: 0.7, size: 0.3, hold: 4))]
-        let (a, b) = try XCTUnwrap(EditorModel.clipHalves(whole, at: 0.77))
+        let (a, b) = try XCTUnwrap(whole.halves(at: 0.77))
         var fast = whole
         fast.id = UUID()
         fast.speed = 2

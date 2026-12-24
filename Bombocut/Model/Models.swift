@@ -389,11 +389,13 @@ struct Clip: Identifiable, Codable, Hashable {
     var crop: CropRect?            // crop of its own picture (soft edge, rounded corners)
     var stack: [Clip]?             // a Stack: the clips it was made of (rendered into `mediaFile`), back on Unstack
     var filter: LookFilter?        // a look from the Filters gallery, after Adjust
+    var log: LogCurve?             // the log its footage was shot in: Adjust counts in the light of the scene
     var key: ChromaKey?            // chroma key: a green / blue screen made see-through
     var spinTrigger: SpinTrigger?  // Spin-That-Shit trigger: spins where the phrase is said (source seconds)
     var desqueeze: Double?         // anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it
     var fx: ClipFX?                // the clip's first video effect (older apps and Android read only this one)
     var moreFX: [ClipFX]?          // the effects on top of it, in order (iOS 1.5 13: effects stack)
+    var audioFX: [AudioFXItem]?    // effects on its sound, in order (Audio FX, 1.6; Autotune is in `speech`, before them)
     /// Every effect on the clip, in order (the first goes on first). See ClipFX.swift.
     var fxs: [ClipFX] {
         get { FXStack.joined(fx, moreFX) }
@@ -445,7 +447,7 @@ struct Clip: Identifiable, Codable, Hashable {
         LookState(fill: fill, look: staticLook, keyframes: keyframes,
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
-                  filter: filter, key: key,
+                  filter: filter, log: log, key: key,
                   spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fxs: fxs, blend: blend ?? .normal)
     }
 
@@ -458,7 +460,7 @@ struct Clip: Identifiable, Codable, Hashable {
 
     /// Files this clip needs: its own, the original of a reversed clip, and everything inside a Stack.
     var allMediaFiles: [String] {
-        [mediaFile] + (reversed.map { [$0.mediaFile] } ?? []) + (stack ?? []).flatMap(\.allMediaFiles)
+        (isGap ? [] : [mediaFile]) + (reversed.map { [$0.mediaFile] } ?? []) + (stack ?? []).flatMap(\.allMediaFiles)
     }
 
     var retime: Retime { Retime(self) }
@@ -500,7 +502,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, blend
+        case fadeIn, fadeOut, filter, log, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, audioFX, blend
     }
 
     var isOff: Bool { disabled == true }
@@ -541,6 +543,7 @@ struct Clip: Identifiable, Codable, Hashable {
         stack = try? c.decodeIfPresent([Clip].self, forKey: .stack)
         crop = try? c.decodeIfPresent(CropRect.self, forKey: .crop)
         filter = try? c.decodeIfPresent(LookFilter.self, forKey: .filter)
+        log = try? c.decodeIfPresent(LogCurve.self, forKey: .log)
         key = try? c.decodeIfPresent(ChromaKey.self, forKey: .key)
         spinTrigger = try? c.decodeIfPresent(SpinTrigger.self, forKey: .spinTrigger)
         desqueeze = try? c.decodeIfPresent(Double.self, forKey: .desqueeze)
@@ -549,6 +552,7 @@ struct Clip: Identifiable, Codable, Hashable {
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         blend = try? c.decodeIfPresent(BlendMode.self, forKey: .blend)
+        audioFX = try? c.decodeIfPresent([AudioFXItem].self, forKey: .audioFX)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects
@@ -557,6 +561,7 @@ struct Clip: Identifiable, Codable, Hashable {
         }
         effects.motionBlur = 0
         for i in keyframes.indices { keyframes[i].look.effects.motionBlur = 0 }
+        Effects.settle(&effects, &keyframes)
         // projects from before the switch: on when an amount was set
         motionBlurOn = savedOn ?? (motionBlur > 0.001)
         if motionBlur < 0.001 { motionBlur = 0.5 }

@@ -178,13 +178,23 @@ extension Project {
         if try p.changeRig(command) {
             p.cleanStacks()
             p.holdParts(since: self)
+            p.settleLight(since: self)
             self = p
             return
         }
         try p.change(command)
         p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
         p.holdParts(since: self, carried: { if case let .move(id, _) = command { return [id] } else { return [] } }(), opens: false)
+        p.settleLight(since: self)
         self = p
+    }
+
+    /// Adjust on log footage counts in the light of the scene: every clip knows which log it was shot in, and one that
+    /// was set in an older version keeps looking as it did (the iPhone does the same after each edit).
+    private mutating func settleLight(since old: Project) {
+        guard self != old else { return }
+        settleLooks()
+        fillLogs()
     }
 
     /// Everything that belongs to the footage finds its place again after the clips changed from `old`.
@@ -209,6 +219,7 @@ extension Project {
             p.normalizeOverlays()
             p.cleanStacks()
             if !hand.held { p.holdParts(since: self, carried: hand.ids) }
+            p.settleLight(since: self)
             self = p
             return
         }
@@ -226,6 +237,7 @@ extension Project {
             p.normalizeOverlays()
         }
         if !hand.held { p.holdParts(since: self, carried: hand.ids) }
+        p.settleLight(since: self)
         self = p
     }
 
@@ -292,7 +304,7 @@ extension Project {
             // it looks like the footage around it: the same fill, color and effects as another clip of the same file
             var c = Clip(mediaFile: media, sourceDuration: length)
             c.motionBlurOn = false
-            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }); c.log = LogCurve.of(c.filter, file: nil) }
             if let like = clips.first(where: { $0.mediaFile == media && $0.stack == nil }) {
                 c = like
                 c.cut = nil

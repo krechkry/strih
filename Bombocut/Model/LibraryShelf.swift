@@ -19,7 +19,7 @@ enum LibraryShelf {
 
     /// Which libraries keep favorites (their own list each).
     enum Library: String {
-        case effects = "fx", transitions = "cut", gifs = "gif"
+        case effects = "fx", transitions = "cut", gifs = "gif", audioFX = "audio"
         var favoritesKey: String { "favorites.\(rawValue)" }
         var shelfKey: String { "libraryShelf.\(rawValue)" }
     }

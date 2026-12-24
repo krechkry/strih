@@ -96,9 +96,9 @@ import kotlinx.coroutines.withContext
 val Overlay.sticker: Pair<String, RGBA>? get() = (kind as? OverlayKind.Unknown)?.let { Stickers.parse(it.raw) }
 
 fun EditorModel.addSticker(id: String) {
-    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    val (start, length) = newLayerPlace(3.0)
     val o = Overlay(kind = OverlayKind.Unknown(Stickers.kind(id, RGBA(0.894, 1.0, 0.353))), start = start,
-                    duration = minOf(3.0, maxOf(0.5, duration - start)), aspect = 1.0,
+                    duration = length, aspect = 1.0,
                     transform = cz.krechler.bombocut.model.ClipTransform(scale = 0.5))
     mutate { p -> p.withNewOverlay(o) }
     selectOverlay(o.id)
@@ -124,8 +124,7 @@ suspend fun EditorModel.addMyGif(item: MyGifs.Item): Boolean {
         // (its frames are read here, not in the middle of the first drawing)
         Ready(f, w.toDouble() / h, Gifs.loop(f.name))
     } ?: return false
-    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
-    val room = maxOf(0.5, duration - start)
+    val (start, room) = newLayerPlace(3600.0)
     val usual = minOf(Defaults.layerLength, room)
     val o = Overlay(kind = OverlayKind.Image(r.file.name), start = start, duration = r.loop?.let { GifVideo.startLength(it, usual, room) } ?: usual,
                     aspect = r.aspect, loop = r.loop)
@@ -336,15 +335,16 @@ fun EditorModel.addDance(d: cz.krechler.bombocut.engine.BomboDance.Dance, contex
     val bytes = cz.krechler.bombocut.engine.BomboDance.open?.invoke(d.asset) ?: return
     val name = java.util.UUID.randomUUID().toString().uppercase() + ".apng"
     runCatching { cz.krechler.bombocut.model.Paths.ensure(); cz.krechler.bombocut.model.Paths.mediaFile(name).writeBytes(bytes) }.getOrElse { return }
-    var start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    val at = newLayerPlace(3600.0)
+    var start = at.first
     project.tempo?.takeIf { it.on && it.bpm > 0 }?.let { tp ->
         val step = 60.0 / tp.bpm
         val b = tp.offset + Math.round((start - tp.offset) / step) * step
-        if (b >= 0 && b < duration - 0.1) start = b
+        if (b >= 0 && b < duration - 0.1 && start < duration) start = b
     }
     val speed = cz.krechler.bombocut.engine.BomboDance.speed(project.tempo)
     val loop = d.loop / speed
-    val room = maxOf(0.5, duration - start)
+    val room = if (start >= duration) at.second else maxOf(0.5, duration - start)
     // whole loops, about the usual layer length
     val len = minOf(room, maxOf(loop, Math.round(cz.krechler.bombocut.model.Defaults.layerLength / loop) * loop))
     val o = Overlay(kind = OverlayKind.Image(name), start = start, duration = len, aspect = 1.0, speed = speed, loop = d.loop,

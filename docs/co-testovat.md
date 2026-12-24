@@ -65,5 +65,35 @@ ICLOUD (DVĚ ZAŘÍZENÍ SE STEJNÝM BUILDEM)
 - Chybí projekt nebo klip, nebo se kopie množí? Pošli screenshot Domů z obou.
 
 SONY S-LOG3 (JEŠTĚ NEVYZKOUŠENÉ)
-- Přidej ze Souborů původní záběr z A7 V. Přehraje ho iPhone? Když ne, má přijít zpráva, ne černý klip. Napiš, co se stalo.
-- Appka má poznat S-Log3 a nabídnout převod. Po něm přirozená pleť, obloha bez pruhů.
+- Přidej ze Souborů původní záběr z kamery. Appka má poznat S-Log3 a nabídnout převod.
+- HLAVNÍ OTÁZKA: přehraje tvůj iPhone záběr z A7 V (H.264, 4:2:2, 10 bitů)? Když ne, má přijít zpráva s důvodem, ne černý klip. Napiš, co se stalo, a jaký máš iPhone.
+- Po převodu přirozená pleť, světla bez přepalů, obloha bez pruhů. Export jako náhled.
+
+Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
+- Wiggle na klipu, GIFu, vyříznuté postavě a textu. Pořadí > Uložit do oblíbených.
+- GIFy > Základní: paprsky, rámeček, podtržení, fajfka, srdíčko a další.
+- Kolečko přechodu, výběr klipů tažením, Odstranit ticho, maska prstem, zoom náhledu.
+
+AŽ BUDE BUILD 1.6: ÚPRAVY NA LOG ZÁBĚRECH
+- LOG záběr s přepálenou oblohou nebo oknem, LOG filtr, Úpravy > Expozice dolů. Kresba venku se má vrátit a obraz nesmí zešednout. Tmavý záběr a Expozice nahoru: zesvětlá a nepřepálí se.
+- Teplota a Odstín: jako vyvážení bílé v kameře, ne barevná fólie přes obraz.
+- Totéž s vlastním LUTem (.cube) místo LOG filtru.
+- Projekt z 1.5 s upraveným LOG klipem: vypadá stejně jako dřív. Podrž Reset > Resetovat všechny úpravy, pak už platí nové počítání.
+- iPhone záběr v Apple Logu (i ProRes, jestli ho máš): v náhledu i exportu hladká obloha, export ve 4K doběhne.
+- Náhled, export, zmrazený snímek a miniatury filtrů mají stejné barvy.
+
+AŽ BUDE BUILD 1.6: TIMELINE ZAČÍNÁ A KONČÍ ČÍMKOLIV
+- Podrž text a přetáhni ho před první klip. U začátku se nejdřív zastaví, táhni dál. Video začne titulem na barvě pozadí a klipy, hudba i titulky se posunou společně.
+- Totéž s fotkou, GIFem a videem ve vrstvě, a na konci za posledním klipem. Zkus i natáhnout okraj vrstvy ven.
+- Rychle přitáhni text na začátek videa: nic se nesmí posunout.
+- Vrať vrstvu zpátky, zkrať ji nebo ji smaž: prázdné místo se zmenší nebo zmizí samo. Zpět a Znovu.
+- Ťukni na prázdné místo (slabý obrys) a dej Bez mezery.
+- Běžný střih (rozdělit, zkrátit, smazat, přesunout klip): žádné prázdné místo nesmí vzniknout.
+- Domů > Prázdný projekt: začni textem nebo GIFem, pak přidej klip. Přidá se za titul.
+- Přehraj a exportuj video, které začíná titulem a končí GIFem. Hned od začátku, bez zaseknutí, hudba sedí, export má stejnou délku jako náhled.
+- Starý projekt s hudbou delší než obraz: stejná délka a stejný export jako dřív.
+- Jestli máš na Macu projekt s mezerami: otevři ho na iPhonu, něco uprav a otevři zase na Macu. Mezery zůstanou, kde byly.
+
+AŽ BUDE BUILD 1.6: SKUPINA Z JAKÝCHKOLIV DVOU MÉDIÍ
+- Projekt s jedním klipem a textem: Seskupit, vyber oba. Pak dva GIFy, a fotka s textem.
+- Klip a text, který leží jinde: přidají se i klipy mezi nimi. Odskupit vrátí všechno na místo.
