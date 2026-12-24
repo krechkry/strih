@@ -495,6 +495,7 @@ extension Project {
     /// The same change to clips on any track. A clip that got longer or shorter moves what comes after it on its track.
     mutating func editClips(_ ids: Set<UUID>, _ body: (inout Clip) throws -> Void) rethrows {
         let A = canvas.aspect, lane = overlayLanes
+        var shorter = false
         for k in clips.indices where ids.contains(clips[k].id) && !clips[k].isGap { try body(&clips[k]) }
         for id in overlays.map(\.id) where ids.contains(id) {
             guard let k = overlays.firstIndex(where: { $0.id == id }), var c = overlays[k].asClip(canvas: A) else { continue }
@@ -504,7 +505,9 @@ extension Project {
             overlays[k] = Overlay.of(c, at: o.start, canvas: A, was: o)
             let d = overlays[k].duration - o.duration
             if abs(d) > 1e-6 { for j in overlays.indices where j != k && lane[overlays[j].id] == lane[id] && overlays[j].start >= o.end - Self.gapMin { overlays[j].start += d } }
+            shorter = shorter || d < -1e-6
         }
+        if shorter { tidyGaps() }   // no black at the end where it used to reach
     }
 
     /// The clip that is seen at a time: the highest one there. `off`: also one that is switched off.

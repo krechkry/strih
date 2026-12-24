@@ -259,6 +259,8 @@ final class CutsTests: XCTestCase {
 
         try d.change("speed") { try $0.setSpeed([up.id], 2) }
         XCTAssertEqual(over(), ["2.00+4.00", "8.00+4.00"], "the hole after it stays as long, as on the first track")
+        try d.change("speed") { try $0.setSpeed([next.id], 4) }
+        XCTAssertEqual(d.project.duration, d.project.placedClips.last { !$0.clip.isGap }!.end, accuracy: 0.05, "no black after the last thing")
         try d.change("back") { $0.editClips([up.id]) { $0 = $0.reversing(to: "turned.mov", length: 8) } }
         XCTAssertEqual(d.project.clipAnywhere(up.id)?.mediaFile, "turned.mov")
         XCTAssertEqual(over().first, "2.00+4.00", "still as fast as it was")
