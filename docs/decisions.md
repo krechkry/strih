@@ -2,6 +2,17 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, složky a roztřídění záběrů (Mac / 2.0 / 07)
+Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi to automaticky roztřídilo a pojmenovalo třeba sound effects, protože ty často jsou stažený a jsou debilně pojmenovaný".
+- Složky a jména jsou uložené vedle projektu, ne v něm a ne na disku. Formát projektu se nemění, starší projekt se otevře stejný a soubor se nikdy nepřejmenuje ani nepřesune. Původní název je v bublině a hledání ho najde.
+- Smazaná složka vrátí záběry o úroveň výš. Záběr jde z projektu vyřadit jen zvlášť.
+- Roztřídit nehádá. Co appka nepozná, nechá venku a řekne to, stejně tak soubor, který nejde přečíst (i s důvodem). Radši prázdné místo než špatné jméno.
+- Zvuky poslouchá rozpoznávání, které je přímo v macOS. Nic se nestahuje a nic neodchází z Macu. Efekty do videa (švih, náraz, riser) systém nezná, ty appka pozná podle průběhu hlasitosti a výšky.
+- Přejmenuje se jen zvuk, jehož jméno nic neříká (číslice, "download (12)", "Track07"). Videa a fotky si jména nechají, čísla z kamery jsou k něčemu.
+- Co člověk zařadil nebo pojmenoval sám, na to tlačítko ani Claude nesahá. Claude smí, jen když mu o to člověk výslovně řekne.
+- Hlas a mluvené záběry se pojmenují podle toho, co se v nich říká, ne podle toho, kdo to je. Jméno člověka appka neodhaduje.
+- Bez vlastních pravidel a chytrých složek. Nejdřív ať je jasné, že stačí tohle.
+
 ## 2026-12-24: Mac 2.0, kdo mluví (Mac / 2.0 / 02)
 Krystof schválil, že Mac smí stáhnout další model na rozlišení hlasů ("Ano, přidej to").
 - Stahuje se 22 MB a jen po kliknutí. Appka se zeptá nad přepisem rozhovoru, protože tam to je potřeba, a jednou odmítnuté už nenabízí.

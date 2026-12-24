@@ -54,6 +54,29 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Zvětšit okno** (dvojklik nahoře, zelené tlačítko s Option, menu Okno) ho roztáhne přes celou volnou plochu a podruhé vrátí. Bere v potaz, co má člověk pro dvojklik nastavené v systému. V okně jiné velikosti se timeline zase vejde celá.
 - Číslo verze a buildu je dole v Nastavení.
 
+## Složky a roztřídění (2026-12-24)
+- **Složky** (`Mac/App/Folders.swift`, pravidla `Mac/Edit/Shelf.swift`) jsou pod sebou, rozbalovací a i v sobě, v seznamu i v náhledech. Při posouvání zůstává nahoře jméno složky, ve které člověk zrovna je. S Option se otevře nebo zavře i všechno uvnitř.
+- Přetáhnout jde jeden i víc označených záběrů, celá složka i soubory z Finderu rovnou do složky. Zavřená složka se nad ní za chvilku otevře, seznam se u kraje sám posouvá. Složka z Finderu si nechá svoje členění.
+- Řazení platí uvnitř složek. Filtr, "ve videu ještě není" a hledání ukážou složky, ve kterých něco našly, a počítají jen to nalezené.
+- **Roztřídit** (`Mac/App/SortCard.swift`) otevře přehled: co kam půjde, proč, a jak se to přejmenuje. Zvuk jde rovnou pustit, u každé věci jde vybrat jinou složku, nechat staré jméno nebo ji vynechat. Projekt se změní až po potvrzení a je to jeden krok zpět. Jde třídit celý projekt, jen označené, nebo jen vnitřek jedné složky.
+- Podruhé to doplní jen nové věci. Čeho se dotkl člověk, to zůstane.
+- **Claude** má nástroj `organize`: bez úprav vypíše složky a ke každé věci délku, co je slyšet, co se říká a co by udělalo tlačítko. S úpravami jich udělá hodně najednou, všechny, nebo žádnou. V panelu Claude je to jedna věc s tlačítkem Vrátit.
+
+**Změřeno na nahrávkách, podle kterých se pravidla nepsala** (340 kusů: sbírka ESC-50, archiv zvuků BBC, volné balíčky filmových efektů, hudba z netlabelů, namluvené básničky a povídky v 5 jazycích, jména skrytá):
+
+| Co | Kusů | Složka správně | Špatně | Nechá venku | Dostane jméno | Z toho sedí |
+|---|---|---|---|---|---|---|
+| Běžné zvuky (ESC-50) | 150 | 149 | 0 | 1 | 111 | 101 |
+| Archiv BBC | 100 | 81 | 0 | 19 | 57 | 49 |
+| Filmové efekty a ruchy | 44 | 33 | 0 | 11 | 17 | 8 |
+| Hudba | 22 | 21 | 0 | 1 | | |
+| Mluvené slovo | 24 | 24 | 0 | 0 | | |
+| Celkem | 340 | 308 (91 %) | 0 | 32 | 185 | 158 (85 %) |
+
+Zvukové efekty a jejich podsložka Atmosféry se počítají jako jedna složka, hranice mezi nimi není ostrá. Nejslabší jsou ruchy z ateliéru: šíp, meč a vrzání dřeva slyší systém jako dveře. Výstřel si plete s ohňostrojem a odpal rakety s bouřkou. Proto se před potvrzením dá každý zvuk pustit.
+
+Rychlost na Mac Studiu: 216 zvuků poslechne za pár vteřin. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad).
+
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
 - Panel ukazuje, co dělá a co udělal. Poslední věc jde vrátit, u starších "Vrátit až sem", a "Zpět na moji verzi" zahodí všechno, co udělal od poslední úpravy člověka. Schvalovat nic netřeba, návrhy jsou jen možnost.

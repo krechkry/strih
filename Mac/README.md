@@ -45,6 +45,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Přehled záběrů** (`storyboard`): celý projekt, složka nebo jeden záběr v pár obrázcích, s časy, slovy a zvuky. `takes` najde stejnou větu řečenou víckrát.
 - **Kdo mluví** (`voices`): hlas 1, hlas 2 u každé věty, stejné číslo v celém projektu, hlasy jdou pojmenovat. Potřebuje jedno stažení (22 MB), v okně se nabídne samo, bez okna `Mac/edit.sh voices --download`. Čísla a licence: `docs/mac-native.md`, Kdo mluví.
 - **Jmenovky** (`lower_third`, `name_style`): jméno a titul, jeden vzhled pro celý projekt, místo si najdou samy.
+- **Složky a jména záběrů** (`organize`): vypíše, co je v kterých složkách a co je na čem slyšet, zakládá složky, přesouvá a pojmenovává hodně věcí najednou. Jeden krok zpět, soubory na disku se nemění. Co zařadil člověk, nechá být.
 - **Hromadně podle podmínky**: noční záběry, jen hluk, LOG, tváře, co je na obraze, čas natočení.
 - **Kontrola** (`check`): střih ve slově, titulky přes obličej, pod tlačítky Reels nebo mimo obraz, řeč bez titulků, slyšitelný hluk, ztlumený pozdrav, text přes obličej, LOG bez filtru, stejný záběr dvakrát, střih mimo dobu, rozmazaný záběr, délka proti zadání.
 - **Export** (`export`): náhled 720p, `mobile` (náhled do 30 MB, který projde do mobilu), 1080p, plná kvalita. Do podsložky `BOMBOCUT` u záběrů, nikdy nic nepřepíše. Hotový soubor si program sám pustí a změří: černý nebo stojící obraz, hlasitost, ticho, kolika slovům z titulků je rozumět a jestli u střihu nezůstal kus vystřiženého slova.
@@ -64,11 +65,15 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Footage/Telling.swift`, `Voices.swift` | kdo kdy mluví: poslech po deseti minutách a roztřídění úseků podle hlasu |
 | `Footage/Cast.swift` | hlasy celého projektu dohromady, jejich čísla a jména |
 | `Footage/VoicesModel.swift` | stažení modelů na hlasy a jejich kontrola |
+| `Footage/Ear.swift` | poslech celého zvuku: co v něm slyší systém a jak se mění hlasitost a výška |
+| `Footage/Sorting.swift`, `SortPlan.swift` | kam zvuk, video nebo fotka patří a jak se má jmenovat, co je nesmyslné jméno, a převod na složky |
 | `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
 | `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
 | `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |
 | `Edit/ProjectDoc.swift` | verze, krok zpět, návrhy, zámky, deník |
 | `Edit/Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
+| `Edit/Shelf.swift` | složky a jména záběrů projektu, bez okna |
+| `Edit/Organizing.swift` | nástroj `organize` pro model |
 | `Edit/EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov, podmínky) |
 | `Edit/DocText.swift` | projekt převedený na text |
 | `Edit/Checks.swift` | střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
