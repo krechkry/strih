@@ -103,7 +103,12 @@ extension Project {
     /// a sound that goes on): the video stays as long as it was, at most to the end of the last such thing.
     mutating func holdEnd(_ end: Double) {
         let last = max(overlays.map(\.end).max() ?? 0, audio.map { $0.start + $0.duration }.max() ?? 0)
-        let to = min(end, last), now = duration
+        reach(min(end, last))
+    }
+
+    /// The video lasts at least until `to`: nothing on the first track there, what is on the others shows.
+    mutating func reach(_ to: Double) {
+        let now = duration
         guard to - now > Self.gapMin else { return }
         if clips.last?.isGap == true {
             clips[clips.count - 1].outPoint += to - now
@@ -212,6 +217,15 @@ extension Project {
         let length = new.reduce(0) { $0 + $1.duration }
         guard length > Self.gapMin else { return 0 }
         let t = max(0, t)
+        var out = opened(at: t, length)
+        var at = t
+        for var c in new { c.cut = nil; out.append(Placed(clip: c, start: at)); at += c.duration }
+        setPlaced(out)
+        return length
+    }
+
+    /// The clips with `length` seconds of room made at `t`; one that plays there is cut.
+    func opened(at t: Double, _ length: Double) -> [Placed] {
         var out: [Placed] = []
         for p in placedClips {
             if p.end <= t + Self.gapMin / 2 { out.append(p); continue }
@@ -228,10 +242,7 @@ extension Project {
                 out.append(Placed(clip: tail, start: t + length))
             }
         }
-        var at = t
-        for var c in new { c.cut = nil; out.append(Placed(clip: c, start: at)); at += c.duration }
-        setPlaced(out)
-        return length
+        return out
     }
 
     // MARK: Trimming without moving the rest
@@ -288,32 +299,29 @@ extension Project {
 
     // MARK: The hand's edits
 
-    /// Cuts everything `ids` name (or the clip under `t`) at `t`.
+    /// Cuts everything `ids` name at `t`. When none of it is there: whatever lies under `t` on the picture tracks (but
+    /// not on locked ones).
     mutating func split(_ ids: Set<UUID>, at t: Double) throws {
-        var any = false
-        if ids.isEmpty || clips.contains(where: { ids.contains($0.id) }) || !(overlays.contains { ids.contains($0.id) } || audio.contains { ids.contains($0.id) }) {
-            if let (c, start) = clip(at: t), !c.isGap, let new = c.halvesNew(at: t - start) {
-                try apply(.split(clip: c.id, at: c.retime.source(atLocal: t - start), new: new))
-                any = true
-            }
+        var any = false, ids = ids
+        let under = { (a: Double, b: Double) in t > a + 0.05 && t < b - 0.05 }
+        let pieces = picture.all.filter { under($0.start, $0.end) }.map(\.id)
+        if ids.isDisjoint(with: pieces), !audio.contains(where: { ids.contains($0.id) && under($0.start, $0.end) }) { ids = Set(pieces).subtracting(locked) }
+        if let (c, start) = clip(at: t), ids.contains(c.id), !c.isGap, let new = c.halvesNew(at: t - start) {
+            try apply(.split(clip: c.id, at: c.retime.source(atLocal: t - start), new: new))
+            any = true
         }
         for o in overlays where ids.contains(o.id) && t > o.start + 0.05 && t < o.end - 0.05 {
-            guard let a = o.trimmed(head: 0, tail: o.end - t), var b = o.trimmed(head: t - o.start, tail: 0) else { continue }
+            guard case .layer(let a)? = Piece.layer(o).part(from: 0, to: t - o.start, canvas.aspect),
+                  case .layer(var b)? = Piece.layer(o).part(from: t - o.start, to: o.duration, canvas.aspect) else { continue }
             b.id = .made(from: o.id.uuidString, "after", String(t))
-            let k = overlays.firstIndex { $0.id == o.id }!
+            guard let k = overlays.firstIndex(where: { $0.id == o.id }) else { continue }
             overlays[k] = a
             overlays.insert(b, at: k + 1)
             any = true
         }
         for a in audio where ids.contains(a.id) && t > a.start + 0.05 && t < a.end - 0.05 {
-            var x = a, y = a
-            x.duration = t - a.start
-            x.fadeOut = nil
+            guard let x = a.part(from: 0, to: t - a.start), var y = a.part(from: t - a.start, to: a.duration) else { continue }
             y.id = .made(from: a.id.uuidString, "after", String(t))
-            y.start = t
-            y.duration = a.end - t
-            y.inPoint = a.inPoint + (t - a.start) * a.speed
-            y.fadeIn = nil
             let k = audio.firstIndex { $0.id == a.id }!
             audio[k] = x
             audio.insert(y, at: k + 1)

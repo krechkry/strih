@@ -123,10 +123,18 @@ extension Project {
 
     /// An edit of the hand in the window, which has no command of its own (a drag, a slider, typing). Captions and
     /// layers go with their footage as with any command, music and sounds stay where the hand left them. `still`: the
-    /// rest of the timeline doesn't move (a clip taken out leaves an empty place), so the layers stay too.
-    mutating func edit(still: Bool = false, _ body: (inout Project) throws -> Void) throws {
+    /// rest of the timeline doesn't move (a clip taken out leaves an empty place), so the layers stay too. `settled`:
+    /// `body` put everything on every track where it belongs.
+    mutating func edit(still: Bool = false, settled: Bool = false, _ body: (inout Project) throws -> Void) throws {
         var p = self
         try body(&p)
+        if settled {
+            p.settleStacks()
+            p.normalizeOverlays()
+            p.cleanStacks()
+            self = p
+            return
+        }
         let sounds = p.audio, layers = p.overlays
         p.settle(from: self, trimmed: false)
         p.audio = sounds
