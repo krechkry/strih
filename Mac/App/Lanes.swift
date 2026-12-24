@@ -40,8 +40,12 @@ struct Lanes: Equatable {
             if thin.contains(lane) { return 2 * h - usual }
             guard lane == main else { return h }
             // slowly down to where a transition still fits on it, and only when all the others are bands the rest
-            let slow = usual - (usual - max(h, Lanes.least)) * (usual - Lanes.mainLow) / (usual - Lanes.least)
-            return h >= Lanes.least ? slow : Lanes.least + (Lanes.mainLow - Lanes.least) * max(0, h - Lanes.lowest) / (Lanes.least - Lanes.lowest)
+            if h >= Lanes.least {
+                let part: Double = (usual - h) / (usual - Lanes.least)
+                return usual - part * (usual - Lanes.mainLow)
+            }
+            let part: Double = max(0, h - Lanes.lowest) / (Lanes.least - Lanes.lowest)
+            return Lanes.least + part * (Lanes.mainLow - Lanes.least)
         }
         var isSet: Bool { common != nil || lanes.contains { own[$0] != nil } }
         func needs(_ auto: Double) -> Double { lanes.reduce(rest + Lanes.gap) { $0 + high($1, auto) + Lanes.between } }
