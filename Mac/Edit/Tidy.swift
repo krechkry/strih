@@ -26,6 +26,8 @@ struct Tidied: Equatable {
     var locked: [Lock] = []
     /// Kinds on more tracks because the switches at their heads differ.
     var switched: [TrackKind] = []
+    /// What the first track of the first of them is called at its head.
+    var called: String?
     /// Names given by hand that are gone, because most of their things came to a track with another name.
     struct Unnamed: Equatable { var name: String, on: String }
     var unnamed: [Unnamed] = []
@@ -182,6 +184,7 @@ extension Project {
         did.locked = locks(lane, pics?.lane ?? lane, sound: false) + locks(ear, heard?.lane ?? ear, sound: true)
         guard pics != nil || heard != nil else {
             did.seen = sorts.seen(did.crossed.first)
+            did.called = did.switched.first.flatMap(sorts.first)
             return (self, did)
         }
         let newLane = pics?.lane ?? lane, newEar = heard?.lane ?? ear
@@ -219,8 +222,10 @@ extension Project {
         if pics != nil { q.lieOn(newLane) }
         if heard != nil { for k in q.audio.indices { q.audio[k].lane = newEar[q.audio[k].id] } }
         q.applySwitches()
-        if !did.locked.isEmpty { let s = q.sorts(); for k in did.locked.indices { did.locked[k].seen = [sorts.names[did.locked[k].was], s.names[did.locked[k].now]].compactMap { $0 } } }
-        if let c = did.crossed.first { did.seen = q.sorts().seen(c) }
+        let after = q.sorts()
+        for k in did.locked.indices { did.locked[k].seen = [sorts.names[did.locked[k].was], after.names[did.locked[k].now]].compactMap { $0 } }
+        did.seen = after.seen(did.crossed.first)
+        did.called = did.switched.first.flatMap(after.first)
         return (q, did)
     }
 
@@ -417,7 +422,10 @@ extension Tidied {
         }.joined(separator: ", ")
         if locked.count == 1 { out.append(L("\(names) is locked, nothing on it changed.", "Stopa \(names) je zamčená, nic se na ní nezměnilo.")) }
         if locked.count > 1 { out.append(L("\(names) are locked, nothing on them changed.", "Stopy \(names) jsou zamčené, nic se na nich nezměnilo.")) }
-        if let k = switched.first, locked.isEmpty { out.append(L("\"\(k.name)\" has more tracks, because some of them are hidden, silent or alone.", "„\(k.name)“ má víc stop, protože některé z nich jsou skryté, ztlumené nebo sólo.")) }
+        if let k = switched.first, locked.isEmpty {
+            let name = called ?? k.name
+            out.append(L("\"\(name)\" has more tracks, because some of them are hidden, silent or alone.", "„\(name)“ má víc stop, protože některé z nich jsou skryté, ztlumené nebo sólo."))
+        }
         if let u = unnamed.first {
             let more = unnamed.count - 1
             out.append(more == 0 ? L("The name \"\(u.name)\" is gone, its things are on \"\(u.on)\" now.", "Jméno „\(u.name)“ zmizelo, věci z té stopy jsou teď na stopě „\(u.on)“.")
@@ -441,6 +449,11 @@ extension Tidied {
 }
 
 private extension Sorts {
+    /// What the track of a kind closest to the line is called.
+    func first(_ k: TrackKind) -> String? {
+        let sound = [.voice, .music, .sounds].contains(k)
+        return (sound ? sounds : pictures).filter { $0.value == k }.keys.min().map { name($0, sound: sound) }
+    }
     /// The names of the highest track of the upper kind and of the nearest one under it with the lower kind.
     func seen(_ c: Tidied.Over?) -> [String] {
         guard let c, let low = pictures.filter({ $0.value == c.low }).keys.min() else { return [] }

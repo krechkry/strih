@@ -44,7 +44,12 @@ final class LanesTests: XCTestCase {
         // other things on it change nothing
         p.overlays[0].kind = .text("T")
         XCTAssertEqual(names(p), ["Video", "Dron", "B-roll", "Music"])
-        // the same name by hand: the other one gets the number
+        // the same name by hand: the other one gets a number nobody has
+        p.call(track: "V2", "Video")
+        XCTAssertEqual(names(p), ["Video", "Video", "B-roll", "Music"])
+        var three = T.project([T.clip("a", 60)], [T.text(2, 0, 5), T.shot(3, 0, 5), T.shot(4, 0, 5)])
+        three.call(track: "V2", "b-roll 2")
+        XCTAssertEqual(names(three), ["Video", "b-roll 2", "B-roll", "B-roll 3", "Sound"])
         p.call(track: "V2", "B-roll")
         XCTAssertEqual(names(p), ["Video", "B-roll", "B-roll 2", "Music"])
         // it is saved with the project, and a switch leaves it alone
@@ -72,6 +77,35 @@ final class LanesTests: XCTestCase {
         XCTAssertEqual(names(p.tidied().project), ["Hlavní", "Dron", "Texts", "Voice", "Ruchy"])
     }
 
+    /// A track between others with nothing on it can be hidden, locked and played alone like any other.
+    func testSwitchesOfAnEmptyTrack() {
+        var p = T.project([T.clip("a", 9)], [T.text(3, 0, 5)], [T.sound("m", 3, 0, 5)])
+        for w in [Project.Switch.hidden, .silent, .locked] { p.flip(w, "V2"); XCTAssertTrue(p.isOn(w, "V2")); p.flip(w, "V2"); XCTAssertFalse(p.isOn(w, "V2")) }
+        p.flip(.locked, "A2")
+        XCTAssertTrue(p.isOn(.locked, "A2"))
+        // alone it doesn't silence the others until something is on it
+        p.flip(.alone, "A2")
+        XCTAssertTrue(p.isOn(.alone, "A2"))
+        XCTAssertFalse(p.audio[0].isOff)
+        XCTAssertGreaterThan(p.clips[0].volume, 0)
+        p.audio.append(T.sound("s", 2, 0, 5))
+        p.applySwitches()
+        XCTAssertEqual(p.audio.map(\.isOff), [true, false])
+        XCTAssertEqual(p.clips[0].volume, 0)
+        p.audio.removeLast()
+        p.flip(.alone, "A2")
+        // what comes there after that is hidden too, and gone tracks have no switches
+        p.flip(.hidden, "V2")
+        p.overlays.append(T.shot(2, 0, 5))
+        p.normalizeOverlays()
+        p.applySwitches()
+        XCTAssertEqual(p.overlays.filter(\.isOff).count, 1)
+        p.overlays = []
+        p.audio = []
+        p.applySwitches()
+        XCTAssertNil(p.tracks)
+    }
+
     // MARK: Heights and the line
 
     private func side(_ n: Int, _ common: Double? = nil, _ own: [Int: Double] = [:], sounds: Bool = false) -> Lanes.Side { .init(lanes: Array(1...n), common: common, own: own, rest: sounds ? Lanes.under : Lanes.over) }
@@ -83,18 +117,109 @@ final class LanesTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(r.line - 26 - Lanes.gap - 64, 64)
         // the second track comes and the line stays
         XCTAssertEqual(Lanes(top: 26, bottom: 286, pics: side(2), sounds: side(1, sounds: true), kept: r.line).line, max(r.line, 26 + side(2).needs(64)))
-        // many of them get lower, then each side has its half
-        let many = Lanes(top: 26, bottom: 286, pics: side(6), sounds: side(6, sounds: true))
-        XCTAssertEqual([many.pic, many.sound], [44, 34])
+        // many of them get lower until all are seen
+        for (n, m) in [(3, 2), (4, 3), (5, 3), (6, 4)] {
+            for bottom in [286.0, 320, 400, 600] {
+                var pics = side(n)
+                pics.spare = 20
+                let r = Lanes(top: 26, bottom: bottom, pics: pics, sounds: side(m, sounds: true)), room = bottom - 26
+                guard pics.needs(Lanes.least) - 20 + side(m, sounds: true).needs(Lanes.least) <= room else { XCTAssertEqual([r.pic, r.sound], [18, 18]); continue }
+                XCTAssertLessThanOrEqual(pics.needs(r.pic) - 20, r.line - 26, "\(n) \(m) \(bottom)")
+                XCTAssertLessThanOrEqual(side(m, sounds: true).needs(r.sound), bottom - r.line, "\(n) \(m) \(bottom)")
+                XCTAssertTrue(r.pic <= Lanes.pic && r.sound <= Lanes.sound && r.pic >= r.sound)
+            }
+        }
+        // more than fits even as thin bands: each side has its half and scrolls
+        let many = Lanes(top: 26, bottom: 286, pics: side(9), sounds: side(9, sounds: true))
+        XCTAssertEqual([many.pic, many.sound], [18, 18])
         XCTAssertEqual(many.line, 26 + 143)
-        // three and two just fit when the room for a new one goes
-        var pics = side(3)
-        pics.spare = 20
-        let five = Lanes(top: 26, bottom: 273, pics: pics, sounds: side(2, sounds: true))
-        XCTAssertLessThanOrEqual(3 * (five.pic + Lanes.between) + Lanes.gap, five.line - 26)
-        XCTAssertLessThanOrEqual(side(2, sounds: true).needs(five.sound), 273 - five.line)
         // one side that needs little gives the rest to the other
-        XCTAssertEqual(Lanes(top: 26, bottom: 286, pics: side(6), sounds: side(1, sounds: true)).line, 286 - side(1, sounds: true).needs(34))
+        XCTAssertEqual(Lanes(top: 26, bottom: 286, pics: side(12), sounds: side(1, sounds: true)).line, 286 - side(1, sounds: true).needs(18))
+    }
+
+    func testEmptyTracksGetThinFirst() {
+        var pics = side(4)
+        pics.thin = [2, 3]
+        let r = Lanes(top: 26, bottom: 286, pics: pics, sounds: side(1, sounds: true))
+        XCTAssertLessThan(pics.high(2, r.pic), pics.high(1, r.pic))
+        XCTAssertGreaterThan(r.pic, Lanes(top: 26, bottom: 286, pics: side(4), sounds: side(1, sounds: true)).pic)
+        // with enough room they are as high as the others, and a height by hand counts for them too
+        XCTAssertEqual(pics.high(2, 64), 64)
+        pics.own = [2: 50]
+        XCTAssertEqual(pics.high(2, 20), 50)
+    }
+
+    /// The video stays readable while the others are thin bands already, but a height set for all can make a band of it.
+    func testTheVideoIsTheLastToGetThin() {
+        var pics = side(4)
+        (pics.main, pics.thin) = (1, [4])
+        let r = Lanes(top: 26, bottom: 270, pics: pics, sounds: side(3, sounds: true))
+        XCTAssertGreaterThanOrEqual(pics.high(1, r.pic), Lanes.mainLow)
+        XCTAssertTrue(Lanes.hasJoins(pics.high(1, r.pic)))
+        XCTAssertLessThan(pics.high(2, r.pic), pics.high(1, r.pic))
+        XCTAssertLessThanOrEqual(pics.high(4, r.pic), pics.high(2, r.pic))
+        // from the highest to the lowest without a jump
+        var last = pics.high(1, Lanes.most)
+        for h in stride(from: Lanes.most, through: Lanes.lowest, by: -1) {
+            pics.common = h
+            XCTAssertTrue((0...3).contains(last - pics.high(1, 0)), "\(h)")
+            last = pics.high(1, 0)
+        }
+        XCTAssertEqual((1...4).map { pics.high($0, 0) }, [18, 18, 18, 18])
+        XCTAssertEqual(Lanes.grown(20, ["V2": 128], by: 0.001, low: Lanes.lowest).common, 20 * 18 / 128, accuracy: 0.01)
+        XCTAssertEqual(Lanes.grown(20, [:], by: 0.001, low: Lanes.lowest).common, Lanes.lowest)
+    }
+
+    /// The line moved by a hair changes the heights by a hair, wherever it is and however many tracks there are.
+    func testNothingJumpsWithTheLine() {
+        for (n, m, main) in [(1, 1, nil), (2, 1, 1), (3, 2, nil), (3, 2, 1), (5, 3, 1)] as [(Int, Int, Int?)] {
+            var pics = side(n), sounds = side(m, sounds: true)
+            (pics.spare, pics.main, sounds.usual) = (20, main, Lanes.sound)
+            let own = Lanes(top: 0, bottom: 300, pics: pics, sounds: sounds)
+            func at(_ y: Double) -> Lanes { Lanes(top: 0, bottom: 300, pics: pics, sounds: sounds, part: y / 300) }
+            XCTAssertEqual([at(own.line).pic, at(own.line).sound], [own.pic, own.sound])
+            for y in stride(from: 34.0, to: 264, by: 2) {
+                let a = at(y), b = at(y + 2)
+                XCTAssertTrue((0...3).contains(b.pic - a.pic) && (0...3).contains(a.sound - b.sound), "\(n) \(m) \(y): \(a) \(b)")
+            }
+        }
+    }
+
+    func testAllOfASideKeepsItsProportions() {
+        // one is at the end already, the others go on, and back it is as it was
+        let down = Lanes.grown(64, ["V2": 128], by: 0.2)
+        XCTAssertEqual(down.common, 12.8, accuracy: 0.01)
+        XCTAssertEqual(down.own["V2"]!, 25.6, accuracy: 0.01)
+        let back = Lanes.grown(down.common, down.own, by: 5)
+        XCTAssertEqual([back.common, back.own["V2"]!], [64, 128])
+        // it ends when all of them are at the end
+        XCTAssertEqual(Lanes.grown(64, ["V2": 128], by: 0.001).own["V2"], Lanes.least)
+        XCTAssertEqual(Lanes.grown(64, [:], by: 0.001).common, Lanes.least)
+        XCTAssertEqual(Lanes.grown(64, ["V2": 128], by: 100).common, Lanes.most)
+        XCTAssertEqual(Lanes.grown(10, [:], by: 0.5).common, 10)
+    }
+
+    func testHeightsGoWithWhatIsOnTheTrack() {
+        let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+        func follow(_ own: [String: Double], _ was: [UUID: String], _ now: [UUID: String]) -> [String: Double] { Lanes.follow(own, was: was, now: now, tracks: Set(now.values).union(["V1", "A1"])) }
+        let was = [a: "V1", b: "V2", c: "V3", d: "V3"]
+        // nothing changed, one more thing, one less
+        XCTAssertEqual(follow(["V3": 90], was, was), ["V3": 90])
+        XCTAssertEqual(follow(["V3": 90], was, was.merging([UUID(): "V2"]) { a, _ in a }), ["V3": 90])
+        XCTAssertEqual(follow(["V3": 90], was, [a: "V1", b: "V2", c: "V3"]), ["V3": 90])
+        // the tracks change places
+        XCTAssertEqual(follow(["V3": 90], was, [a: "V1", b: "V3", c: "V2", d: "V2"]), ["V2": 90])
+        XCTAssertEqual(follow(["V2": 30, "V3": 90], was, [a: "V1", b: "V3", c: "V2", d: "V2"]), ["V2": 90, "V3": 30])
+        // gone with everything on it, and never on what comes to its place
+        XCTAssertEqual(follow(["V3": 90], was, [a: "V1", b: "V2"]), [:])
+        XCTAssertEqual(follow(["V2": 90], was, [a: "V1", c: "V2", d: "V2"]), [:])
+        // one thing put on another track changes neither of them
+        XCTAssertEqual(follow(["V3": 90], was, [a: "V1", b: "V2", c: "V3", d: "V2"]), ["V3": 90])
+        XCTAssertEqual(follow(["V2": 40], was, [a: "V1", b: "V2", c: "V3", d: "V2"]), ["V2": 40])
+        // two tracks become one: the height comes along
+        XCTAssertEqual(Lanes.follow(["V4": 70], was: [a: "V1", b: "V3", c: "V4"], now: [a: "V1", b: "V3", c: "V3"], tracks: ["V1", "V3"]), ["V3": 70])
+        // another project: only what has no track goes
+        XCTAssertEqual(follow(["V2": 40, "V7": 40], [:], was), ["V2": 40])
     }
 
     func testNoRoomAtAll() {
@@ -136,6 +261,13 @@ final class LanesTests: XCTestCase {
         XCTAssertEqual(Lanes.wave(64), 20)
         XCTAssertEqual(Lanes.wave(Lanes.least), 0)
         XCTAssertGreaterThan(Lanes.wave(200), Lanes.wave(100))
-        XCTAssertTrue(Lanes.isLow(Lanes.least) && !Lanes.isLow(Lanes.lowSound) && Lanes.hasMarks(Lanes.lowPic) && !Lanes.hasMarks(30))
+        XCTAssertTrue(Lanes.isLow(Lanes.least) && !Lanes.isLow(Lanes.sound))
+        // under the name (to 20), then a transition, then the diamonds (from 18 over the bottom)
+        for h in stride(from: Lanes.least, through: Lanes.most, by: 1) {
+            if Lanes.hasKeys(h) { XCTAssertGreaterThanOrEqual(h - 18, 20) }
+            if Lanes.hasJoins(h) { XCTAssertTrue(Lanes.join(h) >= 6 && 22 + Lanes.join(h) <= h - 16, "\(h)") }
+            if Lanes.hasCurve(film: h) { XCTAssertGreaterThanOrEqual(h / 2, 20) }
+        }
+        XCTAssertTrue(Lanes.hasCurve(film: Lanes.pic - Lanes.wave(Lanes.pic)) && Lanes.hasJoins(Lanes.pic) && !Lanes.hasKeys(30))
     }
 }

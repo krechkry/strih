@@ -547,7 +547,7 @@ final class Session {
         }
     }
 
-    /// Files let go on the window wait in Footage. Said when that isn't seen: another panel is open, or it is a sound.
+    /// Files let go on the window wait in Media. Said when that isn't seen: another panel is open, or it is a sound.
     private func sayWhere(_ new: [Shot]) {
         let sounds = new.allSatisfy { $0.kind == .sound }
         guard tab != .shots || sounds else { return }

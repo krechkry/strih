@@ -311,7 +311,7 @@ private struct LevelStep: View {
             if s.part != nil { AllOfIt() }
             let song = vlog && !music ? s.waitingSong : nil
             if let x = song {
-                Text(L("“\(x.name)” waits in Media.", "V Záběrech čeká „\(x.name)“.")).font(.system(size: 12.5)).foregroundStyle(Ink.text).lineLimit(2)
+                Text(L("“\(x.name)” waits in Media.", "V Médiích čeká „\(x.name)“.")).font(.system(size: 12.5)).foregroundStyle(Ink.text).lineLimit(2)
                 Button(L("Put it under the video", "Dát pod video")) { s.playUnder(x) }.buttonStyle(Main())
             }
             HStack(spacing: 8) {

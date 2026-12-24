@@ -36,13 +36,18 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Titulky: přepínač Opravit text (mění jen slova) a Stříhat podle textu (smazaná slova zmizí z videa). Styl platí pro celou stopu, i po rozdělení věty nebo po načtení SRT. Tažení v obraze hne označenou větou a nabídne použít na všechny.
 
 ## Jména a výšky stop (2026-12-24)
-- **Jméno** je podle toho, čeho je na stopě nejvíc: Video, Ilustrační, Texty, GIFy, Fotky, Vrstvy úprav, Titulky, Komentář, Hudba, Zvuky. Dvě stejné mají číslo (Video, Video 2), počítá se od předělu. Jméno se přepočítá až po úpravě, během tažení stojí. Pravidlo: `Mac/Edit/Kinds.swift` (`sorts`, `trackName`), stejné pro barvy i Uklidit.
+- **Jméno** je podle toho, čeho je na stopě nejvíc: Video, Ilustrační, Texty, GIFy, Fotky, Vrstvy úprav, Titulky, Komentář, Hudba, Zvuky. Dvě stejné mají číslo (Ilustrační, Ilustrační 2), počítá se od předělu a čísla se vyhýbají jménům zadaným ručně. V1 je vždycky Video, stopa bez ničeho je Prázdná. Jméno se přepočítá až po úpravě, během tažení stojí. Pravidlo: `Mac/Edit/Kinds.swift` (`sorts`, `trackName`), stejné pro barvy i Uklidit.
 - **Vlastní jméno**: dvojklik na jméno nebo pravé tlačítko. Uložené v projektu (`TrackSwitches.names`, klíče "V2", "A1", "T1"), je to krok zpět, úklid ho odnese se stopou. Prázdné vrátí jméno podle obsahu.
 - **Předěl** se chytá kdekoliv po celé šířce, dvojklik ho vrátí. Když se stopy na svou stranu nevejdou, posouvá se jen ta strana (kolečko nad ní, proužek vpravo ukazuje kde).
 - **Výšky**: Shift a kolečko nad obrazem mění všechny obrazové stopy, nad zvukem všechny zvukové. Jedna stopa se táhne za okraj hlavičky dál od předělu, dvojklik na okraj ji vrátí. Nejmenší je 18 bodů, pořád jde vybrat, posunout i zkrátit. Počítá to `Mac/App/Lanes.swift` bez okna (testy `LanesTests`).
+- **Samy od sebe** se stopy vejdou všechny: když je málo místa, nejdřív se ztenčí prázdné stopy a texty, pak ostatní, Video zůstává nejdéle čitelné (`Lanes.Side.high`). Stejný tvar platí i pro společnou výšku ze Shiftu a kolečka, takže nic neposkočí. Tažený předěl mění výšky plynule, po bodech.
+- **Výška jedné stopy** jde s tím, co na ní je: když úklid nebo přesun klipů stopu přečísluje, výška jde s ní, když stopa zmizí, zmizí i výška. Krok zpět ji vrátí (`Lanes.follow`).
+- **Co přibylo nebo přešlo na jinou stopu**, k tomu se strana posune, ať je to vidět. Než se klip pustí na novou obrazovou stopu, titulky jí uhnou.
+- **Co se kam vejde** (`hasKeys` od 40 bodů, `hasJoins` od 44, `hasCurve` podle výšky obrázků): klíčové snímky, přechody a křivka jsou vidět jen tam, kde se nepřekryjí se jménem a mezi sebou.
 - **Kolečko**: samotné posouvá stopy nahoru a dolů (a když je vidět všechno, tak v čase), Option přibližuje, Cmd posouvá v čase. Je to i v Nastavení, Klávesy, na konci seznamu.
 - **Náhledy** jdou vypnout: klip je pak čistá barva podle druhu se jménem, vlna zůstává a obrázky se vůbec nečtou.
-- **Klip bez zvuku** nemá zvukový pruh. Oddělený zvuk nenechá nic, klip ztlumený na nulu má malý přeškrtnutý reproduktor. Ztlumená stopa pruh má, jen bledý.
+- **Klip bez zvuku** nemá zvukový pruh. Oddělený zvuk nenechá nic, klip ztlumený na nulu má malý přeškrtnutý reproduktor. Ztlumená stopa pruh má, jen bledý. Skryté, ztlumené a zamčené klipy zblednou, jejich jméno jde pořád přečíst.
+- **Přepínače** jdou zapnout i na prázdné stopě a platí pro to, co na ni přijde. Sólo prázdné stopy ostatní neztlumí, dokud na ní nic není.
 - **Nastavení timeline** je ikona úplně vlevo v liště (`Mac/App/TrackLook.swift`): náhledy, výška obrazu a zvuku, vrátit výšky, Uklidit. Nová volba je jeden řádek navíc. Totéž je v menu Zobrazení.
 
 ## Označený úsek In a Out (2026-12-24)
@@ -210,7 +215,7 @@ Krystof: "přidej podcast, nejenom klipy z podcastu, ale aby si v tom člověk m
 
 **Podcast**
 1. *Kamery a zvuk.* Appka srovná kamery a mikrofony podle zvuku a u každého souboru napíše, co to je a jak je srovnaný. Co srovnat nejde, řekne a nabídne: srovnat ručně (tahem proti zvuku ostatních, s poslechem obou), nebo nepoužít. Kameru i zvuk jde přidat později.
-2. *Stříhej čtením.* Smazaná věta zmizí ze všech kamer a mikrofonů naráz.
+2. *Stříhej čtením.* Smazaná věta zmizí ze všech kamer a mikrofonů naráz. Kdo mluví, píše se do textu podle mikrofonů. Stejně se maže i označený úsek, čas se po něm vždycky zavře.
 3. *Vyčisti řeč.* Pauzy, váhání, opakované pokusy, každé zvlášť zaškrtnout.
 4. *Střídej kamery.* Podle toho, kdo mluví, ve třech rychlostech, se začátkem v celku. Kamery jde přepnout i rukou, klikem na malý obraz nebo klávesou s číslem.
 5. *Srovnej hlasitost*, cíl Podcast. 6. *Kapitoly.* 7. *Krátké klipy z dílu* vedou do Klipů z rozhovoru bez dalšího vkládání.
@@ -222,14 +227,16 @@ Jak to leží na timeline: kamera 1 je na V1 celá a pořád zapnutá, vyšší 
 *Přepínání* (`Switching.swift`). Mluví ten, jehož mikrofon je proti jeho vlastnímu normálu nejhlasitější (přeslech z druhého mikrofonu se odečte). S jedním zvukem rozhodují hlasy z kapitoly Kdo mluví. Která kamera je čí, pozná appka podle jména souboru a podle pohybu úst na tvářích, a dá to na výběr. Krátké "jo" nepřepne, střih padne do nádechu, dlouhý monolog občas ukáže celek nebo posluchače, a kde kamera neběžela, nikdy není černo.
 
 **Vlog**
-1. *Co říkáš.* Záběry se seřadí podle času natočení a na timeline půjde jen řeč do kamery. 2. *Vyčisti řeč.* 3. *Záběry přes řeč.* Appka nabídne záběry bez řeči k větám, u kterých byly natočené, po jednom nebo všechny. Zvuk řeči hraje dál. 4. *Hudba a hlasitost*, hudba se pod řečí ztiší. 5. *Titulky.*
+1. *Co říkáš.* Záběry se seřadí podle času natočení a na timeline půjde jen řeč do kamery. 2. *Vyčisti řeč.* 3. *Záběry přes řeč.* Appka nabídne záběry bez řeči k větám, u kterých byly natočené, po jednom nebo všechny. Na který u té řeči není místo, ten čeká a krok to řekne. Zvuk řeči hraje dál, záběr položený přes ni rukou se ztlumí. 4. *Hudba a hlasitost*, hudba se pod řečí ztiší. 5. *Titulky.*
 Pravidla výběru jsou ve `Vlog.swift`: záběr trvá 2 až 5 s, začíná s větou, první věta zůstává na tváři a mezi dvěma ilustracemi je tvář zase vidět.
+
+*Čištění* (`Cleaning.swift`) bere jako pauzu jen ticho v řeči. Záběr, ve kterém nikdo nemluví, nechá být, a mluvený klip přidaný později nabídne nejdřív dopsat do textu. Po střihu nikdy nezůstane kousek kratší než 0,6 s. Délka pauzy je jedna pro kroky, titulky i Clauda v okně.
 
 **Claude** má na totéž příkazy `line_up`, `cameras`, `clean`, `vlog`, `over`, `mix` a `parts` a v popisu nástrojů krátká pravidla řemesla. Projekt založí `start` jako jindy, podcast nebo vlog z něj udělá první z těch příkazů.
 
 **Změřeno** (umělé hlasy, šum, různé začátky a hodiny rozjeté o 21 až 80 miliontin): podcast 3 h, tři kamery a dva mikrofony, srovnání 30 s, chyba na začátku i na konci do 1 ms. Skutečné nahrávky schůzek (39 a 34 min, mikrofon na hlavě proti mikrofonu na stole): 2,5 ms na začátku i na konci, což je cesta zvuku ke stolu. Dvě různé schůzky srovnat odmítne. Přepnutí kamer na třech hodinách (501 záběrů) 0,07 s, jeden střih přes všechny kamery 0,03 s, paměť do 620 MB, na disku žádná kopie navíc.
 
-**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem.
+**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem, hlasy podle modelu v podcastu s jedním zvukem, plynulé přehrávání a export tříhodinového dílu.
 
 ## Jmenovky
 - Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.
