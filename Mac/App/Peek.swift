@@ -102,7 +102,7 @@ struct ShotPicture: View {
         // (an overlay: a picture that fills would push its neighbours away)
         Ink.control.overlay {
             if shot.kind == .sound { Image(systemName: "waveform").font(.system(size: 20)).foregroundStyle(Ink.soft) }
-            else if let i = ShotFrames.shared.image(shot.file, at) { Image(nsImage: i).resizable().aspectRatio(contentMode: .fill) }
+            else if let i = ShotFrames.shared.image(shot.file, at) { Image(nsImage: i).resizable().aspectRatio(contentMode: shot.isWhole ? .fit : .fill).padding(shot.isWhole ? 4 : 0) }
         }.clipped()
     }
 }

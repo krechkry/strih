@@ -89,7 +89,7 @@ enum Act: String, CaseIterable {
         case .new: L("New project", "Nový projekt")
         case .open: L("Open footage…", "Otevřít záběry…")
         case .add: L("Add footage…", "Přidat záběry…")
-        case .newFolder: L("New folder in Footage", "Nová složka v Záběrech")
+        case .newFolder: L("New folder in Media", "Nová složka v Médiích")
         case .sortShots: L("Sort the footage into folders…", "Roztřídit záběry do složek…")
         case .export: L("Export…", "Export…")
         case .projects: L("Back to projects", "Zpátky na projekty")
@@ -143,7 +143,7 @@ enum Act: String, CaseIterable {
         case .allKeys: L("Keyframes on all clips", "Keyframy na všech klipech")
         case .full: L("Full screen picture", "Obraz na celou obrazovku")
         case .wholePicture: L("Whole picture in the player", "Celý obraz v přehrávači")
-        case .tabShots: L("Footage", "Záběry")
+        case .tabShots: L("Media", "Média")
         case .tabCaptions: L("Captions", "Titulky")
         case .tabMusic: ToolGroup.sound.name
         case .tabEffects: ToolGroup.look.name
@@ -221,14 +221,14 @@ enum Act: String, CaseIterable {
         guard let s else { return }
         switch self {
         case .add: s.chooseFiles()
-        case .newFolder: s.newFolder(with: s.shelfPick)
-        case .sortShots: s.sort(s.shelfPick)
+        case .newFolder: s.newFolder(with: s.projectPick)
+        case .sortShots: s.sort(s.projectPick)
         case .export: s.openExport()
         case .split: s.split()
         // (held down it deletes once: after a keyframe the clip would go)
         case .delete where NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false: break
         case .delete where s.picked.isEmpty && !s.folderPick.isEmpty: s.remove(folders: s.folderPick)
-        case .delete: s.shelfPick.isEmpty || !s.picked.isEmpty ? s.removePicked() : s.forget(s.shelfPick)
+        case .delete: s.shelfPick.isEmpty || !s.picked.isEmpty ? s.removePicked() : s.removeShelfPick()
         case .deleteClose: s.removePicked(close: true)
         case .cut: s.cutPicked()
         case .copy: s.copyPicked()
@@ -338,7 +338,7 @@ enum Keys {
         // Enter on one selected piece of footage or a folder: its name, as in the Finder
         if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.tab == .shots, s.picked.isEmpty, !s.isCovered, desk.settings == nil {
             let some = s.shelfPick + s.folderPick.map(\.uuidString)
-            if some.count == 1 { s.naming = some[0]; return true }
+            if some.count == 1, s.area(some[0]) != .gifs { s.naming = some[0]; return true }
         }
         // (with Cmd the menu takes it first, what isn't in the menu comes here)
         guard !typing, desk.session?.isCovered != true, desk.settings == nil else { return false }

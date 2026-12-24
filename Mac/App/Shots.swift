@@ -152,9 +152,9 @@ enum Files {
     static var given: [String: String] = [:]
     static func name(_ file: String) -> String { given[file] ?? came(file) }
     /// The name the file came with.
-    static func came(_ file: String) -> String { known[file]?.name ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
+    static func came(_ file: String) -> String { known[file]?.name ?? BomboDance.of(file)?.title ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
     static func rename(_ file: String, _ name: String, made: Bool = false) { known[file, default: Known(name: name)].name = name; if made { known[file]?.made = true }; keep() }
-    static func isMade(_ file: String) -> Bool { known[file]?.made == true }
+    static func isMade(_ file: String) -> Bool { known[file]?.made == true || BomboDance.of(file) != nil }
 
     /// It can be opened now (asks the disk, what is on the screen reads `Grants.bad`).
     static func isHere(_ file: String) -> Bool { Reading.of(file) == .fine }
@@ -215,15 +215,15 @@ enum Files {
         return here != there && (v?.volumeIsRemovable != true || image)
     }
 
-    /// Brings a file into the Media folder and gives back its name there.
-    static func bring(_ u: URL) async throws -> String {
+    /// Brings a file into the Media folder and gives back its name there. `own`: always a new copy, never a link.
+    static func bring(_ u: URL, own: Bool = false) async throws -> String {
         Paths.ensure()
         let name = u.deletingPathExtension().lastPathComponent
         let ext = u.pathExtension.isEmpty ? "mov" : u.pathExtension.lowercased()
         // the same file again: the one that is here already
-        if let f = known.first(where: { $0.value.path == u.path && isHere($0.key) })?.key { return f }
+        if !own, let f = known.first(where: { $0.value.path == u.path && isHere($0.key) })?.key { return f }
         let file = UUID().uuidString + "." + ext
-        if stays(u) {
+        if !own, stays(u) {
             known[file] = Known(name: name, bookmark: try? u.bookmarkData(options: .withSecurityScope))
             open[file] = u
             link(file, to: u)
@@ -258,6 +258,9 @@ final class Bringing {
     var problems: [String] = []
     private var stopped = false
     func stop() { stopped = true }
+    /// For the person's own things (see `Files.bring`).
+    private let own: Bool
+    init(own: Bool = false) { self.own = own }
 
     static let types: [UTType] = [.movie, .video, .image, .audio, .folder]
 
@@ -305,9 +308,9 @@ final class Bringing {
         return t.conforms(to: .audio) ? .sound : nil
     }
 
-    func bring(_ urls: [URL]) async -> [Shot] {
+    func bring(_ urls: [URL]) async -> [(shot: Shot, from: URL)] {
         total = urls.count
-        var out: [Shot] = []
+        var out: [(shot: Shot, from: URL)] = []
         for u in urls {
             if stopped { break }
             let name = u.deletingPathExtension().lastPathComponent
@@ -317,7 +320,7 @@ final class Bringing {
             do {
                 var s = try await one(u, name)
                 s.way = Self.ways[u]
-                out.append(s)
+                out.append((s, u))
             } catch {
                 problems.append("\(u.lastPathComponent): \(inWords(error))")
             }
@@ -337,13 +340,20 @@ final class Bringing {
         }
         switch Self.kind(u) {
         case .photo:
+            // a logo stays see-through, so it can lie over the video
+            if let i = await Task.detached(operation: { Self.clear(u) }).value,
+               let v = try? await StillVideo.make(from: i, to: Paths.mediaURL(Clip.clearName + UUID().uuidString + ".mov"), alpha: true), let info = try? await Media.probe(v) {
+                let c = StillVideo.clip(v, size: info.size)
+                Files.note(c.mediaFile, name: name)
+                return Shot(file: c.mediaFile, name: name, kind: .photo, length: c.sourceDuration, aspect: c.aspect, taken: Self.taken(u), hasSound: false, clip: c)
+            }
             let v = try await StillVideo.make(fromImageAt: u), info = try await Media.probe(v)
             var c = StillVideo.clip(v, size: info.size)
             c.fill = true
             Files.note(c.mediaFile, name: name)
             return Shot(file: c.mediaFile, name: name, kind: .photo, length: c.sourceDuration, aspect: c.aspect, taken: Self.taken(u), hasSound: false, clip: c)
         case .sound:
-            let f = try await Files.bring(u), a = AVURLAsset(url: Paths.mediaURL(f))
+            let f = try await Files.bring(u, own: own), a = AVURLAsset(url: Paths.mediaURL(f))
             guard try await !a.loadTracks(withMediaType: .audio).isEmpty else { throw EditError(L("there is no sound in it", "není v něm zvuk")) }
             return Shot(file: f, name: name, kind: .sound, length: try await a.load(.duration).seconds)
         case .video:
@@ -354,10 +364,24 @@ final class Bringing {
                 let r = try await LegacyVideo.convert(u) { p in Task { @MainActor in self.part = p } }
                 Files.note(r.url.lastPathComponent, name: name)
                 return try await video(r.url.lastPathComponent, name, u)
-            case .native: return try await video(try await Files.bring(u), name, u)
+            case .native: return try await video(try await Files.bring(u, own: own), name, u)
             }
         case nil: throw cant
         }
+    }
+
+    /// The picture, when some of it is see-through.
+    private nonisolated static func clear(_ u: URL) -> CGImage? {
+        guard let i = UIImage(contentsOfFile: u.path).flatMap(StillVideo.upright), ![.none, .noneSkipFirst, .noneSkipLast].contains(i.alphaInfo) else { return nil }
+        let n = 96
+        var small = [UInt8](repeating: 0, count: n * n)
+        let drawn = small.withUnsafeMutableBytes { b -> Bool in
+            guard let c = CGContext(data: b.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return false }
+            c.draw(i, in: CGRect(x: 0, y: 0, width: n, height: n))
+            return true
+        }
+        // (a soft edge of a photo isn't a hole in it)
+        return drawn && small.filter { $0 < 200 }.count > n * n / 200 ? i : nil
     }
 
     private func video(_ file: String, _ name: String, _ from: URL) async throws -> Shot {

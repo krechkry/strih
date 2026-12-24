@@ -1273,7 +1273,7 @@ final class TimelineView: NSView {
             }
             return .copy
         }
-        let to = drop(at), (pics, sounds) = carried(i.draggingPasteboard)
+        let to = landing(at, i.draggingPasteboard), (pics, sounds) = carried(i.draggingPasteboard)
         guard pics == 0 && sounds > 0 || !p.lockedLane(to.lane) else { dropLine.isHidden = true; return [] }
         if pics == 0, sounds > 0 {
             let l = soundLane(at: at.y, to.t, sounds)
@@ -1295,8 +1295,18 @@ final class TimelineView: NSView {
     /// How long the footage from the panel is, pictures and sounds. (Files from the Finder nobody has opened yet.)
     private func carried(_ b: NSPasteboard) -> (Double, Double) {
         guard let text = b.string(forType: .string), text.hasPrefix(ShelfDrag.mark) else { return (0, 0) }
-        let some = ShelfDrag.files(text).compactMap { f in s.shots.first { $0.file == f } }
+        let files = ShelfDrag.files(text), some = files.compactMap(s.shot)
+        if files.contains(where: { GifItem.of($0) != nil }) { return (Defaults.layerLength, 0) }
         return (some.filter { $0.kind != .sound }.reduce(0) { $0 + $1.made().duration }, some.filter { $0.kind == .sound }.reduce(0) { $0 + ($1.to ?? $1.length) - ($1.from ?? 0) })
+    }
+    /// Where what is carried lands. An arrow or a logo lies over the video: never on V1, and on a track that is free there.
+    private func landing(_ at: CGPoint, _ b: NSPasteboard) -> (t: Double, lane: Int, insert: Bool) {
+        guard !items.isEmpty, let text = b.string(forType: .string), text.hasPrefix(ShelfDrag.mark) else { return drop(at) }
+        let files = ShelfDrag.files(text)
+        guard !files.isEmpty, files.allSatisfy({ f in GifItem.of(f) != nil || s.shot(f)?.isClear == true }) else { return drop(at) }
+        flags = []
+        let t = landingFree(at)
+        return (t, p.freeLane(from: lane(at: at.y), t...(t + max(0.1, carried(b).0))), false)
     }
     private func doneDropping() { for l in [dropLine, fresh] { l.isHidden = true }; dropLine.opacity = 1; setHover(nil) }
     override func draggingExited(_ i: NSDraggingInfo?) { doneDropping() }
@@ -1337,9 +1347,10 @@ final class TimelineView: NSView {
             }
             return true
         }
-        let to = drop(at), sound = at.y > topPic.y - oy && rows.contains { $0.kind.isSound && at.y >= $0.y - oy } ? soundLane(at: at.y) : nil
+        let to = landing(at, b), sound = at.y > topPic.y - oy && rows.contains { $0.kind.isSound && at.y >= $0.y - oy } ? soundLane(at: at.y) : nil
         if let text = b.string(forType: .string), text.hasPrefix(ShelfDrag.mark) {
-            s.put(ShelfDrag.files(text).compactMap { f in s.shots.first { $0.file == f } }, at: to.t, how: .track(to.lane, insert: to.insert), sound: sound)
+            if let g = ShelfDrag.files(text).lazy.compactMap(GifItem.of).first { s.addGif(g, at: to.t, lane: to.lane); return true }
+            s.put(ShelfDrag.files(text).compactMap(s.shot), at: to.t, how: .track(to.lane, insert: to.insert), sound: sound)
             return true
         }
         guard let urls = b.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty else { return false }

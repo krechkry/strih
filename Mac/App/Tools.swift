@@ -369,7 +369,7 @@ extension Session {
         case .filters: open(0, t)
         case .transition: open(1, t)
         case .effects: open(2, t)
-        case .gifs: open(3, t)
+        case .gifs: openGifs()
         case .shape: shaping = true
         // it belongs to the whole video: its panel is on the right when nothing is selected
         case .back: if tab == .captions { tab = .shots }; point(t)

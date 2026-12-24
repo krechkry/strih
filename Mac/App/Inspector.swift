@@ -152,7 +152,7 @@ private struct LooksPart: View {
     }
 
     private func picture(_ over: Bool) -> some View {
-        let t = one.transform, plain = { var x = ClipTransform(); if s.picksDrawn { x.scale = Gifs.size }; return x }()
+        let t = one.transform, plain = { var x = ClipTransform(); if s.picksDrawn { x.scale = Clip.markSize }; return x }()
         return Fold(tool: .transform, changed: t != plain, reset: { set(L("Reset the picture", "Vrátit obraz")) { $0.transform = plain } }) {
             if let fill = one.fill, clips.contains(where: { abs(($0.aspect ?? s.p.canvas.aspect) - s.p.canvas.aspect) > 0.02 }) {
                 HStack {
@@ -162,7 +162,7 @@ private struct LooksPart: View {
                 }.frame(height: 30).place(.fill)
             }
             // a layer is a part of the picture to begin with; 100 % is the whole of it, as with a clip
-            let whole = over ? 1 / 0.7 : 1.0, usual = s.picksDrawn ? Gifs.size : whole
+            let whole = over ? 1 / 0.7 : 1.0, usual = s.picksDrawn ? Clip.markSize : whole
             if over, let a = s.p.overlays.first(where: { $0.id == one.id && $0.kind.mediaFile != nil })?.aspect {
                 let r = a / s.p.canvas.aspect, full = whole * max(r, 1 / r), still = abs(t.x) + abs(t.y) + abs(t.rotation) < 0.001
                 HStack {

@@ -34,10 +34,14 @@ extension Session {
         return l.compactMap { if case .file(let f, _) = $0 { by[f] } else { nil } }
     }
     /// What a menu or a drag is about: the one under the mouse, or everything selected when it is a part of it.
-    func meant(_ shot: Shot) -> [Shot] { shelfPick.contains(shot.file) && shelfPick.count > 1 ? laid(true).filter { shelfPick.contains($0.file) } : [shot] }
+    func meant(_ shot: Shot) -> [Shot] {
+        guard shelfPick.contains(shot.file), shelfPick.count > 1 else { return [shot] }
+        return (area(shot.file) == .mine ? ownShown : laid(true)).filter { shelfPick.contains($0.file) }
+    }
 
     /// Select all in the panel: everything that can be seen there, or everything in the selected folders.
     func pickShelf() {
+        if let f = shelfPick.first, area(f) != .project { if area(f) == .mine { shelfPick = Set(ownShown.map(\.file)) }; return }
         guard !folderPick.isEmpty else { shelfPick = Set(laid().map(\.file)); return }
         let all = isNarrow ? shown.map(\.file) : shots.map(\.file), files = Set(folderPick.flatMap { doc.shelf.all(all, in: $0) })
         guard !files.isEmpty else { return }
@@ -79,6 +83,7 @@ extension Session {
             } else { arrange(word) { s, _ in s.rename(id, n) } }
             return
         }
+        if area(what) == .mine { if !n.isEmpty { AtHand.shared.change(what) { $0.name = n } }; return }
         guard let shot = shots.first(where: { $0.file == what }), shot.name != n else { return }
         let came = shot.original ?? shot.name
         arrange(word) { s, _ in s.call(what, n == came ? nil : n, hand: true) }
@@ -133,7 +138,8 @@ extension Session {
 /// What is just carried from the panel. (The text that travels with it is for the timeline.)
 @MainActor
 enum Held {
-    enum What: Equatable { case files([String]), folders([UUID]) }
+    /// `always`: a GIF or a thing of the person, those only go to the timeline.
+    enum What: Equatable { case files([String]), folders([UUID]), always }
     private(set) static var what: What?
     private(set) static var text = ""
     static func take(_ w: What, _ files: [String]) -> NSItemProvider {
@@ -151,7 +157,17 @@ enum Landing: Equatable {
 extension Session {
     /// Lets go of what is carried in the panel over a folder (nil: outside of all of them).
     func land(_ what: Held.What, in id: UUID?) {
+        if AtHand.Folder.of(id) != nil {
+            let all = laid(true)
+            switch what {
+            case .files(let f): toMine(all.filter { f.contains($0.file) })
+            case .folders(let f): let inside = f.reduce(into: Set<String>()) { $0.formUnion(doc.shelf.all(all.map(\.file), in: $1)) }; toMine(all.filter { inside.contains($0.file) })
+            case .always: break
+            }
+            return
+        }
         switch what {
+        case .always: break
         case .files(let f): move(f, to: id)
         case .folders(let f): move(folders: f.filter { doc.shelf.fits($0, into: id) }, to: id)
         }
@@ -159,6 +175,8 @@ extension Session {
     /// Whether letting go here changes anything.
     func moves(_ what: Held.What, to id: UUID?) -> Bool {
         switch what {
+        case .always: false
+        case _ where AtHand.Folder.of(id) != nil: true
         case .files(let f): f.contains { doc.shelf.place[$0] != id }
         case .folders(let f): f.contains { doc.shelf.fits($0, into: id) && doc.shelf.folder($0)?.inside != id }
         }
@@ -168,10 +186,12 @@ extension Session {
 /// Footage and folders dropped into a folder, from the panel or right from the Finder.
 struct ShelfDrop: DropDelegate {
     let s: Session, folder: (CGPoint) -> UUID?
+    /// The list doesn't go on by itself while something is over it.
+    var still = false
     static let types: [UTType] = [.fileURL, .plainText]
     /// When something was let go here last: what the system still asks right after it isn't a new drag.
     @MainActor private static var landed = Date.distantPast
-    init(s: Session, into: UUID?) { (self.s, folder) = (s, { _ in into }) }
+    init(s: Session, into: UUID?, still: Bool = false) { (self.s, folder, self.still) = (s, { _ in into }, still) }
     /// One for a whole list, that knows what lies where: one of its own on every row makes scrolling three times slower.
     init(s: Session, at folder: @escaping (CGPoint) -> UUID?) { (self.s, self.folder) = (s, folder) }
 
@@ -191,10 +211,12 @@ struct ShelfDrop: DropDelegate {
         }
     }
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        ShelfScroll.shared.carry()
+        if !still { ShelfScroll.shared.carry() }
         aim(info)
         let into = folder(info.location)
         if info.hasItemsConforming(to: [.fileURL]) { return DropProposal(operation: .copy) }
+        if Held.what == .always { return DropProposal(operation: .forbidden) }
+        if AtHand.Folder.of(into) != nil { return DropProposal(operation: .copy) }
         if case .folders(let f)? = Held.what, !f.contains(where: { $0 == into || s.doc.shelf.fits($0, into: into) }) { return DropProposal(operation: .forbidden) }
         return DropProposal(operation: .move)
     }
@@ -209,7 +231,7 @@ struct ShelfDrop: DropDelegate {
             Task { @MainActor in s.bring(await Dropped.urls(files), into: into) }
             return true
         }
-        guard let what = Held.what, let p = info.itemProviders(for: [.plainText]).first else { return false }
+        guard let what = Held.what, what != .always, let p = info.itemProviders(for: [.plainText]).first else { return false }
         let mine = Held.text
         _ = p.loadObject(ofClass: NSString.self) { t, e in
             guard t as? String == mine else { return }   // a text from another app
@@ -226,6 +248,18 @@ final class ShelfScroll {
     weak var view: NSScrollView?
     private var last = Date.distantPast
     private var clock: Timer?
+
+    /// To this height in the list. (Not through SwiftUI: it would hold the list there against `carry`.)
+    func go(_ y: CGFloat, slowly: Bool = false) {
+        guard let v = view else { return }
+        let to = CGPoint(x: 0, y: y)
+        guard slowly else { v.contentView.scroll(to: to); return v.reflectScrolledClipView(v.contentView) }
+        NSAnimationContext.runAnimationGroup { c in
+            c.duration = 0.22
+            c.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            v.contentView.animator().setBoundsOrigin(to)
+        } completionHandler: { MainActor.assumeIsolated { v.reflectScrolledClipView(v.contentView) } }
+    }
 
     func carry() {
         last = Date()
@@ -264,21 +298,76 @@ struct ShelfView: View {
     @State private var wide: CGFloat = 320
     /// The folder the rows at the top of the view belong to, once its own row is out of sight.
     @State private var top: UUID?
-    /// Goes up when the list has to begin from its start again.
-    @State private var turn = 0
+    /// Folders of every project that are lower than what is seen.
+    @State private var below: [AtHand.Folder] = []
     @State private var seen = Seen()
-    /// Where in the list one is. (Not shown anywhere, so nothing is drawn again when it changes.)
-    private final class Seen { var y = 0.0, high = 0.0 }
+    /// Where in the list one is. Only `step` draws anything again, when the rows made around the view run out.
+    @Observable final class Seen {
+        @ObservationIgnored var y = 0.0
+        @ObservationIgnored var high = 0.0
+        static let long = 160.0
+        var step = 0
+        var steps = 6
+        func at(_ y: Double, _ high: Double) {
+            (self.y, self.high) = (y, high)
+            let n = Int(max(0, y) / Self.long), m = Int((high / Self.long).rounded(.up)) + 1
+            if n != step { step = n }
+            if m != steps { steps = m }
+        }
+    }
+    /// The rows that are seen and some around them. (A lazy stack only guesses how long the rows are it hasn't made yet, and
+    /// after a jump down the list one was somewhere else than it said.)
+    struct Near<Content: View>: View {
+        let rows: [Row], seen: Seen
+        @ViewBuilder let content: (Row) -> Content
+        var body: some View {
+            let from = Double(seen.step - 2) * Seen.long, to = Double(seen.step + seen.steps + 2) * Seen.long
+            var y = 0.0, above = 0.0, some: [Row] = []
+            for r in rows {
+                if y + r.height <= from { above += r.height } else if y < to { some.append(r) }
+                y += r.height
+            }
+            return VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: above)
+                ForEach(some) { content($0) }
+            }.frame(height: y, alignment: .top)
+        }
+    }
 
     enum Row: Identifiable {
         case folder(Shelf.Folder, depth: Int, count: Int, open: Bool)
         case shot(Shot, depth: Int)
         case cells([Shot], depth: Int, columns: Int)
+        // what is the same in every project (see `AtHand`)
+        case always
+        case own(AtHand.Folder, count: Int, open: Bool)
+        case title(String)
+        case gifs([GifItem], columns: Int)
+        /// A sentence where there is nothing yet.
+        case none, noneOwn
         var id: String {
-            switch self { case .folder(let f, _, _, _): f.id.uuidString; case .shot(let s, _): s.file; case .cells(let s, _, _): "row " + s[0].file }
+            switch self {
+            case .folder(let f, _, _, _): f.id.uuidString
+            case .shot(let s, _): s.file
+            case .cells(let s, _, _): "row " + s[0].file
+            case .always: "always"
+            case .own(let f, _, _): f.id.uuidString
+            case .title(let t): "title " + t
+            case .gifs(let g, _): "row " + g[0].file
+            case .none: "none"
+            case .noneOwn: "none own"
+            }
         }
-        var height: CGFloat { switch self { case .folder: 32; case .shot: 37; case .cells: 94 } }
-        var depth: Int { switch self { case .folder(_, let d, _, _), .shot(_, let d), .cells(_, let d, _): d } }
+        var height: CGFloat { switch self { case .folder, .own: 32; case .shot: 37; case .cells, .gifs: 94; case .always: 44; case .title: 24; case .none: 150; case .noneOwn: 62 } }
+        var depth: Int {
+            switch self {
+            case .folder(_, let d, _, _), .shot(_, let d), .cells(_, let d, _): d
+            case .title, .gifs, .noneOwn: 1
+            case .always, .own, .none: 0
+            }
+        }
+        /// The folder this row is, if it is one.
+        var folder: UUID? { switch self { case .folder(let f, _, _, _): f.id; case .own(let f, _, _): f.id; default: nil } }
     }
     static func indent(_ depth: Int) -> CGFloat { CGFloat(min(depth, 6)) * 13 }
     private static let side: CGFloat = 10, gap: CGFloat = 9
@@ -286,9 +375,10 @@ struct ShelfView: View {
     private var rows: [Row] {
         let by = Dictionary(s.shots.map { ($0.file, $0) }) { a, _ in a }
         var out: [Row] = [], cells: [Shot] = [], at = 0
+        func columns(_ depth: Int) -> Int { max(1, Int((wide - 2 * Self.side - Self.indent(depth) + Self.gap) / (98 + Self.gap))) }
         func flush() {
             guard !cells.isEmpty else { return }
-            let free = wide - 2 * Self.side - Self.indent(at), n = max(1, Int((free + Self.gap) / (98 + Self.gap)))
+            let n = columns(at)
             for k in stride(from: 0, to: cells.count, by: n) { out.append(.cells(Array(cells[k..<min(cells.count, k + n)]), depth: at, columns: n)) }
             cells = []
         }
@@ -303,6 +393,25 @@ struct ShelfView: View {
             }
         }
         flush()
+        if s.shots.isEmpty { out.append(.none) }
+        let ours = AtHand.Folder.allCases.compactMap { f in s.count(f).map { (f, $0) } }
+        guard !ours.isEmpty else { return out }
+        out.append(.always)
+        for (f, count) in ours {
+            let open = s.isOpen(f), n = columns(1)
+            out.append(.own(f, count: count, open: open))
+            guard open else { continue }
+            if f == .gifs {
+                for (title, some) in s.gifsShown {
+                    out.append(.title(title))
+                    for k in stride(from: 0, to: some.count, by: n) { out.append(.gifs(Array(some[k..<min(some.count, k + n)]), columns: n)) }
+                }
+            } else if count == 0 { out.append(.noneOwn) } else {
+                let own = s.ownShown, seen = list ? [] : own.filter { $0.kind != .sound }
+                for k in stride(from: 0, to: seen.count, by: n) { out.append(.cells(Array(seen[k..<min(seen.count, k + n)]), depth: 1, columns: n)) }
+                for x in own where list || x.kind == .sound { out.append(.shot(x, depth: 1)) }
+            }
+        }
         return out
     }
 
@@ -315,7 +424,7 @@ struct ShelfView: View {
     /// The row a file is on.
     private func place(_ file: String) -> String {
         rows.first { r in
-            switch r { case .folder: false; case .shot(let x, _): x.file == file; case .cells(let some, _, _): some.contains { $0.file == file } }
+            switch r { case .shot(let x, _): x.file == file; case .cells(let some, _, _): some.contains { $0.file == file }; default: false }
         }?.id ?? file
     }
 
@@ -325,10 +434,10 @@ struct ShelfView: View {
         var sum: CGFloat = 0, way: [UUID] = []
         for r in rows {
             way = Array(way.prefix(r.depth))
-            if case .folder(let f, _, _, _) = r { way.append(f.id) }
+            if let f = r.folder { way.append(f) }
             sum += r.height
             // (the row of a folder itself, just going away)
-            if sum > y { if case .folder = r { return way.dropLast().last }; return way.last }
+            if sum > y { return r.folder == nil ? way.last : way.dropLast().last }
         }
         return nil
     }
@@ -341,60 +450,87 @@ struct ShelfView: View {
             guard y < sum else { continue }
             switch r {
             case .folder(let f, _, _, _): return f.id
-            case .shot(let x, _): return s.doc.shelf.place[x.file]
-            case .cells(let some, _, _): return some.first.flatMap { s.doc.shelf.place[$0.file] }
+            case .shot(let x, _): return belongs(x.file)
+            case .cells(let some, _, _): return some.first.flatMap { belongs($0.file) }
+            case .none: return nil
+            // (a GIF of one's own dropped among the app's ones belongs to one's own things)
+            case .always, .own, .title, .gifs, .noneOwn: return AtHand.Folder.mine.id
             }
         }
         return nil
     }
 
+    private func belongs(_ file: String) -> UUID? { s.area(file) == .mine ? AtHand.Folder.mine.id : s.doc.shelf.place[file] }
+
+    /// What of the list is seen.
+    private struct Now: Equatable { var top: UUID?, below: [AtHand.Folder] = [] }
+
     var body: some View {
-        let rows = rows, total = rows.reduce(24) { $0 + $1.height }
-        ScrollViewReader { reader in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(rows) { r in
-                        row(r).padding(.leading, Self.indent(r.depth)).frame(height: r.height).background(alignment: .leading) { Guides(depth: r.depth) }
-                    }
-                }.onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s) { under($0.y, rows) })
-                    .padding(.horizontal, Self.side).padding(.bottom, 24).background(ShelfScroll.Finder())
-                    .frame(maxWidth: .infinity, alignment: .top)
+        let rows = rows
+        // where the folders end that are in every project
+        var y: CGFloat = 0
+        let ends = rows.compactMap { r in y += r.height; return AtHand.Folder.of(r.folder).map { ($0, y) } }
+        ScrollView {
+            Near(rows: rows, seen: seen) { r in
+                row(r).padding(.leading, Self.indent(r.depth)).frame(height: r.height).background(alignment: .leading) { Guides(depth: r.depth) }
             }
-            .onScrollGeometryChange(for: UUID?.self) { g in
-                (seen.y, seen.high) = (g.contentOffset.y, g.containerSize.height)
-                return folder(at: g.contentOffset.y, rows)
-            } action: { _, id in top = id }
-            .id(turn)
-            // what was found is seen from its first piece, and a list that got shorter than where one is begins again: the
-            // system would leave an empty place there
-            .onChange(of: Narrow(s)) { was, now in
-                turn += 1
-                guard now.all, !was.all, let f = s.shelfPick.first, s.shelfPick.count == 1 else { return }
-                DispatchQueue.main.async { reader.scrollTo(place(f), anchor: .center) }
-            }
-            .onChange(of: total) { was, now in if now < was, seen.y > max(0, now - seen.high) { turn += 1 } }
-            .overlay(alignment: .top) { pinned(rows, reader) }
-            .overlay { if s.landing == .top { RoundedRectangle(cornerRadius: 8).stroke(Ink.pick, lineWidth: 2).padding(3).allowsHitTesting(false) } }
-            .onChange(of: s.naming) { _, n in if let n, list || UUID(uuidString: n) != nil { withAnimation { reader.scrollTo(n) } } }
-            .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: nil))
+            .contentShape(Rectangle()).onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s) { under($0.y, rows) })
+            .padding(.horizontal, Self.side).padding(.bottom, 24).background(ShelfScroll.Finder())
+            .frame(maxWidth: .infinity, alignment: .top)
         }
+        .onScrollGeometryChange(for: Now.self) { g in
+            let y = g.contentOffset.y, high = g.containerSize.height
+            seen.at(y, high)
+            return Now(top: folder(at: y > 4 ? y + 16 : 0, rows), below: ends.filter { $0.1 > y + high }.map(\.0))
+        } action: { _, now in (top, below) = (now.top, now.below) }
+        // what was found is seen from its first piece
+        .onChange(of: Narrow(s)) { was, now in
+            ShelfScroll.shared.go(0)
+            guard now.all, !was.all, let f = s.shelfPick.first, s.shelfPick.count == 1 else { return }
+            DispatchQueue.main.async { go(place(f), .center, slowly: false) }
+        }
+        .onChange(of: s.reveal, initial: true) { _, f in
+            guard let f else { return }
+            s.reveal = nil
+            // (after the list is as long as it will be)
+            Task { try? await Task.sleep(for: .milliseconds(30)); go(f.id.uuidString, s.isOpen(f) ? .top : .bottom) }
+        }
+        .overlay(alignment: .top) { pinned(rows) }
+        .overlay(alignment: .bottom) { if !below.isEmpty { AtHandStrip(s: s, some: below) } }
+        .overlay { if s.landing == .top { RoundedRectangle(cornerRadius: 8).stroke(Ink.pick, lineWidth: 2).padding(3).allowsHitTesting(false) } }
+        .onChange(of: s.naming) { _, n in if let n, list || UUID(uuidString: n) != nil { go(n, nil) } }
+        .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: nil))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
     }
 
+    /// Scrolls to a row. Without a place only when it isn't seen.
+    private func go(_ id: String, _ at: UnitPoint?, slowly: Bool = true) {
+        var y = 0.0
+        let all = rows
+        for r in all {
+            defer { y += r.height }
+            guard r.id == id else { continue }
+            if at == nil, y >= seen.y + 30, y + r.height <= seen.y + seen.high { return }
+            let to = y - (seen.high - r.height) * (at ?? .center).y, most = all.reduce(24) { $0 + $1.height } - seen.high
+            return ShelfScroll.shared.go(max(0, min(most, to)), slowly: slowly)
+        }
+    }
+
     /// A long folder keeps its name in sight. A click goes back to its beginning.
-    @ViewBuilder private func pinned(_ rows: [Row], _ reader: ScrollViewProxy) -> some View {
-        if let top, let f = s.doc.shelf.folder(top) {
-            let n = rows.lazy.compactMap { r in if case .folder(let g, _, let n, _) = r, g.id == top { n } else { nil } }.first ?? 0
+    @ViewBuilder private func pinned(_ rows: [Row]) -> some View {
+        let own = AtHand.Folder.of(top)
+        if let top, let name = own?.name ?? s.doc.shelf.folder(top)?.name {
+            let n = rows.lazy.compactMap { r in switch r { case .folder(let g, _, let n, _) where g.id == top: n; case .own(let g, let n, _) where g.id == top: n; default: nil } }.first ?? 0
             HStack(spacing: 6) {
-                Image(systemName: "folder.fill").font(.system(size: 12)).foregroundStyle(s.landing == .folder(top) ? Ink.pick : Ink.soft)
-                Text(s.doc.shelf.path(top)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).truncationMode(.head)
+                Image(systemName: own?.icon ?? "folder.fill").font(.system(size: 12)).foregroundStyle(s.landing == .folder(top) ? Ink.pick : Ink.soft)
+                Text(own?.name ?? s.doc.shelf.path(top)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).truncationMode(.head)
                 Spacer(minLength: 4)
                 Text("\(n)").font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint)
             }
             .padding(.horizontal, 7 + Self.side).frame(height: 30).background(Ink.panel).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
-            .contentShape(Rectangle()).onTapGesture { withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(f.id.uuidString, anchor: .top) } }
-            .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: top))
-            .help(L("To the start of the folder", "Na začátek složky")).accessibilityLabel(f.name).accessibilityAddTraits(.isButton)
+            .contentShape(Rectangle()).onTapGesture { go(top.uuidString, .top) }
+            .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: own == nil ? top : AtHand.Folder.mine.id))
+            .help(L("To the start of the folder", "Na začátek složky")).accessibilityLabel(name).accessibilityAddTraits(.isButton)
         }
     }
 
@@ -408,6 +544,27 @@ struct ShelfView: View {
                 if n > some.count { ForEach(some.count..<n, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity).frame(height: 1) } }
             }
             .padding(.horizontal, 2).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
+        case .always:
+            Text(L("In every project", "Ve všech projektech")).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.leading, 7)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(.bottom, 6)
+                .overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1).padding(.horizontal, -Self.side).offset(y: 10) }.accessibilityAddTraits(.isHeader)
+        case .own(let f, let n, let open): AtHandRow(s: s, f: f, count: n, open: open)
+        case .title(let t): Text(t).font(.system(size: 11.5)).foregroundStyle(Ink.soft).padding(.leading, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        case .gifs(let some, let n):
+            HStack(alignment: .top, spacing: Self.gap) {
+                ForEach(some) { g in GifCell(s: s, g: g).frame(maxWidth: n == 1 ? 190 : .infinity) }
+                if n > some.count { ForEach(some.count..<n, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity).frame(height: 1) } }
+            }
+            .padding(.horizontal, 2).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
+        case .none:
+            VStack(spacing: 10) {
+                Image(systemName: "film.stack").font(.system(size: 26)).foregroundStyle(Ink.faint)
+                Text(L("Drop videos, photos or music anywhere in the window.", "Přetáhni videa, fotky nebo hudbu kamkoliv do okna.")).font(.body13).foregroundStyle(Ink.soft).multilineTextAlignment(.center)
+            }.padding(.horizontal, 30).frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .noneOwn:
+            Text(L("Drop logos, GIFs, pictures and sounds here that you want at hand in every project.", "Sem přetáhni loga, GIFy, obrázky a zvuky, které chceš mít po ruce v každém projektu.")).font(.small).foregroundStyle(Ink.soft)
+                .padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Ink.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }.padding(.leading, 4).padding(.vertical, 4)
         }
     }
 }
@@ -557,11 +714,11 @@ struct ShelfTools: View {
                 if !s.looked.isEmpty { Button { s.looked = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 11)).foregroundStyle(Ink.faint) }.buttonStyle(.plain).accessibilityLabel(L("Clear", "Smazat hledání")) }
             }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
                 .contentShape(Rectangle()).onTapGesture { writing = true }
-            Button { s.sort(s.shelfPick) } label: { Text(L("Sort", "Roztřídit")) }.buttonStyle(Plain())
-                .help(s.shelfPick.count > 1 ? L("Sorts the selected into folders by what they are. First it shows what goes where.", "Vybrané roztřídí do složek podle toho, co to je. Nejdřív ukáže, co kam půjde.")
+            Button { s.sort(s.projectPick) } label: { Text(L("Sort", "Roztřídit")) }.buttonStyle(Plain()).disabled(s.shots.isEmpty)
+                .help(s.projectPick.count > 1 ? L("Sorts the selected into folders by what they are. First it shows what goes where.", "Vybrané roztřídí do složek podle toho, co to je. Nejdřív ukáže, co kam půjde.")
                     : L("Sorts video, photos, music, effects and voices into folders and names sounds that are called by numbers. First it shows what goes where.", "Roztřídí video, fotky, hudbu, efekty a hlas do složek a pojmenuje zvuky, které se jmenují jen čísly. Nejdřív ukáže, co kam půjde."))
-            Button { s.newFolder(with: s.shelfPick) } label: { Image(systemName: "folder.badge.plus") }.buttonStyle(Plain(bare: true))
-                .help(Act.newFolder.hint(s.shelfPick.isEmpty ? L("New folder", "Nová složka") : L("New folder with what is selected", "Nová složka z vybraných"))).accessibilityLabel(Act.newFolder.title)
+            Button { s.newFolder(with: s.projectPick) } label: { Image(systemName: "folder.badge.plus") }.buttonStyle(Plain(bare: true))
+                .help(Act.newFolder.hint(s.projectPick.isEmpty ? L("New folder", "Nová složka") : L("New folder with what is selected", "Nová složka z vybraných"))).accessibilityLabel(Act.newFolder.title)
         }.padding(.horizontal, 12).padding(.bottom, 8)
     }
 }

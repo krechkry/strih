@@ -134,8 +134,11 @@ final class Desk {
     }
 
     /// Brings files in with a card that says how far it is.
-    func bring(_ urls: [URL]) async -> [Shot] {
-        let b = Bringing()
+    func bring(_ urls: [URL]) async -> [Shot] { await bring(urls, own: false).map(\.shot) }
+    /// The same for the person's own things: always a real copy, also from another disk, and each with the file it came from.
+    func bringOwn(_ urls: [URL]) async -> [(shot: Shot, from: URL)] { await bring(urls, own: true) }
+    private func bring(_ urls: [URL], own: Bool) async -> [(shot: Shot, from: URL)] {
+        let b = Bringing(own: own)
         let show = Task { try? await Task.sleep(for: .milliseconds(350)); if !Task.isCancelled { withAnimation { bringing = b } } }
         let shots = await b.bring(urls)
         show.cancel()
@@ -310,7 +313,8 @@ final class Desk {
         try? FileManager.default.removeItem(at: store.root.appendingPathComponent(p.id.uuidString))
         ShotList.remove(p.id)
         Posters.shared.forget(p.id)
-        Files.forget(mine.subtracting(others))
+        // (the person's own things and the app's dances are for all projects)
+        Files.forget(mine.subtracting(others).filter { !AtHand.shared.has($0) && BomboDance.of($0) == nil })
         refresh()
     }
 }

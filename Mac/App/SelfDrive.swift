@@ -36,6 +36,14 @@ enum SelfDrive {
         for k in UserDefaults.standard.dictionaryRepresentation().keys where k.hasPrefix("mac") { UserDefaults.standard.removeObject(forKey: k) }
     }
 
+    /// A question of the system over the window: nobody is there to answer it.
+    static var yes = true
+    static func asked(_ a: NSAlert) -> Bool? {
+        guard on else { return nil }
+        log("  asks: \(a.messageText) \(a.informativeText) [\(a.buttons.map(\.title).joined(separator: " | "))] \(yes ? "yes" : "no")")
+        return yes
+    }
+
     static func begin(_ window: MainWindow) {
         w = window
         out = URL(fileURLWithPath: ProcessInfo.processInfo.environment["BOMBOCUT_SHOTS"] ?? NSTemporaryDirectory())
@@ -119,7 +127,7 @@ enum SelfDrive {
             guard let t = desk.session?.zoom.view else { throw EditError("no timeline") }
             // "carry shot Reka -> V 2 5": footage from the panel by its name
             let shots = parts[0].hasPrefix("shot ") ? parts[0].dropFirst(5).components(separatedBy: "|") : []
-            let f = Carried(shots.isEmpty ? parts[0] : ShelfDrag.text(shots.compactMap { n in desk.session?.shots.first { $0.name == n }?.file }), try at(parts[1]), w)
+            let f = Carried(shots.isEmpty ? parts[0] : ShelfDrag.text(shots.compactMap(inPanel)), try at(parts[1]), w)
             guard t.draggingEntered(f) != [] else { throw EditError("nothing takes it there") }
             if parts.count > 2 { try await run("shot " + parts[2]) }
             guard t.performDragOperation(f) else { throw EditError("it was not taken") }
@@ -139,8 +147,8 @@ enum SelfDrive {
                 _ = Held.take(.folders([x.id]), s.doc.shelf.all(s.shots.map(\.file), in: x.id))
                 f = Carried(Held.text, p, w)
             } else {
-                let some = parts[0].dropFirst(5).components(separatedBy: "|").compactMap { n in s.shots.first { $0.name == n }?.file }
-                _ = Held.take(.files(some), some)
+                let some = parts[0].dropFirst(5).components(separatedBy: "|").compactMap(inPanel)
+                _ = Held.take(some.contains { s.area($0) != .project } ? .always : .files(some), some)
                 f = Carried(Held.text, p, w)
             }
             let all = takers(c, f.draggingLocation)
@@ -153,6 +161,9 @@ enum SelfDrive {
             v.concludeDragOperation(f)
             v.draggingEnded(f)
             await wait(0.5)
+        case "reply": yes = rest != "no"   // what is answered to a question of the system
+        case "own":   // what lies in the two folders that are in every project
+            log("  GIFs \(desk.session?.gifsShown.reduce(0) { $0 + $1.some.count } ?? 0), own: " + AtHand.shared.things.map { "\($0.call) \($0.name) (\($0.kind.rawValue)\(Clip.isClear($0.file) ? ", see-through" : "")\(FileManager.default.fileExists(atPath: Paths.mediaURL($0.file).path) ? "" : ", NO FILE"))" }.joined(separator: ", "))
         case "tree": for l in desk.session?.lines ?? [] { if case .folder(let f, let d, let n, let o) = l { log("  " + String(repeating: "  ", count: d) + f.name + " \(n)" + (o ? "" : " +")) } }; log("  loose: " + (desk.session?.shots.filter { desk.session?.doc.shelf.place[$0.file] == nil }.count).map(String.init)!)
         case "access":   // what the app may read: the folders for Claude and the footage of the open project
             for f in ClaudeLink.shared.folders {
@@ -306,6 +317,12 @@ enum SelfDrive {
         walk(w, 0, .infinite)
         return out
     }
+    /// Footage, a thing of the person or a GIF by its name.
+    private static func inPanel(_ name: String) -> String? {
+        let s = Desk.shared.session
+        return s?.shots.first { $0.name == name }?.file ?? AtHand.shared.shots.first { $0.name == name }?.file ?? GifItem.app.first { $0.name == name }?.file
+    }
+
     private static func find(_ t: String) -> [Element] {
         let all = elements()
         let same = all.filter { $0.label == t }

@@ -94,7 +94,11 @@ final class Finder {
                                  isOn: !looks.isEmpty && looks.allSatisfy { $0.fxs.contains { $0.kind == k } }, why: none) { s.effect(k) })
             }
             for g in Gifs.groups.flatMap(\.1) {
-                out.append(Found(id: "gif.\(g.id)", title: g.name, place: Tool.gifs.name, icon: symbol(Tool.gifs.icon), tint: ToolGroup.look.tint, words: "gif sticker samolepka", why: s.why(.gifs)) { s.addGif(g) })
+                out.append(Found(id: "gif.\(g.id)", title: g.name, place: AtHand.Folder.gifs.name, icon: symbol(Tool.gifs.icon), tint: Tool.gifs.group.tint, words: "gif sticker samolepka", why: s.why(.gifs)) { s.addGif(g) })
+            }
+            for x in AtHand.shared.shots {
+                let icon = x.kind == .sound ? "waveform" : x.kind == .photo ? "photo" : "film"
+                out.append(Found(id: "own.\(x.file)", title: x.name, place: AtHand.Folder.mine.name, icon: symbol(icon), tint: Ink.soft, words: "my things moje veci logo") { s.put([x], at: s.stage.time, how: .insert) })
             }
             let cut = s.joint, some = s.cutsInPart, no = some?.isEmpty == true ? L("There is no cut in the marked part", "V označeném úseku žádný střih není") : cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil
             for c in CutTransition.groups.flatMap(\.1) {

@@ -13,7 +13,7 @@ struct LeftPanel: View {
             case .shots: ShotsPanel(s: s)
             case .captions: CaptionsPanel(s: s).lit([.captions])
             case .music: MusicPanel(s: s).lit([.library])
-            case .effects: EffectsPanel(s: s).lit([.filters, .effects, .transition, .gifs])
+            case .effects: EffectsPanel(s: s).lit([.filters, .effects, .transition])
             }
         }.environment(\.aim, s.aim)
         .frame(maxHeight: .infinity, alignment: .top).background(Ink.panel, ignoresSafeAreaEdges: []).clipped()
@@ -25,7 +25,7 @@ private struct TabButton: View {
     @State private var over = false
     private var act: Act? { switch tab { case .guide: nil; case .shots: .tabShots; case .captions: .tabCaptions; case .music: .tabMusic; case .effects: .tabEffects } }
     private var name: String { act?.title ?? (s.p.isPodcast ? Start.podcast : .vlog).title }
-    private var icon: String { switch tab { case .guide: (s.p.isPodcast ? Start.podcast : .vlog).icon; case .shots: "film"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: ToolGroup.look.icon } }
+    private var icon: String { switch tab { case .guide: (s.p.isPodcast ? Start.podcast : .vlog).icon; case .shots: "photo.on.rectangle"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: ToolGroup.look.icon } }
     /// The color its tools have in the bar.
     private var tint: Color { switch tab { case .guide: Ink.pick; case .shots: Ink.text; case .captions: Ink.groupText; case .music: Ink.groupSound; case .effects: Ink.groupLook } }
     var body: some View {
@@ -62,17 +62,10 @@ struct ShotsPanel: View {
                 }
                 Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help(Act.add.hint()).padding(.leading, 4)
             }.padding(.horizontal, 12).padding(.bottom, 8)
-            if s.shots.count > 1 || !s.doc.shelf.folders.isEmpty { ShelfTools(s: s) }
+            if s.shots.count > 1 || !s.doc.shelf.folders.isEmpty || !s.looked.isEmpty || !AtHand.shared.open.isEmpty { ShelfTools(s: s) }
             FilterRow(s: s, used: used)
             PreparingRow(s: s)
-            if s.shots.isEmpty {
-                VStack(spacing: 10) {
-                    Spacer()
-                    Image(systemName: "film.stack").font(.system(size: 30)).foregroundStyle(Ink.faint)
-                    Text(L("Drop videos, photos or music anywhere in the window.", "Přetáhni videa, fotky nebo hudbu kamkoliv do okna.")).font(.body13).foregroundStyle(Ink.soft).multilineTextAlignment(.center)
-                    Spacer()
-                }.padding(.horizontal, 40)
-            } else if shown.isEmpty {
+            if shown.isEmpty, s.isNarrow, AtHand.Folder.allCases.allSatisfy({ s.count($0) == nil }) {
                 VStack(spacing: 12) {
                     Spacer()
                     Text(!s.looked.isEmpty ? L("Nothing here is called that.", "Nic se tak tu nejmenuje.") : s.filter.unused ? L("Everything of this kind is in the video already.", "Všechno z toho už ve videu je.") : L("Nothing of this kind is here.", "Nic takového tu není.")).font(.body13).foregroundStyle(Ink.soft).multilineTextAlignment(.center)
@@ -85,7 +78,7 @@ struct ShotsPanel: View {
                 HStack(spacing: 6) {
                     Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help(Act.insert.hint())
                     Button(L("On top", "Navrch")) { s.putPicked(.over) }.buttonStyle(Plain()).help(Act.over.hint())
-                    Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain())
+                    Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain()).disabled(s.shelfPick.contains { s.area($0) == .gifs })
                     Spacer(minLength: 0)
                     PlaceMenu(s: s)
                 }.disabled(s.shelfPick.isEmpty).padding(.horizontal, 10).padding(.vertical, 8).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
@@ -146,9 +139,12 @@ private func click(_ s: Session, _ shot: Shot) {
     let m = NSEvent.modifierFlags.union(NSApp.currentEvent?.modifierFlags ?? [])
     Keys.leaveText()
     s.picked = []
+    // (footage of the project and things of every project are selected apart)
+    let area = s.area(shot.file), near = s.shelfPick.allSatisfy { s.area($0) == area }
+    guard near else { s.shelfPick = [shot.file]; return }
     if m.contains(.command) { if s.shelfPick.contains(shot.file) { s.shelfPick.remove(shot.file) } else { s.shelfPick.insert(shot.file) }; return }
     if m.contains(.shift) {
-        let all = s.laid()
+        let all = area == .mine ? s.ownShown : s.laid()
         if let a = all.firstIndex(where: { s.shelfPick.contains($0.file) }), let b = all.firstIndex(where: { $0.file == shot.file }) {
             s.shelfPick.formUnion(all[min(a, b)...max(a, b)].map(\.file))
             return
@@ -160,7 +156,7 @@ private func click(_ s: Session, _ shot: Shot) {
 @MainActor
 private func provider(_ s: Session, _ shot: Shot) -> NSItemProvider {
     let all = s.meant(shot).map(\.file)
-    return Held.take(.files(all), all)
+    return Held.take(s.area(shot.file) == .project ? .files(all) : .always, all)
 }
 
 /// What hangs on the mouse while it is dragged.
@@ -179,18 +175,21 @@ private struct Carry: View {
 private struct PlaceMenu: View {
     let s: Session
     var body: some View {
-        let places = Set(s.shelfPick.map { s.doc.shelf.place[$0] })
+        let some = s.projectPick, places = Set(some.map { s.doc.shelf.place[$0] })
         Menu {
-            Button(L("New folder with the selected (\(s.shelfPick.count))", "Nová složka z vybraných (\(s.shelfPick.count))")) { s.newFolder(with: s.shelfPick) }
-            MoveMenu(s: s, now: places.count == 1 ? places.first! : nil, files: s.shelfPick) { s.move(Array(s.shelfPick), to: $0) }
+            Button(L("New folder with the selected (\(some.count))", "Nová složka z vybraných (\(some.count))")) { s.newFolder(with: some) }
+            MoveMenu(s: s, now: places.count == 1 ? places.first! : nil, files: some) { s.move(Array(some), to: $0) }
+            Divider()
+            Button(L("Add to My things", "Přidat do Mých věcí")) { s.toMine(s.laid(true).filter { some.contains($0.file) }) }
         } label: { Image(systemName: "folder") }
-            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(Plain(bare: true)).fixedSize().help(L("Put the selected into a folder", "Dát vybrané do složky")).accessibilityLabel(L("Into a folder", "Do složky"))
+            .menuStyle(.button).menuIndicator(.hidden).buttonStyle(Plain(bare: true)).fixedSize().disabled(some.isEmpty).help(L("Put the selected into a folder", "Dát vybrané do složky")).accessibilityLabel(L("Into a folder", "Do složky"))
     }
 }
 
 private struct ShotMenu: View {
     let s: Session, shot: Shot
-    var body: some View {
+    var body: some View { if s.area(shot.file) == .mine { OwnMenu(s: s, shot: shot) } else { menu } }
+    @ViewBuilder private var menu: some View {
         let all = s.meant(shot), n = all.count, files = Set(all.map(\.file)), places = Set(all.map { s.doc.shelf.place[$0.file] })
         Button(n > 1 ? L("Insert \(n) at the playhead", "Vložit na playhead (\(n))") : L("Insert at the playhead", "Vložit na playhead")) { s.put(all, at: s.stage.time, how: .insert) }
         if shot.kind != .sound { Button(Act.over.title) { s.put(all, at: s.stage.time, how: .over) } }
@@ -202,6 +201,7 @@ private struct ShotMenu: View {
         }
         Button(n > 1 ? L("New folder with the selected (\(n))", "Nová složka z vybraných (\(n))") : L("New folder with it", "Nová složka s ním")) { s.newFolder(with: files) }
         MoveMenu(s: s, now: places.count == 1 ? places.first! : nil, files: files) { s.move(all.map(\.file), to: $0) }
+        Button(n > 1 ? L("Add to My things (\(n))", "Přidat do Mých věcí (\(n))") : L("Add to My things", "Přidat do Mých věcí")) { s.toMine(all) }
         if n > 1 { Button(L("Sort the selected (\(n))…", "Roztřídit vybrané (\(n))…")) { s.sort(files) } }
         Divider()
         if let r = Grants.shared.bad[shot.file] {

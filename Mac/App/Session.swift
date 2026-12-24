@@ -77,7 +77,10 @@ final class Session {
     /// Only a part of the footage is shown. All folders are open then, and one that is closed meanwhile is closed only for now.
     var isNarrow: Bool { filter.isOn || !looked.isEmpty }
     private var closedNow: Set<UUID> = []
-    private func narrow() { closedNow = []; shelfPick.formIntersection(shown.map(\.file)); folderPick = [] }
+    /// The folders of every project closed in what was found, and the one that has to come into view.
+    var shutNow: Set<AtHand.Folder> = []
+    var reveal: AtHand.Folder?
+    private func narrow() { closedNow = []; shutNow = []; shelfPick.formIntersection(shown.map(\.file)); folderPick = [] }
     var shut: Set<UUID> { get { isNarrow ? closedNow : closed } set { if isNarrow { closedNow = newValue } else { closed = newValue } } }
     /// Folders of the panel that are closed.
     var closed: Set<UUID> = [] { didSet { if closed != oldValue { keepShots() } } }
@@ -215,7 +218,8 @@ final class Session {
         let gone = doc.shelf.gone.subtracting(doc.shelf.gone.isEmpty ? [] : doc.project.mediaFiles), n = gone.isEmpty ? every : every.filter { !gone.contains($0.file) }
         guard n != shots else { return }
         shots = n
-        shelfPick.formIntersection(n.map(\.file))
+        let there = Set(n.map(\.file))
+        shelfPick = shelfPick.filter { area($0) != .project || there.contains($0) }
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {
@@ -477,6 +481,7 @@ final class Session {
 
     /// Files dropped on the panel (`at` nil, `into`: a folder there) or straight on the timeline.
     func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert, sound: Int? = nil, into: UUID? = nil) {
+        if AtHand.Folder.of(into) != nil { return toMine(urls) }
         // captions and LUTs go where they belong
         let ends = { (u: URL, list: [String]) in list.contains(u.pathExtension.lowercased()) }
         let words = urls.filter { ends($0, ["srt", "vtt"]) }, luts = urls.filter { ends($0, ["cube"]) }, urls = urls.filter { !ends($0, ["srt", "vtt", "cube"]) }
@@ -516,7 +521,11 @@ final class Session {
     }
 
     func update(_ file: String, _ change: (inout Shot) -> Void) {
-        guard let k = every.firstIndex(where: { $0.file == file }) else { return }
+        guard let k = every.firstIndex(where: { $0.file == file }) else {
+            guard var x = AtHand.shared.shots.first(where: { $0.file == file }) else { return }
+            change(&x)
+            return AtHand.shared.change(file) { ($0.from, $0.to) = (x.from, x.to) }
+        }
         change(&every[k])
         showShots()
         keepShots()
