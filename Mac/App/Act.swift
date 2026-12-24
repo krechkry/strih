@@ -242,6 +242,8 @@ enum Keys {
 
     /// A key is being chosen in Settings, everything goes there.
     static var catching: ((NSEvent) -> Bool)?
+    /// A file of keys without the panel that picks one (only for the walks).
+    static var fromFile: ((URL) -> Void)?
 
     /// true: the key did something here.
     static func press(_ e: NSEvent) -> Bool {

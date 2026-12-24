@@ -179,6 +179,7 @@ enum SelfDrive {
             guard (i.target as? NSMenuItemValidation)?.validateMenuItem(i) != false else { throw EditError("it can't be picked now: \(rest)") }
             NSApp.sendAction(a, to: i.target, from: i)
             await wait(0.4)
+        case "keysfrom": Keys.fromFile?(URL(fileURLWithPath: rest)); await wait(0.3)   // a file of keys, as if picked in the panel
         case "list": for e in elements() { log("  \(e.label) \(e.frame)") }
         default: throw EditError("no such step: \(word)")
         }

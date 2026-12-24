@@ -14,9 +14,16 @@ struct KeysPage: View {
     @State private var said: (String, bad: Bool)?
     /// More presets than one in the file.
     @State private var found: [Keymap.Preset] = []
+    /// One that is only looked at: nothing changes until it is agreed to.
+    @State private var offer: Keymap.Preset?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) { if let offer { Offer(p: offer, now: map) { self.offer = nil } take: { take(offer) } } else { table } }
+            .onAppear { if SelfDrive.on { Keys.fromFile = read } }
+            .onDisappear { stop() }
+    }
+
+    @ViewBuilder private var table: some View {
             HStack {
                 Choice(pick: Binding { map.base } set: { b in stop(); found = []; said = nil; map = Keymap(base: b); Keys.map = map },
                        all: [(.bombocut, "Bombocut"), (.resolve, L("As in DaVinci Resolve", "Jako v DaVinci Resolve")), (.premiere, L("As in Premiere Pro", "Jako v Premiere Pro"))])
@@ -26,7 +33,7 @@ struct KeysPage: View {
             if !found.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L("Which one?", "Kterou?")).font(.small).foregroundStyle(Ink.soft)
-                    HStack { ForEach(found, id: \.name) { p in Button(p.name) { take(p) }.buttonStyle(Plain()) } }
+                    HStack { ForEach(found, id: \.name) { p in Button(p.name) { found = []; offer = p }.buttonStyle(Plain()) } }
                 }
             }
             HStack(spacing: 8) {
@@ -47,8 +54,6 @@ struct KeysPage: View {
                 Spacer()
                 Button(L("Undo my changes", "Zrušit moje změny")) { stop(); said = nil; map.own = [:]; Keys.map = map }.buttonStyle(Plain()).disabled(map.own.isEmpty)
             }
-        }
-        .onDisappear { stop() }
     }
 
     private var shown: [(String, [Command])] {
@@ -82,10 +87,7 @@ struct KeysPage: View {
             }
         }.frame(height: 30).overlay(alignment: .bottom) { Rectangle().fill(Ink.line.opacity(0.6)).frame(height: 1) }
     }
-    private func cap(_ t: String) -> some View {
-        Text(t).font(.system(size: 12, weight: .medium)).padding(.horizontal, 7).frame(minWidth: 26).frame(height: 21)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 5).stroke(Ink.line))
-    }
+    private func cap(_ t: String) -> some View { KeyCap(text: t) }
 
     // MARK: Setting one
 
@@ -139,12 +141,60 @@ struct KeysPage: View {
             said = (L("There are no DaVinci keys in this file.", "V tomhle souboru klávesy z DaVinci nejsou."), true)
             return
         }
-        if all.count == 1 { take(all[0]) } else { found = all }
+        if all.count == 1 { offer = all[0] } else { found = all }
     }
     private func take(_ p: Keymap.Preset) {
-        found = []
+        (found, offer) = ([], nil)
         map = Keymap(base: .resolve, own: p.keys)
         Keys.map = map
         said = (L("Loaded: \(p.name), \(p.keys.count) commands", "Načteno: \(p.name), \(Tongue.count(p.keys.count, ("", ""), ("příkaz", "příkazy", "příkazů")))"), false)
+    }
+}
+
+/// What the keys from DaVinci would change, before it is done.
+private struct Offer: View {
+    let p: Keymap.Preset, now: Keymap
+    let back: () -> Void, take: () -> Void
+    var body: some View {
+        let c = now.changes(to: Keymap(base: .resolve, own: p.keys)), all = Command.groups.map { ($0.0, $0.1.filter { c[$0.id] != nil }) }.filter { !$0.1.isEmpty }
+        let n = all.reduce(0) { $0 + $1.1.count }
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L("Keys from DaVinci: \(p.name)", "Klávesy z DaVinci: \(p.name)")).font(.system(size: 14, weight: .semibold))
+            Text(n == 0 ? L("You have the same keys already.", "Stejné klávesy už máš.") : L("\(Tongue.count(n, ("command", "commands"), ("", "", ""))) will have another key.", "Jinou klávesu bude mít \(Tongue.count(n, ("", ""), ("příkaz", "příkazy", "příkazů"))).")
+                 + (p.others == 0 ? "" : " " + L("\(p.others) more from DaVinci have nothing like them in Bombocut, those are left out.", "Dalších \(p.others) příkazů z DaVinci Bombocut nemá, ty se vynechají.")))
+                .font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+        }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(all, id: \.0) { name, some in
+                    Text(name).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft).padding(.top, 14).padding(.bottom, 4)
+                    ForEach(some, id: \.self) { x in
+                        HStack(spacing: 5) {
+                            Text(x.title).font(.body13)
+                            Spacer()
+                            caps(c[x.id]!.from).opacity(0.5)
+                            Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Ink.faint).padding(.horizontal, 3)
+                            caps(c[x.id]!.to).frame(minWidth: 86, alignment: .leading)
+                        }.frame(height: 30).overlay(alignment: .bottom) { Rectangle().fill(Ink.line.opacity(0.6)).frame(height: 1) }.accessibilityElement(children: .combine)
+                    }
+                }
+            }.padding(.trailing, 14)
+        }.frame(height: 426)
+        HStack {
+            Text(L("You can go back to the keys of Bombocut any time.", "Ke klávesám Bombocutu se můžeš kdykoliv vrátit.")).font(.small).foregroundStyle(Ink.faint)
+            Spacer()
+            Button(L("Cancel", "Zrušit")) { back() }.buttonStyle(Plain())
+            Button(L("Use these keys", "Použít tyhle klávesy")) { take() }.buttonStyle(Main())
+        }
+    }
+    private func caps(_ all: [Stroke]) -> some View {
+        HStack(spacing: 5) { if all.isEmpty { Text(L("no key", "bez klávesy")).font(.small).foregroundStyle(Ink.faint) } else { ForEach(all, id: \.self) { KeyCap(text: $0.name) } } }
+    }
+}
+private struct KeyCap: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.system(size: 12, weight: .medium)).padding(.horizontal, 7).frame(minWidth: 26).frame(height: 21)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 5).stroke(Ink.line))
     }
 }

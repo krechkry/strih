@@ -48,6 +48,12 @@ struct Keymap: Codable, Equatable {
         return out.filter { !$0.value.isEmpty }
     }
 
+    /// The commands that would have other keys.
+    func changes(to new: Keymap) -> [String: (from: [Stroke], to: [Stroke])] {
+        let a = table, b = new.table
+        return Set(a.keys).union(b.keys).reduce(into: [:]) { out, id in if Set(a[id] ?? []) != Set(b[id] ?? []) { out[id] = (a[id] ?? [], b[id] ?? []) } }
+    }
+
     /// One key for one command. The one that had it loses it. Returns that one.
     @discardableResult
     mutating func set(_ s: Stroke?, for id: String) -> String? {
@@ -96,7 +102,8 @@ struct Keymap: Codable, Equatable {
         ("clipChangeClipSpeed", "tool.speed"), ("clipRetimeControls", "tool.speed"), ("clipFreezeFrame", "tool.freeze"), ("editAddTransition", "tool.transition"),
     ]
 
-    struct Preset: Equatable { var name: String, keys: [String: [Stroke]] }
+    /// `others`: how many commands with a key are there that Bombocut doesn't have.
+    struct Preset: Equatable { var name: String, keys: [String: [Stroke]], others = 0 }
     /// The presets in Resolve's own file (keyboard.preset.xml): a list written the way Qt writes one, as hexadecimal
     /// digits in an XML. nil: it isn't such a file.
     static func resolvePresets(_ data: Data) -> [Preset]? {
@@ -138,7 +145,8 @@ struct Keymap: Codable, Equatable {
             at = end
             var keys: [String: [Stroke]] = [:]
             for (theirName, id) in resolveNames { for s in theirs[theirName] ?? [] where !(keys[id] ?? []).contains(s) { keys[id, default: []].append(s) } }
-            out.append(Preset(name: name, keys: keys))
+            let known = Set(resolveNames.map(\.0))
+            out.append(Preset(name: name, keys: keys, others: theirs.keys.filter { !known.contains($0) }.count))
         }
         return out
     }

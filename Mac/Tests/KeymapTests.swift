@@ -72,6 +72,13 @@ final class KeymapTests: XCTestCase {
         XCTAssertEqual(all[0].keys, ["split": [Stroke("cmd+k"), Stroke("b")], "snap": [Stroke("s")], "stepBack": [Stroke("left")], "cutBack": [Stroke("up"), Stroke("left")],
                                      "insert": [Stroke("f9")], "deleteClose": [Stroke("shift+back")], "pasteStyle": [Stroke("alt+v")]])
         let t = Keymap(base: .resolve, own: all[0].keys).table
+        XCTAssertEqual(all[0].others, 1, "a command with a key that isn't here (one without a key doesn't count)")
+        let new = Keymap(base: .resolve, own: all[0].keys), c = Keymap().changes(to: new)
+        XCTAssertEqual(c["split"]?.from, Keymap().table["split"])
+        XCTAssertEqual(c["split"]?.to, [Stroke("cmd+k"), Stroke("b")])
+        XCTAssertNil(c["new"], "the same as before")
+        XCTAssertTrue(new.changes(to: new).isEmpty)
+        XCTAssertNil(Keymap(own: ["split": [Stroke("b"), Stroke("cmd+b")]]).changes(to: Keymap(own: ["split": [Stroke("cmd+b"), Stroke("b")]]))["split"], "the same keys in another order")
         XCTAssertEqual(t["stepBack"], [Stroke("left")])
         XCTAssertEqual(t["cutBack"], [Stroke("up")], "the second key belongs to somebody else")
         XCTAssertEqual(t["new"], [Stroke("cmd+n")], "what has no key there keeps ours")
