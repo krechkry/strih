@@ -274,6 +274,7 @@ final class Session {
         let list = shots.map(\.listed)
         waiting.append { $0.know(list) }
         save()
+        Preparing.take(shots)
     }
 
     func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil).save(id) }

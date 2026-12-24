@@ -33,6 +33,7 @@ final class ClaudeLink {
     // MARK: In the window
 
     func begin() {
+        Preparing.begin()
         refresh()
         folders = Self.saved()
         let acts = Desk.shared.store.root.appendingPathComponent("activity", isDirectory: true)

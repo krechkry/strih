@@ -229,4 +229,14 @@ final class ReadyTests: XCTestCase {
         let all = try await call("footage", ["project": p])
         XCTAssertTrue(all.text.contains("w1-5") && all.text.contains("A2 \"C0002\" can't be measured"), all.text)
     }
+
+    /// While the person plays or exports, footage gets ready slower, whichever program measures it.
+    func testPlayingComesFirst() {
+        XCTAssertFalse(Gentle.isOn)
+        Gentle.set(true)
+        XCTAssertTrue(Gentle.isOn)
+        Gentle.set(true)
+        Gentle.set(false)
+        XCTAssertFalse(Gentle.isOn)
+    }
 }

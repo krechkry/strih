@@ -55,6 +55,7 @@ struct ShotsPanel: View {
                 }
                 Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help("⌘I")
             }.padding(.horizontal, 12).padding(.bottom, 10)
+            PreparingRow(s: s)
             if s.shots.isEmpty {
                 VStack(spacing: 10) {
                     Spacer()
