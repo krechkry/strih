@@ -604,13 +604,17 @@ extension Project {
         let u = max(up, 1 - low)
         if copy == nil, u == 0, was.lanes[1]?.allSatisfy({ if case .clip = $0 { true } else { false } }) == true, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) {
             let rest = clips.filter { !ids.contains($0.id) }
-            let to = prev.flatMap { p in rest.firstIndex { $0.id == p } }.map { $0 + 1 < rest.count ? rest[$0 + 1].id : nil } ?? next
+            var to: UUID? = next
+            if let p = prev, let k = rest.firstIndex(where: { $0.id == p }) { to = k + 1 < rest.count ? rest[k + 1].id : nil }
             reorder(ids, before: to)
             return tidyGaps()
         }
         if copy == nil { takeOut(ids, close: true, alone: true) }
         let some = picture.lanes[lane] ?? []
-        let t = prev.flatMap { n in some.first { $0.id == n }?.end } ?? next.flatMap { n in some.first { $0.id == n }?.start } ?? some.map(\.end).max() ?? 0
+        // (one question after another: in one line it takes the compiler seconds)
+        var t: Double = some.map(\.end).max() ?? 0
+        if let n = next, let p = some.first(where: { $0.id == n }) { t = p.start }
+        if let n = prev, let p = some.first(where: { $0.id == n }) { t = p.end }
         var pic = room(at: t, to - from, on: Set(mine.map { $0.lane + u }), alone: true)
         put(mine.map { ($0.lane + u, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
         lay(pic, was: was)

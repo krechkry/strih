@@ -137,8 +137,9 @@ final class Assistant {
 
     var tools: [BomboTool] {
         let project = Self.prop("string", "Project id (its first characters are enough) or exact name, from projects.")
-        return [
-            BomboTool(name: "projects", title: "List projects",
+        // (one after another: the older compiler of the CI gives up on one long list)
+        var all: [BomboTool] = []
+        all.append(BomboTool(name: "projects", title: "List projects",
                       description: "All projects, the newest first: id, name, length, and what the person lets you see (nothing, text, frames) and do (direct: you edit by yourself; version: by yourself in a separate version; ask: every edit waits for them; clear: only cuts of measured silence happen at once).",
                       schema: Self.object([:]), readOnly: true) { [self] _ in
                 let all = store.projects()
@@ -146,8 +147,8 @@ final class Assistant {
                     let a = access(p)
                     return "\(p.id.uuidString.prefix(8)) \"\(p.name)\" \(p.duration.short) s, you see: \(a.see.rawValue), edits: \(a.trust.rawValue)"
                 }.joined(separator: "\n"))
-            },
-            BomboTool(name: "footage", title: "What is in a folder of footage",
+        })
+        all.append(BomboTool(name: "footage", title: "What is in a folder of footage",
                       description: "Every video, photo and song of a project (what the person put into the window, on the timeline or not: no folder and no permission needed) or of a folder, measured by the app: when it was shot, how long, what is said and whether to the camera, sounds that stand out (a shout, laughter), only noise or not, sharp and calm parts good for a short shot, day or night, log, the beat of songs. Notes in the folder too. Measured once, a lot of new footage takes minutes: the answer says how far it is. Files only in iCloud are downloaded. Originals are only read.",
                       schema: Self.object(["project": Self.prop("string", "Project id or name, from projects. Its footage, by the names look uses (A1)."),
                                            "src": ["type": "array", "items": ["type": "string"], "description": "With project: only these (A1, A5)."],
@@ -156,8 +157,8 @@ final class Assistant {
                 if args["project"] != nil { return .text(try await footage(args)) }
                 let u = try await folder(args), (found, note) = try await look(u, args["language"] as? String, progress: files), o = Footage.others(in: u)
                 return .text(((note.map { ["NOTE: " + $0] } ?? []) + found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
-            },
-            BomboTool(name: "storyboard", title: "See footage at a glance",
+        })
+        all.append(BomboTool(name: "storyboard", title: "See footage at a glance",
                       description: "Footage as pictures with text: the app takes a frame wherever the picture changes and puts beside it the time, what is said there, sounds (laughter, a shout) and what it measures about the voice against the rest of the file (louder, faster, a long pause; what that means is for you to judge from the words and the picture), and what is written in the frame. Under a file it says where a face is first seen well while someone speaks (a good place for lower_third) and where a name may be said; whether it is the same person as in another file you see from the pictures, the app doesn't know faces. Start with this. Only project: all its footage, 24 pictures a page. With src: one file in more pictures. With src, from and to: a part of it from near, every half a second. timeline: the edited video, a frame of every clip. save: also a file (PDF) with everything that is said, for the person or for another model. Frames are kept, a second look is quick.",
                       schema: Self.object(["project": Self.prop("string", "Project id or name, from projects."),
                                            "folder": Self.prop("string", "Instead of a project: a folder of footage, its path or name."),
@@ -168,18 +169,18 @@ final class Assistant {
                                            "timeline": Self.prop("boolean", "true: the edited video instead of the footage."),
                                            "save": Self.prop("boolean", "true: save it as a file next to the finished videos and say where.")]), readOnly: false) { [self] args in
                 try await storyboard(args)
-            },
-            BomboTool(name: "start", title: "Start projects from a folder",
+        })
+        all.append(BomboTool(name: "start", title: "Start projects from a folder",
                       description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
                                            "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage)."),
                                            "link": Self.prop("boolean", "true: the footage isn't copied into the app, the projects play it from its disk and only when that is connected. For big footage on another disk.")], required: ["folder", "names"]), readOnly: false) { [self] args in
                 .text(try await start(try await folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String, link: args["link"] as? Bool ?? false, progress: files))
-            },
-            BomboTool(name: "library", title: "Presets, LUTs, filters and effects",
+        })
+        all.append(BomboTool(name: "library", title: "Presets, LUTs, filters and effects",
                       description: "Names for edits: the person's own caption presets and imported LUTs first, then those of the app. When the brief names one that is not here, take the nearest one and say so.",
-                      schema: Self.object([:]), readOnly: true) { _ in .text(EditInput.library()) },
-            BomboTool(name: "look", title: "Look at the timeline",
+                      schema: Self.object([:]), readOnly: true) { _ in .text(EditInput.library()) })
+        all.append(BomboTool(name: "look", title: "Look at the timeline",
                       description: "The project as text: what the person has selected in the window right now (when they say \"this\", it is that), its revision, clips with their words, texts, sounds, locked parts and open proposals. With since: only what changed after that revision and who did it. With proposal: the timeline as it would be with it.",
                       schema: Self.object(["project": project, "since": Self.prop("integer", "A revision you know."),
                                            "proposal": Self.prop("string", "Proposal id (p1)."),
@@ -203,8 +204,8 @@ final class Assistant {
                 for p in doc.proposals where p.open { out += "\nproposal " + t.proposal(p) }
                 for n in [left, Ready.shared.unseen(Self.offered(doc)), Ready.shared.missing(Self.offered(doc))].compactMap({ $0 }) { out += "\nNOTE: " + n }
                 return .text(out)
-            },
-            BomboTool(name: "words", title: "Read what is said",
+        })
+        all.append(BomboTool(name: "words", title: "Read what is said",
                       description: "The transcript of one piece of footage (A1): numbered words with their times in the footage, longer pauses, and the measured silence that can be cut without hurting a word. Word times are off by a few frames, silence is exact.",
                       schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
                                            "from": Self.prop("integer", "First word (default 1)."), "to": Self.prop("integer", "Last word (default: 600 words, 3000 with sentences)."),
@@ -221,15 +222,15 @@ final class Assistant {
                 numbered[doc.project.id.uuidString + src] = now.words.count
                 let note = left.map { "NOTE: only a part of the transcript, \($0). The word numbers will change then\n" } ?? ""
                 return .text(note + (args["sentences"] as? Bool == true ? try Papers.sentences(doc, src, from: a, to: b) : try await Self.words(doc, src, from: a, to: b)))
-            },
-            BomboTool(name: "takes", title: "Find repeated takes",
+        })
+        all.append(BomboTool(name: "takes", title: "Find repeated takes",
                       description: "The same sentence said more times, anywhere in the footage: all tries next to each other with word numbers and times, whether it is whole, pauses and fillers in it, how it is said against the rest. Use it before you cut somebody who talks to the camera, so every sentence is in the video once.",
                       schema: Self.object(["project": Self.prop("string", "Project id or name, from projects."),
                                            "folder": Self.prop("string", "Instead of a project: a folder of footage, its path or name."),
                                            "src": ["type": "array", "items": ["type": "string"], "description": "Only these files (A1; in a folder their names)."]]), readOnly: true) { [self] args in
                 .text(try await takes(args))
-            },
-            BomboTool(name: "frames", title: "Look at the picture",
+        })
+        all.append(BomboTool(name: "frames", title: "Look at the picture",
                       description: "One image with up to 20 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
                       schema: Self.object(["project": project, "at": ["type": "array", "items": ["type": "number"], "description": "Seconds on the timeline (with src: in the footage)."],
                                            "src": ["type": "array", "items": ["type": "string"], "description": "Footage names (A1)."],
@@ -239,23 +240,23 @@ final class Assistant {
                 if let src = args["src"] as? [String] ?? (args["src"] as? String).map({ [$0] }) { return .image(try await Self.raw(doc, src, at: at), mime: "image/jpeg", note: "raw footage \(src.joined(separator: ", "))") }
                 let p = try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project
                 return .image(try await FrameMaker.sheet(p, at: at), mime: "image/jpeg", note: "frames at \(at.map(\.short).joined(separator: ", ")) s")
-            },
-            BomboTool(name: "edit", title: "Edit",
+        })
+        all.append(BomboTool(name: "edit", title: "Edit",
                       description: "Does these edits at once, all of them or none (in a project set to ask it lays them out as a proposal). Answers with the new revision, names of new clips and what the app newly measures as wrong. " + EditInput.help,
                       schema: Self.object(["project": project, "job": Self.prop("string", "The task this is a part of, a few words in the person's language, the same in every call of the task (\"Reels z run clubu\"). One step back for the person."),
                                            "title": Self.prop("string", "What this call does, a few words in the person's language."),
                                            "base": Self.prop("integer", "The revision you looked at (default: the last one you saw)."),
                                            "edits": ["type": "array", "items": ["type": "object"], "description": "The edits, in order."]], required: ["project", "job", "title", "edits"]), readOnly: false) { [self] args in
                 .text(try await edit(args))
-            },
-            BomboTool(name: "propose", title: "Propose edits",
+        })
+        all.append(BomboTool(name: "propose", title: "Propose edits",
                       description: "Only when the person wants to decide about each edit: lays them next to the timeline, nothing changes until they accept. The edits are the same as for edit, each with \"why\". When one of them can't be done, nothing is proposed and you get the reasons.",
                       schema: Self.object(["project": project, "base": Self.prop("integer", "The revision you looked at."),
                                            "title": Self.prop("string", "What this does, a few words in the person's language."),
                                            "edits": ["type": "array", "items": ["type": "object"], "description": "The edits, in order."]], required: ["project", "base", "title", "edits"]), readOnly: false) { [self] args in
                 .text(try await edit(args, propose: true))
-            },
-            BomboTool(name: "check", title: "Measure the result",
+        })
+        all.append(BomboTool(name: "check", title: "Measure the result",
                       description: "What the app measures on the timeline (or on it with a proposal): cuts inside a word, sentences said twice, fillers, long pauses, very short clips, the length against the brief, the same picture twice, noise that can be heard, shouts and greetings that were muted, log without a filter, shaky or blurred parts, cuts off the beat, captions outside the picture, too fast or missing. A finding is a question, not an order.",
                       schema: Self.object(["project": project, "length": Self.prop("number", "How long the video should be, in seconds."), "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: true) { [self] args in
                 var doc = try await copy(args)
@@ -263,41 +264,41 @@ final class Assistant {
                 doc = try await copy(args)
                 let notes: [String] = [left, Ready.shared.unseen(used), Ready.shared.missing(used)].compactMap { $0 }
                 return .text(notes.map { "NOTE: \($0)\n" }.joined() + Self.list(await Review.timeline(try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project, doc, length: (args["length"] as? NSNumber)?.doubleValue)))
-            },
-            BomboTool(name: "export", title: "Make the video file",
+        })
+        all.append(BomboTool(name: "export", title: "Make the video file",
                       description: "Writes the finished video into the folder the footage came from (its folder BOMBOCUT), never over another file, and says where it is. 720p: to look at, mobile: under 30 MB, to send to a phone, full: as big as the footage. Run check and look at frames first. The finished file is measured too (black or frozen picture, loudness, silence, whether the words are understood). Nothing is published.",
                       schema: Self.object(["project": project, "size": ["type": "string", "enum": Delivery.Size.allCases.map(\.rawValue), "description": "Default 720p."]], required: ["project"]), readOnly: false) { [self] args in
                 let size = args["size"] as? String ?? "720p"
                 guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is \(Delivery.Size.names)") }
                 let doc = try await copy(args, see: .frames), made = try await export(doc, s)
                 return .text("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
-            },
-            BomboTool(name: "write", title: "Save captions and texts as files",
+        })
+        all.append(BomboTool(name: "write", title: "Save captions and texts as files",
                       description: "Next to the finished video, never over another file: srt and vtt (captions with times, for YouTube and others), text (what is said, to paste), transcript (paragraphs with times), description (your text for the post or under the video, in \"text\"). Nothing is published.",
                       schema: Self.object(["project": project, "what": ["type": "array", "items": ["type": "string", "enum": Papers.Kind.allCases.map(\.rawValue)]],
                                            "text": Self.prop("string", "The description you wrote.")], required: ["project", "what"]), readOnly: false) { [self] args in
                 let doc = try await copy(args)
                 return .text(try Papers.save(doc, args["what"] as? [String] ?? [], text: args["text"] as? String).map(\.path).joined(separator: "\n"))
-            },
-            BomboTool(name: "clips", title: "Suggest clips from a talk",
+        })
+        let passage: [String: Any] = ["from": Self.prop("integer", "Number of the first word."), "to": Self.prop("integer", "Number of the last word."),
+                                      "name": Self.prop("string", "A short name, in the person's language."), "why": Self.prop("string", "Why this one, one short sentence in the person's language.")]
+        all.append(BomboTool(name: "clips", title: "Suggest clips from a talk",
                       description: "Marks passages of an interview or a podcast that are worth a video of their own, for the person to see in the text. Nothing in the video changes: the person makes vertical videos from them, moves their edges or throws them away. Use it when they want suggestions, or have the page with the text of an interview open; when they want finished videos, use start and edit. Read all of it with words (sentences) first. A good clip makes sense by itself: the first sentence catches, the last one closes the thought, 15 to 60 seconds. What the person has marked stays.",
                       schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
-                                           "clips": ["type": "array", "items": ["type": "object", "properties": ["from": Self.prop("integer", "Number of the first word."), "to": Self.prop("integer", "Number of the last word."),
-                                                                                                               "name": Self.prop("string", "A short name, in the person's language."), "why": Self.prop("string", "Why this one, one short sentence in the person's language.")],
-                                                                                "required": ["from", "to", "name"]], "description": "The passages."]], required: ["project", "src", "clips"]), readOnly: false) { [self] args in
+                                           "clips": ["type": "array", "items": ["type": "object", "properties": passage, "required": ["from", "to", "name"]], "description": "The passages."]], required: ["project", "src", "clips"]), readOnly: false) { [self] args in
                 .text(try await clips(args))
-            },
-            BomboTool(name: "undo", title: "Take your own edit back",
+        })
+        all.append(BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",
                       schema: Self.object(["project": project, "whole": Self.prop("boolean", "Take the whole job back."), "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: false) { [self] args in
                 .text(try await undo(args))
-            },
-            BomboTool(name: "versions", title: "Versions of the project",
+        })
+        all.append(BomboTool(name: "versions", title: "Versions of the project",
                       description: "The versions kept of a project (one is made before every job). keep: keeps the project as it is now under this name. back: the project goes back to this version, which is an edit like any other.",
                       schema: Self.object(["project": project, "keep": Self.prop("string", "A name for a new version."), "back": Self.prop("string", "Version id (v2).")], required: ["project"]), readOnly: false) { [self] args in
                 .text(try await versions(args))
-            },
-        ]
+        })
+        return all
     }
 
     func export(_ doc: ProjectDoc, _ size: Delivery.Size, to folder: URL? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
