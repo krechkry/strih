@@ -1145,15 +1145,16 @@ enum TemplateStore {
 extension Project {
     /// What is on screen at timeline time t: which clip, and which moment of its source. For a `held` clip (its video
     /// was swapped for another one, played backwards) the moment is its time on the timeline, not in its source.
-    func locate(_ t: Double, held: Set<UUID> = []) -> (index: Int, id: UUID, media: String, src: Double)? {
-        guard t >= 0, t <= duration + 0.05, let hit = clipIndex(at: min(t, max(0, duration - 1e-4))) else { return nil }
+    func locate(_ t: Double, held: Set<UUID> = [], _ places: Places? = nil) -> (index: Int, id: UUID, media: String, src: Double)? {
+        let duration = places?.duration ?? duration
+        guard t >= 0, t <= duration + 0.05, let hit = clipIndex(at: min(t, max(0, duration - 1e-4)), places) else { return nil }
         let c = clips[hit.index]
         return (hit.index, c.id, c.mediaFile, held.contains(c.id) ? t - hit.start : c.retime.source(atLocal: t - hit.start))
     }
 
     /// Where that moment of footage now sits on the timeline (same clip, or a piece of it after a split).
-    func timeline(id: UUID, media: String, src: Double, oldIndex: Int, held: Set<UUID> = []) -> (time: Double, clip: Int)? {
-        let starts = clipStarts
+    func timeline(id: UUID, media: String, src: Double, oldIndex: Int, held: Set<UUID> = [], _ places: Places? = nil) -> (time: Double, clip: Int)? {
+        let starts = places?.starts ?? clipStarts
         if held.contains(id), let i = clips.firstIndex(where: { $0.id == id }) {
             return (starts[i] + min(max(src, 0), clips[i].duration), i)
         }
@@ -1170,8 +1171,8 @@ extension Project {
     }
 
     /// Where the moment under timeline time `t` sits in `new` (this project after an edit), nil when it was cut out.
-    func moved(_ t: Double, to new: Project, held: Set<UUID> = []) -> (time: Double, clip: Int)? {
-        locate(t, held: held).flatMap { new.timeline(id: $0.id, media: $0.media, src: $0.src, oldIndex: $0.index, held: held) }
+    func moved(_ t: Double, to new: Project, held: Set<UUID> = [], _ was: Places? = nil, _ now: Places? = nil) -> (time: Double, clip: Int)? {
+        locate(t, held: held, was).flatMap { new.timeline(id: $0.id, media: $0.media, src: $0.src, oldIndex: $0.index, held: held, now) }
     }
 
     /// Something that starts at `from` and lasts until `to` lost the footage under its very start: the first moment
@@ -1207,18 +1208,18 @@ extension Captions {
     /// A line stays as long as one of its words is still said: it starts with the first of them, lasts until the last
     /// one (also over a cut inside it), and the words that were cut out leave its text.
     func remapped(from old: Project, to new: Project, held: Set<UUID> = []) -> Captions {
+        let was = old.places, now = new.places
         func map(_ s: Double, _ e: Double) -> (Double, Double, clip: Int)? {
             let mid = (s + e) / 2
-            guard let a = old.locate(min(max(s, 0), mid), held: held),
-                  let ns = new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index, held: held) else { return nil }
+            guard let a = old.locate(min(max(s, 0), mid), held: held, was),
+                  let ns = new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index, held: held, now) else { return nil }
             // end: same clip, so a speed change stretches it the same way
             var ne = ns.time + (e - s)
-            if let b = old.locate(e - 1e-4, held: held), b.id == a.id,
-               let t = new.timeline(id: a.id, media: a.media, src: b.src, oldIndex: a.index, held: held), t.clip == ns.clip {
+            if let b = old.locate(e - 1e-4, held: held, was), b.id == a.id,
+               let t = new.timeline(id: a.id, media: a.media, src: b.src, oldIndex: a.index, held: held, now), t.clip == ns.clip {
                 ne = t.time
             } else {
-                let c = new.clips[ns.clip]
-                ne = min(ne, new.clipStarts[ns.clip] + c.duration)
+                ne = min(ne, now.starts[ns.clip] + now.lengths[ns.clip])
             }
             return (ns.time, max(ne, ns.time + 0.04), ns.clip)
         }
@@ -1231,7 +1232,7 @@ extension Captions {
             let kept = places.indices.filter { places[$0] != nil }
             if kept.isEmpty && !q.words.isEmpty { continue }
             var from = max(q.start, 0)
-            if old.moved(from, to: new, held: held) == nil {
+            if old.moved(from, to: new, held: held, was, now) == nil {
                 guard let t = q.words.isEmpty ? old.firstKept(q.start, q.end, in: new, held: held).map({ $0 + 0.001 }) : q.words[kept[0]].start else { continue }
                 from = t
             }
@@ -1254,7 +1255,7 @@ extension Captions {
                 n.end = max(n.end, m.1)
             }
             // and to its own end, when that is still there (a line stays a moment longer than its last word)
-            if whole, let e = old.moved(q.end - 1e-4, to: new, held: held), reach(q.end, e.time, e.clip) { n.end = max(n.end, e.time) }
+            if whole, let e = old.moved(q.end - 1e-4, to: new, held: held, was, now), reach(q.end, e.time, e.clip) { n.end = max(n.end, e.time) }
             cues.append(n)
         }
         cues.sort { $0.start < $1.start }

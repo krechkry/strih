@@ -962,12 +962,19 @@ struct Project: Identifiable, Codable, Hashable {
     /// Timeline start time of each clip.
     var clipStarts: [Double] { Self.starts(clips, clips.map(\.duration)) }
 
+    /// Where every clip lies, worked out once for many questions (thousands of words of captions after an edit).
+    struct Places { var lengths, starts: [Double]; var duration: Double }
+    var places: Places {
+        let d = clips.map(\.duration)
+        return Places(lengths: d, starts: Self.starts(clips, d), duration: duration)
+    }
+
     /// Index of the clip under timeline time t, and that clip's start. Inside a crossfade the earlier
     /// clip counts until the middle of the overlap, the later one after it.
-    func clipIndex(at t: Double) -> (index: Int, start: Double)? {
-        let d = clips.map(\.duration)
+    func clipIndex(at t: Double, _ places: Places? = nil) -> (index: Int, start: Double)? {
+        let d = places?.lengths ?? clips.map(\.duration)
         guard !d.isEmpty else { return nil }
-        let starts = Self.starts(clips, d)
+        let starts = places?.starts ?? Self.starts(clips, d)
         for i in clips.indices {
             let s = i == 0 ? 0 : starts[i] + (starts[i - 1] + d[i - 1] - starts[i]) / 2
             let e = i + 1 < clips.count ? starts[i + 1] + (starts[i] + d[i] - starts[i + 1]) / 2 : starts[i] + d[i]
