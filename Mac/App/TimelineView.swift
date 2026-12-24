@@ -1649,10 +1649,10 @@ final class RulerLayer: CALayer {
 }
 
 /// The heads of the tracks: V1, A1 and their switches. Hidden, silent, only this one, locked.
-final class TrackHeads: NSView {
+final class TrackHeads: NSView, NSViewToolTipOwner {
     let s: Session
     private var rows: [TimelineView.Row] = [], oy: CGFloat = 0, over: (Int, Int)?
-    private var spots: [Spot] = []
+    private var spots: [Spot] = [], tips: [NSView.ToolTipTag: String] = [:], heard: [Element] = []
     init(_ s: Session) { self.s = s; super.init(frame: .zero) }
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
@@ -1666,11 +1666,14 @@ final class TrackHeads: NSView {
         let new = made()
         if new.map(\.frame) != spots.map(\.frame) || new.map(\.name) != spots.map(\.name) {
             removeAllToolTips()
-            for n in new { addToolTip(n.frame, owner: n.name as NSString, userData: nil) }
+            // (AppKit doesn't hold on to who answers for a tool tip: a text given here would be gone before it is read)
+            tips = Dictionary(new.map { (addToolTip($0.frame, owner: self, userData: nil), $0.name) }) { $1 }
         }
         spots = new
         needsDisplay = true
     }
+
+    func view(_ v: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?) -> String { tips[tag] ?? "" }
 
     private func made() -> [Spot] {
         rows.enumerated().flatMap { n, r -> [Spot] in
@@ -1748,8 +1751,9 @@ final class TrackHeads: NSView {
     }
     override func isAccessibilityElement() -> Bool { false }
     override func accessibilityChildren() -> [Any]? {
-        spots.map { b in
-            let e = Element()
+        // the same ones every time: nobody else holds on to them, and VoiceOver would lose the one it stands on
+        if heard.count != spots.count { heard = spots.map { _ in Element() } }
+        return zip(spots, heard).map { b, e in
             e.setAccessibilityRole(.button)
             e.setAccessibilityLabel(b.name)
             e.setAccessibilityParent(self)
