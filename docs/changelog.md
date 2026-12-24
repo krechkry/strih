@@ -23,6 +23,10 @@ NEW IN 1.6
 - The buttons that close panels and menus have one look: a dark glass circle with a lime icon, easy to see over any video. A cross closes and confirms nothing (Remove silence, Generate captions, GIFs, Sound library). A check means your changes already hold (Adjust, Speed, Volume, Crop and the rest). Once your captions are made or your clip is stabilized, the cross turns into a check.
 - A Stack's Open stack and Layers buttons are easy to tell apart: Open stack has its top layer ajar, Layers has a plus.
 - Stack works with any two things: a clip and a text, a photo and a GIF, two texts. You don't need two main clips any more. When they are apart, the clips between them join too.
+- The video can start and end with anything. Drag a text, picture, video or GIF in front of your first clip or past the last one, and the video starts or ends with it, on the background color. The empty place shows as a faint outline on the timeline: tap it and Close gap.
+- Empty project on the home screen: start with a text or a GIF and add clips later.
+- With the playhead on the very end, a new text or GIF goes after the last clip.
+- Your older projects stay exactly as long as they were, music longer than the picture too.
 
 CS
 NOVINKY V 1.6
@@ -41,6 +45,10 @@ NOVINKY V 1.6
 - Tlačítka, která zavírají panely a menu, vypadají všude stejně: tmavé skleněné kolečko s limetkovou ikonou, dobře vidět na jakémkoli videu. Křížek jen zavře a nic nepotvrdí (Odstranit ticho, Vytvořit titulky, GIFy, Knihovna zvuků). Fajfka znamená, že změny už platí (Úpravy, Rychlost, Hlasitost, Oříznout a další). Jakmile jsou titulky hotové nebo klip stabilizovaný, křížek se změní na fajfku.
 - Tlačítka Otevřít skupinu a Vrstvy u Stacku od sebe hned poznáš: Otevřít skupinu má pootevřenou vrchní vrstvu, Vrstvy mají plus.
 - Seskupit jde jakékoliv dvě věci: klip a text, fotka a GIF, dva texty. Už nepotřebuješ dva hlavní klipy. Když neleží u sebe, přidají se do skupiny i klipy mezi nimi.
+- Video může začínat i končit čímkoliv. Přetáhni text, fotku, video nebo GIF před první klip nebo za poslední a video jím začne nebo skončí, na barvě pozadí. Prázdné místo je na timeline vidět jako nenápadný obrys: ťukni na něj a Bez mezery.
+- Prázdný projekt na úvodní obrazovce: začni textem nebo GIFem a klipy přidej potom.
+- Když je playhead úplně na konci, nový text nebo GIF přijde až za poslední klip.
+- Starší projekty jsou pořád stejně dlouhé, i když je hudba delší než obraz.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

@@ -2,6 +2,20 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Timeline začíná a končí čímkoliv (iOS 1.6 05, čeká na Krystofův souhlas s chováním)
+- Krystof: "měli bychom mít možnost u iOS (i Android) verze moct začít a končit timeline např. overlay, text i gif. Teď to nejde." A "musí fungovat sync s ios verzí, tzn. že si nesmí protiřečit funkce". Schváleno "Ano, postav".
+- **Stejný zápis jako na Macu:** prázdné místo je vypnutý klip se souborem `gap` (`Bombocut/Model/Gap.swift`, na Macu `ProjectDoc.swift` a `Cuts.swift`). Nic nového ve formátu projektu, starší verze (1.5.x) projekt otevře, prázdné místo hraje jako pozadí, jen u něj píše chybějící klip.
+- **Klipy na sebe dál navazují.** Střih, zkrácení, smazání ani přesun klipu mezeru nikdy neudělá.
+- **Mezeru dělá jen vrstva, kterou někdo přetáhne nebo natáhne ven.** U začátku a konce se vrstva nejdřív zastaví (44 bodů tahu) a pustí se dál, až když se táhne dál. Rychlé přitažení textu na začátek tak nic neposune.
+- **Video začíná a končí tam, kde vrstva.** Když se vrstva zkrátí, posune zpátky nebo smaže, mezera se zmenší nebo zavře sama. Černo bez ničeho na začátku tedy na mobilu udělat nejde, to umí jen Mac, a mobil takové místo z Macu nechá být.
+- **Před první klip:** klipy, ostatní vrstvy, zvuky i titulky se posunou všechny spolu, playhead zůstane na stejném místě videa.
+- **Hudba, titulky a vrstva úprav video neprodlouží.** Není v nich nic vidět.
+- **Starý projekt se nezmění.** Vrstva, která přečnívala přes poslední klip, se dál uřízne, dokud ji někdo sám nepřetáhne. Délka i snímky ověřené testy (`GapTests`, `GapRenderTests`).
+- **Vybraná mezera** má v liště Bez mezery, Text, Překrytí a GIFy. Přechod, prolnutí hran, skupina ani Použít na se u ní nenabízí. Titul s mezerou jde zařadit i mezi klipy, přesune se klip před něj.
+- **Nový text na úplném konci** (playhead na posledním snímku) přijde za poslední klip. Jinde se vejde do videa jako dřív.
+- **Prázdný projekt** na Domů. První klip se pak přidá za titul, ne pod něj.
+- **Skládání videa se neměnilo,** mezeru už přehrát umělo (náhradní obraz jako u chybějícího klipu, vypnutý, takže je vidět jen pozadí).
+
 ## 2026-12-24: Skupina z jakýchkoliv dvou médií (iOS 1.6 05)
 - Krystof: "nejde udělat Skupinu pokud nemám dva main clips, což je blbost, mělo by stačit 2 jakékoliv media."
 - **Tlačítko Seskupit** je vidět, když jsou v projektu aspoň dvě média: klipy, fotky, videa, GIFy, texty, vrstvy úprav (`Project.stackableCount`). Zvuky se nepočítají a do skupiny nepatří.
