@@ -9,7 +9,7 @@ enum Act: String, CaseIterable {
     case new, open, add, export, projects
     // editing
     case undo, redo, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
-    case trimStart, trimEnd, trimStart2, trimEnd2, nudgeBack, nudgeOn, insert, overwrite, over, off, text
+    case trimStart, trimEnd, trimStart2, trimEnd2, nudgeBack, nudgeOn, duplicate, insert, overwrite, over, off, text
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
@@ -22,7 +22,7 @@ enum Act: String, CaseIterable {
         switch self {
         case .new, .open, .add, .export, .projects: .project
         case .undo, .redo, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
-        case .split, .trimStart, .trimEnd, .trimStart2, .trimEnd2, .nudgeBack, .nudgeOn, .insert, .overwrite, .over, .off, .text: .clip
+        case .split, .trimStart, .trimEnd, .trimStart2, .trimEnd2, .nudgeBack, .nudgeOn, .duplicate, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
         case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .view
         }
@@ -47,6 +47,7 @@ enum Act: String, CaseIterable {
         case .trimEnd, .trimEnd2: L("End of the clip to the playhead", "Konec klipu na playhead")
         case .nudgeBack: L("Move a frame back", "Posunout o snímek zpátky")
         case .nudgeOn: L("Move a frame on", "Posunout o snímek dopředu")
+        case .duplicate: Tool.duplicate.name
         case .insert: L("Insert at the playhead", "Vložit na playhead")
         case .overwrite: L("Overwrite at the playhead", "Přepsat na playheadu")
         case .over: L("Place over the video", "Dát přes video")
@@ -105,7 +106,7 @@ enum Act: String, CaseIterable {
         case .insert: f(NSF9FunctionKey)
         case .overwrite: f(NSF10FunctionKey)
         case .over: f(NSF12FunctionKey)
-        case .off: "d"
+        case .off, .duplicate: "d"
         case .text: "t"
         case .play: " "
         case .back: "j"
@@ -138,7 +139,7 @@ enum Act: String, CaseIterable {
 
     var mods: NSEvent.ModifierFlags {
         switch self {
-        case .new, .open, .add, .export, .projects, .undo, .split, .selectAll, .bigger, .smaller, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
+        case .new, .open, .add, .export, .projects, .undo, .split, .duplicate, .selectAll, .bigger, .smaller, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
         case .copyStyle, .pasteStyle: [.command, .option]
         case .redo: [.command, .shift]
         case .deleteClose, .trimStart, .trimEnd, .fit: .shift
@@ -173,6 +174,7 @@ enum Act: String, CaseIterable {
             }
         case .delete, .deleteClose: s.map { !$0.picked.isEmpty || $0.range != nil || !$0.shelfPick.isEmpty } ?? false
         case .insert, .overwrite, .over: s.map { !$0.shelfPick.isEmpty } ?? false
+        case .duplicate: s.map { s in s.kind != .none && s.kind != .words } ?? false
         case .pasteStyle: s != nil && Session.copied != nil
         default: s != nil
         }
@@ -208,6 +210,7 @@ enum Act: String, CaseIterable {
         case .trimEnd, .trimEnd2: s.trimHere(leading: false)
         case .nudgeBack: s.nudge(-1)
         case .nudgeOn: s.nudge(1)
+        case .duplicate: s.duplicate()
         case .insert: s.putPicked(.insert)
         case .overwrite: s.putPicked(.overwrite)
         case .over: s.putPicked(.over)
@@ -321,7 +324,7 @@ enum Menus {
             plain(L("Paste text", "Vložit text"), #selector(NSText.paste), "v"), line(),
             act(.copyStyle), act(.pasteStyle), line(), act(.delete), act(.deleteClose), act(.selectAll),
         ])
-        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.off), line(), act(.text), line()] + ToolMenu.items() + [line(), act(.insert), act(.overwrite), act(.over)])
+        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.duplicate), act(.off), line(), act(.text), line()] + ToolMenu.items() + [line(), act(.insert), act(.overwrite), act(.over)])
         menu(L("Play", "Přehrávání"), [act(.play), act(.back), act(.stop), act(.forth), line(), act(.stepBack), act(.stepOn), act(.cutBack), act(.cutOn), act(.toStart), act(.toEnd),
                                        line(), act(.markIn), act(.markOut), act(.markNone)])
         let looks = NSMenuItem(title: L("Appearance", "Vzhled"), action: nil, keyEquivalent: ""), lm = NSMenu()

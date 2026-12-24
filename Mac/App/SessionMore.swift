@@ -113,8 +113,13 @@ extension Session {
         if let c = p.clips.first(where: { $0.id == id }) {
             if c.isGap { add(L("Close the gap", "Zavřít mezeru")) { [self] in picked = [id]; removePicked(close: true) }; return m }
             add(L("Cut here", "Rozdělit tady")) { [self] in change(Act.split.title) { try $0.split([id], at: t) } }
+            add(.duplicate)
+            if c.canTurn {
+                add(Tool.freeze.name) { [self] in stage.seek(t); freeze() }
+                add(c.reversed == nil ? Tool.reverse.name : loc("Forward")) { [self] in picked = [id]; reverse() }
+            }
             add(.off)
-            if !c.still && c.volume > 0 { add(L("Sound on its own", "Oddělit zvuk")) { [self] in splitSound(id) } }
+            if !c.still && c.volume > 0 && c.reversed == nil { add(L("Sound on its own", "Oddělit zvuk")) { [self] in splitSound(id) } }
             add(L("Place over the video", "Dát přes video")) { [self] in liftOver([id], by: 0) }
             m.addItem(.separator())
             add(.copyStyle); add(.pasteStyle)
@@ -127,6 +132,7 @@ extension Session {
         }
         if p.audio.contains(where: { $0.id == id }) || p.overlays.contains(where: { $0.id == id }) {
             add(L("Cut here", "Rozdělit tady")) { [self] in change(Act.split.title) { try $0.split([id], at: t) } }
+            add(.duplicate)
             add(.off)
             m.addItem(.separator())
         }

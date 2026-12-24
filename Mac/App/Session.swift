@@ -76,6 +76,8 @@ final class Session {
     /// Where the music goes down when things moved since the sound was leveled.
     @ObservationIgnored var fresh: (key: String, ducks: [AutoMixDuck])?
     @ObservationIgnored var hearing: Task<Void, Never>?
+    /// What is being made right now.
+    var work: Work?
     /// Faces are being looked for (how far).
     var hunting: Double?
     /// A text that was just added, its field waits for the letters.
@@ -128,6 +130,7 @@ final class Session {
 
     func close() {
         words.cancel()
+        work?.task?.cancel()
         eyes?.cancel()
         eyes = nil
         let id = id, stage = stage

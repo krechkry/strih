@@ -116,7 +116,9 @@ extension Project {
 
     /// Everything that belongs to the footage finds its place again after the clips changed from `old`.
     private mutating func settle(from old: Project, trimmed: Bool) {
-        follow(from: old, trimmed: trimmed)
+        // a clip turned backwards (or forwards again) has another video of the same length: what lies over it stays
+        let was = Dictionary(old.clips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        follow(from: old, trimmed: trimmed, held: Set(clips.filter { c in was[c.id].map { ($0.reversed == nil) != (c.reversed == nil) } ?? false }.map(\.id)))
         normalizeOverlays()
         cleanStacks()
     }

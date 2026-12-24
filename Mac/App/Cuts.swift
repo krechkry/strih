@@ -423,3 +423,19 @@ extension Clip {
         return .made(from: id.uuidString, "split", String(retime.source(atLocal: t)))
     }
 }
+
+extension Project {
+    /// A held picture put into a clip at a moment of its footage, the clip is cut there.
+    mutating func hold(_ still: Clip, in id: UUID, at src: Double) throws {
+        guard let k = index(id) else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
+        let c = clips[k], start = clipStarts[k], local = c.retime.local(atSource: src)
+        let inside = local > 0.05 && c.duration - local > 0.05
+        let held = stack(of: id).flatMap { s in stackTime(s).map { (s.id, start + local - $0.start) } }
+        if inside { try split([id], at: start + local) }
+        clips.insert(still, at: inside || local > 0.05 ? k + 1 : k)
+        if !inside, local <= 0.05 { clips[k].cut = clips[k + 1].cut; clips[k + 1].cut = nil }
+        joinStack(still.id, with: id)
+        // a Stack's keyframes after the held picture stay with their footage
+        if let held, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
+    }
+}

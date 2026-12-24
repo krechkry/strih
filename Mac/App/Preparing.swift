@@ -28,7 +28,7 @@ enum Preparing {
     /// The person needs the Mac for something else now.
     private static var busy: Bool {
         guard let s = Desk.shared.session else { return NSEvent.pressedMouseButtons != 0 }
-        return s.stage.playing || s.words.runs || s.export?.running == true || NSEvent.pressedMouseButtons != 0
+        return s.stage.playing || s.words.runs || s.work != nil || s.export?.running == true || NSEvent.pressedMouseButtons != 0
     }
 
     static func files(_ shots: [Shot]) -> [Spoken] { shots.map { Spoken(name: $0.name, media: $0.file, words: [], still: $0.clip?.still, taken: $0.taken) } }

@@ -40,6 +40,7 @@ struct EditorView: View {
         }
         .background(Ink.panel, ignoresSafeAreaEdges: [])
         .overlay(alignment: .topTrailing) { if s.showsClaude { ClaudePanel(s: s).padding(.top, 58).padding(.trailing, 14).transition(.opacity) } }
+        .overlay(alignment: .bottom) { if let w = s.work { WorkLine(s: s, w: w).padding(.bottom, Desk.shared.says == nil ? 26 : 78).transition(.opacity) } }
         .overlay { if s.fullPicture { FullPicture(s: s) } }
         .overlay { if let e = s.export { ExportCard(s: s, e: e) } }
     }
