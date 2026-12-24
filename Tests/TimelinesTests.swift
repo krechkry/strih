@@ -13,7 +13,6 @@ final class TimelinesTests: XCTestCase {
         var short = Project(name: "")
         short.clips = [clip("a.mov", 2), clip("only-in-short.mov")]
         short.audio = [AudioItem(file: "only-in-short.m4a", name: "Hudba", sourceDuration: 9, start: 0, duration: 3)]
-        short.parts = [VideoPart(name: "Úvod", start: 0)]
         let (a, b) = (UUID(), UUID())
         p.put(OtherTimeline(tab: TimelineTab(id: a, name: "Short", named: true), video: short), at: 1, mine: "Na šířku")
         p.put(OtherTimeline(tab: TimelineTab(id: b, name: "Na výšku"), video: Project(name: "")), at: 2, mine: "x")
