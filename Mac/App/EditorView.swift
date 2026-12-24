@@ -124,13 +124,9 @@ struct TopBar: View {
 struct ShapeMenu: View {
     let s: Session
     struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
-    private var all: [Shape] {
-        [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")),
-         Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Cinema 21:9", "Kino 21:9"))]
-    }
     private var now: String {
         let c = s.p.canvas
-        return all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
+        return Self.all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
     }
     var body: some View {
         // (not a system menu: the tool in the bar opens it too)
@@ -138,7 +134,7 @@ struct ShapeMenu: View {
             .popover(isPresented: Binding { s.shaping } set: { s.shaping = $0 }, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Tool.shape.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 5)
-                    ForEach(all) { o in ShapeRow(shape: o, on: o.name == now) { s.shaping = false; s.shape(o.w, o.h) } }
+                    ForEach(Self.all) { o in ShapeRow(shape: o, on: o.name == now) { s.shaping = false; s.shape(o.w, o.h) } }
                 }.padding(6).frame(width: 190)
             }
     }

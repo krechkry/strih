@@ -180,6 +180,13 @@ enum SelfDrive {
             NSApp.sendAction(a, to: i.target, from: i)
             await wait(0.4)
         case "keysfrom": Keys.fromFile?(URL(fileURLWithPath: rest)); await wait(0.3)   // a file of keys, as if picked in the panel
+        case "help":   // what the search field in the Help menu would find
+            HelpSearch.shared.searchForItems(withSearch: rest, resultLimit: 8) { all in for x in all { log("  help: " + HelpSearch.shared.localizedTitles(forItem: x).joined(separator: " > ")) } }
+        case "helpdo":
+            var first: Any?
+            HelpSearch.shared.searchForItems(withSearch: rest, resultLimit: 8) { first = $0.first }
+            guard let first else { throw EditError("Help finds nothing for \(rest)") }
+            HelpSearch.shared.performAction(forItem: first)
         case "list": for e in elements() { log("  \(e.label) \(e.frame)") }
         default: throw EditError("no such step: \(word)")
         }

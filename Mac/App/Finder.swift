@@ -47,8 +47,13 @@ final class Finder {
             let some = lately, tools = all.contains { $0.id.hasPrefix("tool.") }   // (none on the first screen)
             return some + all.filter { x in x.why == nil && (!tools || x.id.hasPrefix("tool.")) && !some.contains { $0.id == x.id } }
         }
-        return all.enumerated().compactMap { n, x in Search.rank(title: x.title, words: x.words, note: x.note + " " + x.place, asked).map { (x, $0 + (x.why == nil ? 0 : 100), n) } }
-            .sorted { ($0.1, $0.2) < ($1.1, $1.2) }.prefix(40).map(\.0)
+        func some(_ loose: Bool) -> [Found] {
+            all.enumerated().compactMap { n, x in Search.rank(title: x.title, words: x.words, note: x.note + " " + x.place, asked, loose: loose).map { (x, $0 + (x.why == nil ? 0 : 100), n) } }
+                .sorted { ($0.1, $0.2) < ($1.1, $1.2) }.prefix(40).map(\.0)
+        }
+        // (mistakes are forgiven only when nothing fits as it is written)
+        let exact = some(false)
+        return exact.isEmpty ? some(true) : exact
     }
 
     func move(_ d: Int) {
@@ -75,14 +80,17 @@ final class Finder {
         if let s {
             for t in Tool.allCases where t != .merge || s.kind == .words {
                 out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group == .rare ? ToolGroup.cut.name : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
-                                 words: t.english + " " + t.words, key: (t.act.map { Command.act($0) } ?? .tool(t)).strokes.first?.name ?? "", isOn: s.isOn(t), why: s.why(t)) { s.useAnywhere(t) })
+                                 words: t.english + " " + Tongue.inCzech(t.english) + " " + t.words, key: (t.act.map { Command.act($0) } ?? .tool(t)).strokes.first?.name ?? "", isOn: s.isOn(t), why: s.why(t)) { s.useAnywhere(t) })
             }
             let aimed = s.aimed, looks = s.p.looks(aimed), none = aimed.isEmpty ? L("Select a clip", "Vyber klip") : nil
             for p in Session.light + Session.film {
-                out.append(Found(id: "param.\(p.rawValue)", title: loc(p.title), place: Tool.adjust.name, icon: symbol(Tool.adjust.icon), tint: ToolGroup.look.tint, words: p.title, why: none) { s.useAnywhere(.adjust) })
+                out.append(Found(id: "param.\(p.rawValue)", title: loc(p.title), place: Tool.adjust.name, icon: symbol(Tool.adjust.icon), tint: ToolGroup.look.tint, words: p.title + " " + Tongue.inCzech(p.title), why: none) { s.useAnywhere(.adjust) })
+            }
+            for x in s.extras {
+                out.append(Found(id: "extra.\(x.id)", title: x.title, place: x.group.name, icon: symbol(x.icon ?? x.group.icon), tint: x.group.tint, words: x.words, isOn: x.isOn, why: x.why, go: x.go))
             }
             for k in FXKind.groups.flatMap(\.1) {
-                out.append(Found(id: "effect.\(k.rawValue)", title: loc(k.name), place: Tool.effects.name, icon: symbol(Tool.effects.icon), tint: ToolGroup.look.tint, words: k.name + " efekt effect",
+                out.append(Found(id: "effect.\(k.rawValue)", title: loc(k.name), place: Tool.effects.name, icon: symbol(Tool.effects.icon), tint: ToolGroup.look.tint, words: k.name + " " + Tongue.inCzech(k.name) + " efekt effect",
                                  isOn: !looks.isEmpty && looks.allSatisfy { $0.fxs.contains { $0.kind == k } }, why: none) { s.effect(k) })
             }
             for g in Gifs.groups.flatMap(\.1) {
@@ -100,7 +108,7 @@ final class Finder {
         }
         let shown = Set(Tool.allCases.compactMap(\.act))
         for a in Act.allCases where a != .find && (s == nil || !shown.contains(a)) && (s != nil || a.isPossible) {
-            out.append(Found(id: "act.\(a.rawValue)", title: a.title, place: a.part.name, icon: symbol(a.icon), tint: Ink.soft, words: a.words, key: a.keyName, isOn: a.isOn, why: a.isPossible ? nil : a.missing) { a.run() })
+            out.append(Found(id: "act.\(a.rawValue)", title: a.title, place: a.part.name, icon: symbol(a.icon), tint: Ink.soft, words: a.words + " " + Tongue.other { a.title }, key: a.keyName, isOn: a.isOn, why: a.isPossible ? nil : a.missing) { a.run() })
         }
         return out
     }

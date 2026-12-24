@@ -399,6 +399,7 @@ enum Menus {
 
     /// The same groups as the bar, so what isn't found there is looked for here. Playing, single frames and trimming by
     /// keys aren't in it (Krystof, 2026-12-24): their keys are in the table of shortcuts and in Find.
+    private static var searches = false
     static func build() {
         let main = NSMenu()
         func menu(_ title: String, _ items: [NSMenuItem]) {
@@ -444,7 +445,7 @@ enum Menus {
             lm.addItem(i)
         }
         looks.submenu = lm
-        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabMusic), act(.tabEffects), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), line(), looks, act(.full), act(.wholePicture),
+        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabEffects), act(.tabMusic), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), line(), looks, act(.full), act(.wholePicture),
                                       plain(L("Full screen window", "Okno na celou obrazovku"), #selector(NSWindow.toggleFullScreen), "f", [.command, .control])])
         menu(L("Window", "Okno"), [plain(L("Minimize", "Minimalizovat"), #selector(NSWindow.performMiniaturize), Keys.table.values.contains { $0.contains(Stroke("cmd+m")) } ? "" : "m"), plain(L("Zoom", "Zvětšit"), #selector(NSWindow.performZoom)),
                                    plain(L("Close window", "Zavřít okno"), #selector(NSWindow.performClose), "w", [.command, .shift])])
@@ -452,6 +453,7 @@ enum Menus {
         NSApp.mainMenu = main
         NSApp.windowsMenu = main.items[main.items.count - 2].submenu
         NSApp.helpMenu = main.items.last?.submenu
+        if !searches { NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared); searches = true }
     }
 }
 

@@ -203,7 +203,7 @@ enum Tool: String, CaseIterable {
         case .slip: "slide shift content part posunout posun obsah uvnitr zaberu"
         case .layer: "adjustment layer upravy vrstva barvy pres vsechno grade"
         case .gifs: "sticker stickers meme emoji arrow circle samolepka samolepky nalepka sipka kruh krouzek mem"
-        case .speed: "slow motion slowmo fast timelapse curve ramp zpomalit zrychlit zpomaleni krivka"
+        case .speed: "slow motion slowmo slowmotion fast timelapse curve ramp zpomalit zrychlit zpomaleni krivka"
         case .duplicate: "copy repeat kopie zkopirovat znovu"
         case .freeze: "hold still stop frame stopka zastavit obraz fotka"
         case .reverse: "backwards rewind zpet obratit"
@@ -216,7 +216,7 @@ enum Tool: String, CaseIterable {
         case .crop: "trim cut orez oriznuti vyrez"
         case .fill: "fit cover cele okraje"
         case .zoom: "ken burns zoom priblizeni priblizit pohyb"
-        case .shape: "aspect ratio format vertical square canvas platno na vysku na sirku reels 9:16 16:9 4:5 1:1"
+        case .shape: "aspect ratio format vertical square canvas platno na vysku na sirku reels"
         case .adjust: "color grading correction light barvy barva svetlo expozice jas korekce"
         case .filters: "lut look preset"
         case .effects: "fx vhs"
@@ -653,5 +653,21 @@ final class ToolMenu: NSObject, NSMenuDelegate {
             m.addItem(i)
         }
         more().forEach(m.addItem)
+        // and what is too small for the bar
+        var under: [String: NSMenu] = [:]
+        for x in s?.extras ?? [] where x.group == group {
+            let i = ClosureItem(x.short ?? x.title, x.go), why = x.why, on = x.isOn
+            i.can = { why == nil }
+            i.on = { on }
+            i.toolTip = why
+            if let n = x.under, let sub = under[n] { sub.addItem(i); continue }
+            if x.apart { m.addItem(.separator()) }
+            guard let n = x.under else { m.addItem(i); continue }
+            let top = NSMenuItem(title: n, action: nil, keyEquivalent: ""), sub = NSMenu(title: n)
+            sub.addItem(i)
+            top.submenu = sub
+            under[n] = sub
+            m.addItem(top)
+        }
     }
 }
