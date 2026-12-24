@@ -69,7 +69,7 @@ struct Sorts: Equatable {
 
     /// "B-roll", the next one up "B-roll 2" (sounds: the next one down). An empty one has no kind to be called by.
     func name(_ lane: Int, sound: Bool = false) -> String {
-        names[Project.name(lane, sound: sound)] ?? (sound ? L("Sound", "Zvuk") : lane == 1 ? TrackKind.video.name : L("Empty", "Prázdná"))
+        names[Project.name(lane, sound: sound)] ?? (lane > 1 ? L("Empty", "Prázdná") : sound ? L("Sound", "Zvuk") : TrackKind.video.name)
     }
 }
 
@@ -116,8 +116,8 @@ extension Project {
             return o.kind.mediaFile.map(Clip.isClear) ?? false
         }.map(\.id))
         let talk = rigTracks
-        var used: [String: Int] = [:]
-        for n in own.values { used[n, default: 0] += 1 }
+        // (names by hand and of cameras are taken, whatever the others are: a number tells them apart. V1 is always the video)
+        var taken = Set((Array(own.values) + Array(talk.values)).map { $0.lowercased() })
         for t in order {
             let some = on[t] ?? []
             var sum: [TrackKind: Double] = [:]
@@ -136,8 +136,9 @@ extension Project {
                 n = few.isSubset(of: logos) ? L("Logos", "Loga") : few.isDisjoint(with: logos) ? L("GIFs", "GIFy") : L("GIFs and logos", "GIFy a loga")
             } else if k == .texts, few.isDisjoint(with: s.gifs) { n = L("Texts", "Texty") }
             if k == .pictures, few.isSubset(of: s.photos) { n = L("Photos", "Fotky") }
-            used[n, default: 0] += 1
-            s.names[t] = used[n]! > 1 ? n + " \(used[n]!)" : n
+            if t != "V1", taken.contains(n.lowercased()) { n = (2...).lazy.map { "\(n) \($0)" }.first { !taken.contains($0.lowercased()) } ?? n }
+            taken.insert(n.lowercased())
+            s.names[t] = n
         }
         for (t, n) in own where s.names[t] == nil { s.names[t] = n }
     }

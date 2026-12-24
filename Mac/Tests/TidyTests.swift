@@ -470,6 +470,17 @@ final class TidyTests: XCTestCase {
         Tongue.czech = true
         XCTAssertEqual(did.sentence, "Uklizeno. Obraz i zvuk zůstaly stejné. „Ilustrační“ zůstává nad stopou „Texty a GIFy“, protože se tam překrývají.")
         XCTAssertFalse(did.sentence.contains("\u{2014}"))
+        // it calls the tracks as their heads do, also those with a name by hand
+        var p = Self.project([Self.clip("a", 40)], [Self.text(2, 0, 9), Self.shot(3, 5, 9), Self.shot(4, 20, 2)])
+        p.call(track: "V3", "Dron")
+        did = p.tidied().did
+        XCTAssertFalse(did.crossed.isEmpty)
+        XCTAssertTrue(did.sentence.contains("„Dron“ zůstává nad stopou „Texty“"), did.sentence)
+        p = Self.project([Self.clip("a", 40)], [Self.text(2, 0, 4), Self.shot(2, 10, 4), Self.text(3, 0, 4)])
+        p.flip(.hidden, "V3")
+        did = p.tidied().did
+        XCTAssertEqual(did.switched, [.texts])
+        XCTAssertTrue(did.sentence.contains("„Texty“ má víc stop"), did.sentence)
     }
 }
 

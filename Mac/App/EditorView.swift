@@ -427,7 +427,8 @@ final class Zoom {
     func high(sound: Bool) -> Double { sound ? tall.sound : tall.pic }
     /// 0: all of it, 1: single frames
     var level: Double {
-        get { guard let v = view else { return 0 }; let r = v.pxRange; return max(0, min(1, log(px / r.lowerBound) / log(max(1.01, r.upperBound / r.lowerBound)))) }
+        // (the number is read first: whoever shows it has to be told when it changes, also when the timeline comes later)
+        get { let px = px; guard let v = view else { return 0 }; let r = v.pxRange; return max(0, min(1, log(px / r.lowerBound) / log(max(1.01, r.upperBound / r.lowerBound)))) }
         set { guard let v = view else { return }; let r = v.pxRange; v.zoom(to: r.lowerBound * pow(r.upperBound / r.lowerBound, newValue), about: nil) }
     }
     func fit() { view?.fit() }
