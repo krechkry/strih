@@ -56,26 +56,18 @@ extension Session {
                     for k in n.keyframes.indices { n.keyframes[k].id = .made(from: n.id.uuidString, "key", String(k)) }
                     return n
                 }
+                let empty = q.emptyBehind(last)
                 q.rippling(at: [end]) { q in
                     q.clips.insert(contentsOf: copies, at: last + 1)
                     for c in some { q.joinStack(new(c.id), with: c.id) }
                     // an empty place behind it is used first
                     let next = last + 1 + copies.count
-                    if next < q.clips.count, q.clips[next].isGap {
-                        q.clips[next].outPoint -= min(q.clips[next].outPoint, copies.reduce(0) { $0 + $1.duration })
-                        if q.clips[next].outPoint < Project.gapMin { q.clips.remove(at: next) }
-                    }
+                    if next < q.clips.count, q.clips[next].isGap { q.use(min(empty, copies.reduce(0) { $0 + $1.duration }), ofGap: next) }
                 }
             }
             let up = q.picture.lanes.flatMap { l, some in some.filter { if case .layer = $0 { ids.contains($0.id) } else { false } }.map { (lane: l, piece: $0) } }
             if let end = up.map(\.piece.end).max() { q.paste(up, at: end, insert: true, fill: true, copy: stamp) }
-            for a in q.audio where ids.contains(a.id) {
-                var n = a
-                n.id = new(a.id)
-                n.lane = nil
-                n.start = a.end
-                q.audio.append(n)
-            }
+            q.double(ids.intersection(q.audio.map(\.id)), new)
         }
         if ok { picked = Set(ids.map(new)).intersection(p.things) }
     }
@@ -86,6 +78,7 @@ extension Session {
     func freeze() {
         let now = stage.time, under = p.footage.first { picked.contains($0.clip.id) && now >= $0.start && now < $0.end } ?? p.clip(seenAt: now)
         guard let c = under?.clip, let start = under?.start, !c.still else { return Desk.shared.say(L("Put the playhead on the moment of a clip you want to hold.", "Posuň playhead na okamžik klipu, který chceš zastavit."), bad: true) }
+        guard free([c.id]) != nil else { return }
         let src = min(max(c.retime.source(atLocal: stage.time - start), c.inPoint), c.outPoint - 0.001)
         stage.pause()
         work(Tool.freeze.name) { [self] w in

@@ -120,9 +120,10 @@ extension AudioItem {
     /// What is left of it with `range` cleared.
     func carved(_ range: ClosedRange<Double>) -> [AudioItem] {
         guard start < range.upperBound - 0.001, end > range.lowerBound + 0.001 else { return [self] }
-        var tail = part(from: range.upperBound - start, to: duration)
-        if start < range.lowerBound - 0.001 { tail?.id = .made(from: id.uuidString, "after", String(range.upperBound - start)) }
-        return [start < range.lowerBound ? part(from: 0, to: range.lowerBound - start) : nil, end > range.upperBound ? tail : nil].compactMap { $0 }
+        let head = start < range.lowerBound - 0.001 ? part(from: 0, to: range.lowerBound - start) : nil
+        var tail = end > range.upperBound ? part(from: range.upperBound - start, to: duration) : nil
+        if head != nil { tail?.id = .made(from: id.uuidString, "after", String(range.upperBound - start)) }
+        return [head, tail].compactMap { $0 }
     }
 }
 
@@ -155,9 +156,10 @@ struct Board: Equatable {
         var out: [Piece] = []
         for p in some {
             if p.end <= a + e || p.start >= b - e { out.append(p); continue }
-            if p.start < a - e, let head = p.part(from: 0, to: a - p.start, canvas) { out.append(head) }
+            let head = p.start < a - e ? p.part(from: 0, to: a - p.start, canvas) : nil
+            if let head { out.append(head) }
             if p.end > b + e, var tail = p.part(from: b - p.start, to: p.length, canvas) {
-                if p.start < a - e { tail = tail.named(.made(from: p.id.uuidString, "after", String(b - p.start))) }
+                if head != nil { tail = tail.named(.made(from: p.id.uuidString, "after", String(b - p.start))) }
                 out.append(tail)
             }
         }
@@ -175,7 +177,8 @@ struct Board: Equatable {
         return some.flatMap { p -> [Piece] in
             if p.end <= t + e { return [p] }
             if p.start >= t - e { return [p.at(p.start + length)] }
-            return [p.part(from: 0, to: t - p.start, canvas), p.part(from: t - p.start, to: p.length, canvas).map { $0.at(t + length).named(.made(from: p.id.uuidString, "after", String(t - p.start))) }].compactMap { $0 }
+            let head = p.part(from: 0, to: t - p.start, canvas)
+            return [head, p.part(from: t - p.start, to: p.length, canvas).map { x in let x = x.at(t + length); return head == nil ? x : x.named(.made(from: p.id.uuidString, "after", String(t - p.start))) }].compactMap { $0 }
         }
     }
 }
@@ -208,11 +211,15 @@ extension Project {
         return p
     }
 
-    /// An empty place on a higher track that can be picked and closed (those on V1 are clips of their own).
+    /// A title or a picture lies on V1 among the clips: the empty clip under it is no empty place.
+    var mixed: Bool { overlays.contains { $0.lane == 1 } && overlayLanes.values.contains(1) }
+    /// An empty place on a higher track that can be picked and closed (those on V1 are clips of their own, unless it is
+    /// `mixed`).
     struct Hole { var id: UUID; var lane: Int; var range: ClosedRange<Double> }
     var holes: [Hole] {
         guard !overlays.isEmpty else { return [] }
-        return picture.lanes.filter { $0.key > 1 }.sorted { $0.key < $1.key }.flatMap { l, some -> [Hole] in
+        let first = mixed ? 1 : 2
+        return picture.lanes.filter { $0.key >= first }.sorted { $0.key < $1.key }.flatMap { l, some -> [Hole] in
             var end = 0.0, out: [Hole] = []
             for p in some {
                 if p.start - end > Self.gapMin { out.append(Hole(id: .made(from: "hole", p.id.uuidString), lane: l, range: end...p.start)) }
@@ -221,6 +228,9 @@ extension Project {
             return out
         }
     }
+
+    /// Empty places on any track.
+    var gaps: Set<UUID> { Set(mixed ? [] : clips.filter(\.isGap).map(\.id)).union(holes.map(\.id)) }
 
     // MARK: Writing it back
 
@@ -343,7 +353,8 @@ extension Project {
         if sounds != audio { for k in sounds.indices { sounds[k].lane = ear[sounds[k].id] }; audio = sounds }
         lay(pic, was: now, end: max(0, end))
         // what was seen is still seen
-        reach(overlays.filter { $0.start < was.duration }.map { min($0.end, max(duration, was.duration)) }.max() ?? 0)
+        let long = max(duration, was.duration)
+        reach(overlays.filter { $0.start < was.duration || keep.contains($0.id) }.map { keep.contains($0.id) ? $0.end : min($0.end, long) }.max() ?? 0)
         normalizeOverlays()
     }
 
@@ -435,7 +446,11 @@ extension Project {
                 lockedLane(a.lane ?? 1, sound: true) ? [a] : a.carved(r).map { var n = $0; if close, n.start >= r.upperBound - 0.001 { n.start -= length }; return n }
             }
         }
-        lay(pic, was: was, end: close ? max(0, duration - length) : nil)
+        let long = duration
+        lay(pic, was: was, end: close ? max(0, long - max(0, min(r.upperBound, long) - r.lowerBound)) : nil)
+        // what was seen on a locked track is still seen
+        reach(overlays.filter { $0.start < long }.map { min($0.end, long) }.max() ?? 0)
+        normalizeOverlays()
     }
 
     // MARK: Edges
@@ -450,12 +465,12 @@ extension Project {
                 let t = clips[k].isGap || !leading ? (k + 1 < clips.count ? min(clipStarts[k + 1], start + long) : start + long) : start + max(0, -d)
                 return rippling(at: [t], but: id) { $0.trim(id, leading: leading, toLength: length, close: true) }
             }
+            let was = picture, titles = was.lanes[1]!.filter { if case .layer = $0 { true } else { false } }
             trim(id, leading: leading, toLength: length, close: false)
             // a title lying on V1 gives way like a clip would
-            let pic = picture, some = pic.lanes[1] ?? []
-            guard let me = some.first(where: { $0.id == id }), some.contains(where: { if case .layer = $0 { $0.start < me.end - Self.gapMin && $0.end > me.start + Self.gapMin } else { false } }) else { return }
-            var new = pic
-            new.lanes[1] = some.flatMap { p -> [Piece] in if case .layer = p { Board.carved([p], me.start...me.end, canvas.aspect) } else { [p] } }
+            guard let me = placedClips.first(where: { $0.clip.id == id }), titles.contains(where: { $0.start < me.end - Self.gapMin && $0.end > me.start + Self.gapMin }) else { return }
+            var new = was
+            new.lanes[1] = placedClips.map { .clip($0.clip, at: $0.start) } + Board.carved(titles, me.start...me.end, canvas.aspect)
             return lay(new)
         }
         var pic = picture
@@ -507,6 +522,8 @@ extension Project {
         if copy == nil { for l in pic.lanes.keys { pic.lanes[l]!.removeAll { ids.contains($0.id) } } }
         put(mine.map { ($0.lane + u, ($0.piece.at($0.piece.start + d))) }, copy, into: &pic)
         lay(pic, was: was)
+        // (closed up on V1 the video is shorter now than what was in the hand)
+        if close { reach(mine.map { $0.piece.end + d }.max() ?? 0) }
     }
 
     private func put(_ some: [(Int, Piece)], _ copy: UUID?, into pic: inout Board) {
@@ -664,6 +681,18 @@ extension Project {
         }
     }
 
+    /// How much of the empty place behind a clip of V1 is really empty (a title can lie there).
+    func emptyBehind(_ k: Int) -> Double {
+        guard k + 1 < clips.count, clips[k + 1].isGap else { return 0 }
+        let start = clipStarts[k + 1], long = clips[k + 1].duration
+        guard mixed else { return long }
+        return min(long, max(0, (picture.lanes[1]!.first { $0.start >= start - Self.gapMin }?.start ?? .infinity) - start))
+    }
+    mutating func use(_ d: Double, ofGap k: Int) {
+        clips[k].outPoint -= min(d, clips[k].outPoint)
+        if clips[k].outPoint < Self.gapMin { clips.remove(at: k) }
+    }
+
     /// Slower or faster on any track. Slower: an empty place behind it is used first, then what comes after makes room.
     /// Faster: an empty place stays, or everything moves up (`close`).
     mutating func setSpeed(_ ids: [UUID], _ v: Double, close: Bool = false) throws {
@@ -677,12 +706,12 @@ extension Project {
         for id in ids {
             if let k = index(id) {
                 let start = clipStarts[k], long = clips[k].duration, t = k + 1 < clips.count ? min(clipStarts[k + 1], start + long) : start + long
+                let empty = emptyBehind(k)
                 rippling(at: [t]) { q in
                     body(&q.clips[k])
                     let d = q.clips[k].duration - long, next = k + 1 < q.clips.count ? k + 1 : nil
                     if let next, q.clips[next].isGap {
-                        if d > 0 || !close { q.clips[next].outPoint = max(0, q.clips[next].outPoint - d) }
-                        if q.clips[next].outPoint < Self.gapMin { q.clips.remove(at: next) }
+                        if d > 0 { q.use(min(d, empty), ofGap: next) } else if !close { q.clips[next].outPoint -= d }
                     } else if let next, d < -Self.gapMin, !close {
                         var g = Clip.gap(-d)
                         g.id = .made(from: "gap", id.uuidString, String(d))
@@ -737,6 +766,19 @@ extension Project {
         }
         keepSoundLanes()
         putSounds(new.map { var a = $0; a.lane = lane; return a })
+    }
+
+    /// Sounds once more right after themselves on their track, like clips: an empty place first, then the rest makes room.
+    mutating func double(_ ids: Set<UUID>, _ name: (UUID) -> UUID) {
+        guard !ids.isEmpty else { return }
+        let ear = soundLanes, mine = audio.filter { ids.contains($0.id) }
+        keepSoundLanes()
+        for l in Set(mine.compactMap { ear[$0.id] }) {
+            let some = mine.filter { ear[$0.id] == l }, from = some.map(\.start).min()!, end = some.map(\.end).max()!
+            let next = audio.filter { $0.lane == l && $0.start >= end - 0.001 }.map(\.start).min() ?? .infinity, push = max(0, end + end - from - next)
+            for k in audio.indices where audio[k].lane == l && audio[k].start >= end - 0.001 { audio[k].start += push }
+            audio += some.map { a in var n = a; n.id = name(a.id); n.lane = l; n.start += end - from; return n }
+        }
     }
 
     private mutating func keepSoundLanes() {
@@ -828,7 +870,8 @@ extension Project {
         guard let t = tracks, !t.locked.isEmpty else { return [] }
         let pics = picture.lanes.filter { t.locked.contains(Self.name($0.key)) }.values.flatMap { $0.map(\.id) }
         let sounds = soundLanes.filter { t.locked.contains(Self.name($0.value, sound: true)) }.keys
-        return Set(pics).union(sounds).union(t.locked.contains("V1") ? clips.filter(\.isGap).map(\.id) : [])
+        let empty = holes.filter { t.locked.contains(Self.name($0.lane)) }.map(\.id)
+        return Set(pics).union(sounds).union(empty).union(t.locked.contains("V1") ? clips.filter(\.isGap).map(\.id) : [])
     }
 
     enum Switch { case hidden, silent, alone, locked }

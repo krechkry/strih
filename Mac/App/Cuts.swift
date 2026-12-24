@@ -310,7 +310,9 @@ extension Project {
         let sounds = audio.filter { under($0.start, $0.end) }.map(\.id), pieces = hit + (atCut ? sounds.filter { ids.contains($0) } : sounds)
         if ids.isDisjoint(with: pieces) { ids = Set(pieces).subtracting(locked) }
         if let (c, start) = clip(at: t), ids.contains(c.id), !c.isGap, let new = c.halvesNew(at: t - start) {
+            let (lines, sounds, layers) = (captionTracks, audio, overlays)
             try apply(.split(clip: c.id, at: c.retime.source(atLocal: t - start), new: new))
+            (captionTracks, audio, overlays) = (lines, sounds, layers)   // a cut moves nothing
             any = true
         }
         for o in overlays where ids.contains(o.id) && t > o.start + 0.05 && t < o.end - 0.05 {
@@ -379,7 +381,8 @@ extension Project {
     mutating func musicToEnd(from was: Project) {
         let end = duration, before = was.duration
         guard abs(end - before) > 0.02, end > 0.5 else { return }
-        for a in was.audio where a.duration > 5 && abs(a.end - before) < 0.06 {
+        let shut = was.locked
+        for a in was.audio where a.duration > 5 && abs(a.end - before) < 0.06 && !shut.contains(a.id) {
             guard let k = audio.firstIndex(where: { $0.id == a.id }), audio[k].start == a.start, audio[k].duration == a.duration, end - a.start > 1 else { continue }
             audio[k].duration = min(end - a.start, (a.sourceDuration - a.inPoint) / max(a.speed, 0.05))
         }

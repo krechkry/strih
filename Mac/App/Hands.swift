@@ -7,8 +7,6 @@ import SwiftUI
 extension Project {
     /// Everything that can be selected.
     var things: Set<UUID> { ids.union(audio.map(\.id)).union(holes.map(\.id)) }
-    /// Empty places on any track.
-    var gaps: Set<UUID> { Set(clips.filter(\.isGap).map(\.id)).union(holes.map(\.id)) }
 
     mutating func cue(_ id: UUID, _ change: (inout CaptionCue) -> Void) {
         for k in captionTracks.indices { if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { change(&captionTracks[k].cues[q]); return } }

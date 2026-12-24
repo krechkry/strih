@@ -157,7 +157,8 @@ final class TimelineView: NSView {
             }
         }
         // empty places: nothing to see, but they can be picked and closed
-        for (c, start) in p.starts where c.isGap { out.append(Item(id: c.id, row: row[.pic(1)]!, start: start, end: start + c.duration, kind: .pic(1), thing: .gap)) }
+        let mixed = p.mixed
+        for (c, start) in p.starts where c.isGap && !mixed { out.append(Item(id: c.id, row: row[.pic(1)]!, start: start, end: start + c.duration, kind: .pic(1), thing: .gap)) }
         for h in p.holes { if let r = row[.pic(h.lane)] { out.append(Item(id: h.id, row: r, start: h.range.lowerBound, end: h.range.upperBound, kind: .pic(h.lane), thing: .gap)) } }
         for a in p.audio { let k = Kind.sound(sounds[a.id] ?? 1); if let r = row[k] { out.append(Item(id: a.id, row: r, start: a.start, end: a.end, kind: k, thing: .sound(a))) } }
         items = out.sorted { ($0.row, $0.isGap ? 0 : 1, $0.start) < ($1.row, $1.isGap ? 0 : 1, $1.start) }

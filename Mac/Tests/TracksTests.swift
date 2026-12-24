@@ -11,7 +11,7 @@ final class TracksTests: XCTestCase {
     private func go(_ d: inout ProjectDoc, _ body: @escaping (inout Project) throws -> Void) throws {
         try d.change("x", settled: true) { q in let was = q; try body(&q); q.captionTracks = q.captions(q.captionTracks, since: was) }
         let lane = d.project.overlayLanes
-        XCTAssertTrue(d.project.overlays.allSatisfy { $0.lane == nil || $0.lane == lane[$0.id] }, "every layer knows its track")
+        XCTAssertTrue(d.project.overlays.allSatisfy { $0.lane == nil || $0.lane == lane[$0.id] }, "every layer knows its track: " + shape(d.project) + " \(d.project.overlays.map { [$0.track ?? -1, $0.lane ?? -1, lane[$0.id] ?? -1] })")
         for (l, some) in d.project.picture.lanes { for (a, b) in zip(some, some.dropFirst()) { XCTAssertLessThanOrEqual(a.end, b.start + (b.cut == nil ? 0.01 : 2), "V\(l) has two things on one place") } }
     }
     /// "V1 a0+10 b10+10 | V2 title12+3"
@@ -220,7 +220,7 @@ final class TracksTests: XCTestCase {
         XCTAssertTrue(d.project.footage.allSatisfy { $0.clip.volume == 1 })
         // a locked one doesn't go with the footage
         try go(&d) { $0.flip(.locked, "V2") }
-        XCTAssertEqual(d.project.locked, [d.project.overlays.first { $0.isText }!.id])
+        XCTAssertEqual(d.project.locked.subtracting(d.project.gaps), [d.project.overlays.first { $0.isText }!.id])
         try go(&d) { $0.pull(c[0], leading: false, toLength: 5, close: true) }
         XCTAssertEqual(d.project.overlays.first { $0.isText }!.start, 12, accuracy: 0.001)
     }
@@ -448,6 +448,112 @@ final class TracksTests: XCTestCase {
         _ = try d.undo()
         try go(&d) { $0.retime([c[0]], close: false) { $0.speedCurve = SpeedCurve.flat(0.5) } }
         XCTAssertEqual(shape(d.project), "V1 a0+20 b20+10 a30+10 | V2 T2+3 T22+3 T34+3")
+    }
+
+    func testASoundOnceMore() throws {
+        var (d, _, _, voice) = try crowd()
+        var b = AudioItem(file: "b.m4a", name: "b", sourceDuration: 9, start: 33, duration: 5)
+        b.lane = 2
+        let next = b, new = UUID()
+        try go(&d) { $0.audio.append(next) }
+        try go(&d) { $0.double([voice]) { _ in new } }
+        XCTAssertEqual([at(d, voice), at(d, new), at(d, next.id)], [20, 30, 40])
+        XCTAssertEqual(d.project.soundLanes[new], 2)
+        XCTAssertEqual(d.project.audio[0].start, 0)
+    }
+
+    /// A title lying on V1 between clips: an edge pulled over it cuts it, slower pushes it on, the empty clip under it is
+    /// no gap.
+    func testATitleOnTheFirstTrack() throws {
+        var (d, c) = start()
+        let t = d.project.overlays[0].id
+        try go(&d) { $0.carry([t], by: 0, up: -1) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+2 T12+3 b15+5 a20+10")
+        XCTAssertEqual(d.project.gaps, [])
+        try go(&d) { $0.pull(c[1], leading: false, toLength: 3, close: false) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+3 T13+2 b15+5 a20+10")
+        _ = try d.undo()
+        try go(&d) { try $0.setSpeed([c[1]], 0.5) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+4 T14+3 b17+5 a22+10")
+        _ = try d.undo()
+        try go(&d) { $0.takeOut([c[1]], close: false) }
+        XCTAssertEqual(d.project.gaps.count, 1)
+        try go(&d) { [g = d.project.gaps] in $0.takeOut(g, close: false) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 T10+3 b13+5 a18+10")
+    }
+
+    /// The same numbers every time.
+    private struct Dice: RandomNumberGenerator {
+        var s: UInt64
+        mutating func next() -> UInt64 { s &+= 0x9E3779B97F4A7C15; var z = s; z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) &* 0x94D049BB133111EB; return z ^ (z >> 31) }
+    }
+    /// Many edits one after another, whatever comes: nothing is lost or lies on something else, locked tracks don't
+    /// move, the way back is exact, and the file says the same.
+    func testManyEditsInARow() throws {
+        let rounds = ProcessInfo.processInfo.environment["TRACKS_ROUNDS"].flatMap(Int.init) ?? 12
+        for seed in 1...rounds {
+            var g = Dice(s: UInt64(seed)), (d, c) = start(), log: [String] = []
+            let v = AudioItem(file: "v.m4a", name: "v", sourceDuration: 30, start: 11, duration: 6)
+            try go(&d) { [c] q in q.audio.append(v); q.carry([c[1]], by: 3, up: 2) }
+            for step in 0..<25 {
+                let was = d.project, pic = was.picture, all = pic.all.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }.filter { !was.locked.contains($0.id) }
+                let t = (Double.random(in: 0...max(1, was.duration), using: &g) * 25).rounded() / 25, shut = Bool.random(using: &g), ids = all.map(\.id)
+                guard let one = all.randomElement(using: &g) else { break }
+                let lane = pic.find(one.id)!.lane, what = Int.random(in: 0..<13, using: &g), stamp = UUID()
+                var gone: Set<UUID>? = []   // nil: something may go under something else
+                defer { if (self.testRun?.failureCount ?? 0) > 0 { print("LOG \(seed)\n" + log.suffix(2).joined(separator: "\n")) } }
+                log.append("\(step): \(what) \(shape(was))  \(t) \(shut) \(one.start) V\(lane) locked \(was.tracks?.locked.sorted() ?? [])")
+                func say(_ s: String) -> String { "\(seed): \(s)\n" + log.suffix(3).joined(separator: "\n") + "\n-> " + shape(d.project) }
+                switch what {
+                case 0, 1:
+                    let up = Int.random(in: -2...2, using: &g)
+                    guard !was.lockedLane(max(1, lane + up)) else { continue }
+                    gone = nil
+                    try go(&d) { $0.carry([one.id], by: t - one.start, up: up, close: shut) }
+                case 2: gone = [one.id]; try go(&d) { $0.takeOut([one.id], close: shut) }
+                case 3:
+                    let to = one.length * Double.random(in: 0.3...1.5, using: &g), lead = Bool.random(using: &g)
+                    if !shut { gone = nil }
+                    try go(&d) { $0.pull(one.id, leading: lead, toLength: to, close: shut) }
+                case 4: guard one.clip(1) != nil else { continue }; try go(&d) { [s = [0.5, 0.8, 1.6, 3].randomElement(using: &g)!] in try $0.setSpeed([one.id], s, close: shut) }
+                case 5:
+                    guard let j = was.joints.filter({ !was.lockedLane($0.lane) }).randomElement(using: &g) else { continue }
+                    var cut = CutTransition(); cut.duration = 0.6
+                    let n = cut
+                    try go(&d) { try $0.setCut(j.id, shut ? n : nil) }
+                case 6: gone = nil; try go(&d) { $0.takeOut(t...(t + 2), close: shut) }
+                case 7: guard ids.contains(where: { id in all.contains { $0.id == id && $0.start < t - 0.1 && $0.end > t + 0.1 } }) else { continue }; try go(&d) { try $0.split([], at: t) }
+                case 8: if !shut { gone = nil }; try go(&d) { $0.paste([(lane: lane, piece: one)], at: t, insert: shut, copy: stamp) }
+                case 9: try go(&d) { $0.paste([(lane: lane, piece: one)], at: one.end, insert: true, fill: true, copy: stamp) }
+                case 10: try go(&d) { $0.flip(.locked, ["V1", "V2", "V3", "A1", "A2"].randomElement(using: &g)!) }; continue
+                case 11: guard let h = was.gaps.subtracting(was.locked).sorted(by: { $0.uuidString < $1.uuidString }).first else { continue }; try go(&d) { $0.takeOut([h], close: false) }
+                default: let k = Set(ids.filter { _ in Bool.random(using: &g) }); gone = k; try go(&d) { $0.takeOut(k, close: shut) }
+                }
+                let now = d.project, held = was.locked, new = now.picture
+                for (l, some) in new.lanes { for (a, b) in zip(some, some.dropFirst()) where b.cut == nil { XCTAssertLessThan(a.end, b.start + 0.02, say("V\(l) two on one place")) } }
+                if let gone { XCTAssertTrue(Set(pic.all.map(\.id)).subtracting(gone).isSubset(of: new.all.map(\.id)), say("something is lost")) }
+                for p in pic.all where held.contains(p.id) {
+                    guard let n = new.find(p.id) else { XCTFail(say("lost from a locked track")); continue }
+                    XCTAssertEqual(n.lane, pic.find(p.id)!.lane, say("a locked track"))
+                    XCTAssertEqual(n.piece.start, p.start, accuracy: 0.02, say("a locked thing moved"))
+                    XCTAssertEqual(n.piece.length, p.length, accuracy: 0.02, say("a locked thing"))
+                }
+                for a in was.audio where held.contains(a.id) {
+                    let b = now.audio.first { $0.id == a.id }
+                    for (x, y) in [(a.start, b?.start), (a.duration, b?.duration), (a.inPoint, b?.inPoint)] { XCTAssertEqual(x, y ?? -1, accuracy: 0.001, say("a locked sound")) }
+                    XCTAssertEqual(was.soundLanes[a.id], now.soundLanes[a.id], say("a locked sound's track"))
+                }
+                XCTAssertEqual(now.duration, max(now.duration, new.all.map(\.end).max() ?? 0), accuracy: 0.05, say("the video ends before its last thing"))
+                let read = try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(now))
+                XCTAssertEqual(shape(read), shape(now), say("the file"))
+                guard now != was else { continue }   // nothing changed, there is no step
+                _ = try d.undo()
+                XCTAssertEqual(shape(d.project), shape(was), say("back"))
+                XCTAssertEqual(d.project.audio, was.audio, say("sounds back"))
+                _ = try d.redo()
+                if (self.testRun?.failureCount ?? 0) > 0 { return }
+            }
+        }
     }
 
     func testTheNearestFreeTrack() throws {
