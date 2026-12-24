@@ -235,6 +235,7 @@ object HelperFlow {
                 "captions" -> "Select the captions first: tap them on the timeline."
                 "sound" -> "Select a sound first: tap it on the timeline."
                 "stack" -> "Select a Stack first: tap it on the timeline."
+                "gap" -> "Select an empty place first: tap it on the timeline."
                 "adjustment" -> "Select an adjustment layer first: tap it on the timeline."
                 else -> "I can't see this tool right now."
             }

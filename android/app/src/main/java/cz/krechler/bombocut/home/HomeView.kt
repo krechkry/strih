@@ -77,6 +77,7 @@ import cz.krechler.bombocut.helper.HelperGo
 import cz.krechler.bombocut.helper.HelperLock
 import cz.krechler.bombocut.helper.HelperRouter
 import cz.krechler.bombocut.helper.helperAnchor
+import cz.krechler.bombocut.model.footage
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
@@ -169,6 +170,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 NewProjectCard(
                     onPhotos = { photos.launch(pickClips()) },
                     onFiles = { files.launch(arrayOf("video/*", "image/*", "application/octet-stream", "application/x-bombocut-project")) },
+                    onEmpty = { val p = Project(name = store.nextName()); store.save(p); naming = p to null },
                 )
             }
             if (!exportOnly) item {
@@ -269,13 +271,19 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 }
 
 @Composable
-private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit) {
+private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, onEmpty: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().helperAnchor(HelperAnchor.homeNew).background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(loc("New project"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(loc("New project"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            // no clip yet: the video begins with a text, picture or GIF (iOS 1.6 05)
+            Text(loc("Empty project"), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                 modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable(onClick = onEmpty)
+                     .heightIn(min = 36.dp).padding(horizontal = 14.dp, vertical = 9.dp))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f).helperAnchor(HelperAnchor.homePhotos), onPhotos)
             BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f).helperAnchor(HelperAnchor.homeFiles), onFiles)
@@ -317,7 +325,7 @@ private fun ProjectsHeader(sort: ProjectSort, selecting: Boolean, toggleSelect: 
 private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var thumb by remember(p.id) { mutableStateOf<ImageBitmap?>(null) }
-    val first = p.clips.firstOrNull()
+    val first = p.footage.firstOrNull()
     LaunchedEffect(first?.mediaFile, first?.inPoint) {
         thumb = first?.let { ThumbnailCache.image(it.mediaFile, it.inPoint + 0.3)?.asImageBitmap() }
     }
@@ -341,7 +349,7 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
                 // clips and size; how many of its videos aren't on this phone, when some aren't (iOS)
                 val missing = remember(p) { p.missingFiles }
                 Text(androidx.compose.ui.text.buildAnnotatedString {
-                    append(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size)
+                    append(locf(if (p.footage.size == 1) "%lld clip" else "%lld clips", p.footage.size) + " · " + size)
                     if (p.isSealed) {
                         pushStyle(androidx.compose.ui.text.SpanStyle(color = Theme.accent))
                         append(" · " + loc("View only")); pop()

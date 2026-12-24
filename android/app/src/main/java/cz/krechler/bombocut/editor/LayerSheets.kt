@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.DragHandle
+import cz.krechler.bombocut.model.isGap
 import cz.krechler.bombocut.model.stack
 
 import android.content.Context
@@ -146,10 +147,20 @@ fun EditorModel.deleteCaptionTrack(track: Int) {
 val EditorModel.selectedOverlay: Overlay? get() = selectedOverlayID?.let { id -> project.overlays.firstOrNull { it.id == id } }
 val EditorModel.selectedAudio: AudioItem? get() = selectedAudioID?.let { id -> project.audio.firstOrNull { it.id == id } }
 
+/** Where a new layer goes and how long it lasts: at the playhead, as long as it likes but not past the end of the video. With
+ *  the playhead on the very end it goes after everything and the video gets longer by it, and in an empty project it is the
+ *  beginning (iOS newLayerPlace, 1.6 05). */
+fun EditorModel.newLayerPlace(length: Double): Pair<Double, Double> {
+    if (duration <= 0) return 0.0 to length
+    if (currentTime >= frameTime(duration) - 1e-3) return duration to length
+    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    return start to minOf(length, maxOf(0.5, duration - start))
+}
+
 /** A text at the playhead (Defaults.layerLength long, a bit above the middle), picked and ready to type. */
 fun EditorModel.addText(text: String = loc("Text")) {
-    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
-    val o = Overlay(kind = OverlayKind.Text(text), start = start, duration = minOf(Defaults.layerLength, maxOf(0.5, duration - start)),
+    val (start, length) = newLayerPlace(Defaults.layerLength)
+    val o = Overlay(kind = OverlayKind.Text(text), start = start, duration = length,
                     transform = cz.krechler.bombocut.model.ClipTransform(y = -0.15))
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
@@ -159,6 +170,7 @@ fun EditorModel.addText(text: String = loc("Text")) {
 
 /** iOS addAdjustment: an adjustment layer at the playhead, picked (its Adjust panel opens). */
 fun EditorModel.addAdjustment() {
+    if (duration <= 0) return   // nothing under it
     val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
     val o = Overlay(kind = OverlayKind.Adjustment, start = start, duration = minOf(Defaults.layerLength, maxOf(0.5, duration - start)))
     mutate { p -> p.copy(overlays = p.overlays + o) }
@@ -261,8 +273,8 @@ fun EditorModel.deleteAudio(id: UUID) {
 
 /** A picture at the playhead, fitted inside 70 % of the canvas (Overlay.baseFraction), picked. */
 fun EditorModel.addPicture(file: String, aspect: Double) {
-    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
-    val o = Overlay(kind = OverlayKind.Image(file), start = start, duration = minOf(Defaults.layerLength, maxOf(0.5, duration - start)),
+    val (start, length) = newLayerPlace(Defaults.layerLength)
+    val o = Overlay(kind = OverlayKind.Image(file), start = start, duration = length,
                     aspect = aspect)
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
@@ -271,9 +283,9 @@ fun EditorModel.addPicture(file: String, aspect: Double) {
 /** A video layer at the playhead, as long as the video (or the rest of the project), iOS addMediaOverlay(isVideo).
  *  `filter`: the conversion of a video shot in LOG. */
 fun EditorModel.addVideoLayer(file: String, sourceDuration: Double, aspect: Double, filter: cz.krechler.bombocut.model.LookFilter? = null) {
-    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    val (start, length) = newLayerPlace(sourceDuration)
     val o = Overlay(kind = OverlayKind.Video(file, sourceDuration, 0.0), start = start,
-                    duration = minOf(sourceDuration, maxOf(0.5, duration - start)), aspect = aspect, filter = filter)
+                    duration = minOf(sourceDuration, length), aspect = aspect, filter = filter)
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
 }
@@ -959,7 +971,7 @@ fun EditorModel.splitAll(): Boolean {
     var did = false
     p.clipIndex(t)?.let { (i, start) ->
         val c = p.clips[i]
-        EditorModel.clipHalves(c, c.retime.source(t - start))?.let { (a, b) ->
+        if (!c.isGap) EditorModel.clipHalves(c, c.retime.source(t - start))?.let { (a, b) ->
             p = p.copy(clips = p.clips.toMutableList().also { it[i] = a; it.add(i + 1, b) }).joinStack(b.id, c.id)
             did = true
         }

@@ -326,7 +326,7 @@ object StackLayers {
 
 /** Clips and layers there are to put together: Stack is offered from two, whatever they are (iOS 1.6 05
  *  `stackableCount`). Sounds don't go into a Stack. */
-val Project.stackableCount: Int get() = clips.size + overlays.size
+val Project.stackableCount: Int get() = footage.size + overlays.size
 
 /** What picked things make: the Stack, whether a layer elsewhere brought clips between along, layers over no clip. */
 class NewStack(val stack: ClipStack, val reached: Boolean, val dropped: Int)
@@ -336,7 +336,7 @@ class NewStack(val stack: ClipStack, val reached: Boolean, val dropped: Int)
  *  clips takes the clips between in as well, so any two things make a Stack. */
 fun Project.stackOf(ids: Set<UUID>): NewStack? {
     val picked = overlays.filter { it.id in ids }
-    val idx = clips.indices.filter { clips[it].id in ids }
+    val idx = clips.indices.filter { clips[it].id in ids && !clips[it].isGap }
     if (idx.isEmpty())
         return if (picked.size < 2) null else NewStack(ClipStack(clipIDs = emptyList(), layerIDs = picked.map { it.id }), false, 0)
     val starts = clipStarts

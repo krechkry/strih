@@ -7,10 +7,13 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import kotlinx.coroutines.flow.first
+import cz.krechler.bombocut.model.hasFootage
+import cz.krechler.bombocut.model.isGap
 import cz.krechler.bombocut.model.AdjustArea
 import cz.krechler.bombocut.model.stack
 
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.UnfoldMore
@@ -372,7 +375,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // the frame under the playhead held as a still clip (iOS freezeFrame)
         preview.player?.pause()
         val hit = model.project.clipIndex(model.currentTime)
-        if (hit != null && !freezing) {
+        if (hit != null && !freezing && !model.project.clips[hit.first].isGap) {
             val c = model.project.clips[hit.first]
             val src = c.retime.source(model.currentTime - hit.second).coerceIn(c.inPoint, c.outPoint - 0.001)
             freezing = true
@@ -800,6 +803,7 @@ private fun pinnedDelete(model: EditorModel, askCaptions: () -> Unit): (() -> Un
     model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
     model.selectedCue != null -> askCaptions
     model.selectedIndex != null -> { { model.deleteSelected() } }
+    model.canCloseGap -> { { model.closeSelectedGap() } }
     else -> null
 }
 
@@ -1034,6 +1038,13 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                     ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
                 }
             }
+            // an empty place on the main track (iOS gapTools, 1.6 05): it closes, or something goes over it
+            model.selectedGap != null -> {
+                if (model.canCloseGap) ToolButton(Icons.Filled.Compress, "Close gap") { model.closeSelectedGap() }
+                ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
+                ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
+                ToolButton(Icons.Filled.EmojiEmotions, "GIFs") { open("stickers") }
+            }
             // nothing picked: everything under the playhead, adding things, the project (iOS order)
             else -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAll() }
@@ -1066,7 +1077,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                     model.closeClipCaptions()
                     if (model.project.captionTracks.isEmpty()) { model.captionClips = null; open("captions") } else model.startCaptionTrackPick()
                 }
-                if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
+                if (model.project.hasFootage) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
                 ToolButton(Icons.Filled.FormatColorFill, "Background") { open("background") }
             }
