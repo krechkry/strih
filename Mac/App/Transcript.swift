@@ -13,6 +13,9 @@ struct Transcript: NSViewRepresentable {
     var find = ""
     /// The selection is a passage right away (picking clips), otherwise it waits for Backspace.
     var marksOnSelect = false
+    /// The words where somebody else starts to speak, and what they are called.
+    var voices: [Speakers.Start] = []
+    var onVoice: ((Int) -> Void)?
     let onSelect: (ClosedRange<Int>?) -> Void
     var onDelete: ((ClosedRange<Int>) -> Void)?
 
@@ -24,6 +27,7 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
     private let text = Text()
     private var now: Transcript
     private var ranges: [NSRange] = []
+    private var names: [(range: NSRange, person: Int)] = [], voiced: [Speakers.Start] = []
     private var shown: [CaptionWord] = [], sized: CGFloat = 0, lit: Int?, dark: Bool?
     private var selected: ClosedRange<Int>?
 
@@ -79,7 +83,7 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
         text.textContainer?.widthTracksTextView = true
         text.delegate = self
         documentView = text
-        text.word = { [weak self] at in guard let self, let k = word(at) else { return }; now.stage.pause(); now.stage.seek(shown[k].start + 0.001); pick(nil) }
+        text.word = { [weak self] at in guard let self else { return }; if let n = names.first(where: { at >= $0.range.location && at < NSMaxRange($0.range) }) { now.onVoice?(n.person); return }; guard let k = word(at) else { return }; now.stage.pause(); now.stage.seek(shown[k].start + 0.001); pick(nil) }
         text.done = { [weak self] in self?.select() }
         text.keys = { [weak self] e in
             guard let self else { return false }
@@ -94,9 +98,10 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); dark = nil; show(now) }
 
     /// Paragraphs: a long pause, or the end of a sentence once there is enough of it.
-    private static func paragraphs(_ w: [CaptionWord]) -> Set<Int> {
+    private static func paragraphs(_ w: [CaptionWord], _ turns: Set<Int>) -> Set<Int> {
         var out: Set<Int> = [0], from = 0
         for k in w.indices.dropFirst() {
+            if turns.contains(k) { out.insert(k); from = k; continue }
             let gap = w[k].start - w[k - 1].end, ends = w[k - 1].text.last.map { ".?!…".contains($0) } ?? false
             if gap > 1.3 || (ends && k - from > 28) || k - from > 90 { out.insert(k); from = k }
         }
@@ -107,10 +112,13 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
         let old = now
         now = t
         let d = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        if t.words != shown || t.size != sized || d != dark {
-            (shown, sized, dark, lit, selected) = (t.words, t.size, d, nil, nil)
-            let s = NSMutableAttributedString(), start = Self.paragraphs(shown)
-            ranges = []
+        if t.words != shown || t.size != sized || d != dark || t.voices != voiced {
+            // (names come later than the text: it stays where the person reads)
+            let same = t.words == shown && t.size == sized, top = same ? word(at: contentView.bounds.minY) : nil
+            (shown, sized, dark, lit, selected, voiced) = (t.words, t.size, d, nil, nil, t.voices)
+            let who = Dictionary(voiced.map { ($0.word, $0) }, uniquingKeysWith: { a, _ in a })
+            let s = NSMutableAttributedString(), start = Self.paragraphs(shown, Set(who.keys))
+            (ranges, names) = ([], [])
             let para = NSMutableParagraphStyle()
             para.lineHeightMultiple = 1.35
             para.headIndent = 46
@@ -120,6 +128,12 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
             for (k, w) in shown.enumerated() {
                 if start.contains(k) {
                     s.append(NSAttributedString(string: (k > 0 ? "\n" : "") + w.start.clock + "\t", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: Ink.nsFaint, .paragraphStyle: para]))
+                    if let v = who[k] {
+                        let n = NSAttributedString(string: v.name, attributes: [.font: NSFont.systemFont(ofSize: t.size * 0.86, weight: .semibold), .foregroundColor: Ink.nsSoft, .paragraphStyle: para])
+                        if let p = v.person { names.append((NSRange(location: s.length, length: n.length), p)) }
+                        s.append(n)
+                        s.append(NSAttributedString(string: "  ", attributes: base))
+                    }
                 } else { s.append(NSAttributedString(string: " ", attributes: base)) }
                 ranges.append(NSRange(location: s.length, length: (w.text as NSString).length))
                 var a = base
@@ -129,6 +143,7 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
             text.textStorage?.setAttributedString(s)
             text.selectedTextAttributes = [.backgroundColor: Ink.nsLime.withAlphaComponent(d ? 0.35 : 0.7)]
             paint()
+            if let top, let y = place(of: top) { contentView.scroll(to: NSPoint(x: 0, y: y)); reflectScrolledClipView(contentView) }
         } else if old.marks != t.marks || old.find != t.find { paint() }
         if old.find != t.find, !t.find.isEmpty, let k = found.first { text.scrollRangeToVisible(ranges[k]) }
     }
@@ -178,6 +193,17 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
         guard let a = hit.first, let b = hit.last else { return pick(nil) }
         if now.marksOnSelect { text.setSelectedRange(NSRange(location: r.location + r.length, length: 0)) } else { text.setSelectedRange(NSUnionRange(ranges[a], ranges[b])) }
         pick(a...b)
+    }
+
+    /// The first word in the window, and where a word is.
+    private func word(at y: CGFloat) -> Int? {
+        guard y > 1, let l = text.layoutManager, let c = text.textContainer else { return nil }
+        let at = l.characterIndex(for: NSPoint(x: 60, y: y - text.textContainerInset.height + 4), in: c, fractionOfDistanceBetweenInsertionPoints: nil)
+        return word(at)
+    }
+    private func place(of k: Int) -> CGFloat? {
+        guard ranges.indices.contains(k), let l = text.layoutManager, let c = text.textContainer else { return nil }
+        return l.boundingRect(forGlyphRange: l.glyphRange(forCharacterRange: ranges[k], actualCharacterRange: nil), in: c).minY + text.textContainerInset.height
     }
 
     // For the walk-through: where a word is in the window, and picking without a hand.

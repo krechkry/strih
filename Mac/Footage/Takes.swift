@@ -128,6 +128,8 @@ extension Overview {
                 says += s.signs.filter { $0.kind != .pause && $0.from < b && $0.to > a }.prefix(3).map(\.text)
                 let seen = s.file.moments.filter { $0.at >= a && $0.at <= b && $0.face > 0.05 }
                 if seen.count >= 2, seen.filter(\.front).count * 2 < seen.count { says.append("looks away") }
+                let who = s.runs.filter { $0.words.overlaps(t.words) }.map { s.cast.tag($0.who) }
+                if !who.isEmpty { says.append("said by \(who.joined(separator: ", "))") }
                 let other = t == best || w.map({ Takes.plain($0.text) }) == s0.map({ Takes.plain($0.text) }) ? "" : ": \"\(short(w.map(\.text).joined(separator: " "), 110))\""
                 rows.append("  \(s.name) w\(t.words.lowerBound + 1)-\(t.words.upperBound) \(a.short)-\(b.short) (\((b - a).short) s), \(says.joined(separator: ", "))\(other)")
             }

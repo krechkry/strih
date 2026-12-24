@@ -421,7 +421,7 @@ enum Menus {
         ToolMenu.forget()
         let line = { NSMenuItem.separator() }
         menu("Bombocut", [
-            plain(L("About Bombocut", "O aplikaci Bombocut"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))), line(), act(.settings), line(),
+            ClosureItem(L("About Bombocut", "O aplikaci Bombocut")) { Credits.show() }, line(), act(.settings), line(),
             plain(L("Hide Bombocut", "Skrýt Bombocut"), #selector(NSApplication.hide), "h"),
             plain(L("Hide others", "Skrýt ostatní"), #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), line(),
             plain(L("Quit Bombocut", "Ukončit Bombocut"), #selector(NSApplication.terminate), "q"),

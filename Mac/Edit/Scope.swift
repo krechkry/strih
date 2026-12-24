@@ -1,0 +1,290 @@
+import Foundation
+
+/// What a tool works with when nobody says so. One rule for the window and for Claude (Krystof 2026-12-24, as he knows
+/// it from DaVinci): what is picked comes first, then the stretch marked with In and Out, otherwise the whole timeline.
+///
+/// `picked` are only things the tool can work with: a caption line that is picked doesn't make a filter forget the
+/// marked stretch. A tool that can't work on a part of a thing (the volume of a clip) takes the things that lie in the
+/// stretch whole and says so.
+enum Scope: Equatable {
+    case all, part(ClosedRange<Double>), picked(Set<UUID>)
+
+    static func rule(picked: Set<UUID>, marked: ClosedRange<Double>?, in p: Project) -> Scope {
+        if !picked.isEmpty { return .picked(picked) }
+        if let r = p.marked(marked) { return .part(r) }
+        return .all
+    }
+
+    var part: ClosedRange<Double>? { if case .part(let r) = self { r } else { nil } }
+}
+
+extension Project {
+    /// The marked stretch as far as the video goes. nil: nothing is marked, or nothing is there any more.
+    func marked(_ r: ClosedRange<Double>?) -> ClosedRange<Double>? {
+        guard let r else { return nil }
+        let a = max(0, r.lowerBound), b = min(duration, r.upperBound)
+        return b - a > 0.05 ? a...b : nil
+    }
+
+    /// Whether something that plays from `a` to `b` lies in the stretch. Two frames at an edge set by hand don't count.
+    static func lies(_ a: Double, _ b: Double, in r: ClosedRange<Double>) -> Bool {
+        min(b, r.upperBound) - max(a, r.lowerBound) > min(0.1, (b - a) / 2)
+    }
+
+    /// Clips of the first track, layers above it and sounds that lie in the stretch, also those that go on past it.
+    func things(in r: ClosedRange<Double>) -> Set<UUID> {
+        var out = Set<UUID>()
+        for (c, start) in zip(clips, clipStarts) where !c.isGap && Self.lies(start, start + c.duration, in: r) { out.insert(c.id) }
+        for o in overlays where Self.lies(o.start, o.end, in: r) { out.insert(o.id) }
+        for a in audio where Self.lies(a.start, a.start + a.duration, in: r) { out.insert(a.id) }
+        return out
+    }
+
+    /// Where these things play, those that touch or play at once as one stretch.
+    func places(of ids: Set<UUID>) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = []
+        for (c, start) in zip(clips, clipStarts) where ids.contains(c.id) && !c.isGap { out.append(start...(start + c.duration)) }
+        for o in overlays where ids.contains(o.id) { out.append(o.start...max(o.start, o.end)) }
+        for a in audio where ids.contains(a.id) { out.append(a.start...(a.start + a.duration)) }
+        return CaptionFit.merged(out)
+    }
+
+    /// The parts of the timeline a tool goes through.
+    func stretches(_ s: Scope) -> [ClosedRange<Double>] {
+        switch s {
+        case .all: duration > 0 ? [0...duration] : []
+        case .part(let r): [r]
+        case .picked(let ids): places(of: ids)
+        }
+    }
+
+    /// The project for listening to these things only. A clip with no sound of its own lets the sounds under it be heard:
+    /// that is its voice taken out onto a track of its own.
+    func hearing(only ids: Set<UUID>) -> Project {
+        var p = self, silent: [ClosedRange<Double>] = []
+        let starts = clipStarts
+        for k in p.clips.indices where !p.clips[k].isGap {
+            if !ids.contains(p.clips[k].id) { p.clips[k].volume = 0 }
+            else if p.clips[k].isOff || p.clips[k].volume <= 0.001 { silent.append(starts[k]...(starts[k] + p.clips[k].duration)) }
+        }
+        for k in p.overlays.indices where p.overlays[k].kind.isVideo {
+            if !ids.contains(p.overlays[k].id) { p.overlays[k].volume = 0 }
+            else if p.overlays[k].isOff || p.overlays[k].volume <= 0.001 { silent.append(p.overlays[k].start...p.overlays[k].end) }
+        }
+        p.audio.removeAll { a in
+            if ids.contains(a.id) { return false }
+            return a.isOff || !silent.contains { min($0.upperBound, a.start + a.duration) - max($0.lowerBound, a.start) > 0.05 }
+        }
+        return p
+    }
+
+    /// Only what plays in the stretch, everything at the time it was: for listening to a piece of a long project.
+    func near(_ r: ClosedRange<Double>) -> Project {
+        var p = self
+        let from = r.lowerBound - 1, to = r.upperBound + 1
+        p.overlays.removeAll { !$0.kind.isVideo || $0.isOff || $0.volume <= 0.001 || $0.end < from || $0.start > to }
+        p.audio.removeAll { $0.start + $0.duration < from || $0.start > to }
+        let some = zip(clips, clipStarts).filter { $0.1 < to && $0.1 + $0.0.duration > from }
+        p.clips = some.map(\.0)
+        guard let first = some.first, first.1 > 0 else { return p }
+        // (an empty place as long as what was before)
+        var g = Clip(mediaFile: Clip.gapFile, sourceDuration: first.1)
+        (g.outPoint, g.disabled, g.still, g.volume) = (first.1, true, true, 0)
+        p.clips[0].cut = nil
+        p.clips.insert(g, at: 0)
+        return p
+    }
+
+    /// Whether anything can be heard in the stretch. (Robo songs are only for cutting to.)
+    func sounds(in r: ClosedRange<Double>) -> Bool {
+        let some = things(in: r)
+        return clips.contains { some.contains($0.id) && !$0.isOff && !$0.still && $0.volume > 0.001 }
+            || overlays.contains { some.contains($0.id) && !$0.isOff && $0.kind.isVideo && $0.volume > 0.001 }
+            || audio.contains { some.contains($0.id) && !$0.isOff && !$0.isRobo && $0.volume > 0.001 }
+    }
+
+    // MARK: Edited meanwhile
+
+    /// Something that plays: which moment of its file is where on the timeline.
+    private struct Plays {
+        var id: UUID, file: String, start: Double, end: Double
+        var source: (Double) -> Double, local: (Double) -> Double, span: ClosedRange<Double>
+    }
+    private var plays: [Plays] {
+        func made(_ c: Clip, _ start: Double) -> Plays {
+            let r = c.retime
+            return Plays(id: c.id, file: c.mediaFile, start: start, end: start + c.duration, source: { r.source(atLocal: $0) }, local: { r.local(atSource: $0) }, span: c.inPoint...max(c.inPoint, c.outPoint))
+        }
+        let A = canvas.aspect
+        return zip(clips, clipStarts).filter { !$0.0.isGap }.map { made($0.0, $0.1) }
+            + overlays.compactMap { o in o.kind.isVideo ? o.asClip(canvas: A).map { made($0, o.start) } : nil }
+            + audio.map { a in Plays(id: a.id, file: a.file, start: a.start, end: a.start + a.duration, source: { a.inPoint + $0 * a.speed }, local: { ($0 - a.inPoint) / a.speed }, span: a.inPoint...(a.inPoint + max(0, a.duration * a.speed))) }
+    }
+
+    /// Words heard in these things, and the places they were heard in, where they are after an edit of the project: with
+    /// their footage, whatever track it is on now. What was cut out is gone.
+    func follow(_ words: [CaptionWord], of ids: Set<UUID>, to new: Project) -> (words: [CaptionWord], places: [ClosedRange<Double>]) {
+        let mine = plays.filter { ids.contains($0.id) }, there = new.plays
+        func now(_ t: Double, _ p: Plays) -> (t: Double, of: UUID)? {
+            let src = p.source(min(max(0, t - p.start), p.end - p.start))
+            func has(_ x: Plays) -> Bool { x.file == p.file && src >= x.span.lowerBound - 0.02 && src <= x.span.upperBound + 0.02 }
+            guard let x = there.first(where: { $0.id == p.id && has($0) }) ?? there.first(where: has) else { return nil }
+            return (min(max(x.start, x.start + x.local(src)), x.end), x.id)
+        }
+        var out: [CaptionWord] = [], places: [ClosedRange<Double>] = []
+        for w in words {
+            let mid = (w.start + w.end) / 2
+            guard let p = mine.first(where: { mid >= $0.start - 0.05 && mid <= $0.end + 0.05 }), let m = now(mid, p) else { continue }
+            var n = w
+            let a = now(w.start, p), b = now(w.end, p)
+            n.start = a?.of == m.of ? a!.t : m.t
+            n.end = max(n.start + 0.04, b?.of == m.of ? b!.t : m.t)
+            out.append(n)
+        }
+        for p in mine {
+            places += Self.spans(from: p.start, to: p.end) { now($0, p)?.t }
+        }
+        return (out.sorted { $0.start < $1.start }, CaptionFit.merged(places))
+    }
+
+    /// The same for parts of the timeline: they go with the footage of the first track.
+    func moved(_ parts: [ClosedRange<Double>], to new: Project) -> [ClosedRange<Double>] {
+        let was = places, now = new.places
+        return CaptionFit.merged(parts.flatMap { r in
+            clips.indices.flatMap { k -> [ClosedRange<Double>] in
+                let a = max(r.lowerBound, was.starts[k]), b = min(r.upperBound, was.starts[k] + was.lengths[k])
+                return b - a > 0.001 ? Self.spans(from: a, to: b) { moved($0, to: new, was, now)?.time } : []
+            }
+        })
+    }
+
+    /// The stretches a function of time makes of one: it is asked every tenth of a second, a jump or nothing ends one.
+    private static func spans(from a: Double, to b: Double, _ at: (Double) -> Double?) -> [ClosedRange<Double>] {
+        let n = max(1, min(2000, Int(((b - a) / 0.1).rounded(.up)))), step = (b - a) / Double(n)
+        var out: [ClosedRange<Double>] = [], run: (Double, Double)?
+        for k in 0...n {
+            let m = at(min(a + Double(k) * step, b - 0.0005))
+            if let m, let r = run, m >= r.1 - 0.001, m - r.1 < max(0.5, step * 12) { run = (r.0, max(r.1, m)); continue }
+            if let r = run, r.1 > r.0 { out.append(r.0...r.1) }
+            run = m.map { ($0, $0) }
+        }
+        if let r = run, r.1 > r.0 { out.append(r.0...r.1) }
+        return out
+    }
+}
+
+extension ClosedRange where Bound == Double {
+    var long: Double { upperBound - lowerBound }
+
+    /// Where the stretch lies after these parts of the timeline went out and the rest closed up. nil: nothing is left.
+    func without(_ holes: [ClosedRange<Double>]) -> ClosedRange<Double>? {
+        func moved(_ t: Double) -> Double { t - holes.reduce(0) { $0 + Swift.max(0, Swift.min(t, $1.upperBound) - $1.lowerBound) } }
+        let a = moved(lowerBound), b = moved(upperBound)
+        return b - a > 0.05 ? a...b : nil
+    }
+
+    /// The part of it inside the others.
+    func within(_ some: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
+        some.compactMap { r in
+            let a = Swift.max(lowerBound, r.lowerBound), b = Swift.min(upperBound, r.upperBound)
+            return b - a > 1e-6 ? a...b : nil
+        }
+    }
+}
+
+// MARK: - Captions of a part
+
+extension Captions {
+    /// The marked stretch in whole lines: a line over its edge is made again when most of it is inside, otherwise it stays
+    /// as it is. So no sentence is broken where In or Out was put. Inside a single line it means that line.
+    func whole(_ r: ClosedRange<Double>) -> ClosedRange<Double> {
+        func line(at t: Double) -> CaptionCue? { cues.first { $0.start < t - 0.01 && $0.end > t + 0.01 } }
+        let first = line(at: r.lowerBound), last = line(at: r.upperBound)
+        if let first, first.id == last?.id { return first.start...first.end }
+        var (a, b) = (r.lowerBound, r.upperBound)
+        if let q = first { a = q.end - a > (q.end - q.start) / 2 ? q.start : q.end }
+        if let q = last { b = b - q.start > (q.end - q.start) / 2 ? q.end : q.start }
+        return b - a > 0.05 ? a...b : r
+    }
+
+    /// New captions for some stretches of the timeline. Lines outside stay as they are, with every correction. A line
+    /// over an edge keeps the words that are outside. A word on an edge belongs to the side its middle lies on, and when
+    /// it was there before, to the side it was on, so none is there twice and none is lost.
+    /// Returns the new lines.
+    @discardableResult
+    mutating func renew(_ heard: [CaptionWord], in some: [ClosedRange<Double>], cuts new: [Double] = [], seed: UUID) -> [UUID] {
+        let rs = CaptionFit.merged(some)
+        guard !rs.isEmpty else { return [] }
+        absorbEdits()
+        func inside(_ w: CaptionWord) -> Bool { let m = (w.start + w.end) / 2; return rs.contains { m >= $0.lowerBound && m < $0.upperBound } }
+
+        // what stays
+        var kept: [CaptionCue] = []
+        for q in cues {
+            if q.words.isEmpty {
+                let m = (q.start + q.end) / 2
+                if !rs.contains(where: { m >= $0.lowerBound && m < $0.upperBound }) { kept.append(q) }
+                continue
+            }
+            let stay = q.words.indices.filter { !inside(q.words[$0]) }
+            if stay.count == q.words.count { kept.append(q); continue }
+            // (the stretch can lie in the middle of a line, then a piece stays on both sides)
+            var runs: [[Int]] = []
+            for k in stay { if let last = runs.last?.last, last == k - 1 { runs[runs.count - 1].append(k) } else { runs.append([k]) } }
+            for (n, run) in runs.enumerated() { kept.append(q.piece(run, first: n == 0, style)) }
+        }
+
+        // what comes
+        let old = words
+        words = old.filter { !inside($0) }
+        func belongs(_ w: CaptionWord) -> Bool {
+            // (words follow each other: those that can touch it are near)
+            var best: (w: CaptionWord, both: Double)?
+            for o in old where o.end > w.start && o.start < w.end {
+                let both = min(o.end, w.end) - max(o.start, w.start)
+                if both > best?.both ?? 0 { best = (o, both) }
+            }
+            guard let best, best.both > 0.5 * min(best.w.end - best.w.start, w.end - w.start) else { return inside(w) }
+            return inside(best.w)
+        }
+        let fresh = heard.filter(belongs).sorted { $0.start < $1.start }
+        let edges = rs.flatMap { [$0.lowerBound, $0.upperBound] }
+        var lines = CaptionCutter.cues(from: fresh, style: style, cuts: new + edges)
+        for k in lines.indices { lines[k].id = .made(from: seed.uuidString, "line", String(k)) }
+
+        // side by side: what stayed has its place, only a long tail over a new line gives way
+        kept.sort { $0.start < $1.start }
+        for k in lines.indices {
+            if let b = kept.lastIndex(where: { $0.start <= lines[k].start }), kept[b].end > lines[k].start {
+                let over = kept[b].end - lines[k].start, said = kept[b].words.last?.end ?? kept[b].start
+                if over < 0.3, lines[k].end - kept[b].end > 0.2 { lines[k].start = kept[b].end } else { kept[b].end = max(kept[b].start + 0.1, min(kept[b].end, max(said, lines[k].start - 0.02))) }
+            }
+            if let a = kept.firstIndex(where: { $0.start > lines[k].start }), kept[a].start < lines[k].end {
+                let said = lines[k].words.last?.end ?? lines[k].start
+                // (its words come later than the line itself: it waits for the new one)
+                if kept[a].start < said, let own = kept[a].words.first?.start, own > kept[a].start { kept[a].start = min(own, said) }
+                lines[k].end = max(lines[k].start + 0.1, min(lines[k].end, kept[a].start - 0.02))
+            }
+        }
+        words = (words + fresh).sorted { $0.start < $1.start }
+        cues = (kept + lines).sorted { $0.start < $1.start }
+        let left = (cuts ?? []).filter { t in !rs.contains { t > $0.lowerBound && t < $0.upperBound } }
+        let all = Set(left + new).sorted()
+        cuts = all.isEmpty ? nil : all
+        return lines.map(\.id)
+    }
+}
+
+extension CaptionCue {
+    /// Some words of the line in a row (`run`), the rest went.
+    fileprivate func piece(_ run: [Int], first: Bool, _ style: CaptionStyle) -> CaptionCue {
+        var n = self
+        n.words = run.map { words[$0] }
+        let t = text(keeping: run)
+        n.text = t != text ? t : CaptionCutter.wrap(n.words.map(\.text).joined(separator: " "), maxChars: style.maxChars, lines: max(1, style.lines))
+        if run[0] > 0 { n.start = n.words[0].start }
+        if !first { n.id = .made(from: id.uuidString, "rest", String(run[0])) }
+        if run[run.count - 1] < words.count - 1 { n.end = max(n.start + 0.1, n.words[n.words.count - 1].end) }
+        return n
+    }
+}

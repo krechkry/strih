@@ -83,6 +83,8 @@ struct ShotList: Codable {
     var talk: Bool?
     /// What of it the panel shows.
     var filter: ShotFilter?
+    /// The stretch of the timeline marked with In and Out, from and to.
+    var marked: [Double]?
 
     static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
