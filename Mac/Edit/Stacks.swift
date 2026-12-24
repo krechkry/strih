@@ -40,6 +40,24 @@ extension Project {
         stacks.filter { s in let m = members(s); return !m.isEmpty && m.isSubset(of: ids) }
     }
 
+    func stackLength(_ id: UUID) -> Double? { stack(named: id).flatMap(stackTime).map { $0.end - $0.start } }
+
+    /// The hand's cut: what `who` names at `t`, nothing named there: everything on every track. A closed Stack is one thing
+    /// and becomes two.
+    mutating func cut(_ who: Set<UUID>, at t: Double, open: Set<UUID> = []) throws {
+        func under(_ s: ClipStack) -> Bool { stackTime(s).map { t > $0.start + 0.05 && t < $0.end - 0.05 } ?? false }
+        let named = stacks.filter { who.contains($0.id) && under($0) }.map(\.id), rest = who.subtracting(stacks.map(\.id))
+        let there = Set(picture.all.filter { t > $0.start + 0.05 && t < $0.end - 0.05 }.map(\.id) + audio.filter { t > $0.start + 0.05 && t < $0.end - 0.05 }.map(\.id))
+        if !named.isEmpty || !rest.isDisjoint(with: there) {
+            if !rest.isDisjoint(with: there) { try split(rest, at: t) }
+            for id in named { try splitStack(id, at: t) }
+            return
+        }
+        let shut = locked, all = stacks.filter { !open.contains($0.id) && !shut.contains($0.id) && under($0) }.map(\.id)
+        do { try split([], at: t) } catch { if all.isEmpty { throw error } }
+        for id in all { try splitStack(id, at: t) }
+    }
+
     // MARK: Together and apart
 
     /// Anything picked becomes a Stack: clips with all that is between them, layers over them, or layers alone. With one

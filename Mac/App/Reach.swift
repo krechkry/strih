@@ -41,12 +41,12 @@ extension Session {
 
     /// Picked clips and pictures a look can be put on.
     private var dressable: Set<UUID> {
-        Set(p.clips.filter { picked.contains($0.id) && !$0.isGap }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.takesFilter }.map(\.id))
+        Set(p.clips.filter { picked.contains($0.id) && !$0.isGap }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.takesFilter }.map(\.id) + pickedStacks.map(\.id))
     }
     /// The picked ones, otherwise the clip that is seen under the playhead.
     var atHand: Set<UUID> {
         let some = dressable
-        return (some.isEmpty ? Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }) : some).subtracting(p.locked)
+        return (some.isEmpty ? p.folded(Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }), open: openStacks) : some).subtracting(p.locked)
     }
     /// Clips on any track that lie in the marked stretch.
     func pictures(in r: ClosedRange<Double>) -> [Clip] {
@@ -129,6 +129,7 @@ extension Session {
     /// Picked clips and sounds somebody can speak in, on any track.
     var speakers: Set<UUID> {
         guard !picked.isEmpty else { return [] }
+        let picked = p.inside(picked)
         let clips = p.footage.map(\.clip).filter { picked.contains($0.id) && !$0.still && $0.gifLoop == nil }.map(\.id)
         return Set(clips + p.audio.filter { picked.contains($0.id) && !$0.isRobo && $0.said != .music }.map(\.id))
     }

@@ -29,15 +29,23 @@ final class TimelineView: NSView {
     /// `y`: with its side not scrolled (see `top`). `name`: as the person sees it, `tint`: the color of what is on it.
     struct Row { var kind: Kind; var y: CGFloat; var h: CGFloat; var locked = false, name = "", tint: NSColor? }
     /// What a thing is and so how it looks.
-    enum Thing { case gap, clip(Clip), layer(Overlay), words(String, off: Bool), sound(AudioItem) }
+    enum Thing { case gap, clip(Clip), layer(Overlay), words(String, off: Bool), sound(AudioItem), stack(StackBlock) }
+    /// `owner`: the closed Stack it is a floor of, a click on it means the Stack.
     struct Item {
         var id: UUID, row: Int, start: Double, end: Double, kind: Kind, thing: Thing
+        var owner: UUID?
+        var whole: UUID { owner ?? id }
+        var stack: StackBlock? { if case .stack(let x) = thing { x } else { nil } }
         var isGap: Bool { if case .gap = thing { true } else { false } }
         var clip: Clip? { if case .clip(let c) = thing { c } else { nil } }
     }
 
     private(set) var rows: [Row] = []
     private(set) var items: [Item] = []
+    /// Clips that aren't seen by themselves, in the block of their closed Stack.
+    private var inBlock: [UUID: UUID] = [:]
+    /// Frames of the Stacks and their signs, to click on.
+    private var wraps: [UUID: StackFrame] = [:], signs: [(id: UUID, frame: CGRect)] = []
     private var kinds: [Kind] = [], lockedRows: Set<Kind> = []
     /// What a drag shows before it is let go. Nothing else on the timeline moves. `y`: another track.
     private struct Held { var start: Double, end: Double, y: CGFloat? = nil, h: CGFloat? = nil }
@@ -149,7 +157,7 @@ final class TimelineView: NSView {
     private func watch() {
         withObservationTracking {
             _ = (s.p, s.picked, s.range, s.snapping, s.closeGaps)
-            _ = (s.pickedKeys, s.allKeys, s.slipping, Grants.shared.bad, TrackLook.shared.pictures, AtHand.shared.shots)
+            _ = (s.pickedKeys, s.allKeys, s.slipping, s.openStacks, Grants.shared.bad, TrackLook.shared.pictures, AtHand.shared.shots)
         } onChange: { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { guard let self else { return }; SelfDrive.timed("drawing") { self.watch() } } }
         }
@@ -181,6 +189,16 @@ final class TimelineView: NSView {
         for a in p.audio where a.beatsOn == true { _ = BeatCache.shared.beats(a.file) }
         let row = Dictionary(uniqueKeysWithValues: kinds.enumerated().map { ($1, $0) })
         var out: [Item] = []
+        // closed Stacks: their clips are one block, their layers are drawn where they lie and belong to it
+        let shut = p.stacks.filter { !s.openStacks.contains($0.id) }
+        var floors: [UUID: UUID] = [:], blocks: [StackBlock] = []
+        inBlock = [:]
+        for x in shut {
+            for id in x.layerIDs { floors[id] = x.id }
+            guard let b = StackBlock(x, p) else { continue }
+            blocks.append(b)
+            for id in x.clipIDs { inBlock[id] = x.id }
+        }
         for k in p.captionTracks.indices {
             guard let r = row[.words(k)] else { continue }
             let off = p.captionTracks[k].isOff
@@ -188,21 +206,24 @@ final class TimelineView: NSView {
         }
         for (l, some) in pic.lanes {
             guard let r = row[.pic(l)] else { continue }
-            for q in some {
+            for q in some where inBlock[q.id] == nil {
                 let thing: Thing = q.clip(A).map { .clip($0) } ?? { if case .layer(let o) = q { .layer(o) } else { .gap } }()
-                out.append(Item(id: q.id, row: r, start: q.start, end: q.end, kind: .pic(l), thing: thing))
+                out.append(Item(id: q.id, row: r, start: q.start, end: q.end, kind: .pic(l), thing: thing, owner: floors[q.id]))
             }
         }
+        for b in blocks { if let x = p.stack(named: b.id), let t = p.stackTime(x) { out.append(Item(id: b.id, row: row[.pic(1)]!, start: t.start, end: t.start + b.length, kind: .pic(1), thing: .stack(b))) } }
         // empty places: nothing to see, but they can be picked and closed
         let mixed = p.mixed
-        for (c, start) in p.starts where c.isGap && !mixed { out.append(Item(id: c.id, row: row[.pic(1)]!, start: start, end: start + c.duration, kind: .pic(1), thing: .gap)) }
-        for h in p.holes { let k = h.sound ? Kind.sound(h.lane) : .pic(h.lane); if let r = row[k] { out.append(Item(id: h.id, row: r, start: h.range.lowerBound, end: h.range.upperBound, kind: k, thing: .gap)) } }
+        for (c, start) in p.starts where c.isGap && !mixed && inBlock[c.id] == nil { out.append(Item(id: c.id, row: row[.pic(1)]!, start: start, end: start + c.duration, kind: .pic(1), thing: .gap)) }
+        for h in p.holes where !(h.lane == 1 && !h.sound && blocks.contains { b in out.contains { $0.id == b.id && $0.start < h.range.lowerBound + 0.001 && $0.end > h.range.upperBound - 0.001 } }) { let k = h.sound ? Kind.sound(h.lane) : .pic(h.lane); if let r = row[k] { out.append(Item(id: h.id, row: r, start: h.range.lowerBound, end: h.range.upperBound, kind: k, thing: .gap)) } }
         for a in p.audio { let k = Kind.sound(sounds[a.id] ?? 1); if let r = row[k] { out.append(Item(id: a.id, row: r, start: a.start, end: a.end, kind: k, thing: .sound(a))) } }
         items = out.sorted { ($0.row, $0.isGap ? 0 : 1, $0.start) < ($1.row, $1.isGap ? 0 : 1, $1.start) }
-        joints = p.joints
+        // (transitions inside of a closed Stack aren't in the way)
+        joints = p.joints.filter { inBlock[$0.id] == nil || inBlock[$0.id] != inBlock[$0.before.id] }
         spans = joints.compactMap { j in j.span.map { (j, $0) } }
         var lanes: [UUID: Int] = [:]
         for (l, some) in pic.lanes { for q in some { lanes[q.id] = l } }
+        for b in blocks { lanes[b.id] = 1 }
         let was = where_
         where_ = (lanes, sounds)
         full = Set(items.filter { !$0.isGap }.map(\.kind))
@@ -460,8 +481,9 @@ final class TimelineView: NSView {
     private var keyed: [Box] = []
     /// The keyframes of a selected thing, or of everything, in seconds of the video.
     private func marks(_ i: Item) -> [(id: UUID, at: Double)] {
-        guard s.allKeys || s.picked.contains(i.id) else { return [] }
+        guard s.allKeys || s.picked.contains(i.id), i.owner == nil else { return [] }
         switch i.thing {
+        case .stack(let b): return b.keyframes.filter { $0.t >= -0.001 && $0.t <= b.length + 0.001 }.map { ($0.id, i.start + $0.t) }
         case .clip(let c) where !c.keyframes.isEmpty:
             let rt = c.retime, some = c.keyframes.filter { $0.t >= c.inPoint - 0.001 && $0.t <= c.outPoint + 0.001 }
             return some.map { ($0.id, i.start + rt.local(atSource: $0.t)) }
@@ -505,13 +527,14 @@ final class TimelineView: NSView {
         }
         // what is on them
         var seen = Set<UUID>()
-        (keyed, keySpots, inHand) = ([], [], [])
+        (keyed, keySpots, inHand, places) = ([], [], [], [:])
         for (n, i) in items.enumerated() {
             let h = self.held[i.id]
             if h == nil || copying { box(i.id, i, i.start, i.end, nil, nil, CGFloat(n) / CGFloat(items.count + 1), false, scale, &seen) }
             if let h { box(copying ? .made(from: i.id.uuidString, "in the hand") : i.id, i, h.start, h.end, h.y, h.h, 2, true, scale, &seen) }
         }
         for (id, b) in boxes where !seen.contains(id) { b.removeFromSuperlayer(); boxes[id] = nil }
+        drawStacks(scale)
         drawJoins(scale)
         drawSlip(scale)
         // the marked part
@@ -559,6 +582,7 @@ final class TimelineView: NSView {
         case .words(let t, let off): look = .words(t, off: off)
         // moved along it shows the same part, an edge that is pulled shows more or less of it
         case .clip(let c): look = .clip(c, name: Files.name(c.mediaFile), head: lifted && b - a != i.end - i.start ? a - i.start : 0)
+        case .stack(let x): look = .stack(x, head: lifted && b - a != i.end - i.start ? a - i.start : 0)
         case .layer(let o): look = .layer(o, cut: lifted && b - a != i.end - i.start ? a - i.start : 0)
         case .sound(let o): let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9; look = .sound(o, head: along ? 0 : a - i.start, moved: along, duck: s.p.autoMix?.duck(for: o.id))
         }
@@ -575,8 +599,9 @@ final class TimelineView: NSView {
         let bad = file.flatMap { Grants.shared.bad[$0] } != nil
         let kind = sorts.of[i.id] ?? (i.kind.isPic ? .video : i.kind.isSound ? .sounds : .titles)
         let skin = Box.Skin(pictures: TrackLook.shared.pictures && !low, fill: Ink.kind(kind, gif: sorts.gifs.contains(i.id)), voice: voice(i), sunk: max(0, place.minY - y0))
-        box.show(look, f, skin: skin, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, bad: bad, scale: scale)
+        box.show(look, f, skin: skin, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.whole), over: hover == i.whole && !r.locked, bad: bad, scale: scale)
         if lifted { inHand.append(f) }
+        if !lifted || !copying { places[i.id] = f }
         // moved along they go with it, an edge that is pulled leaves them where they are
         let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9, from = along ? i.start : a, own = Lanes.hasKeys(Double(high)) ? marks(i) : []
         let over: UUID? = { if case .key(_, let k) = near { k } else { nil } }()
@@ -591,6 +616,7 @@ final class TimelineView: NSView {
 
     /// Whether a clip sounds: one that doesn't has no wave under its pictures.
     private func voice(_ i: Item) -> Box.Voice {
+        if let b = i.stack { return b.sounds ? .own(b.volume) : .none }
         guard let c = i.clip, !c.still, WaveformCache.shared.peaks(c.mediaFile)?.isEmpty != true else { return .none }
         if c.volume > 0.0005 { return .own(c.volume) }
         // (only its track is silent, or another one plays alone)
@@ -599,6 +625,34 @@ final class TimelineView: NSView {
     }
     /// How high the pictures of a clip are, over its wave.
     private func film(_ i: Item) -> CGFloat { let h = rows[i.row].h; return h - (voice(i).sounds ? CGFloat(Lanes.wave(Double(h), pictures: TrackLook.shared.pictures)) : 0) }
+
+    /// Where everything that is seen lies now.
+    private var places: [UUID: CGRect] = [:]
+    private func drawStacks(_ scale: CGFloat) {
+        signs = []
+        var seen = Set<UUID>()
+        for x in p.stacks {
+            let open = s.openStacks.contains(x.id), own = Set(x.layerIDs)
+            var floors: [CGRect] = []
+            if open {
+                let clips = x.clipIDs.compactMap { places[$0] }
+                if let f = clips.first { floors.append(clips.reduce(f) { $0.union($1) }) }
+            } else if let f = places[x.id] { floors.append(f) }
+            for i in items where own.contains(i.id) { if let f = places[i.id] { floors.append(f) } }
+            guard !floors.isEmpty else { continue }
+            seen.insert(x.id)
+            let w = wraps[x.id] ?? { let n = StackFrame(); wraps[x.id] = n; films.addSublayer(n); return n }()
+            // the sign lies on its lowest floor, at the right end of what is seen of it
+            let base = floors[0], size = StackFrame.sign, right = min(base.maxX, wide)
+            let room = right - max(0, base.minX) > size.width + 34 && base.height >= size.height + 4
+            let at = room ? CGRect(x: right - size.width - 4, y: base.minY + 4, width: size.width, height: size.height) : nil
+            let locked = p.locked.contains(x.id)
+            if let at, !locked { signs.append((x.id, at)) }
+            w.show(floors, sign: at, open: open, picked: s.picked.contains(x.id), over: near == .sign(x.id), scale: scale)
+            w.zPosition = drag == nil ? 3 : 2.5
+        }
+        for (id, w) in wraps where !seen.contains(id) { w.removeFromSuperlayer(); wraps[id] = nil }
+    }
 
     /// What transitions cover at both ends of a clip.
     private func covered(_ id: UUID) -> Bend.Ends {
@@ -621,7 +675,7 @@ final class TimelineView: NSView {
         // a cut in the hand takes its transition along, as it will lie there, others wait until their clips are let go
         func now(_ j: Project.Joint, _ span: ClosedRange<Double>) -> ClosedRange<Double>? {
             if case .roll(let a, let b, _) = drag { return held.isEmpty ? span : j.rolled(a.id, b.id, by: amount).span }
-            return copying || held[j.id] == nil && held[j.before.id] == nil ? span : nil
+            return copying || held[inBlock[j.id] ?? j.id] == nil && held[inBlock[j.before.id] ?? j.before.id] == nil ? span : nil
         }
         var n = 0
         for (j, was) in spans {
@@ -702,6 +756,10 @@ final class TimelineView: NSView {
 
     // MARK: Under the mouse
 
+    /// The clip at an end of a block: itself, or the first or the last one of a closed Stack.
+    private func clip(_ i: Item, leading: Bool) -> UUID { i.stack.flatMap { leading ? $0.parts.first : $0.parts.last }?.clip.id ?? i.id }
+    private func clip(_ id: UUID?, leading: Bool) -> UUID? { id.map { id in item(id).map { clip($0, leading: leading) } ?? id } }
+
     enum Spot: Equatable {
         case nothing, ruler, line, locked(String)
         case item(UUID)
@@ -712,13 +770,15 @@ final class TimelineView: NSView {
         /// An edge of a transition, the button on a cut without one (`all`: its arrow), a keyframe, a point of a speed
         /// curve, what plays inside a clip, the sign that says Slip is on.
         case join(UUID, leading: Bool), plus(UUID, all: Bool), key(UUID, UUID), bend(UUID, Int), slip(UUID), slipOff
+        /// The sign of a Stack: opens or closes it.
+        case sign(UUID)
         /// It looks different under the mouse.
-        var glows: Bool { switch self { case .join, .plus, .key, .bend, .slipOff, .roll, .line: true; default: false } }
+        var glows: Bool { switch self { case .join, .plus, .key, .bend, .slipOff, .roll, .line, .sign: true; default: false } }
     }
     private var hover: UUID?
     private var near: Spot = .nothing
 
-    func item(_ id: UUID) -> Item? { items.first { $0.id == id } }
+    func item(_ id: UUID) -> Item? { items.first { $0.id == id } ?? inBlock[id].flatMap { x in items.first { $0.id == x } } ?? items.first { $0.owner == id } }
 
     /// `button`: also the one on a picked cut.
     func spot(_ at: CGPoint, button: Bool = true) -> Spot {
@@ -733,29 +793,31 @@ final class TimelineView: NSView {
         guard let r = row(at: q.y) else { return .nothing }
         let all = items.filter { $0.row == r }, here = all.filter { !$0.isGap }
         if rows[r].locked { return here.contains { q.x >= x($0.start) && q.x <= x($0.end) } ? .locked(rows[r].name) : .nothing }
+        if let x = signs.first(where: { $0.frame.insetBy(dx: -2, dy: -2).contains(q) }) { return .sign(x.id) }
         if button, let b = plusSpot, b.frame.contains(q) { return .plus(b.id, all: !b.small && q.x > b.frame.maxX - JoinButton.arrowWidth) }
         if let k = keySpots.filter({ abs($0.place.y - q.y) < 9 && abs($0.place.x - q.x) < 8 }).min(by: { abs($0.place.x - q.x) < abs($1.place.x - q.x) }) { return .key(k.owner, k.id) }
         for j in joinSpots where j.frame.insetBy(dx: -6, dy: -1).contains(q) {
             // (seen from far away the clips are what is clicked on, not what lies on their edges)
-            guard let k = here.firstIndex(where: { $0.id == j.id }), k > 0 else { continue }
+            guard let k = here.firstIndex(where: { $0.id == inBlock[j.id] ?? j.id }), k > 0 else { continue }
             let f = j.frame, room = CGFloat(min(here[k - 1].end - here[k - 1].start, here[k].end - here[k].start) * px), inside = min(6, f.width / 4)
             guard room > 24, f.insetBy(dx: -min(6, room / 6), dy: -1).contains(q) else { continue }
             if q.x < f.minX + inside { return .join(j.id, leading: true) }
             if q.x > f.maxX - inside { return .join(j.id, leading: false) }
-            return .roll(here[k - 1].id, j.id)
+            return .roll(clip(here[k - 1], leading: false), j.id)
         }
         let e = Self.edge
         // a cut: the end of one, the middle, the start of the other
         if rows[r].kind.isPic {
-            for (a, b) in zip(here, here.dropFirst()) where b.start <= a.end + Project.gapMin && abs(q.x - x(b.start)) < e + 2 {
+            for (a, b) in zip(here, here.dropFirst()) where a.owner == nil && b.owner == nil && b.start <= a.end + Project.gapMin && abs(q.x - x(b.start)) < e + 2 {
                 let d = q.x - x(b.start), room = min(CGFloat((a.end - a.start) * px), CGFloat((b.end - b.start) * px))
                 if room < 24 { break }
-                return abs(d) <= 3 ? .roll(a.id, b.id) : d < 0 ? .edge(a.id, leading: false) : .edge(b.id, leading: true)
+                return abs(d) <= 3 ? .roll(clip(a, leading: false), clip(b, leading: true)) : d < 0 ? .edge(a.id, leading: false) : .edge(b.id, leading: true)
             }
         }
         guard let i = here.last(where: { q.x >= x($0.start) - 3 && q.x <= x($0.end) + 3 }) else {
             return all.last { $0.isGap && q.x >= x($0.start) && q.x <= x($0.end) }.map { .item($0.id) } ?? .nothing
         }
+        if i.owner != nil { return .item(i.whole) }
         let w = x(i.end) - x(i.start), reach = min(e, w / 4)
         if case .sound(let a) = i.thing, q.y < top(rows[r]) + 12, w > 40, !Lanes.isLow(Double(rows[r].h)) {
             if abs(q.x - (x(i.start) + CGFloat(a.fades.in * px) + 6)) < 8 { return .fade(i.id, leading: true) }
@@ -846,7 +908,7 @@ final class TimelineView: NSView {
         if at.y < Self.ruler || at.y >= roof { cursor(sp).set() }   // (the strip has its own)
         setNear(sp)
         switch sp {
-        case .item(let id), .edge(let id, _), .fade(let id, _), .key(let id, _), .bend(let id, _), .slip(let id): setHover(id)
+        case .item(let id), .edge(let id, _), .fade(let id, _), .key(let id, _), .bend(let id, _), .slip(let id), .sign(let id): setHover(id)
         default: setHover(nil)
         }
     }
@@ -855,7 +917,7 @@ final class TimelineView: NSView {
         case .edge(_, let l): l ? .resizeRight : .resizeLeft
         case .roll, .mark, .join: .resizeLeftRight
         case .line: .resizeUpDown
-        case .fade, .plus, .key, .slipOff: .pointingHand
+        case .fade, .plus, .key, .slipOff, .sign: .pointingHand
         case .bend: .openHand
         case .slip(let id): p.canSlip([id]) ? SlipPill.cursor : .operationNotAllowed
         case .locked: .operationNotAllowed
@@ -868,7 +930,7 @@ final class TimelineView: NSView {
     /// Where things catch: cuts, edges of everything, the playhead, the marks, the start.
     private func catches(but: Set<UUID>) -> [Double] {
         var c = [0, s.stage.time]
-        for i in items where !but.contains(i.id) && !i.isGap { c.append(i.start); c.append(i.end) }
+        for i in items where !but.contains(i.id) && !but.contains(i.whole) && !i.isGap { c.append(i.start); c.append(i.end) }
         if let r = s.range { c += [r.lowerBound, r.upperBound] }
         for a in p.audio where a.beatsOn == true { c += a.timelineBeats }
         return c
@@ -962,6 +1024,7 @@ final class TimelineView: NSView {
             drag = .lasso(at, add ? s.picked : [])
         case .item(let id):
             if clicks == 2, let q = bending(id, at, near: true) { return bend(id, q) }
+            if clicks == 2, p.stack(named: id) != nil { return s.open(stack: id, at: time(at.x - Self.head)) }
             if clicks == 2, item(id)?.isGap != true { s.openItem(id); return }
             if add { if s.picked.contains(id) { s.picked.remove(id) } else { s.picked.insert(id) } } else if !s.picked.contains(id) { s.picked = [id] }
             drag = .press(id, at, add: add)
@@ -981,6 +1044,9 @@ final class TimelineView: NSView {
             peek(i, j, by: 0)
         case .fade(let id, let l): s.picked = [id]; drag = .fade(id, leading: l)
         case .slipOff: s.slipping = false
+        case .sign(let id):
+            guard clicks < 2 else { return }
+            if s.openStacks.contains(id) { s.close(stack: id) } else { s.open(stack: id) }
         case .plus(let id, let all):
             // (the first press of a double click only picked the cut and the button came under the mouse)
             if clicks < 2 { drag = .button(id, all: all, from: at) }
@@ -1053,9 +1119,12 @@ final class TimelineView: NSView {
             s.range = max(0, a)...b
         case .press(let id, let from, _):
             guard hypot(at.x - from.x, at.y - from.y) > 4, let grab = item(id), !grab.isGap else { return }
+            if p.stack(named: id) != nil, p.locked.contains(id) { return s.sayLocked() }
             if !s.picked.contains(id) { s.picked.insert(id) }
             // everything selected goes along, an empty place and a locked track don't
-            let some = items.filter { s.picked.contains($0.id) && !$0.isGap && !rows[$0.row].locked }
+            // (a whole Stack with something on a locked track stays)
+            let shut = p.locked
+            let some = items.filter { i in s.picked.contains(i.whole) && !i.isGap && (i.owner != nil || i.stack != nil ? !shut.contains(i.whole) : !rows[i.row].locked) }
             guard !some.isEmpty else { return }
             s.stage.pause()
             let ids = Set(some.map(\.id))
@@ -1070,7 +1139,7 @@ final class TimelineView: NSView {
         case .roll(let a, let b, let from):
             var d = Double(at.x - from) / px
             if let c = snap([b.start + d], catching) { d += c.0; showSnap(c.1) } else { showSnap(nil) }
-            let want = s.stage.grid(b.start + d) - b.start, room = p.cutRange(a.id, b.id)
+            let want = s.stage.grid(b.start + d) - b.start, room = p.cutRange(clip(a, leading: false), clip(b, leading: true))
             d = room.clamp(want)
             held = [a.id: Held(start: a.start, end: a.end + d), b.id: Held(start: b.start + d, end: b.end)]
             amount = d
@@ -1090,7 +1159,7 @@ final class TimelineView: NSView {
             lasso.frame = r.offsetBy(dx: -Self.head, dy: 0)
             s.picked = had.union(items.filter { i in
                 !i.isGap && !rows[i.row].locked && CGRect(x: x(i.start) + Self.head, y: top(rows[i.row]), width: CGFloat((i.end - i.start) * px), height: rows[i.row].h).intersection(side(i.kind.isSound).insetBy(dx: -1e6, dy: 0)).intersects(r)
-            }.map(\.id))
+            }.map(\.whole))
         case .join(let pull, let l, let from): lengthen(pull, l, Double(at.x + ox - from) / px, at)
         case .keys(let ids, let k, let from, let room, let clip, _): slide(ids, k, Double(at.x + ox - from) / px, room, clip, at)
         case .button(_, _, let from):
@@ -1231,7 +1300,7 @@ final class TimelineView: NSView {
     /// originals stay. They lie down over what is there; with gaps closed they go between the others.
     private func move(_ m: Moving, _ at: CGPoint) {
         copying = flags.contains(.option)
-        var to = Landing(), note: String?
+        var to = Landing(), note: String?, hint: String?
         // the track under the mouse
         if case .pic(let from) = m.grab.kind {
             let low = m.items.compactMap { if case .pic(let l) = $0.kind { l } else { nil } }.min() ?? from
@@ -1239,7 +1308,9 @@ final class TimelineView: NSView {
             let most = !copying && from > 1 && topPic.kind == .pic(from) && !items.contains { $0.row == m.grab.row && !$0.isGap && !m.ids.contains($0.id) } ? from : topPic.kind.lane + 1
             to.up = max(min(lane(at: at.y), most) - from, 1 - low)
             if let l = Set(m.items.compactMap { if case .pic(let l) = $0.kind { l + to.up } else { nil } }).first(where: { p.lockedLane($0) }) { note = L("\(sorts.name(l)) is locked", "Stopa \(sorts.name(l)) je zamčená"); to.up = 0 }
-            to.lane = from + to.up
+            // the clips of a Stack lie on the first track, that is where the file keeps them
+            if m.items.contains(where: { $0.stack != nil }) { (hint, to.up) = (to.up == 0 || m.grab.owner != nil && lane(at: at.y) == from ? nil : L("a Stack stays on this track", "Stack drží na téhle stopě"), 0) }
+            to.lane = m.items.contains { $0.stack != nil } ? 1 : from + to.up
         } else if case .sound(let from) = m.grab.kind {
             let low = m.items.compactMap { if case .sound(let l) = $0.kind { l } else { nil } }.min() ?? from
             let bottom = rows.last?.kind.lane ?? 1, alone = !copying && bottom == from && !items.contains { $0.row == m.grab.row && !m.ids.contains($0.id) }
@@ -1289,7 +1360,7 @@ final class TimelineView: NSView {
         CATransaction.commit()
         place()
         let track = m.grab.kind.isPic ? sorts.name(to.lane) : m.grab.kind.isSound ? sorts.name(m.grab.kind.lane + to.down, sound: true) : nil
-        let said = [new != nil ? L("new track", "nová stopa") : away ? track : nil, to.between == nil && abs(to.by) > 0.0005 ? frames(to.by) : nil, copying ? L("copy", "kopie") : nil].compactMap { $0 }
+        let said = [new != nil ? L("new track", "nová stopa") : away ? track : nil, to.between == nil && abs(to.by) > 0.0005 ? frames(to.by) : nil, copying ? L("copy", "kopie") : nil, hint].compactMap { $0 }
         if let t = note ?? (said.isEmpty ? nil : said.joined(separator: ", ")) { say(t, at) } else { bubble.isHidden = true }
     }
 
@@ -1315,6 +1386,7 @@ final class TimelineView: NSView {
         var r: ClosedRange<Double> = 0.1...36000, most = false
         switch i.thing {
         case .clip(let c): r = c.trimLengthRange(leading: l); most = true
+        case .stack(let b): r = p.stackLengths(b.id, leading: l); most = true
         case .layer(let o): r = Piece.layer(o).lengths(leading: l, p.canvas.aspect); most = o.kind.isVideo
         case .sound(let a): r = 0.1...max(0.1, l ? len + a.inPoint / max(0.01, a.speed) : (a.sourceDuration - a.inPoint) / max(0.01, a.speed)); most = true
         case .words:
@@ -1359,10 +1431,11 @@ final class TimelineView: NSView {
         case .roll(let a, let b, _):
             guard moved, abs(amount) > 0.0005 else { break }
             let by = amount
-            s.arrange(L("Move the cut", "Posunout střih")) { $0.moveCut(a.id, b.id, by: by) }
+            let (x, y) = (clip(a, leading: false), clip(b, leading: true))
+            s.arrange(L("Move the cut", "Posunout střih")) { $0.moveCut(x, y, by: by) }
         case .move(let m):
             guard moved else { break }
-            if let k = to.between { s.tuck(m.ids, after: k.after, before: k.before, on: to.lane, up: to.up, copy: copy) }
+            if let k = to.between { s.tuck(m.ids, after: clip(k.after, leading: false), before: clip(k.before, leading: true), on: to.lane, up: to.up, copy: copy) }
             else if abs(to.by) > 0.0005 || to.up != 0 || to.down != 0 { s.carry(m.ids, by: to.by, up: to.up, down: to.down, copy: copy) }
         case .fade: s.keepPreview(L("Fade", "Náběh a doběh"), settled: true)
         case .join(let pull, _, _):
@@ -1415,6 +1488,7 @@ final class TimelineView: NSView {
     private func side(_ c: Clip?, _ src: (Clip) -> Double, _ moves: Bool) -> Peek.Side? { c.map { Peek.Side(clip: $0, at: src($0), name: Files.name($0.mediaFile), moves: moves) } }
     /// The two frames at the edge in the hand, on any track.
     private func peek(_ i: Item, leading: Bool, by d: Double) {
+        if let b = i.stack { return peek(b, leading: leading, by: d) }
         guard let c = i.clip else { return }
         let fr = s.stage.frame, row = items.filter { $0.row == i.row && !$0.isGap }, k = row.firstIndex { $0.id == i.id } ?? 0
         if leading {
@@ -1424,6 +1498,13 @@ final class TimelineView: NSView {
             let b = k + 1 < row.count && row[k + 1].start <= i.end + Project.gapMin ? row[k + 1].clip : nil
             s.show(Peek(left: side(c, { $0.trimmed(toLength: $0.duration + d, leading: false).outPoint - fr * $0.speed }, true), right: side(b, { $0.inPoint }, false)))
         }
+    }
+    /// The frame a whole Stack will begin or end with.
+    private func peek(_ b: StackBlock, leading: Bool, by d: Double) {
+        let fr = s.stage.frame
+        guard let f = b.frame(at: leading ? d : b.length + d - fr) else { return }
+        let side = Peek.Side(clip: f.clip, at: f.source, name: Files.name(f.clip.mediaFile), moves: true)
+        s.show(leading ? Peek(right: side) : Peek(left: side))
     }
     private func peek(_ a: Item, _ b: Item, by d: Double) {
         guard a.clip != nil || b.clip != nil else { return }
@@ -1437,7 +1518,7 @@ final class TimelineView: NSView {
         let at = convert(e.locationInWindow, from: nil), sp = spot(at)
         var id: UUID?
         switch sp {
-        case .item(let i), .edge(let i, _), .fade(let i, _), .slip(let i), .bend(let i, _): id = i
+        case .item(let i), .edge(let i, _), .fade(let i, _), .slip(let i), .bend(let i, _), .sign(let i): id = i
         case .key(let owner, let key):
             if !s.pickedKeys.contains(key) { if !s.picked.contains(owner) { s.picked = [owner] }; s.pickedKeys = [key] }
             return s.keyMenu(owner)
@@ -1535,6 +1616,7 @@ final class TimelineView: NSView {
     private func under(_ at: CGPoint) -> UUID? {
         let q = CGPoint(x: at.x - Self.head, y: at.y), at = row(at: at.y)
         guard let i = items.last(where: { !$0.isGap && !rows[$0.row].locked && q.x >= x($0.start) && q.x <= x($0.end) && $0.row == at }) else { return nil }
+        if i.owner != nil || i.stack != nil { return i.whole }
         switch i.thing { case .clip: return i.id; case .layer(let o): return o.isMedia ? i.id : nil; default: return nil }
     }
     private func landingFree(_ at: CGPoint) -> Double {
@@ -1595,6 +1677,7 @@ final class Box: CALayer {
         /// `cut`: how much of its start is just being taken away.
         case layer(Overlay, cut: Double)
         case words(String, off: Bool)
+        case stack(StackBlock, head: Double)
         /// `duck`: where it goes down under someone's words.
         case sound(AudioItem, head: Double, moved: Bool, duck: AutoMixDuck?)
     }
@@ -1719,6 +1802,23 @@ final class Box: CALayer {
             wave.opacity = faint ? 0.35 : 1
             dark = skin.pictures || Self.dark
             text = name + ((c.hasCurve ? c.isSpeedChanged ? L("curve", "křivka") : nil : c.speedLabel).map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
+        case .stack(let b, let head):
+            backgroundColor = skin.fill.cgColor
+            isOff = b.isOff
+            let high = skin.voice.sounds ? CGFloat(Lanes.wave(Double(f.height), pictures: skin.pictures)) : 0
+            film = f.height - high
+            func at(_ x: CGFloat) -> Double { Double(x) / px + head }
+            if skin.pictures { tile(CGRect(x: 0, y: 0, width: f.width, height: film), 1.78, from...max(from, to)) { x in b.frame(at: at(x)).map { ($0.clip.mediaFile, $0.source) } } } else { tiles.isHidden = true }
+            if high > 0 { draw(b, CGRect(x: 0, y: film, width: f.width, height: high), from, to, head, color: ink, px) } else { wave.isHidden = true; waveKey = "" }
+            wave.opacity = 1
+            // where one clip in it ends and another begins
+            let p = CGMutablePath()
+            for q in b.parts.dropFirst() { let x = CGFloat((q.start - head) * px); if x > 2, x < f.width - 2 { p.addRect(CGRect(x: x - 0.75, y: 0, width: 1.5, height: film)) } }
+            beats.isHidden = false
+            beats.path = p
+            beats.fillColor = NSColor.black.withAlphaComponent(0.55).cgColor
+            dark = skin.pictures || Self.dark
+            text = b.name
         case .layer(let o, let cut):
             isOff = o.isOff
             if let file = o.kind.mediaFile {
@@ -1791,6 +1891,7 @@ final class Box: CALayer {
         // (beside the grip of a fade, which comes under the mouse)
         let aside: CGFloat = { if case .sound = w, !low, f.width > 60 { return 8 }; return 0 }()
         var lx = max(7 + aside, 7 - f.minX), lw = f.width - lx - 6
+        if case .stack = w { lw -= StackFrame.sign.width + 2 }
         let ly = low ? ((f.height - 14) / 2).rounded(.down) : min(4 + skin.sunk, max(4, f.height - 20))
         if skin.voice == .off, lw > 12, f.height > 16 {
             // (nothing of it is heard anywhere: a small sign instead of an empty strip)
@@ -1818,7 +1919,7 @@ final class Box: CALayer {
         // (over a wave only as much as the words need)
         let heard = { if case .sound = w { return !wave.isHidden }; return false }()
         if heard, !bad { plate.backgroundColor = skin.fill.withAlphaComponent(isOff ? 0.35 : 0.78).cgColor }
-        let over = bad || heard || skin.pictures && { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
+        let over = bad || heard || skin.pictures && { if case .clip = w { return true }; if case .stack = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
         plate.isHidden = !over || (label.isHidden || text.isEmpty) && mute.isHidden
         if over {
             let from = mute.isHidden ? lx - 4 : mute.frame.minX - 2
@@ -1852,7 +1953,9 @@ final class Box: CALayer {
     private func hide() { tiles.isHidden = true; mute.isHidden = true; wave.isHidden = true; label.isHidden = true; plate.isHidden = true }
 
     @MainActor
-    private func tile(_ file: String, _ r: CGRect, _ aspect: Double, _ seen: ClosedRange<CGFloat>, _ time: (CGFloat) -> Double) {
+    private func tile(_ file: String, _ r: CGRect, _ aspect: Double, _ seen: ClosedRange<CGFloat>, _ time: (CGFloat) -> Double) { tile(r, aspect, seen) { (file, time($0)) } }
+    @MainActor
+    private func tile(_ r: CGRect, _ aspect: Double, _ seen: ClosedRange<CGFloat>, _ frame: (CGFloat) -> (file: String, time: Double)?) {
         tiles.isHidden = false
         tiles.frame = r
         let w = max(22, (r.height * CGFloat(max(0.4, min(2.4, aspect)))).rounded())
@@ -1871,8 +1974,38 @@ final class Box: CALayer {
             let x = CGFloat(a + n) * w
             l.isHidden = false
             l.frame = CGRect(x: x, y: 0, width: w + 1, height: r.height)
-            l.contents = ThumbnailCache.shared.image(file: file, at: time(min(x + w / 2, r.width)))
+            l.contents = frame(min(x + w / 2, r.width)).flatMap { ThumbnailCache.shared.image(file: $0.file, at: $0.time) }
         }
+    }
+
+    /// The sound of a whole Stack, clip by clip.
+    @MainActor
+    private func draw(_ b: StackBlock, _ r: CGRect, _ from: CGFloat, _ to: CGFloat, _ head: Double, color: CGColor, _ px: Double) {
+        wave.isHidden = false
+        wave.frame = r
+        wave.fillColor = color
+        let all = b.parts.map { x in (part: x, rt: x.clip.retime, peaks: x.clip.still || x.clip.volume < 0.0005 ? nil : WaveformCache.shared.peaks(x.clip.mediaFile)) }
+        let step: CGFloat = 3, a = (max(0, from - 300) / 600).rounded(.down) * 600, end = min(r.width, ((to + 300) / 600).rounded(.up) * 600)
+        let sound = all.map { "\($0.part.clip.id)\($0.part.start)\($0.part.clip.inPoint)\($0.part.clip.duration)\($0.part.clip.volume)\($0.peaks?.count ?? 0)" }.joined()
+        let key = "\(sound)|\(head)|\(b.volume)|\(px)|\(a)|\(end)|\(r.width)|\(r.height)"
+        guard key != waveKey else { return }
+        waveKey = key
+        let p = CGMutablePath(), mid = r.height / 2, rate = WaveformCache.rate
+        var x = a, n = 0
+        while x < end {
+            let t = Double(x) / px + head
+            while n + 1 < all.count, t >= all[n + 1].part.start { n += 1 }
+            defer { x += step }
+            guard all.indices.contains(n), let peaks = all[n].peaks, !peaks.isEmpty, t >= all[n].part.start, t < all[n].part.start + all[n].part.clip.duration else { continue }
+            let rt = all[n].rt, start = all[n].part.start
+            let i = Int(rt.source(atLocal: t - start) * rate), j = max(i + 1, Int(rt.source(atLocal: t - start + Double(step) / px) * rate))
+            var top: Float = 0, k = max(0, i)
+            let stride = max(1, (j - i) / 40)
+            while k < min(peaks.count, j) { top = max(top, peaks[k]); k += stride }
+            let loud = Double(top) * all[n].part.clip.volume * b.volume, h = max(1, min(r.height - 2, CGFloat(loud) * (r.height - 2)))
+            p.addRect(CGRect(x: x, y: mid - h / 2, width: 2, height: h))
+        }
+        wave.path = p
     }
 
     @MainActor

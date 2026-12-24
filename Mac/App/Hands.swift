@@ -6,7 +6,7 @@ import SwiftUI
 
 extension Project {
     /// Everything that can be selected.
-    var things: Set<UUID> { ids.union(audio.map(\.id)).union(holes.map(\.id)) }
+    var things: Set<UUID> { ids.union(audio.map(\.id)).union(holes.map(\.id)).union(stacks.map(\.id)) }
     /// These after an edit: what is gone isn't picked any more. A picked cut stays as long as the two still touch.
     func still(_ picked: Set<UUID>, cut: UUID?) -> Set<UUID> {
         guard let cut, picked == [Self.mark(cutBefore: cut)] else { return picked.intersection(things) }
@@ -88,7 +88,7 @@ extension Session {
         Desk.shared.say(track.map { L("\($0) is locked. The lock is at the head of the track.", "Stopa \($0) je zamčená. Zámek je na jejím začátku.") } ?? L("The track is locked. The lock is at its head.", "Stopa je zamčená. Zámek je na jejím začátku."), bad: true)
     }
     /// What the hand means when nothing is selected: the clip that is seen under the playhead.
-    private var underHand: Set<UUID> { Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }) }
+    private var underHand: Set<UUID> { p.folded(Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }), open: openStacks) }
 
     // MARK: Footage onto the timeline
 
@@ -164,7 +164,9 @@ extension Session {
     }
     func split(_ who: Set<UUID>, at t: Double) {
         guard let who = free(who) else { return }
-        arrange(L("Cut", "Rozdělit")) { try $0.split(who, at: t) }
+        arrange(L("Cut", "Rozdělit")) { [open = openStacks] in try $0.cut(who, at: t, open: open) }
+        // (a Stack that was cut: its second half is in the hand, as on the iPhone)
+        if let one = who.first, who.count == 1, p.stack(named: one) != nil { let new = UUID.made(from: one.uuidString, "split", String(t)); if p.stack(named: new) != nil { picked = [new] } }
     }
 
     /// `close` nil: by the switch.
@@ -175,7 +177,7 @@ extension Session {
             return transition(nil, at: id)
         }
         if !keysInHand.isEmpty { return removePickedKeys() }
-        guard var ids = free(picked), !ids.isEmpty else { return }
+        guard var ids = held(picked), !ids.isEmpty else { return }
         if p.isRigged {
             ids = removeFromPodcast(ids)
             if ids.isEmpty { return }
@@ -201,7 +203,8 @@ extension Session {
         let t = stage.time, close = closeGaps
         func under(_ a: Double, _ b: Double) -> Bool { t > a + 0.05 && t < b - 0.05 }
         func pieces(_ ids: Set<UUID>) -> [(id: UUID, start: Double, length: Double)] {
-            p.picture.all.filter { ids.contains($0.id) && under($0.start, $0.end) }.map { ($0.id, $0.start, leading ? $0.end - t : t - $0.start) }
+            let whole = p.stacks.filter { ids.contains($0.id) }.compactMap { x in p.stackTime(x).map { (id: x.id, start: $0.start, end: $0.end) } }
+            return (p.picture.all.filter { ids.contains($0.id) }.map { (id: $0.id, start: $0.start, end: $0.end) } + whole).filter { under($0.start, $0.end) }.map { ($0.id, $0.start, leading ? $0.end - t : t - $0.start) }
         }
         guard let mine = free(picked) else { return }
         var some = pieces(mine)
@@ -230,12 +233,13 @@ extension Session {
         let d = Double(frames) * stage.frame
         if !keysInHand.isEmpty { return moveKeys(keysInHand, by: d) }
         if slipping, p.canSlip(ids) { return slip(ids, by: d) }
-        arrange(L("Move", "Posunout")) { $0.carry(all: ids, by: d) }
+        arrange(L("Move", "Posunout")) { $0.carry(all: $0.inside(ids), by: d) }
     }
 
     /// Selected things to the nearest track up or down that is free there.
     func shift(_ up: Int) {
-        guard pickedCut == nil, let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
+        guard pickedCut == nil, let ids = held(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
+        if p.wholeStacks(ids).contains(where: { !$0.isLayersOnly }) { return Desk.shared.say(L("A Stack stays on the first track. Put a clip over it, or open it.", "Stack drží na první stopě. Klip můžeš dát nad něj, nebo Stack otevři."), bad: true) }
         let pics = !p.picture.all.allSatisfy { !ids.contains($0.id) }
         guard let k = p.nearest(ids, way: up) else {
             let end = up > 0 ? L("It can't go higher from here.", "Výš už to odsud nejde.") : L("There is no room on the tracks below here.", "Na stopách pod tím tady není místo.")
@@ -246,7 +250,7 @@ extension Session {
 
     /// Things moved by the hand or the keys, with `copy` the originals stay.
     func carry(_ ids: Set<UUID>, by d: Double, up: Int = 0, down: Int = 0, copy: Bool = false) {
-        let was = p, pics = was.picture.lanes.filter { $0.value.contains { ids.contains($0.id) } }.keys
+        let ids = p.inside(ids), was = p, pics = was.picture.lanes.filter { $0.value.contains { ids.contains($0.id) } }.keys
         if let l = pics.map({ $0 + up }).first(where: { was.lockedLane(max(1, $0)) }) { return sayLocked(p.trackName(max(1, l))) }
         let low = was.soundLanes.filter { ids.contains($0.key) }.values
         if let l = low.map({ $0 + down }).first(where: { was.lockedLane(max(1, $0), sound: true) }) { return sayLocked(p.trackName(max(1, l), sound: true)) }
@@ -257,7 +261,7 @@ extension Session {
         moved(ids, stamp, was)
     }
     func tuck(_ ids: Set<UUID>, after prev: UUID?, before next: UUID?, on lane: Int, up: Int, copy: Bool) {
-        let was = p, stamp = copy ? UUID() : nil
+        let ids = p.inside(ids), was = p, stamp = copy ? UUID() : nil
         if was.lockedLane(lane) { return sayLocked(p.trackName(lane)) }
         guard arrange(copy ? L("Copy on the timeline", "Kopie na timeline") : L("Move the clip", "Přesunout klip"), { $0.tuck(ids, after: prev, before: next, on: lane, up: up, copy: stamp) }) else { return }
         moved(ids, stamp, was)
@@ -292,17 +296,17 @@ extension Session {
 
     /// Things taken from the timeline, for another place or another project.
     struct Clipping {
-        var pieces: [(lane: Int, piece: Piece)], sounds: [AudioItem], start: Double
+        var pieces: [(lane: Int, piece: Piece)], sounds: [AudioItem], start: Double, stacks: [ClipStack] = []
     }
     static var clipping: Clipping?
 
     @discardableResult
     func copyPicked() -> Bool {
-        let pic = p.picture, lane = p.soundLanes
+        let pic = p.picture, lane = p.soundLanes, picked = p.inside(picked)
         let some = pic.lanes.flatMap { l, some in some.filter { picked.contains($0.id) }.map { (lane: l, piece: $0) } }
         let sounds = p.audio.filter { picked.contains($0.id) }.map { a in var a = a; a.lane = lane[a.id]; return a }
         guard let first = (some.map(\.piece.start) + sounds.map(\.start)).min() else { return false }
-        Session.clipping = Clipping(pieces: some, sounds: sounds, start: first)
+        Session.clipping = Clipping(pieces: some, sounds: sounds, start: first, stacks: p.wholeStacks(picked))
         return true
     }
     func cutPicked() { pickedKeys = []; if copyPicked() { removePicked() } }
@@ -317,7 +321,7 @@ extension Session {
         let sounds = c.sounds.map { a in var n = a; n.id = .made(from: a.id.uuidString, "copy", stamp.uuidString); n.start = max(0, t + a.start - c.start); return n }
         let end = t + max(c.pieces.map(\.piece.end).max() ?? 0, c.sounds.map(\.end).max() ?? 0) - c.start
         let ok = arrange(L("Paste", "Vložit")) { q in
-            if !c.pieces.isEmpty { q.paste(c.pieces, at: t + from - c.start, insert: insert, copy: stamp) }
+            if !c.pieces.isEmpty { q.paste(c.pieces, c.stacks, at: t + from - c.start, insert: insert, copy: stamp) }
             for a in sounds { q.bringSounds([a], lane: a.lane) }
         }
         guard ok else { return }
@@ -338,7 +342,7 @@ extension Session {
     func toggleOff() {
         let r = picked.isEmpty && pickedCut == nil ? part : nil
         let mine = r.map { Set(pictures(in: $0).map(\.id)) } ?? (picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked)
-        guard pickedCut == nil, let ids = free(mine), !ids.isEmpty else { return }
+        guard pickedCut == nil, let ids = held(mine), !ids.isEmpty else { return }
         if switchCameras(ids) { return }
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
             || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
@@ -425,8 +429,11 @@ extension Session {
             add(.paste); add(.selectAll); add(.fit); line(); add(.snap); add(.close); add(.allKeys)
             return m
         }
+        if p.stack(named: id) != nil, picked.count == 1 { return stackMenu(id, at: t) }
         if p.gaps.contains(id) { add(L("Close the gap", "Zavřít mezeru")) { [self] in picked = [id]; removePicked(close: true) }; add(.paste); return m }
-        let clip = p.clipAnywhere(id), layer = p.overlays.first { $0.id == id }
+        let clip = p.clipAnywhere(id), layer = p.overlays.first { $0.id == id }, together = stackItems(id)
+        if !together.isEmpty { together.forEach(m.addItem); line() }
+        if p.stack(named: id) != nil { add(.duplicate); add(.off); line(); add(.cut); add(.copy); add(.paste); line(); add(.copyStyle); add(.pasteStyle); line(); add(.delete); return m }
         if clip != nil || layer != nil || p.audio.contains(where: { $0.id == id }) {
             add(L("Cut here", "Rozdělit tady")) { [self] in split([id], at: t) }
             add(.duplicate)

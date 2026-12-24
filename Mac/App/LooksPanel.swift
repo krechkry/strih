@@ -20,12 +20,13 @@ struct LooksPart: View {
     var body: some View {
         let c = clips.first { $0.id == one.id }, layer = c == nil ? s.p.overlays.first { $0.id == one.id } : nil
         let many = s.pickedWords
-        Head(title: many != nil || all.count > 1 ? many?.title ?? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? L("Adjustment layer", "Vrstva úprav") : layer?.kind.isSticker == true ? loc(layer!.title) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
-             note: s.picksLayer && all.count == 1 ? (layer?.duration ?? 0).secs + ", " + L("changes everything under it", "mění všechno, co je pod ní") : many != nil || all.count > 1 ? (many.map { $0.note.isEmpty ? "" : $0.note + ". " } ?? "") + L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + ", " + s.p.trackName(s.p.overlayLanes[one.id] ?? 1), s: s, ids: ids)
+        Head(title: s.pickedStack != nil ? "Stack" : many != nil || all.count > 1 ? many?.title ?? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? L("Adjustment layer", "Vrstva úprav") : layer?.kind.isSticker == true ? loc(layer!.title) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
+             note: s.picksLayer && all.count == 1 ? (layer?.duration ?? 0).secs + ", " + L("changes everything under it", "mění všechno, co je pod ní") : many != nil || all.count > 1 ? (many.map { $0.note.isEmpty ? "" : $0.note + ". " } ?? "") + L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? s.p.stackLength(one.id) ?? 0).secs + ", " + s.p.trackName(s.p.overlayLanes[one.id] ?? 1), s: s, ids: ids)
         PageTabs(s: s)
         let page = s.shownPage
         Rows {
             switch page {
+            case .speed where s.kind == .stack: StackSpeedPart(s: s, all: s.pickedStacks)
             case .speed: SpeedPart(s: s, some: clips.filter { !$0.still && $0.gifLoop == nil })
             case .sound: sound
             case .adjust: adjustments(c, layer)
@@ -39,6 +40,7 @@ struct LooksPart: View {
     private var over: Bool { s.p.overlays.contains { $0.id == one.id } }
 
     @ViewBuilder private func place(_ layer: Overlay?) -> some View {
+        if s.kind == .stack { StackPart(s: s, all: s.pickedStacks) }
         picture(layer != nil)
         if !s.picksDrawn, s.kind != .mixed { CropPart(s: s, one: one, ids: ids, live: live, set: set) }
         if s.has(.zoom) { zoom }
@@ -54,7 +56,7 @@ struct LooksPart: View {
             ForEach(effects, id: \.kind) { effect($0) }
             if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }
             if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, some: some { $0.key != nil }, over: over, live: live, set: set) }
-            if s.has(.blur) { motionBlur }
+            if s.has(.blur) { if s.kind == .stack { StackBlurPart(s: s, all: s.pickedStacks) } else { motionBlur } }
             colors
         }
     }
@@ -144,11 +146,11 @@ struct LooksPart: View {
     @ViewBuilder private var sound: some View {
         let some = clips.filter { !$0.still }
         volume
+        if s.kind == .stack, s.has(.fades) { StackFadesPart(s: s, all: s.pickedStacks) }
+        if s.kind == .stack, s.has(.speech) { cleaned }
         if !some.isEmpty, s.kind != .mixed {
             if s.has(.speech) {
-                Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
-                    CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
-                }
+                cleaned
             }
             if s.has(.fades) {
                 let f = (some.first { $0.fades.in + $0.fades.out > 0.001 } ?? some[0]).fades
@@ -158,6 +160,11 @@ struct LooksPart: View {
                 }
             }
             if s.has(.silence) { QuietPart(s: s, clips: some).environment(\.shut) { s.drop(.silence) } }
+        }
+    }
+    private var cleaned: some View {
+        Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
+            CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
         }
     }
     private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>, _ mixed: Bool) -> some View {
@@ -212,7 +219,8 @@ struct CompositePart: View {
         let modes = Set(all.map { $0.blend ?? .normal })
         let changed = all.contains { $0.opacity < 0.999 || $0.blend ?? .normal != .normal } || text?.behindSubject == true
         Fold(tool: .blend, changed: changed, reset: { set(name) { $0.opacity = 1; if $0.blend != nil { $0.blend = .normal } }; if let text, text.behindSubject { behind(text.id, false) } }) {
-            if !s.picksLayer {
+            // (a whole Stack has no mode of its own, as an adjustment layer)
+            if all.contains(where: { $0.blend != nil }) {
                 PickRow(title: L("Mode", "Režim"), value: modes.count > 1 ? nil : mode, all: (modes.count > 1 ? [(nil, L("mixed", "různé"))] : []) + Blend.words.map { ($0.0, $0.1) }) { v in if let v { set(name) { if $0.blend != nil { $0.blend = v } } } }
                 if mode != .normal, all.count == 1, !s.p.overlays.contains(where: { $0.id == one.id }) {
                     Text(L("On the first track it mixes with the background of the video.", "Na první stopě se míchá s pozadím videa.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
