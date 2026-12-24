@@ -131,6 +131,12 @@ enum SelfDrive {
         case "expect": try expect(rest)
         case "seek": desk.session?.stage.seek(n[0]); await wait(0.25)
         case "menu": for m in NSApp.mainMenu!.items { log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? AppDelegate)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
+        case "choose":   // a menu item by its name, as if picked with the mouse
+            let all = NSApp.mainMenu!.items.flatMap { $0.submenu!.items }
+            guard let i = all.first(where: { $0.title == rest }), let a = i.action else { throw EditError("no such item: \(rest)") }
+            guard (i.target as? NSMenuItemValidation)?.validateMenuItem(i) != false else { throw EditError("it can't be picked now: \(rest)") }
+            NSApp.sendAction(a, to: i.target, from: i)
+            await wait(0.4)
         case "list": for e in elements() { log("  \(e.label) \(e.frame)") }
         default: throw EditError("no such step: \(word)")
         }

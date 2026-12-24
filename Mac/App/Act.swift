@@ -311,7 +311,7 @@ enum Menus {
             plain(L("Hide others", "Skrýt ostatní"), #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), line(),
             plain(L("Quit Bombocut", "Ukončit Bombocut"), #selector(NSApplication.terminate), "q"),
         ])
-        menu(L("File", "Soubor"), [act(.new), act(.open), line(), act(.add), act(.export), line(), act(.projects)])
+        menu(L("File", "Soubor"), [act(.new), act(.open), line(), act(.add), act(.export), Glance.item(), line(), act(.projects)])
         menu(L("Edit", "Úpravy"), [
             act(.undo), act(.redo), line(),
             plain(L("Cut text", "Vyjmout text"), #selector(NSText.cut), "x"), plain(L("Copy text", "Kopírovat text"), #selector(NSText.copy), "c"),

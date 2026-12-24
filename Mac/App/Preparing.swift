@@ -77,3 +77,37 @@ struct PreparingRow: View {
         }
     }
 }
+
+/// Everything in the footage as one file (pictures, times, what is said), for a model that isn't connected to the app
+/// or for somebody without it.
+@MainActor
+enum Glance {
+    private static var works = false
+
+    static func item() -> NSMenuItem {
+        let i = ClosureItem(L("Save an overview for AI", "Uložit přehled záběrů pro AI")) { if let s = Desk.shared.session { Task { await save(s) } } }
+        i.toolTip = L("A PDF with pictures, times and everything that is said. You can give it to any AI.", "PDF s obrázky, časy a vším, co se říká. Můžeš ho dát jakékoliv AI.")
+        i.can = { !works && Desk.shared.session?.shots.isEmpty == false }
+        return i
+    }
+
+    static func save(_ s: Session) async {
+        works = true
+        defer { works = false }
+        let desk = Desk.shared, name = s.p.name
+        do {
+            // (what the project knows: the names Claude uses, and the words as the person corrected them)
+            await s.written()
+            var files = Assistant.offered(try await desk.store.copy(s.id))
+            if !files.allSatisfy(Ready.isDone) { desk.say(L("Getting the footage ready first, then I save the overview.", "Nejdřív připravím záběry, pak přehled uložím.")) }
+            _ = await Ready.shared.wait(files, 4 * 3600)
+            files = Assistant.offered(try await desk.store.copy(s.id))
+            var list: [Overview.Shown] = []
+            for f in files { if let x = await Overview.shown(f) { list.append(x) } }
+            desk.say(L("Saving the overview…", "Ukládám přehled…"))
+            let u = try await Overview.save(list, name, to: Where.folder)
+            desk.say(L("The overview is saved: \(u.lastPathComponent)", "Přehled je uložený: \(u.lastPathComponent)"))
+            if !SelfDrive.on { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+        } catch { desk.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+    }
+}
