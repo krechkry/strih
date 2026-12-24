@@ -83,9 +83,15 @@ struct DocText {
         return list.prefix(12).joined(separator: ", ") + (list.count > 12 ? " and \(list.count - 12) more" : "")
     }
 
+    /// Footage that was put into another folder or named, and folders.
+    private func tidied(_ t: Set<String>) -> String {
+        let list = t.compactMap { x in doc.spoken.first { $0.media == x }?.name ?? doc.shelf.folders.first { $0.id.uuidString == x }.map { "folder \($0.name)" } }.sorted()
+        return "in the list of footage: " + (list.isEmpty ? "folders" : list.prefix(20).joined(separator: ", ") + (list.count > 20 ? " and \(list.count - 20) more" : ""))
+    }
+
     func log(since: Int) -> String {
         let l = doc.log.filter { $0.rev > since }
-        return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who)): \($0.what)\($0.undone ? " (taken back)" : "") [\(touched($0.touches))]" }.joined(separator: "\n")
+        return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who)): \($0.what)\($0.undone ? " (taken back)" : "") [\([touched($0.touches), $0.tidied.map(tidied) ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))]" }.joined(separator: "\n")
     }
 
     var versions: String {
