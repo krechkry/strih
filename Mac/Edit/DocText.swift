@@ -28,6 +28,7 @@ struct DocText {
             if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
             if c.effects != Effects() { l += " adjusted (\(Self.changed(c.effects)))" }
             if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }
+            l += Self.mixing(c.keyframes.first?.look.opacity ?? c.opacity, moves: Set(c.keyframes.map(\.look.opacity)).count > 1, c.blend)
             if let v = c.speech, v.isActive { l += " voice cleaned" }
             if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
             out.append(l)
@@ -82,7 +83,7 @@ struct DocText {
             var place = ""
             if o.kind.isSticker || o.loop != nil || o.kind.mediaFile.map(Clip.isClear) == true { place = ", size \(o.markSize.short) at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" }
             if case .text = o.kind { place = ", size \(o.style.size.short3)" + (o.keys.isEmpty ? " at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" : ", moves") }
-            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place) on \(Project.name(lane[o.id] ?? 2))")
+            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)\(Self.mixing(o.keys.first?.opacity ?? o.opacity, moves: Set(o.keys.map(\.opacity)).count > 1, o.blend)) on \(Project.name(lane[o.id] ?? 2))")
         }
         for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))") }
         if let m = p.autoMix {
@@ -106,6 +107,11 @@ struct DocText {
             return OwnThing.load().first { $0.file == f }.map { "\($0.call) \"\($0.name)\"" } ?? "video"
         default: return "picture"
         }
+    }
+
+    /// Only what isn't the usual: seen whole, over what is under it.
+    private static func mixing(_ opacity: Double, moves: Bool, _ mode: BlendMode?) -> String {
+        (moves ? " opacity changes" : opacity < 0.999 ? " opacity \(opacity.short)" : "") + (mode.map { $0 == .normal ? "" : " mixes by \($0.rawValue)" } ?? "")
     }
 
     /// The tracks as the person sees them: from the top, with the names at their heads.
@@ -201,6 +207,7 @@ struct DocText {
         case let .adjust(id, _): return "adjust \(n(id))"
         case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
         case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
+        case let .composite(id, see, mode): return "\(n(id)) mixes \(mode == .normal ? "normally" : "by \(mode.rawValue)")" + (see.map { ", opacity \($0.short)" } ?? "")
         case let .transition(id, t): return "transition into \(n(id)): \(t.map { $0.style?.kind.rawValue ?? $0.kind.rawValue } ?? "none")"
         case let .voice(id, v): return "voice of \(n(id)): \(v == nil ? "as recorded" : "cleaned")"
         case let .fades(id, a, b): return "sound of \(n(id)) fades \(a.short) in, \(b.short) out"

@@ -398,7 +398,9 @@ final class RigTests: XCTestCase {
             XCTAssertEqual(first, 5)
             XCTAssertLessThan(jump, 1e-6)
             XCTAssertEqual(Double(out.count), long * rate, accuracy: 1, "\(own) to \(rate)")
-            let end = out.count - 2000, off = (end..<(end + 1500)).map { abs(Double(out[$0]) - sin(2 * .pi * 300 * Double($0) / rate)) }.max()!
+            let end = out.count - 2000, turn: Double = 2 * Double.pi * 300 / rate
+            var off = 0.0
+            for i in end..<(end + 1500) { off = max(off, abs(Double(out[i]) - sin(turn * Double(i)))) }
             XCTAssertLessThan(off, 0.02, "\(own) to \(rate)")
         }
         // a real file
@@ -437,7 +439,9 @@ final class RigTests: XCTestCase {
                 for k in q.audio.indices where q.audio[k].file != parts[only].file { q.audio[k].disabled = true }
                 let (at, tracks) = try await heard(q)
                 XCTAssertEqual(tracks, 1)
-                let want = q.rigSpans.flatMap { s in (0..<290).map { Double($0) + 0.5 }.filter { $0 > s.clock && $0 < s.clock + s.length }.map { s.from + $0 - s.clock } }
+                let halves: [Double] = (0..<290).map { Double($0) + 0.5 }
+                var want: [Double] = []
+                for s in q.rigSpans { for h in halves where h > s.clock && h < s.clock + s.length { want.append(s.from + h - s.clock) } }
                 XCTAssertEqual(at.count, want.count)
                 let off = zip(at, want).map { abs($0 - $1) }.max() ?? 1
                 print("BENCH pieces \(q.audio.filter { !$0.isOff }.count) microphone \(only) off \(off * 1000) ms")

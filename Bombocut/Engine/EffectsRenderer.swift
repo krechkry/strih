@@ -81,6 +81,7 @@ final class LookStore: @unchecked Sendable {
             s.crop = c.crop
             s.filter = c.filter
             s.key = c.key
+            s.blend = c.blend ?? .normal
             states[c.id] = s
             lock.unlock()
         } else {

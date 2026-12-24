@@ -505,7 +505,7 @@ final class Assistant {
             let left = await ready(files, Patience.limit * 0.5)
             doc = try await copy(args)
             for f in files { if let s = doc.spoken.first(where: { $0.media == f.media }), let x = await Overview.shown(s) { list.append(x) } }
-            list = Overview.voices(list, Self.cast(doc))
+            list = Overview.named(Overview.voices(list, Self.cast(doc)), in: doc)
             notes = [left, Ready.shared.unseen(files), Ready.shared.missing(files)].compactMap { $0 }
             (title, to) = (doc.project.name, Delivery.folder(of: doc))
         } else {

@@ -126,6 +126,7 @@ extension Session {
             if picked.count > 1 { return Tongue.count(picked.count, ("clip", "clips"), ("klip", "klipy", "klipů")) }
             return pickedClips.first.map { Files.name($0.mediaFile) } ?? p.overlays.first { picked.contains($0.id) }?.kind.mediaFile.map { Files.name($0) }
         case .text: return loc("Text")
+        case .mixed: return pickedWords?.title
         case .words: return L("Caption", "Titulek")
         case .sounds: return p.audio.first { picked.contains($0.id) }?.name
         case .none where part != nil: return L("the marked part, \(part!.long.length)", "označený úsek, \(part!.long.length)")
@@ -136,7 +137,7 @@ extension Session {
     /// Tools of the whole video, there when nothing is selected.
     private static let whole: Set<Tool> = [.shape, .layer, .gifs, .back, .addSound, .library, .mix]
     /// Tools that work at the playhead, or inside one clip.
-    private static let oneClip: Set<Tool> = [.freeze, .slip, .crop, .keyframes, .split]
+    private static let oneClip: Set<Tool> = [.freeze, .crop, .keyframes, .split]
     /// The clips a tool of clips takes while nothing is selected: those in the marked part, or the one that is seen under
     /// the playhead.
     private func reached(_ t: Tool) -> [Clip] {
@@ -149,6 +150,7 @@ extension Session {
     /// taken when nothing is, and a tool of the whole video lets go of what is.
     func useAnywhere(_ t: Tool) {
         guard why(t) == nil else { return }
+        if t == .slip { return use(t) }   // (a way of dragging, for every clip)
         if t == .adjust, kind == .none, let r = coat { dress(r, Tool.layer.name) { _ in }; return use(t) }
         guard !tools.contains(t), kind == .none || Self.whole.contains(t) else { return use(t) }
         if Self.whole.contains(t) { picked = []; return use(t) }
@@ -159,6 +161,7 @@ extension Session {
     }
     /// Why the tool can't be used now. nil: it can.
     func why(_ t: Tool) -> String? {
+        if t == .slip { return p.footage.isEmpty && p.audio.isEmpty ? L("Put a shot on the timeline first", "Nejdřív dej na timeline záběr") : nil }
         if tools.contains(t) || Self.whole.contains(t) {
             if can(t) { return nil }
             return switch t {
@@ -170,12 +173,10 @@ extension Session {
         }
         let under = reached(t)
         if t == .adjust, kind == .none, coat != nil { return nil }
-        if !under.isEmpty, clipTools(under, over: under.contains { p.index($0.id) == nil }).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
+        if !under.isEmpty, clipTools(under).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
         return switch t {
-        case .blend where kind != .none || !under.isEmpty: L("On a higher track", "Jen na vyšší stopě")
         case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")
         case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || !under.isEmpty ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
-        case .slip where kind != .none || !under.isEmpty: L("All of it plays already", "Hraje už celý")
         case .words, .style: L("Select a text", "Vyber text")
         case .merge: L("Select a caption", "Vyber titulek")
         case .beats: L("Select music", "Vyber hudbu")

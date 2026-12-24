@@ -124,7 +124,7 @@ struct EffectsPanel: View {
         }
         .onAppear { if part > 2 { part = 0 } }   // (GIFs were here once)
         .onChange(of: s.lutsAdded) { luts = LUTLibrary.files() }
-        .task(id: "\(part)\(clip?.id.uuidString ?? "")") { await load() }
+        .task(id: "\(part)\((part == 1 ? s.joint?.id : nil)?.uuidString ?? clip?.id.uuidString ?? "")") { await load() }
     }
 
     private var hint: String {
@@ -150,7 +150,10 @@ struct EffectsPanel: View {
         if s.p.joints.isEmpty { return L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") }
         if let some = s.cutsInPart { return inPart(some) }
         if s.pickedCut != nil { return L("Click to put it on the picked cut.", "Kliknutí ho dá na vybraný střih.") }
-        return L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
+        // (the cut is named: with a clip selected it is the one at its start, otherwise the nearest one)
+        guard let j = s.joint else { return L("Drag it onto a cut.", "Přetáhni ho na střih.") }
+        let a = Files.name(j.before.mediaFile), b = Files.name(j.after.mediaFile)
+        return L("Click to put it between \(a) and \(b), or drag it onto another cut.", "Kliknutí ho dá mezi \(a) a \(b), nebo ho přetáhni na jiný střih.")
     }
     private func inPart(_ some: [Project.Joint]) -> String {
         switch some.count {
@@ -162,12 +165,18 @@ struct EffectsPanel: View {
 
     private func load() async {
         guard let c = clip else { bases = []; return }
+        // the two pictures that meet where it would go
+        if part == 1, let j = s.joint {
+            var two: [CIImage] = []
+            for x in [j.before, j.after] { if let i = await LookShot.raw(x.mediaFile, (x.inPoint + x.outPoint) / 2) { two.append(i) } }
+            if !Task.isCancelled { bases = two }
+            return
+        }
         let mid = c.inPoint + (c.outPoint - c.inPoint) / 2
         var out = [await LookShot.raw(c.mediaFile, mid)].compactMap { $0 }
         if part == 1 {
-            // the two pictures that meet, or another moment of the same shot
-            let j = s.p.joints, other = j.first { $0.before.id == c.id }?.after ?? j.first { $0.after.id == c.id }?.before ?? c
-            if let b = await LookShot.raw(other.mediaFile, other.id == c.id ? c.inPoint : (other.inPoint + other.outPoint) / 2) { out.append(b) }
+            // (no cut yet: another moment of the same shot)
+            if let b = await LookShot.raw(c.mediaFile, c.inPoint) { out.append(b) }
         }
         if !Task.isCancelled { bases = out }
     }
@@ -186,7 +195,7 @@ struct EffectsPanel: View {
             grid(nil) { look(nil, L("No filter", "Bez filtru")) }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(L("My LUTs and looks", "Moje LUTy a looky")).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint)
+                    Text(L("My LUTs and filters", "Moje LUTy a filtry")).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint)
                     Spacer()
                     Button { chooseLUT() } label: { Label(L("LUT…", "Nahrát LUT…"), systemImage: "plus") }.buttonStyle(Plain()).help(L("A .cube file", "Soubor .cube"))
                 }
@@ -324,7 +333,7 @@ extension Session {
     }
     func look(_ id: String?, on: Set<UUID>? = nil) {
         let r = on == nil ? coat : nil, layer = r == nil ? nil : coatLayer
-        let ids = on ?? layer.map { [$0.id] } ?? aimed, f = with(id), what = id == nil ? L("Look off", "Look pryč") : "Look \(FilterLibrary.def(id!).map { loc($0.name) } ?? "")"
+        let ids = on ?? layer.map { [$0.id] } ?? aimed, f = with(id), what = id == nil ? L("Filter off", "Filtr pryč") : "\(Tool.oneFilter) \(FilterLibrary.def(id!).map { loc($0.name) } ?? "")"
         guard id != nil else {
             if r != nil, layer == nil { return sayNoLayer() }
             undress(ids, what) { $0.filter = nil }
@@ -340,7 +349,7 @@ extension Session {
     }
     func lookEverywhere(_ f: LookFilter) {
         let r = part, ids = r.map { Set(pictures(in: $0).map(\.id)) } ?? Set(p.footage.map(\.clip.id))
-        change(r == nil ? L("Look on the whole video", "Look na celé video") : L("Look on the marked part", "Look na označený úsek"), still: true) { q in q.eachLook(ids) { $0.filter = f } }
+        change(r == nil ? L("Filter on the whole video", "Filtr na celé video") : L("Filter on the marked part", "Filtr na označený úsek"), still: true) { q in q.eachLook(ids) { $0.filter = f } }
         sayWhole(ids, r)
     }
 

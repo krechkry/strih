@@ -58,6 +58,9 @@ enum EditCommand: Codable, Equatable {
     case adjust(clip: UUID, Effects)
     case effects(clip: UUID, [ClipFX])
     case frame(clip: UUID, fill: Bool, ClipTransform)
+    /// How much of it is seen and how it mixes with what is under it: a clip, a picture or a text on any track. An
+    /// adjustment layer has only the opacity. `opacity` nil: as it is.
+    case composite(of: UUID, opacity: Double?, BlendMode)
     /// Into this clip, from the one before it.
     case transition(clip: UUID, CutTransition?)
     case voice(clip: UUID, SpeechFX?)

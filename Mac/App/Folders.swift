@@ -306,7 +306,7 @@ struct ShelfView: View {
     @Observable final class Seen {
         @ObservationIgnored var y = 0.0
         @ObservationIgnored var high = 0.0
-        static let long = 160.0
+        static let long = 80.0
         var step = 0
         var steps = 6
         func at(_ y: Double, _ high: Double) {

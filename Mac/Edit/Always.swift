@@ -145,6 +145,13 @@ extension Clip {
 extension Overlay {
     /// A layer at scale 1 is this big in the frame.
     static let fresh = 0.7
+    /// The scale it comes with: an arrow, a logo and a GIF of the person's own are smaller than a shot.
+    var usualScale: Double {
+        let file = kind.mediaFile ?? ""
+        if clip != nil, BomboDance.of(file) != nil { return Self.fresh }
+        let mark = clip != nil && (loop != nil || Clip.isClear(file))
+        return kind.isSticker || mark ? Clip.markSize : 1
+    }
     /// How big a mark is, a part of the frame.
     var markSize: Double { clip?.clip.transform.scale ?? transform.scale * Self.fresh }
 }

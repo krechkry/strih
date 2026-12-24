@@ -39,6 +39,21 @@ extension Project {
             clips[i].transform = t
             for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.transform = t }
 
+        case let .composite(id, see, mode):
+            if let see { try between(see, 0, 1, "opacity") }
+            if let k = overlays.firstIndex(where: { $0.id == id }) {
+                if let see { overlays[k].opacity = see; for n in overlays[k].keys.indices { overlays[k].keys[n].opacity = see } }
+                guard !overlays[k].isAdjustment else {
+                    if mode != .normal { throw EditError("an adjustment layer has no picture of its own to mix, only an opacity") }
+                    break
+                }
+                overlays[k].blend = mode
+                break
+            }
+            let i = try clipAt(id)
+            if let see { clips[i].opacity = see; for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.opacity = see } }
+            clips[i].blend = mode == .normal ? nil : mode
+
         case let .transition(id, cut):
             let i = try clipAt(id)
             if let cut {

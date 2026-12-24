@@ -24,21 +24,22 @@ struct Looks {
     var crop: CropRect?
     var key: ChromaKey?
     var mask: SubjectMask?
-    /// Nothing lies under the first track, so there it is nil.
+    /// How it mixes with what is under it (under the first track that is the background). nil: an adjustment layer, it
+    /// has no picture.
     var blend: Blend?
 
     /// `at`: a moment of its footage when it moves by keyframes.
     init(_ c: Clip, at: Double? = nil) {
         let first = at.map { c.look(atSource: $0) } ?? c.keyframes.first?.look ?? c.staticLook
         (id, filter, fxs, effects, transform, opacity) = (c.id, c.filter, c.fxs, first.effects, first.transform, first.opacity)
-        (volume, speech, fill, anim, autoZoom) = (c.volume, c.speech, c.fill, c.anim, c.autoZoom)
+        (volume, speech, fill, anim, autoZoom, blend) = (c.volume, c.speech, c.fill, c.anim, c.autoZoom, c.blend ?? .normal)
         (crop, key, mask) = (at.map { c.crop(atSource: $0) } ?? c.keyframes.lazy.compactMap(\.crop).first ?? c.crop, c.key, c.mask)
     }
     /// `at`: a moment of the video when it moves by keyframes.
     init(_ o: Overlay, at: Double? = nil) {
         let now = at.map { o.pose(at: $0) } ?? (o.transform, o.opacity)
         (id, filter, fxs, effects, transform, opacity) = (o.id, o.filter, o.fxs, o.effects, now.0, now.1)
-        (volume, anim, autoZoom, blend) = (o.volume, o.anim, o.autoZoom, o.blend)
+        (volume, anim, autoZoom, blend) = (o.volume, o.anim, o.autoZoom, o.isAdjustment ? nil : o.blend)
         (crop, key, mask) = (at.map { o.crop(at: $0) } ?? o.keys.lazy.compactMap(\.crop).first ?? o.crop, o.key, o.mask)
     }
 }
@@ -50,7 +51,7 @@ extension Project {
         return clips.filter { ids.contains($0.id) && !$0.isGap }.map { c in Looks(c, at: at.flatMap { c.keyed(at: $0, from: clipStart(c.id)) }) } + overlays.filter { ids.contains($0.id) }.map { o in
             guard let c = o.asClip(canvas: A) else { return Looks(o, at: at.flatMap { o.keyed(at: $0) }) }
             var l = Looks(c, at: at.flatMap { c.keyed(at: $0, from: o.start) })
-            (l.id, l.blend) = (o.id, o.blend)
+            l.id = o.id
             return l
         }
     }
@@ -58,13 +59,11 @@ extension Project {
     /// there is none). Otherwise it keeps its movement, all its keyframes change by the same.
     mutating func eachLook(_ ids: Set<UUID>, at: Double? = nil, _ body: (inout Looks) -> Void) {
         let A = canvas.aspect
-        func change(_ c: inout Clip, blend: inout Blend?, start: Double?) {
-            let src = at.flatMap { c.keyed(at: $0, from: start) }
-            var was = Looks(c, at: src)
-            was.blend = blend
+        func change(_ c: inout Clip, start: Double?) {
+            let src = at.flatMap { c.keyed(at: $0, from: start) }, was = Looks(c, at: src)
             var n = was
             body(&n)
-            blend = n.blend
+            c.blend = n.blend == .normal ? nil : n.blend
             (c.filter, c.fxs, c.volume, c.speech, c.anim, c.autoZoom, c.key, c.mask) = (n.filter, n.fxs, n.volume, n.speech, n.anim, n.autoZoom, n.key, n.mask)
             if let f = n.fill { c.fill = f }
             if let src {
@@ -85,15 +84,13 @@ extension Project {
                 for k in c.keyframes.indices { c.keyframes[k].look.transform = c.keyframes[k].look.transform.moved(from: was.transform, to: n.transform) }
             }
         }
-        for i in clips.indices where ids.contains(clips[i].id) && !clips[i].isGap { var none: Blend?; change(&clips[i], blend: &none, start: at == nil ? nil : clipStart(clips[i].id)) }
+        for i in clips.indices where ids.contains(clips[i].id) && !clips[i].isGap { change(&clips[i], start: at == nil ? nil : clipStart(clips[i].id)) }
         for i in overlays.indices where ids.contains(overlays[i].id) {
             var o = overlays[i]
             if var c = o.asClip(canvas: A) {
                 let was = c
-                var b: Blend? = o.blend
-                change(&c, blend: &b, start: o.start)
+                change(&c, start: o.start)
                 if c != was { o = .of(c, at: o.start, canvas: A, was: o) }
-                o.blend = b ?? .normal
                 overlays[i] = o
                 continue
             }
@@ -101,7 +98,7 @@ extension Project {
             var n = was
             body(&n)
             (o.filter, o.fxs, o.volume, o.effects, o.anim, o.autoZoom, o.key, o.mask) = (n.filter, n.fxs, n.volume, n.effects, n.anim, n.autoZoom, n.key, n.mask)
-            o.blend = n.blend ?? .normal
+            if !o.isAdjustment { o.blend = n.blend ?? .normal }
             if let now {
                 if n.opacity != was.opacity || n.transform != was.transform { o.changePose(at: now) { ($0, $1) = (n.transform, n.opacity) } }
                 if n.crop != was.crop { o.editCrop(at: now) { $0 = n.crop ?? CropRect() } }

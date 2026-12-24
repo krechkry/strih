@@ -116,7 +116,7 @@ enum Glance {
             files = Assistant.offered(doc)
             var list: [Overview.Shown] = []
             for f in files { if let x = await Overview.shown(f) { list.append(x) } }
-            list = Overview.voices(list, Assistant.cast(doc))
+            list = Overview.named(Overview.voices(list, Assistant.cast(doc)), in: doc)
             desk.say(L("Saving the overview…", "Ukládám přehled…"))
             let u = try await Overview.save(list, name, to: Where.folder)
             desk.say(L("The overview is saved: \(u.lastPathComponent)", "Přehled je uložený: \(u.lastPathComponent)"))

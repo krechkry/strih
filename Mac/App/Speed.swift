@@ -6,25 +6,25 @@ struct SpeedPart: View {
     let s: Session, some: [Clip]
     var body: some View {
         let c = some[0], ids = Set(some.map(\.id)), name = Tool.speed.name
-        func set(_ v: Double) { s.arrange(name) { [close = s.closeGaps] q in try q.setSpeed(Array(ids), v, close: close) } }
-        let slow = c.retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }
-        return Fold(tool: .speed, changed: c.isSpeedChanged, reset: { set(1) }) {
+        func set(_ v: Double) { s.setSpeed(some.map(\.id), v) }
+        let mixed = some.contains { abs($0.speed - c.speed) > 0.004 || $0.hasCurve != c.hasCurve }
+        let slow = c.retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }, other = c.hasCurve || abs(c.speed - 1) > 0.001
+        return Fold(tool: .speed, changed: c.isSpeedChanged, reset: { set(1) }, fixed: true) {
             Choice(pick: Binding { c.hasCurve } set: { v in
-                if v != c.hasCurve { if v { s.change(name, still: true) { $0.editClips(ids) { $0.speedCurve = SpeedCurve.flat($0.speed) } } } else { set(1) } }
+                if v != c.hasCurve { if v { s.change(name, still: true) { $0.editClips(ids) { $0.speedCurve = SpeedCurve.flat($0.speed) } } } else { set(c.usualSpeed) } }
             }, all: [(false, loc("Constant")), (true, L("Curve", "Křivka"))], wide: true)
             if c.hasCurve {
                 CurveGraph(s: s, c: c, ids: ids)
                 Text(L("Drag the points: up is faster, down is slower. A click on the line adds a point, a double click takes it away.", "Táhni za body: nahoru zrychlí, dolů zpomalí. Klik na čáru přidá bod, dvojklik ho smaže."))
                     .font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             } else {
-                Choice(pick: Binding { c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
-                Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.peek { try $0.setSpeed(Array(ids), v, close: s.closeGaps) } }, done: { s.keepPreview(name, settled: true) })
+                Choice(pick: Binding { mixed ? -1 : c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
+                Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", mixed: mixed, live: { v in s.trySpeed(some.map(\.id), v) }, done: { s.keepSpeed(some.map(\.id)) })
             }
-            if slow {
-                SwitchRow(title: loc("Smooth slow motion"), on: c.smoothSlowMo, note: L("Makes up the frames in between.", "Domyslí snímky mezi těmi natočenými.")) { v in s.change(loc("Smooth slow motion"), still: true) { $0.editClips(ids) { $0.smoothSlowMo = v } } }
-            }
-            if c.hasCurve || abs(c.speed - 1) > 0.001 {
-                SwitchRow(title: loc("Keep pitch"), on: c.pitchCorrect, note: L("Voices don't sound higher or lower.", "Hlasy nebudou znít výš ani hloub.")) { v in s.change(loc("Keep pitch"), still: true) { $0.editClips(ids) { $0.pitchCorrect = v } } }
+            // (always there, so everybody knows that slow motion has them)
+            Group {
+                SwitchRow(title: loc("Smooth slow motion"), on: c.smoothSlowMo, note: L("Makes up the frames in between.", "Domyslí snímky mezi těmi natočenými."), why: slow ? nil : c.smoothSlowMo ? L("Starts to work once the clip is slowed down.", "Začne platit, až klip zpomalíš.") : L("Works once the clip is slowed down.", "Půjde zapnout, až klip zpomalíš.")) { v in s.change(loc("Smooth slow motion"), still: true) { $0.editClips(ids) { $0.smoothSlowMo = v } } }
+                SwitchRow(title: loc("Keep pitch"), on: c.pitchCorrect, note: L("Voices don't sound higher or lower.", "Hlasy nebudou znít výš ani hloub."), why: other ? nil : c.pitchCorrect ? L("Starts to work once the speed is changed.", "Začne platit, až změníš rychlost.") : L("Works once the speed is changed.", "Půjde zapnout, až změníš rychlost.")) { v in s.change(loc("Keep pitch"), still: true) { $0.editClips(ids) { $0.pitchCorrect = v } } }
             }
         }
     }
@@ -115,7 +115,39 @@ struct CurveGraph: View {
     }
 }
 
+extension Session {
+    // A slower clip pushes what comes after it away. When it goes back towards its own speed, it gives that room back,
+    // also when gaps stay open: nobody asked for a hole. A clip faster than it was filmed leaves one, as always.
+
+    private func speedChange(_ ids: [UUID], _ v: Double) -> (inout Project) throws -> Void {
+        { [close = closeGaps, pushed] q in
+            for id in ids {
+                if !close, let room = pushed[id], room > 0.001, let c = q.clipAnywhere(id) {
+                    let own = c.sourceSpan, now = c.duration, back = min(room, now - max(own / max(v, 0.1), own))
+                    if back > 0.001 { try q.setSpeed([id], own / (now - back), close: true) }
+                }
+                try q.setSpeed([id], v, close: close)
+            }
+        }
+    }
+    func trySpeed(_ ids: [UUID], _ v: Double) { peek(speedChange(ids, v)) }
+    func setSpeed(_ ids: [UUID], _ v: Double) { let was = doc.project; if arrange(Tool.speed.name, speedChange(ids, v)) { notePush(ids, was) } }
+    func keepSpeed(_ ids: [UUID]) { let was = doc.project; if keepPreview(Tool.speed.name, settled: true) { notePush(ids, was) } }
+    /// How far what follows went by it.
+    private func notePush(_ ids: [UUID], _ was: Project) {
+        let a = was.picture, b = doc.project.picture
+        for id in ids {
+            guard let (lane, x) = a.find(id), let (_, y) = b.find(id), let next = a.lanes[lane]?.filter({ $0.start >= x.end - 0.002 }).min(by: { $0.start < $1.start }), let (_, n) = b.find(next.id) else { continue }
+            pushed[id] = max(0, (pushed[id] ?? 0) + (n.start - next.start) - (y.start - x.start))
+        }
+    }
+}
+
 extension Clip {
+    /// How long what is used of its footage plays at its own speed.
+    var sourceSpan: Double { outPoint - inPoint }
+    /// One speed instead of a curve, as long as the curve made it.
+    var usualSpeed: Double { hasCurve ? min(4, max(0.1, (sourceSpan / max(0.01, duration) * 100).rounded() / 100)) : speed }
     /// It plays at another speed than it was filmed. (A curve that is still flat changes nothing.)
     var isSpeedChanged: Bool { if let c = speedCurve, hasCurve { c.contains { abs($0.v - 1) > 0.01 } } else { abs(speed - 1) > 0.001 } }
 }

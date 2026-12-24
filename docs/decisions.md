@@ -11,6 +11,19 @@ Krystof: "nedává smysl, že gify jsou v kategorii look ... je to typ médií a
 - Každý GIF jde vždycky přes video, jako logo, jen "Na konec" ho dá za poslední záběr. Fotka se chová jako každý záběr.
 - iPhone má svoje GIFy v `MyGifs` jen jako soubory `.gif` v telefonu. Na Macu je složka širší (i loga, zvuky a videa), proto má vlastní seznam. Převod GIFu na video a tance jsou společné.
 
+## 2026-12-24: Mac 2.0, okno po buildu 2 (Mac / 2.0 / 03, build 4)
+Krystof po vyzkoušení buildu 2: pravý panel ukazoval moc věcí najednou, dvě malé ikony u timeline byly nejasné, "Look" je zavádějící jméno.
+- Bez výběru je pravý panel prázdný, šířku drží. Pozadí a Auto mix jsou v liště, v menu a v hledání.
+- Klip má vpravo záložky (Transformace, Rychlost, Úpravy, Zvuk). Ukazuje se jen to, co na klipu je, plus pár věcí, které má každý. Přidává se klikem v liště, odebírá křížkem.
+- Přidání věc rovnou zapne s hodnotou, která je vidět (maska rozmaže pozadí, zoom o 12 %), jinak by člověk po kliknutí nic neviděl. Přidání i odebrání je jeden krok zpět.
+- Krytí a režim prolnutí jsou jeden oddíl Prolnutí pro každý klip, i na hlavní stopě. V projektu je to nepovinné pole, starší appky projekt otevřou a režim nechají být. Ověřeno na starším překladu: otevře, upraví, uloží a režim v souboru zůstane.
+- "Look" se jmenuje Adjustments, česky Úpravy, levá záložka Effects, česky Efekty. Kvůli tomu se české menu Úpravy (kopírovat, vložit) jmenuje Upravit.
+- Zpět a znovu jsou u Play jako na iPhonu, In a Out jako závorky. Play se nehýbe.
+- Slip z pravého panelu zmizel, je to režim myši na timeline.
+- Editor klíčových snímků s grafem se zatím nestaví, řekl "zatím to nech být".
+- Nezávislý kritik (pohled střihače) našel hlavně psaní do políček: Cmd A a Cmd Z mířily na timeline místo do políčka a rozepsané číslo se ztratilo. Opraveno, spolu s výběrem více věcí, vrácením rychlosti a hláškami.
+- Více klipů s různou hlasitostí: posuvník hýbe všemi o stejně, nesrovná je na jednu. Jinak by jeden pohyb zničil Auto mix.
+
 ## 2026-12-24: Mac 2.0, jména stop, výšky a náhledy (Mac / 2.0 / 06)
 Krystof: "nechci, aby to vypadalo hrozně technicky", "nedá se pohnout tou linkou, která dělí audio a video tracky", "já náhledy v DaVinci nepoužívám a mám to jenom v barvičkách".
 - Stopa se jmenuje podle toho, co v ní převažuje (podle délky). Pravidlo je jedno pro jména, barvy i Uklidit: `Mac/Edit/Kinds.swift`. V1 a A1 zůstaly uvnitř a pro Clauda, který vidí obojí.

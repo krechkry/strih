@@ -399,6 +399,7 @@ struct Clip: Identifiable, Codable, Hashable {
         get { FXStack.joined(fx, moreFX) }
         set { (fx, moreFX) = FXStack.split(newValue) }
     }
+    var blend: BlendMode?          // how it mixes with the background under it (Mac 2.0), nil = normal
     var fadeIn = 0.0               // seconds its sound rises from silence at the start
     var fadeOut = 0.0              // seconds its sound sinks to silence at the end
     /// The sound fades as they play (each at most half the clip).
@@ -445,7 +446,7 @@ struct Clip: Identifiable, Codable, Hashable {
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
                   filter: filter, key: key,
-                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fxs: fxs)
+                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fxs: fxs, blend: blend ?? .normal)
     }
 
     /// The Spin-That-Shit spins in seconds from the clip's start (they are kept in source seconds).
@@ -499,7 +500,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, blend
     }
 
     var isOff: Bool { disabled == true }
@@ -547,6 +548,7 @@ struct Clip: Identifiable, Codable, Hashable {
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
+        blend = try? c.decodeIfPresent(BlendMode.self, forKey: .blend)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects
