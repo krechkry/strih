@@ -41,6 +41,7 @@ NEW IN MAC 2.0
 - Who is speaking: the text of an interview shows voice 1 and voice 2, the same voice across all your footage. Give them names, or tell Claude to keep only the answers. One small download (22 MB), everything stays on your Mac.
 - Names of people in the lower third, one look for the whole video, never over a face or the captions.
 - Save an overview of your footage as a PDF for any other AI.
+- Footage that can't be read no longer blacks out the whole video: the rest plays, the clip is marked and the app says why (no permission, the disk isn't connected, or the file was moved). One click lets it read the whole folder again.
 
 CS
 NOVÉ V MACU 2.0
@@ -77,6 +78,7 @@ NOVÉ V MACU 2.0
 - Kdo mluví: v přepisu rozhovoru vidíš hlas 1 a hlas 2, stejný hlas na všech záběrech. Pojmenuj si je, nebo řekni Claudovi, ať nechá jen odpovědi. Jedno malé stažení (22 MB), všechno zůstává na tvém Macu.
 - Jmenovky lidí, jeden vzhled pro celé video, nikdy přes obličej ani přes titulky.
 - Přehled záběrů jde uložit jako PDF pro jakoukoliv jinou AI.
+- Záběr, který nejde přečíst, už nezhasne celé video: zbytek hraje, klip je označený a appka řekne proč (chybí povolení, disk není připojený, nebo je soubor jinde). Jedním výběrem složky se spraví všechny najednou.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

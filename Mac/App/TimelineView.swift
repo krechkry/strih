@@ -123,7 +123,7 @@ final class TimelineView: NSView {
     private func watch() {
         withObservationTracking {
             _ = (s.p, s.picked, s.range, s.snapping, s.closeGaps)
-            _ = (s.pickedKeys, s.allKeys, s.slipping)
+            _ = (s.pickedKeys, s.allKeys, s.slipping, Grants.shared.bad)
         } onChange: { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { guard let self else { return }; self.watch(); SelfDrive.timed("drawing") { self.refresh() } } }
         }
@@ -387,7 +387,10 @@ final class TimelineView: NSView {
         box.zPosition = z
         box.bendEnds = i.clip?.hasCurve == true && s.picked.contains(i.id) ? covered(i.id) : Bend.Ends()
         box.bendOver = { if case .bend(let id, let n) = near, id == i.id { n } else { nil } }()
-        box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, scale: scale)
+        // (what can't be read is marked: its place in the video is black)
+        let file: String? = switch i.thing { case .clip(let c): c.mediaFile; case .layer(let o): o.kind.mediaFile; case .sound(let a): a.file; default: nil }
+        let bad = file.flatMap { Grants.shared.bad[$0] } != nil
+        box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, bad: bad, scale: scale)
         if lifted { inHand.append(f) }
         // moved along they go with it, an edge that is pulled leaves them where they are
         let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9, from = along ? i.start : a, own = marks(i)
@@ -1412,7 +1415,8 @@ final class Box: CALayer {
         func path(_ some: [Mark], _ more: CGFloat, _ whole: [Mark] = []) -> CGPath? {
             guard !some.isEmpty || !whole.isEmpty else { return nil }
             let p = CGMutablePath()
-            for (s, d) in some.map({ ($0, $0.r + more) }) + whole.map({ ($0, $0.r) }) {
+            for (n, s) in (some + whole).enumerated() {
+                let d: CGFloat = n < some.count ? s.r + more : s.r
                 p.addLines(between: [CGPoint(x: s.x, y: y - d), CGPoint(x: s.x + d, y: y), CGPoint(x: s.x, y: y + d), CGPoint(x: s.x - d, y: y)])
                 p.closeSubpath()
             }
@@ -1431,7 +1435,7 @@ final class Box: CALayer {
     func forget() { waveKey = ""; textKey = "" }
 
     @MainActor
-    func show(_ w: What, _ f: CGRect, px: Double, seen: ClosedRange<CGFloat>, picked: Bool, over: Bool, scale: CGFloat) {
+    func show(_ w: What, _ f: CGRect, px: Double, seen: ClosedRange<CGFloat>, picked: Bool, over: Bool, bad: Bool, scale: CGFloat) {
         frame = f
         ring.frame = bounds
         ring.borderWidth = picked ? 2 : over ? 1 : 0
@@ -1511,6 +1515,12 @@ final class Box: CALayer {
                 grip2.position = CGPoint(x: max(6, f.width - o - 6), y: 6)
             }
         }
+        // its file can't be read: orange around it and under its name, the pictures from before go dark
+        borderWidth = bad ? 1.5 : 0
+        borderColor = Ink.nsWarn.cgColor
+        tiles.opacity = bad ? 0.35 : 1
+        if bad { text = "⚠︎ " + text; dark = false }
+        plate.backgroundColor = (bad ? Ink.nsWarn : NSColor.black.withAlphaComponent(0.5)).cgColor
         // the name stays in sight while a long clip goes past the edge
         let lx = max(7, 7 - f.minX), lw = f.width - lx - 6
         label.isHidden = lw < (line == 4 ? 9 : 18)
@@ -1528,7 +1538,7 @@ final class Box: CALayer {
             textWidth = ceil((text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold)]).width)
         }
         // over pictures it needs something dark under it
-        let film = { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
+        let film = bad || { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
         plate.isHidden = !film || label.isHidden || text.isEmpty
         if film { plate.frame = CGRect(x: lx - 4, y: label.frame.minY - 1, width: min(textWidth, label.frame.width) + 8, height: 16) }
         if case .clip(let c, _, let head) = w, c.hasCurve, !c.still, f.width > 8 {
@@ -1538,7 +1548,7 @@ final class Box: CALayer {
             if bendOver != nil { label.isHidden = true; plate.isHidden = true }
             b.show(c, c.retime, head: head, px: px, r, seen: (seen.lowerBound - f.minX)...(seen.upperBound - f.minX), name: plate.isHidden ? 0 : plate.frame.maxX, picked: picked, over: bendOver, ends: bendEnds, scale: scale)
             // (and it steps back when points of the curve lie where it is)
-            if !plate.isHidden, b.spots.contains(where: { plate.frame.insetBy(dx: -3, dy: -1).contains($0) }) { label.opacity = 0.5; plate.opacity = 0 }
+            if !plate.isHidden, !bad, b.spots.contains(where: { plate.frame.insetBy(dx: -3, dy: -1).contains($0) }) { label.opacity = 0.5; plate.opacity = 0 }
         }
     }
 

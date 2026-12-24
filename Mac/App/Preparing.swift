@@ -36,6 +36,8 @@ enum Preparing {
     static func files(_ shots: [Shot]) -> [Spoken] { shots.map { Spoken(name: $0.name, media: $0.file, words: [], still: $0.clip?.still, taken: $0.taken) } }
 
     static func take(_ shots: [Shot], ahead: Bool = true) { Ready.shared.want(files(shots), ahead: ahead) }
+    /// They can be read again.
+    static func again(_ shots: [Shot]) { Ready.shared.again(files(shots)) }
 
     /// What was left from the last time, the project worked on last comes first.
     private static func rest() {

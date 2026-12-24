@@ -118,6 +118,7 @@ Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. B
 - Nastavení > Claude > Připojit vyrobí rozšíření `Bombocut.mcpb` a otevře ho v appce Claude. Pro Claude Code je tam příkaz ke zkopírování.
 - Záběry, které jsou v projektu, zná Claude vždycky, složka se kvůli nim povolovat nemusí. Okno je připravuje na pozadí hned po přidání (`App/Preparing.swift`): nejdřív zvuk a slova, potom obraz. Dlouhý obraz se ukládá po pěti minutách, takže zavření appky nic nezdrží.
 - Složky navíc vybere člověk tamtéž, nebo klikne na Pustit, když o ně Claude požádá (`App/FolderQuestion.swift`). Nová i odebraná platí hned.
+- Povolené složky otevírá okno i program pro Claude hned na začátku (`App/Grants.swift`). Složky vybrané jen kvůli přehrávání jsou v `footage-folders.json` a Claude do nich nevidí.
 - Žádná odpověď netrvá déle než 45 vteřin (`Edit/Patience.swift`), protože appka Claude po minutě přestane čekat. Dlouhá práce běží dál a příští volání řekne, jak je daleko.
 - Když má člověk označený úsek In a Out, úpravy beze jména klipu (nebo `"clip":"all"`) pracují jen v něm a odpověď to řekne. `"part":"all"` je celé video, `"part":[12,20]` jiný úsek. Pravidlo: `Edit/Scope.swift`, tabulka v `docs/mac-native.md`.
 - Okno píše do `Edits/window.json`, co je otevřené, označené a kde stojí hlava, `look` to modelu řekne.

@@ -108,7 +108,7 @@ final class ClaudeLink {
 
     // MARK: Folders
 
-    private static func saved() -> [Folder] { (try? JSONDecoder().decode([Folder].self, from: Data(contentsOf: foldersURL))) ?? [] }
+    static func saved() -> [Folder] { (try? JSONDecoder().decode([Folder].self, from: Data(contentsOf: foldersURL))) ?? [] }
     private func keep() { try? JSONEncoder().encode(folders).write(to: Self.foldersURL, options: .atomic) }
 
     func addFolder() {
@@ -123,6 +123,15 @@ final class ClaudeLink {
         guard let m = try? u.bookmarkData(options: .withSecurityScope) else { return }
         folders.removeAll { $0.path == u.path }
         folders.append(Folder(path: u.path, mark: m))
+        keep()
+        Grants.shared.openFolders()
+        Grants.shared.look()
+    }
+    /// The mark of a folder in the list was made anew (it moved, or the old one is no good any more).
+    func renewed(_ f: Folder, _ new: Folder) {
+        if folders.isEmpty { folders = Self.saved() }
+        guard let k = folders.firstIndex(where: { $0.path == f.path }) else { return }
+        folders[k] = new
         keep()
     }
 
@@ -163,7 +172,7 @@ final class ClaudeLink {
         withAnimation(.easeOut(duration: 0.2)) { asks.removeAll { $0.id == a.id } }
         if yes { Desk.shared.say(L("Claude can look into \"\((a.gave! as NSString).lastPathComponent)\" now.", "Claude se teď může dívat do složky „\((a.gave! as NSString).lastPathComponent)“.")) }
     }
-    func dropFolder(_ f: Folder) { folders.removeAll { $0.path == f.path }; keep() }
+    func dropFolder(_ f: Folder) { folders.removeAll { $0.path == f.path }; keep(); Grants.shared.dropped(f) }
 
     // MARK: Connecting
 
@@ -230,30 +239,23 @@ final class ClaudeLink {
         Footage.language = { WordsJob.language }
         /// The files of all projects can be read here too, also of those that come later.
         let reach = Task {
-            var was: Date?
+            var was: Date?, disks: [String] = []
             while !Task.isCancelled {
                 let now = [Files.store, ShotList.folder].compactMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }.max()
-                if now != was || was == nil {
-                    was = now
+                let there = (try? FileManager.default.contentsOfDirectory(atPath: "/Volumes")) ?? [], other = there != disks && !disks.isEmpty
+                Grants.shared.openFolders(afresh: other)
+                if now != was || was == nil || other {
+                    (was, disks) = (now, there)
                     Files.again()
-                    Files.reach(store.projects().reduce(into: []) { $0.formUnion($1.mediaFiles); $0.formUnion(ShotList.load($1.id).shots.map(\.file)) })
+                    Files.reach(store.projects().reduce(into: []) { $0.formUnion($1.mediaFiles); $0.formUnion(ShotList.load($1.id).shots.map(\.file)) }, afresh: other)
                 }
                 try? await Task.sleep(for: .seconds(2))
             }
         }
         // looked up on every call, so what the person adds or takes away in Settings counts at once
-        var open: [Folder: URL] = [:]
         await BombocutTool.serve(store, mayAsk: true, folders: {
-            let now = saved()
-            for (f, u) in open where !now.contains(f) { u.stopAccessingSecurityScopedResource(); open[f] = nil }
-            return now.compactMap { f in
-                if let u = open[f] { return u }
-                var stale = false
-                guard let u = try? URL(resolvingBookmarkData: f.mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale) else { return nil }
-                _ = u.startAccessingSecurityScopedResource()
-                open[f] = u
-                return u
-            }
+            Grants.shared.openFolders()
+            return saved().compactMap { Grants.shared.url($0) }
         }())
         reach.cancel()
     }

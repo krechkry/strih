@@ -24,6 +24,16 @@ Krystof schválil, že Mac smí stáhnout další model na rozlišení hlasů ("
 - Barevné titulky podle mluvčích nejsou, nikdo je nechtěl.
 - Při zkoušce se našlo: záběr, ze kterého vznikl nový projekt, se na pozadí připravil až po dalším spuštění appky. Teď hned.
 
+## 2026-12-24: Mac 2.0, záběry, které nejdou přečíst (Mac / 2.0 / 03, build 3)
+Krystof v buildu 2 po novém spuštění viděl místo videa jen černou a "you don't have permission to view it". Záběry Claude do projektu jen propojil a právo ke složce se po startu otevíralo jen pro Clauda, ne pro okno.
+- Povolené složky se otevřou hned po startu, dřív než jakýkoliv projekt, a zůstanou otevřené. Stejně po připojení disku, po každé změně složek a po přejmenování složky.
+- Jeden nečitelný záběr neshodí video. Zbytek hraje, na jeho místě je černá se jménem a důvodem. Platí to pro přehrávání, zvuk i snímky pro Claude.
+- Export se zastaví a řekne, co chybí. Video s dírou se nikdy neudělá potichu.
+- "Chybí povolení", "disk není připojený", "soubor tam není" a "soubor nejde přehrát" jsou čtyři různé věci s různým textem a tlačítkem. Pozná se to jen skutečným otevřením souboru: systém o souboru, ke kterému appka nesmí, klidně řekne, že existuje.
+- Hlášení je proužek nahoře v okně, ne okno přes práci. Tlačítko otevře výběr rovnou v té složce a jeden výběr spraví všechno, co v ní je. Když jsou soubory jinde, najdou se v ní podle jména a obsahu.
+- Složky vybrané v okně mají vlastní seznam (`footage-folders.json`). Claude do nich nevidí, jeho seznam je zvlášť. Když člověk složku Claudovi v Nastavení odebere, hotová videa z ní hrají dál a Claude v ní už nic nenajde.
+- iPhone se nezměnil, chybějící klip tam vypadá stejně jako dřív.
+
 ## 2026-12-24: Mac 2.0, jak Claude vidí záběry (Mac / 2.0 / 02)
 Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nahrál prostě hromadu záběrů do projektu a on si s nima mohl pracovat".
 - Záběry v projektu zná Claude vždycky, bez povolené složky. Kdo je dal do projektu, ten je Claudovi ukázal. Povolení složky zůstává jen pro to, co v projektu není.

@@ -98,6 +98,12 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - Nástroj odpoví nejpozději do 45 vteřin, protože appka Claude déle nečeká. Když rozbor hotový není, řekne, jak je daleko, a příště pokračuje.
 - Když není stažený model na přepis, nástroj řekne, že slova chybí a kde se v okně stáhne. Obraz a zvuky zná i bez něj. Jakmile se model stáhne, slova se doplní sama.
 
+## Záběry mimo appku
+- Projekt může na záběry jen odkazovat: když je tam propojil Claude ze složky, nebo když jsou z jiného disku. Právo je číst má appka od člověka, uložené po složkách nebo po souborech, a po každém startu ho musí znovu otevřít. Dělá to `Grants` v okně (`Mac/App/Grants.swift`), dřív než se otevře první projekt.
+- Jestli jde soubor číst, se pozná jen tak, že se opravdu otevře (`Mac/Edit/Reading.swift`). Důvody jsou čtyři: chybí povolení, disk není připojený, soubor tam není, soubor nejde přehrát.
+- Nečitelný záběr nic neshodí. Zbytek hraje, místo něj je černá se jménem a důvodem, na timeline má klip oranžový okraj a nahoře v okně je proužek s jedním tlačítkem. Export se zastaví a řekne, co chybí. Claude to samé dostane slovy.
+- Jakmile záběr zase jde číst (disk je zpátky, složka je povolená, soubor se vrátil), obraz, náhledy i zvuk se doplní samy.
+
 ## Přehled záběrů (storyboard)
 - Claude se podívá na jeden záběr, na celý projekt nebo na složku najednou. Appka vybere snímky tam, kde se obraz mění, a ke každému dá čas, co se právě říká, a výrazný zvuk. Potom jde přiblížit úsek po půl vteřině.
 - K tomu dá měřitelné znaky: smích, zvýšený hlas, zrychlení, dlouhá pauza. Náladu nehádá.
