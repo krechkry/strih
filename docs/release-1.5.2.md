@@ -1,10 +1,9 @@
 # Release 1.5.2
 
 Stav (2026-12-24):
-- [x] Build 2612232116 v TestFlightu (z `v1.5` na 91c2c4eb). Po něm do `v1.5` přišla jen dokumentace a kontrolní data, appka je stejná
-- [ ] Pozor, od té doby jsou ve `v1.5` i opravy appky: náhled, který nejde přehrát (47), a čtyři chyby z živé zkoušky prvního spuštění (46). V buildu 2612232116 nejsou, chce to nový build a v App Store Connect ho vyměnit (rozhodne Krystof)
-- [x] CI zelené na stejném kódu appky (89b8572b): iPhone, Tests, Android. Parity po doplnění kontrolních dat (19e34ae8) taky
-- [x] Verze 1.5.2 založená v App Store Connect: build 2612232116, promo text, What's New a popis pro cs, en-US, en-GB, en-AU, poznámka pro App Review. Zpětně přečteno a sedí. Neodesláno
+- [x] Build 2612242107 v TestFlightu (z `v1.5` na 7f3c55a3, 2026-12-24): proti 2612232116 navíc oprava náhledu, který nejde přehrát (47), hlasitost klipů a čtyři opravy prvního spuštění (46)
+- [x] CI zelené na 7f3c55a3: iPhone, Tests, Android
+- [x] Verze 1.5.2 založená v App Store Connect: build 2612242107, promo text, What's New a popis pro cs, en-US, en-GB, en-AU, poznámka pro App Review. S novým buildem zpětně přečteno a sedí. Neodesláno
 - [x] Vydání po schválení je ruční (jako u 1.5), aby se web podpory změnil ve stejnou chvíli
 - [ ] Krystof: vyzkoušet build na iPhonu
 - [ ] Krystof: Add for Review, Submit
@@ -46,6 +45,9 @@ NEW IN 1.5.2
 - Pick many clips at once: hold a clip, then slide along the timeline.
 
 FIXES
+- One damaged file no longer stops the preview for good. BOMBOCUT plays on without it and tells you which one to add again.
+- Big projects with many layers and sounds need far less memory.
+- Every clip keeps its own volume to the end, also in the exported video.
 - Photos and GIFs you add keep their original colors, and a freeze frame matches the video next to it.
 - HDR export looks like the preview.
 - Captions survive cuts. Captions, texts and sounds stay in place when you change a Stack or reverse a clip.
@@ -75,6 +77,9 @@ NOVĚ V 1.5.2
 - Víc klipů vybereš najednou: podrž prst na klipu a přejeď po timeline.
 
 OPRAVY
+- Jeden poškozený soubor už náhled nezastaví napořád. BOMBOCUT hraje dál bez něj a řekne, co přidat znovu.
+- Velké projekty s hodně vrstvami a zvuky potřebují mnohem míň paměti.
+- Každý klip drží svou hlasitost až do konce, i v hotovém videu.
 - Fotky a GIFy, které přidáš, si drží původní barvy a zmrazený snímek sedí k videu vedle.
 - HDR export vypadá jako náhled.
 - Titulky přežijí střih. Titulky, texty a zvuky zůstanou na místě, když změníš Stack nebo pustíš klip pozpátku.
