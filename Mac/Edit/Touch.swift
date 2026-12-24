@@ -82,7 +82,7 @@ extension Project {
         for id in s1.keys where s0[id] == nil { out.insert(.sound(id)) }
 
         if canvas != old.canvas || background != old.background || captionTracks.map(\.style) != old.captionTracks.map(\.style)
-            || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name || autoMix?.settings != old.autoMix?.settings { out.insert(.project) }
+            || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name || parts?.map({ [$0.name, String($0.color)] }) != old.parts?.map({ [$0.name, String($0.color)] }) || autoMix?.settings != old.autoMix?.settings { out.insert(.project) }
         return out
     }
 
@@ -167,6 +167,7 @@ extension EditCommand {
         case let .moveSound(s, c, _): [.sound(s), .clip(c, .gone)]
         case let .sound(s, _), let .deleteSound(s): [.sound(s)]
         case .captions, .captionStyle, .nameStyle, .canvas: [.project]
+        case let .parts(l): Set(l.map { .clip($0.clip, .gone) })
         case .mix, .tidy: []
         }
     }
@@ -195,6 +196,7 @@ extension EditCommand {
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
         case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
         case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
+        case let .parts(l): Set(l.map(\.clip))
         case .captionStyle, .nameStyle, .canvas, .mix, .tidy: []
         }
     }

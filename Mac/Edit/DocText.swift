@@ -33,6 +33,7 @@ struct DocText {
         }
         let lane = p.overlayLanes, ear = p.soundLanes
         if !p.overlays.isEmpty || !p.audio.isEmpty { out.append(tracks(p, lane, ear)) }
+        if p.parts != nil { out.append("parts of the video: " + p.partSpans.map { "\"\($0.part.name)\" \($0.part.start.short)-\($0.end.short) \($0.part.colorName)" }.joined(separator: ", ")) }
         for o in p.overlays.sorted(by: { $0.start < $1.start }) {
             let what: String
             switch o.kind {
@@ -137,6 +138,7 @@ struct DocText {
         case let .deleteLayer(id): return "delete layer \(n(id))"
         case let .lowerThird(t): return "name \(n(t.new)) \"\(t.name)\(t.title.isEmpty ? "" : " / \(t.title)")\" at \(t.at.short) of \(n(t.clip)) for \(t.length.short) s"
         case .nameStyle: return "the look of all names"
+        case let .parts(l): return l.isEmpty ? "no parts of the video" : "parts of the video: " + l.map { "\"\($0.name)\" from \($0.at.short) of \(n($0.clip))" }.joined(separator: ", ")
         case .tidy: return "sort everything into tracks by what it is, the picture and the sound stay the same"
         case let .range(id, a, b): return "\(n(id)) plays \(a.short)-\(b.short)"
         case let .layer(new, over): return "adjustment layer \(n(new)) from \(over.from.short) of \(n(over.first)) to \(over.to.short) of \(n(over.last))"
