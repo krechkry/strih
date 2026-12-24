@@ -10,13 +10,14 @@ extension Project {
     }
 
     /// Other words. An empty title goes away, a new one comes under the name. It stays at its edge.
-    mutating func retell(_ id: UUID, name: String, title: String) {
+    /// `keep`: while it is being written an empty title stays there, only it isn't seen.
+    mutating func retell(_ id: UUID, name: String, title: String, keep: Bool = false) {
         let was = self
         guard let d = nameDress, let at = self.name(of: id) else { return }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines), title = title.trimmingCharacters(in: .whitespacesAndNewlines), o = overlays[at.name], g = o.tag!.group
         if !name.isEmpty { overlays[at.name].kind = .text(name) }
         if let k = at.title {
-            if title.isEmpty { overlays.remove(at: k) } else { overlays[k].kind = .text(title) }
+            if title.isEmpty, !keep { overlays.remove(at: k) } else { overlays[k].kind = .text(title) }
         } else if !title.isEmpty {
             var t = Overlay(kind: .text(title), start: o.start, duration: o.duration)
             t.id = .made(from: g.uuidString, "title")

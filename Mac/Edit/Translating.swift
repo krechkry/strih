@@ -9,7 +9,7 @@ enum Translating {
     /// Names and words that stay as they are: what the person wrote for listening.
     static var names: String { UserDefaults.standard.string(forKey: "macNames") ?? "" }
 
-    static func captions(_ from: Captions, to target: String, names: String = names, with engine: Engine, how: @escaping @MainActor (Double) -> Void = { _ in }) async throws -> Captions {
+    static func captions(_ from: Captions, to target: String, names: String = names, seed: String = "", with engine: Engine, how: @escaping @MainActor (Double) -> Void = { _ in }) async throws -> Captions {
         var c = from
         c.absorbEdits()
         let sentences = CaptionTranslate.sentences(c.words), hints = CaptionTranslate.hints(names)
@@ -30,7 +30,7 @@ enum Translating {
         var made = CaptionTranslate.captions(c, sentences: sentences, translated: out, timedBy: true, language: target)
         made.disabled = from.disabled
         // the same lines get the same ids every time
-        for k in made.cues.indices { made.cues[k].id = .made(from: from.cues.indices.contains(k) ? from.cues[k].id.uuidString : "", target, String(k)) }
+        for k in made.cues.indices { made.cues[k].id = .made(from: from.cues.indices.contains(k) ? from.cues[k].id.uuidString : "", target, seed, String(k)) }
         return made
     }
 
@@ -67,9 +67,9 @@ extension EditInput {
         if packs.catalog == nil { await packs.loadCatalog() }
         guard let ways = packs.directions(from: from.language, to: to) else { throw EditError("I can't translate from \(from.language) to \(to) on this Mac") }
         guard packs.isInstalled(ways) else { throw EditError("the language \(to) isn't on this Mac yet. The person downloads it once in the window: Captions, Translate. Ask them, or translate the lines yourself with caption") }
-        var made = try await Translating.captions(from, to: to, with: Translating.packs(ways))
+        var made = try await Translating.captions(from, to: to, seed: UUID().uuidString, with: Translating.packs(ways))
         guard !instead else { return .captionTrack(made, at: k) }
-        made.style.y = Translating.above(made.style)
+        made.style.y = now.freeHeight(Translating.above(made.style))
         made.templateID = nil
         return .captionTrack(made, at: nil)
     }

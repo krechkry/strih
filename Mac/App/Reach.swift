@@ -95,11 +95,16 @@ extension Session {
 
     /// Cuts inside the marked stretch, for a transition when neither a cut nor a clip is picked. nil: it is for one cut.
     var cutsInPart: [Project.Joint]? {
-        guard pickedCut == nil, let r = scope(Set(pickedClips.map(\.id))).part else { return nil }
+        guard pickedCut == nil, let r = scope(Set(pickedClips.map(\.id) + pickedStacks.map(\.id))).part else { return nil }
         return cuts(in: r)
     }
+    /// Cuts that are seen: those inside a closed Stack aren't.
+    var openJoints: [Project.Joint] {
+        let shut = p.stacks.filter { !openStacks.contains($0.id) }
+        return shut.isEmpty ? p.joints : p.joints.filter { j in !shut.contains { $0.clipIDs.contains(j.id) && $0.clipIDs.contains(j.before.id) } }
+    }
     func cuts(in r: ClosedRange<Double>) -> [Project.Joint] {
-        p.joints.filter { $0.time > r.lowerBound + 0.02 && $0.time < r.upperBound - 0.02 && !p.lockedLane($0.lane) }
+        openJoints.filter { $0.time > r.lowerBound + 0.02 && $0.time < r.upperBound - 0.02 && !p.lockedLane($0.lane) }
     }
 
     /// After something that belongs to whole clips was done for the marked stretch: so nobody wonders why it goes on past

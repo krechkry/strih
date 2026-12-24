@@ -2,6 +2,32 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, skupiny a kopírování vlastností (Mac / 2.0 / 13, build 6)
+- Pravidla skupiny jsou z iPhonu: skupina ve skupině není, s klipy drží na první stopě, zvuky a titulky do ní nejdou. Soubor je stejný, projekt chodí oběma směry.
+- Zavřená skupina je jedna věc. Co do ní člověk pustí, zůstane samo a skupina se tam rozdělí, jinak by klip zmizel uvnitř a nebylo by vidět proč. V otevřené se přidá. Appka to řekne.
+- Klip odtažený od ostatních z otevřené skupiny odejde a je dlouhý jako předtím. Klipy, které leží mezi, se do skupiny samy nepřidají.
+- Která skupina je otevřená, není krok zpět a neukládá se do projektu.
+- Vložit vlastnosti napřed ukáže výsledek v obraze a zaškrtne jen to, co má zdroj jinak než nový klip. Vzhled i pohyb jdou z čehokoliv na cokoliv.
+- Audio FX se kopírují zvlášť od vyčištěného hlasu, stejně jako na iPhonu.
+- Rozvržení (Layouts) z iPhonu jsou vodítka pro sociální sítě, ne víc obrazů naráz. Závěrečná karta patří k exportu, na timeline nic nepřibylo.
+
+## 2026-12-24: Mac 2.0, zvuk jako na iPhonu (Mac / 2.0 / 15, build 6)
+Krystof chce na Macu stejné možnosti, rozsahy a výchozí hodnoty jako v 1.5.2 a 1.6.
+- Mikrofon poslouchá, jen když je Nahrát hlas otevřené a vidět. Export, roztřídění, zavření okna i konec appky ho vypnou, rozdělaná nahrávka zůstane.
+- Mikrofon sluchátek přes Bluetooth se sám nevybere, když je tu jiný. Zhoršil by i zvuk videa.
+- Znovu nahradí nahrávku až ve chvíli, kdy je nová hotová, a je to jeden krok zpět. Kdo si to v odpočtu rozmyslí, o nic nepřijde.
+- Mřížka projektu má přednost před značkami hudby, stejně jako na iPhonu.
+- Vypnutí Auto mixu vrátí hlasitosti, jaké byly před prvním vyrovnáním, jako na iPhonu. Dřív na Macu zůstaly.
+- Audio FX jde na Macu slyšet už při najetí myší, bez zásahu do projektu. Na iPhonu to nejde, prst nenajíždí.
+- Průběh hlasitosti s body v čase není ani na iPhonu, takže se nestavěl.
+
+## 2026-12-25: Mac 2.0, titulky, texty a GIFy (Mac / 2.0 / 16)
+- Titulky na jeden řádek nespojují konec věty se začátkem další, i když je řádek pak kratší. Výjimka: slovo, které by jen probliklo (pod 0,3 s), zůstane u věty za ním. Platí pro iPhone, Mac i Android, titulky na dva řádky se nemění.
+- Překlad je stejný motor jako na iPhonu (modely Mozilly na Macu), žádný server. Stahuje se jen po kliknutí na tlačítko s velikostí. Claude jazyk stáhnout nesmí, řekne si o to člověku.
+- Oba jazyky naráz jsou výchozí, jako na iPhonu.
+- Vlastní GIF má na Macu navíc Celý obraz (bez vystřižení) a střídání obrázků. Ukládá se do Mých věcí, ne do zvláštní složky GIFů.
+- Jmenovky vypadají v celém videu stejně, i když člověk mění jen jednu. Jinak by se rozešly.
+
 ## 2026-12-24: Mac 2.0, každá timeline má vlastní slot (Mac / 2.0 / 11, build 6)
 Krystof: "nechci aby zůstávala modrá bublina vlevo a od ní vpravo se vytvářely timeline slots. chci aby každá timeline měla tenhle "modrý" slot a při zakliknutí se zobrazil Název a pod ním specifika (1080p 16:9 60fps) s dropdown menu v každém slotu."
 - Rozlišení a snímky za sekundu patří timeline, ne exportu. Export je bere jako výchozí. Bez volby slot říká, co opravdu vyjde, nic si nevymýšlí: prázdná timeline snímky za sekundu neukáže.

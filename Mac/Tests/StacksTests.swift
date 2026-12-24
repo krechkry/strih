@@ -169,6 +169,7 @@ final class StacksTests: XCTestCase {
         d = was
         try go(&d) { try $0.cut([], at: 13) }
         XCTAssertEqual(d.project.stacks.count, 2)
+        XCTAssertEqual(d.project.stacks.map(\.layerIDs.count), [1, 1])
         XCTAssertEqual(d.project.audio.count, 2)
         // on a cut inside of it: nothing else is there to cut, the Stack parts
         d = was
@@ -178,7 +179,7 @@ final class StacksTests: XCTestCase {
         d = was
         try go(&d) { try $0.cut([], at: 13, open: [id]) }
         XCTAssertEqual(d.project.stacks.count, 1)
-        XCTAssertEqual(d.project.members(d.project.stacks[0]).count, 4)
+        XCTAssertEqual(d.project.members(d.project.stacks[0]).count, 5, "both halves of the title stay in it")
         // selected but elsewhere: whatever lies under the playhead
         d = was
         try go(&d) { try $0.cut([id], at: 25) }
@@ -328,5 +329,89 @@ extension StacksTests {
         XCTAssertTrue(d.project.stacks.isEmpty)
         XCTAssertEqual(d.project.duration, 30, accuracy: 0.001)
         do { try await run(#"{"do":"stack","things":["c1","s1"]}"#); XCTFail("a sound doesn't go into it") } catch {}
+    }
+}
+
+extension StacksTests {
+    private func hand(_ d: inout ProjectDoc, open: Set<UUID>?, _ body: @escaping (inout Project) throws -> Void) throws {
+        try d.change("x", settled: true) { q in Project.hand?.open = open; try body(&q) }
+    }
+    private func four() throws -> (ProjectDoc, [UUID], UUID) {
+        var d = EditTests.doc()
+        let new = UUID(), id = UUID()
+        try d.change("x", settled: true) { q in
+            q.overlays = []
+            var x = Clip(mediaFile: "d.mov", sourceDuration: 40)
+            (x.id, x.outPoint) = (new, 10)
+            q.bring([x], at: 30, lane: 1, insert: false)
+        }
+        let c = d.project.clips.filter { !$0.isGap }.map(\.id)
+        try d.change("x", settled: true) { try $0.stackUp([c[0], c[1]], id: id) }
+        return (d, c, id)
+    }
+
+    /// Dragged away from an open Stack a clip leaves it, and nobody between is taken in.
+    func testAClipCarriedAway() throws {
+        var (d, c, id) = try four()
+        try d.change("x", settled: true) { $0.setStackSpeed(id, 2, close: true) }
+        try hand(&d, open: [id]) { $0.tuck([c[0]], after: c[3], before: nil, on: 1, up: 0) }
+        XCTAssertEqual(d.project.clips.filter { !$0.isGap }.map(\.id), [c[1], c[2], c[3], c[0]])
+        XCTAssertEqual(d.project.stack(with: c[1])?.clipIDs, [c[1]])
+        XCTAssertNil(d.project.stack(with: c[0])); XCTAssertNil(d.project.stack(with: c[2]))
+        XCTAssertEqual(d.project.clips.first { $0.id == c[0] }!.duration, 5, accuracy: 0.001, "as long as it was seen")
+        // only changed places with its neighbour: it stays
+        (d, c, id) = try four()
+        try hand(&d, open: [id]) { $0.tuck([c[0]], after: c[1], before: nil, on: 1, up: 0) }
+        XCTAssertEqual(d.project.stacks[0].clipIDs, [c[1], c[0]])
+    }
+
+    /// What is put into a closed Stack stays by itself, into an open one it joins.
+    func testPutInTheMiddle() throws {
+        let (was, c, id) = try four()
+        for open in [false, true] {
+            var d = was
+            try hand(&d, open: open ? [id] : []) { $0.tuck([c[3]], after: c[0], before: nil, on: 1, up: 0) }
+            XCTAssertEqual(d.project.clips.filter { !$0.isGap }.map(\.id), [c[0], c[3], c[1], c[2]])
+            XCTAssertEqual(d.project.stack(with: c[3])?.id, open ? id : nil)
+        }
+        // over the middle of one of its clips: both rests of it stay in Stacks
+        var d = was
+        try hand(&d, open: []) { q in q.stacks[0].opacity = 0.5; q.carry([c[3]], by: -28) }
+        XCTAssertNil(d.project.stack(with: c[3]))
+        XCTAssertEqual(d.project.stacks.count, 2)
+        XCTAssertTrue(d.project.clips.filter { $0.mediaFile != "d.mov" && !$0.isGap && $0.id != c[2] }.allSatisfy { d.project.stack(with: $0.id)?.opacity == 0.5 })
+        // the same both times
+        var e = was
+        try hand(&e, open: []) { q in q.stacks[0].opacity = 0.5; q.carry([c[3]], by: -28) }
+        XCTAssertEqual(d.project.stacks, e.project.stacks)
+    }
+
+    /// A clip that comes into a fast Stack gets shorter, what lies behind goes along.
+    func testIntoAFastStack() throws {
+        var (d, c, id) = try four()
+        let title = UUID()
+        try d.change("x", settled: true) { q in
+            q.setStackSpeed(id, 2, close: true)
+            var o = Overlay(kind: .text("za"), start: 22, duration: 2); o.id = title
+            q.bring(o, lane: 2)
+        }
+        try d.change("x", settled: true) { try $0.stackUp([id, c[2]], id: UUID()) }
+        XCTAssertEqual(d.project.clips.first { $0.id == c[2] }!.duration, 5, accuracy: 0.001)
+        XCTAssertEqual(d.project.overlays.first { $0.id == title }!.start, 17, accuracy: 0.001)
+        // clips of an open Stack put together with another one: it is the same Stack, nothing it did is lost
+        XCTAssertEqual(d.project.stacks.map(\.id), [id])
+        XCTAssertThrowsError(try d.change("x", settled: true) { try $0.stackUp([c[0], c[1]], id: UUID()) })
+    }
+
+    /// An empty place inside goes and travels with the whole of it.
+    func testTheGapInsideTravels() throws {
+        var (d, c, id) = try four()
+        try hand(&d, open: [id]) { $0.pull(c[0], leading: false, toLength: 6, close: false) }
+        var out = d
+        try hand(&out, open: []) { q in q.takeOut(q.inside([id]), close: true) }
+        XCTAssertEqual(out.project.duration, 20, accuracy: 0.001)
+        try hand(&d, open: []) { q in q.tuck(q.inside([id]), after: c[3], before: nil, on: 1, up: 0) }
+        XCTAssertEqual(d.project.duration, 40, accuracy: 0.001)
+        XCTAssertEqual(d.project.stackLength(id)!, 20, accuracy: 0.001)
     }
 }

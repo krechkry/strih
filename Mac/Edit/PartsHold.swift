@@ -9,6 +9,8 @@ final class HeldThings: @unchecked Sendable {
     var ids = Set<UUID>()
     /// The parts lie where they belong already (what was shown while the hand moved is written now).
     var held = false
+    /// Stacks whose clips are edited one by one now. nil: nobody said (a model, a test), then all of them.
+    var open: Set<UUID>?
 }
 
 extension Project {

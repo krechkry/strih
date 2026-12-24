@@ -7,6 +7,15 @@ import SwiftUI
 /// (Your own GIF is footage as any other: drop it on the window.)
 enum Gifs {
     static var groups: [(String, [GifItem])] { [(L("To point at something", "Na ukázání"), GifItem.pointing), ("Bombo", GifItem.bombo)] }
+    /// What one of the buttons over them shows. Favorites have no place of their own among all of them, only a heart.
+    static func groups(_ shelf: String, liked: Set<String>) -> [(String, [GifItem])] {
+        switch shelf {
+        case LibraryShelf.favorites: [(loc("Favorites"), GifItem.app.filter { liked.contains($0.id) })]
+        case GifLibrary.basics: [groups[0]]
+        case GifLibrary.bombo: [groups[1]]
+        default: groups
+        }
+    }
 
     /// A tile: on dark, as most of them are bright.
     static func picture(_ g: GifItem, at t: Double) -> CIImage? {
@@ -95,5 +104,22 @@ struct DrawnColor: View {
                          done: { s.keepPreview(L("Color", "Barva"), still: true) })
             }
         }
+    }
+}
+
+/// Which GIFs the folder shows, as on the iPhone. It stays for the next time.
+@MainActor @Observable
+final class GifShelf {
+    static let shared = GifShelf()
+    static var now: String { shared.pick }
+    var pick = UserDefaults.standard.string(forKey: "macGifs") ?? LibraryShelf.all { didSet { UserDefaults.standard.set(pick, forKey: "macGifs") } }
+    /// The same hearts as on the iPhone.
+    private(set) var liked = Likes(key: Likes.gifs).all
+    func flip(_ id: String) { Likes.flip(id, Likes.gifs); liked = Likes(key: Likes.gifs).all }
+}
+struct GifKinds: View {
+    var body: some View {
+        ShelfChips(all: [ShelfChip(id: LibraryShelf.favorites, name: loc("Favorites"), icon: "heart.fill"), ShelfChip(id: LibraryShelf.all, name: loc("All")), ShelfChip(id: GifLibrary.basics, name: L("To point", "Na ukázání")), ShelfChip(id: GifLibrary.bombo, name: "Bombo")],
+                   pick: Binding { GifShelf.now } set: { GifShelf.shared.pick = $0 }).padding(.horizontal, -8)
     }
 }

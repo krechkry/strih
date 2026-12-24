@@ -22,6 +22,11 @@ struct StackBlock {
         return (p.clip, min(max(p.clip.retime.source(atLocal: t - p.start), 0), p.clip.sourceDuration))
     }
 
+    /// Only layers: nothing of its own is drawn, but it is trimmed as one.
+    init(layers s: ClipStack, _ p: Project) {
+        (id, parts, length, things, speed) = (s.id, [], p.stackLength(s.id) ?? 0, s.layerIDs.count, 1)
+        (keyframes, volume, dressed) = (s.keyframes, 1, false)
+    }
     init?(_ s: ClipStack, _ p: Project) {
         let own = Set(s.clipIDs), mine = p.placedClips.filter { own.contains($0.clip.id) }
         guard let t = p.stackTime(s), let first = mine.first else { return nil }

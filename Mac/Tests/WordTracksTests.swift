@@ -54,6 +54,40 @@ final class WordTracksTests: XCTestCase {
         XCTAssertEqual(back.captionTracks, p.captionTracks)
     }
 
+    /// Found again by its lines, also when another one before it was deleted meanwhile.
+    func testATrackIsFoundByItsLines() {
+        var p = Project(name: "x")
+        p.captionTracks = [captions("Ahoj lidi"), captions("Hello people", "en")]
+        let was = p
+        XCTAssertEqual(p.track(1, of: was), 1)
+        p.captionTracks.remove(at: 0)
+        XCTAssertEqual(p.track(1, of: was), 0)
+        XCTAssertNil(p.track(0, of: was))
+        XCTAssertNil(p.track(5, of: was))
+    }
+    func testTracksStandOverEachOtherNotIn() {
+        var p = Project(name: "x")
+        for _ in 0..<4 {
+            var c = captions("Ahoj lidi")
+            c.style.y = p.freeHeight(0.72)
+            p.captionTracks.append(c)
+        }
+        let y = p.captionTracks.map(\.style.y)
+        XCTAssertEqual(y[0], 0.72)
+        for (a, b) in zip(y, y.dropFirst()) { XCTAssertLessThan(b, a - 0.07) }
+        p.captionTracks[0].disabled = true
+        XCTAssertEqual(p.freeHeight(0.72), 0.72, "a hidden one is in nobody's way")
+    }
+    func testNothingIsCutByATranslation() {
+        var p = Project(name: "x"), cs = captions("Ahoj lidi")
+        for k in cs.words.indices { cs.words[k].confidence = 0.9 }
+        p.captionTracks = [captions("Hello people", "en"), cs]
+        XCTAssertEqual(p.spokenTrack(0), 1)
+        XCTAssertEqual(p.spokenTrack(1), 1)
+        p.captionTracks.removeLast()
+        XCTAssertEqual(p.spokenTrack(0), 0)
+    }
+
     func testBehindThePersonGivesClipsAMask() throws {
         var p = EditTests.doc().project
         if p.captionTracks.isEmpty { p.captionTracks = [captions("Jedna dva tři")] }
@@ -115,6 +149,14 @@ final class WordTracksTests: XCTestCase {
         let at = p.name(of: id)!
         XCTAssertEqual(p.overlays[at.title!].tag?.group, p.overlays[at.name].tag?.group)
         XCTAssertGreaterThan(p.overlays[at.title!].transform.y, p.overlays[at.name].transform.y, "under the name")
+    }
+    func testATitleBeingWrittenStaysWhileItIsEmpty() throws {
+        var (p, id) = try named()
+        let n = p.overlays.count
+        p.retell(id, name: "Jana", title: "", keep: true)
+        XCTAssertEqual(p.overlays.count, n)
+        p.retell(id, name: "Jana", title: "herečka")
+        XCTAssertEqual(p.overlays[p.name(of: id)!.title!].words, "herečka")
     }
     func testANameLeavesNoEmptyTrack() throws {
         var p = Project(name: "x")

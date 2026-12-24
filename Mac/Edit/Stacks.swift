@@ -60,51 +60,16 @@ extension Project {
 
     // MARK: Together and apart
 
-    // (the iPhone's `Project.stackOf` from 1.6, under another name until the shared code here has it too)
-    /// The new Stack the picked clips and layers make, nil when they can't: the clips and every clip between them, or
-    /// two layers or more on their own. A picked layer that sits elsewhere than over the picked clips takes the clips
-    /// between in as well (`reached`), so any two things make a Stack; `dropped`: layers over no clip at all.
-    func gathered(_ ids: Set<UUID>) -> (stack: ClipStack, reached: Bool, dropped: Int)? {
-        let picked = overlays.filter { ids.contains($0.id) }
-        let idx = clips.indices.filter { ids.contains(clips[$0].id) && !clips[$0].isGap }
-        guard var a = idx.min(), var b = idx.max() else {
-            guard picked.count >= 2 else { return nil }
-            var st = ClipStack(clipIDs: [])
-            st.layerIDs = picked.map(\.id)
-            return (st, false, 0)
-        }
-        let starts = clipStarts
-        let a0 = a, b0 = b
-        var fits: [UUID] = []
-        for o in picked {
-            func under(_ i: Int) -> Bool {
-                min(o.end, starts[i] + clips[i].duration) - max(o.start, starts[i]) >= Self.stackJoinOverlap - 1e-6
-            }
-            let span = min(o.end, starts[b0] + clips[b0].duration) - max(o.start, starts[a0])
-            if span >= Self.stackJoinOverlap - 1e-6 { fits.append(o.id); continue }
-            // the nearest clip it does sit over
-            if let i = clips.indices.filter(under).min(by: { max(a0 - $0, $0 - b0) < max(a0 - $1, $1 - b0) }) {
-                a = min(a, i)
-                b = max(b, i)
-                fits.append(o.id)
-            }
-        }
-        // one clip makes a Stack only with a layer
-        guard b > a || !fits.isEmpty else { return nil }
-        var st = ClipStack(clipIDs: clips[a...b].map(\.id))
-        st.layerIDs = fits
-        return (st, a < a0 || b > b0, picked.count - fits.count)
-    }
-
     /// Anything picked becomes a Stack: clips with all that is between them, layers over them, or layers alone. With one
     /// Stack among them the others come into it and its look stays. `reached`: clips between came along, `dropped`: layers
     /// that lie over none of the clips.
     @discardableResult
     mutating func stackUp(_ ids: Set<UUID>, id: UUID) throws -> (id: UUID, reached: Bool, dropped: Int) {
         guard !isRigged else { throw EditError(L("The cameras of a podcast hold together already.", "Kamery podcastu už drží pohromadě samy.")) }
-        let some = inside(ids), old = stacks.filter { ids.contains($0.id) }
-        guard let new = gathered(some) else {
-            if old.count == 1, some == members(old[0]) { throw EditError(L("Select something to add to the Stack too.", "Vyber k tomu i to, co má do skupiny přijít.")) }
+        // (one of its clips stands for the whole Stack also while it is open)
+        let ids = folded(ids), some = inside(ids), old = stacks.filter { ids.contains($0.id) }
+        if old.count == 1, some == members(old[0]) { throw EditError(L("Select something to add to the Stack too.", "Vyber k tomu i to, co má do skupiny přijít.")) }
+        guard let new = stackOf(some) else {
             throw EditError(some.count < 2 ? L("Select at least two things: clips, texts or pictures.", "Vyber aspoň dvě věci: klipy, texty nebo obrázky.") : L("The text or picture has to lie over the clip.", "Text nebo obrázek musí ležet nad klipem."))
         }
         var st = new.stack
@@ -114,7 +79,12 @@ extension Project {
             (st.clipIDs, st.layerIDs) = (clips, layers)
         } else { st.id = id }
         let id = st.id
-        putStack(st)
+        // a clip that comes into a fast Stack gets shorter: what lies behind goes along
+        var after = self
+        after.putStack(st)
+        let long = Dictionary(after.clips.map { ($0.id, $0.duration) }, uniquingKeysWith: { a, _ in a }), starts = clipStarts
+        let places = clips.indices.filter { abs((long[clips[$0].id] ?? clips[$0].duration) - clips[$0].duration) > 1e-6 }.map { k in k + 1 < clips.count ? starts[k + 1] : starts[k] + clips[k].duration }
+        if places.isEmpty { putStack(st) } else { rippling(at: places) { $0.putStack(st) } }
         return (id, new.reached, new.dropped)
     }
 
@@ -388,6 +358,69 @@ extension Project {
                 moved -= y.inPoint > x.inPoint ? x.retime.local(atSource: y.inPoint) : -y.retime.local(atSource: x.inPoint)
             }
             if abs(moved) > 1e-6 { stacks[k].shiftTime(moved) }
+        }
+    }
+
+    /// Who belongs to a Stack after the hand moved things around it. A clip carried away from the others leaves it and is as
+    /// long as it was. What comes between the clips of an open Stack joins it; a closed one is a single thing, so it parts
+    /// there and the newcomer stays by itself.
+    mutating func keepStacks(since was: Project, moved: Set<UUID>, open: Set<UUID>?) {
+        guard !stacks.isEmpty else { return }
+        let before = Dictionary(was.clips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for id in stacks.map(\.id) {
+            guard let k = stacks.firstIndex(where: { $0.id == id }), was.stack(named: id) != nil, !stacks[k].isLayersOnly else { continue }
+            var own = Set(clips.filter { stacks[k].clipIDs.contains($0.id) && !$0.isGap }.map(\.id))
+            // second halves of its clips that something was put over
+            for c in clips where before[c.id] == nil && !c.isGap && !moved.contains(c.id) {
+                if own.contains(where: { o in before[o].map { $0.mediaFile == c.mediaFile && c.inPoint >= $0.inPoint - 0.001 && c.outPoint <= $0.outPoint + 0.001 } ?? false }), stack(of: c.id) == nil, isPiece(c, of: stacks[k], was) { own.insert(c.id) }
+            }
+            stacks[k].clipIDs = clips.filter { own.contains($0.id) }.map(\.id)
+            // carried away from the others
+            let row = clips.filter { !$0.isGap }.map(\.id), stay = own.subtracting(moved)
+            if !stay.isEmpty, stay.count < own.count {
+                var at = row.indices.filter { stay.contains(row[$0]) }
+                for n in row.indices.filter({ own.contains(row[$0]) && !stay.contains(row[$0]) }) where n > at.min()! && n < at.max()! { at.append(n) }
+                var grew = true
+                while grew {
+                    grew = false
+                    for n in [at.min()! - 1, at.max()! + 1] where row.indices.contains(n) && own.contains(row[n]) && !at.contains(n) { at.append(n); grew = true }
+                }
+                let kept = Set(at.map { row[$0] })
+                for c in own.subtracting(kept) { if let i = index(c), case .clip(let n, _) = Piece.clip(clips[i], at: 0).alone { clips[i] = n } }
+                own.formIntersection(kept)
+                stacks[k].clipIDs.removeAll { !own.contains($0) }
+            }
+            guard let r = stackRange(stacks[k]), let open, !open.contains(id) else { continue }
+            let strange = clips[r].filter { !$0.isGap && !own.contains($0.id) && stack(of: $0.id) == nil }.map(\.id)
+            guard !strange.isEmpty else { continue }
+            // (the Stack around a guest: it parts as it does for another Stack, then the guest is let go)
+            let guest = ClipStack(clipIDs: strange)
+            stacks[k].clipIDs = clips[r].map(\.id)
+            putStack(guest)
+            stacks.removeAll { $0.id == guest.id }
+            nameParts(of: id, since: was)
+            syncStackSpeeds()
+            Self.aside.parted = true
+            // (single clips with nothing on them are no Stack any more)
+            if !stacks.contains(where: { s in s.clipIDs.contains { own.contains($0) } }) { Self.aside.fell = true }
+        }
+        keepStacksApart()
+        for s in was.stacks { nameParts(of: s.id, since: was) }
+    }
+    /// It lies next to the rest of a clip of this Stack, as before.
+    private func isPiece(_ c: Clip, of s: ClipStack, _ was: Project) -> Bool {
+        guard let at = clipStartOf(c.id) else { return false }
+        return was.placedClips.contains { x in s.clipIDs.contains(x.clip.id) && x.clip.mediaFile == c.mediaFile && abs(x.start + x.clip.retime.local(atSource: c.inPoint) - at) < 0.02 }
+    }
+    private func clipStartOf(_ id: UUID) -> Double? { index(id).map { clipStarts[$0] } }
+    /// Parts a Stack fell into get the same names every time the edit runs.
+    private mutating func nameParts(of id: UUID, since was: Project) {
+        let known = Set(was.stacks.map(\.id))
+        for k in stacks.indices where !known.contains(stacks[k].id) && !stacks[k].keyframes.isEmpty {
+            for n in stacks[k].keyframes.indices where was.stack(named: id)?.keyframes.contains(where: { $0.id == stacks[k].keyframes[n].id }) == true || n == 0 { stacks[k].keyframes[n].id = .made(from: stacks[k].clipIDs.first?.uuidString ?? "", "key", String(n)) }
+        }
+        for k in stacks.indices where !known.contains(stacks[k].id) && stacks[k].clipIDs.contains(where: { was.stack(named: id)?.clipIDs.contains($0) == true }) && was.stack(with: stacks[k].clipIDs[0])?.id == id {
+            stacks[k].id = .made(from: id.uuidString, "part", stacks[k].clipIDs[0].uuidString)
         }
     }
 

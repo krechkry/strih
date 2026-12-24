@@ -58,6 +58,7 @@ struct LooksPart: View {
         if s.kind != .mixed {
             let cuts = clips.filter { $0.cut != nil }
             if let cut = cuts.first?.cut { TransitionRows(s: s, ids: cuts.map(\.id), cut: cut, some: onSome(cuts.count, of: all.count)) }
+            if s.kind != .text, s.has(.moves) { MovesPart(s: s, all: all, live: live, set: set) }
             if s.isOn(.filters) { filter(having { $0.filter != nil }) }
             EffectsPart(s: s, all: all, live: live, set: set)
             if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }

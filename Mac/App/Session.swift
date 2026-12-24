@@ -61,10 +61,14 @@ final class Session {
             if let m = matte, picked != [m] { matte = nil }
             if !pickedKeys.isEmpty { pickedKeys = [] }
             if !picked.isEmpty { opened = nil }
+            // (a line of the other language was picked: the panel and the style are about that one)
+            if let id = picked.first, p.captionTracks.count > 1, let k = p.captionTracks.firstIndex(where: { $0.cues.contains { $0.id == id } }), k != track { track = k }
         }
     }
     /// What is being pasted from one thing on others, while it is only shown.
     var pasting: Pasting?
+    /// (also what was selected before an edit or a step back made a Stack of it)
+    private func whole(_ ids: Set<UUID>) -> Set<UUID> { p.folded(ids, open: openStacks) }
     /// Stacks whose clips are edited one by one. The window remembers it, no step back does.
     var openStacks: Set<UUID> = []
     /// The tab of the right panel, see `Page`. It stays when another clip is picked.
@@ -204,6 +208,8 @@ final class Session {
     var export: ExportJob? { didSet { if export != nil { leaveVoice() } } }
     /// The overview of what would go into which folder.
     var sorter: Sorter? { didSet { if sorter != nil { leaveVoice() } } }
+    /// A GIF of the person's own being made.
+    var gif: GifMaking? { didSet { if gif != nil { leaveVoice() } } }
     /// Something covers the window: the microphone doesn't listen where nobody sees it.
     private func leaveVoice() { if opened == .voice { opened = nil }; Voice.shared.close() }
     var showsClaude = false
@@ -363,7 +369,8 @@ final class Session {
     func preview(still: Bool = false, settled: Bool = false, _ body: (inout Project) throws -> Void) {
         guard export?.running != true, Self.home == nil || Self.home == timeline else { return }
         var q = doc.project
-        guard (try? q.edit(still: still, settled: settled, body)) != nil else { return }
+        let open = openStacks
+        guard (try? q.edit(still: still, settled: settled, { Project.hand?.open = open; try body(&$0) })) != nil else { return }
         q.musicToEnd(from: doc.project)
         q.hear(since: doc.project)
         if q.tracks != nil { q.applySwitches() }
@@ -392,8 +399,9 @@ final class Session {
         guard export?.running != true else { return false }
         let there = Self.home.flatMap { $0 == timeline ? nil : $0 }
         if there == nil { draft = nil }
-        let body: (inout Project) throws -> Void = { q in
+        let body: (inout Project) throws -> Void = { [open = openStacks] q in
             let was = q
+            Project.hand?.open = open
             try body(&q)
             q.musicToEnd(from: was)
             q.hear(since: was)
@@ -445,7 +453,7 @@ final class Session {
     /// `on`: the timeline that was seen when it was done.
     private func after(_ at: Double? = nil, on here: UUID, _ again: @escaping Change) {
         if timeline != here { settle(from: here) } else {
-            picked = p.still(picked, cut: cutAt)
+            picked = whole(p.still(picked, cut: cutAt))
             stage.show(played(p), at: at)
         }
         wantCopies()
@@ -537,7 +545,7 @@ final class Session {
         if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
         Files.learn(d)
         guard other else { return }
-        if timeline != here { settle(from: here) } else { picked = p.still(picked, cut: cutAt) }
+        if timeline != here { settle(from: here) } else { picked = whole(p.still(picked, cut: cutAt)) }
         var l = ShotList(shots: every)
         for v in d.project.videos { l.add(missing: v) }
         every = l.shots
