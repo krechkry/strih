@@ -239,7 +239,7 @@ extension Session {
     /// Selected things to the nearest track up or down that is free there.
     func shift(_ up: Int) {
         guard pickedCut == nil, let ids = held(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
-        if p.wholeStacks(ids).contains(where: { !$0.isLayersOnly }) { return Desk.shared.say(L("A Stack stays on the first track. Put a clip over it, or open it.", "Stack drží na první stopě. Klip můžeš dát nad něj, nebo Stack otevři."), bad: true) }
+        if p.wholeStacks(ids).contains(where: { !$0.isLayersOnly }) { return Desk.shared.say(L("A Stack stays on the first track. Put a clip over it, or open it.", "Skupina drží na první stopě. Klip můžeš dát nad ni, nebo ji otevři."), bad: true) }
         let pics = !p.picture.all.allSatisfy { !ids.contains($0.id) }
         guard let k = p.nearest(ids, way: up) else {
             let end = up > 0 ? L("It can't go higher from here.", "Výš už to odsud nejde.") : L("There is no room on the tracks below here.", "Na stopách pod tím tady není místo.")
@@ -270,7 +270,7 @@ extension Session {
         if let stamp { picked = Set(ids.map { .made(from: $0.uuidString, "copy", stamp.uuidString) }).intersection(p.things) }
         // the one thing that can't go along
         let out = was.stacks.contains { k in k.clipIDs.contains { ids.contains($0) } && k.clipIDs.contains { id in ids.contains(id) && !p.stacks.contains { $0.clipIDs.contains(id) } } }
-        if out, stamp == nil { Desk.shared.say(L("The clip is out of its Stack: what the Stack did to it stays with the rest of the Stack.", "Klip je venku ze Stacku: co s ním dělal celý Stack, zůstalo na zbytku Stacku.")) }
+        if out, stamp == nil { Desk.shared.say(L("The clip is out of its Stack: what the Stack did to it stays with the rest of the Stack.", "Klip je venku ze skupiny: co s ním dělala celá skupina, zůstalo na jejím zbytku.")) }
     }
 
     func jump(_ d: Int) {

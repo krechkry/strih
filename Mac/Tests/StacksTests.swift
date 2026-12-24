@@ -159,6 +159,33 @@ final class StacksTests: XCTestCase {
         XCTAssertEqual(a.project.stacks, b.project.stacks)
     }
 
+    /// The blade: a closed Stack is one thing, also when nothing is selected. An open one is cut like loose clips.
+    func testTheBlade() throws {
+        let (was, _, _, id) = try stacked()
+        var d = was
+        try go(&d) { try $0.cut([id], at: 13) }
+        XCTAssertEqual(d.project.stacks.count, 2)
+        XCTAssertEqual(d.project.audio.count, 1, "only the Stack was selected")
+        d = was
+        try go(&d) { try $0.cut([], at: 13) }
+        XCTAssertEqual(d.project.stacks.count, 2)
+        XCTAssertEqual(d.project.audio.count, 2)
+        // on a cut inside of it: nothing else is there to cut, the Stack parts
+        d = was
+        try go(&d) { $0.audio = [] }
+        try go(&d) { try $0.cut([], at: 10) }
+        XCTAssertEqual(d.project.stacks.count, 2)
+        d = was
+        try go(&d) { try $0.cut([], at: 13, open: [id]) }
+        XCTAssertEqual(d.project.stacks.count, 1)
+        XCTAssertEqual(d.project.members(d.project.stacks[0]).count, 4)
+        // selected but elsewhere: whatever lies under the playhead
+        d = was
+        try go(&d) { try $0.cut([id], at: 25) }
+        XCTAssertEqual(d.project.stacks.count, 1)
+        XCTAssertEqual(d.project.clips.count, 4)
+    }
+
     func testTrimGoesThroughClips() throws {
         var (d, c, t, id) = try stacked()
         let was = d.project

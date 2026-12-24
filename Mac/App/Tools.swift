@@ -295,7 +295,7 @@ extension Session {
         let texts = pickedLayers.filter(\.isText).count, pictures = p.clips.filter { picked.contains($0.id) && !$0.isGap }.count + pickedLayers.count - texts, sounds = p.audio.filter { picked.contains($0.id) }.count
         var all: [String] = []
         if pictures > 0 { all.append(Tongue.count(pictures, ("clip", "clips"), ("klip", "klipy", "klipů"))) }
-        if whole > 0 { all.append(Tongue.count(whole, ("Stack", "Stacks"), ("Stack", "Stacky", "Stacků"))) }
+        if whole > 0 { all.append(Tongue.count(whole, ("Stack", "Stacks"), ("skupina", "skupiny", "skupin"))) }
         if texts > 0 { all.append(Tongue.count(texts, ("text", "texts"), ("text", "texty", "textů"))) }
         if sounds > 0 { all.append(Tongue.count(sounds, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků"))) }
         if all.count == 1 { return texts > 0 || whole > 0 ? (all[0], "") : nil }

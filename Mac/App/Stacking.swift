@@ -24,8 +24,8 @@ extension Session {
         if p.isRigged { return L("The cameras of a podcast hold together already", "Kamery podcastu už drží pohromadě samy") }
         let some = p.inside(picked), whole = pickedStacks
         guard p.footage.count + p.overlays.count > 1 else { return L("It needs at least two things", "Jsou potřeba aspoň dvě věci") }
-        if whole.count == 1, picked.count == 1 { return L("Select something to add to the Stack too", "Vyber k tomu i to, co má do Stacku přijít") }
-        guard some.count > 1, let new = p.stackOf(some) else { return L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky") }
+        if whole.count == 1, picked.count == 1 { return L("Select something to add to the Stack too", "Vyber k tomu i to, co má do skupiny přijít") }
+        guard some.count > 1, let new = p.gathered(some) else { return L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky") }
         // (of clips on higher tracks only those that lie over something on the first one can go with it)
         return new.stack.clipIDs.isEmpty && new.stack.layerIDs.count < 2 ? L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky") : nil
     }
@@ -35,17 +35,17 @@ extension Session {
         guard let ids = free(picked) else { return }
         let id = UUID(), one = pickedStacks.count == 1 ? pickedStacks[0].id : id, many = pickedStacks.filter(\.hasLayer).count
         var made: (id: UUID, reached: Bool, dropped: Int)?
-        guard arrange(pickedStacks.count == 1 ? L("Add to the Stack", "Přidat do Stacku") : L("Make a Stack", "Udělat Stack"), { made = try $0.stackUp(ids, id: id) }) else { return }
+        guard arrange(pickedStacks.count == 1 ? L("Add to the Stack", "Přidat do skupiny") : L("Make a Stack", "Seskupit"), { made = try $0.stackUp(ids, id: id) }) else { return }
         openStacks.remove(one)
         stage.pause()
         picked = [one]
         // what came along or stayed out isn't left without a word
-        if made?.dropped ?? 0 > 0 { Desk.shared.say(L("Only what lies over the clips of the Stack can be in it, the rest stayed where it is.", "Ve Stacku může být jen to, co leží nad jeho klipy. Zbytek zůstal, kde je.")) }
-        else if made?.reached == true { Desk.shared.say(L("The clips between are in the Stack too.", "Klipy mezi nimi jsou ve Stacku taky.")) }
-        else if many > 0, one == id { Desk.shared.say(L("It is one new Stack. What the old ones did to their clips is gone, \(Act.undo.keyName) returns it.", "Je z toho jeden nový Stack. Co s klipy dělaly ty původní, je pryč, vrátí to \(Act.undo.keyName).")) }
+        if made?.dropped ?? 0 > 0 { Desk.shared.say(L("Only what lies over the clips of the Stack can be in it, the rest stayed where it is.", "Ve skupině může být jen to, co leží nad jejími klipy. Zbytek zůstal, kde je.")) }
+        else if made?.reached == true { Desk.shared.say(L("The clips between are in the Stack too.", "Klipy mezi nimi jsou ve skupině taky.")) }
+        else if many > 0, one == id { Desk.shared.say(L("It is one new Stack. What the old ones did to their clips is gone, \(Act.undo.keyName) returns it.", "Je z toho jedna nová skupina. Co s klipy dělaly ty původní, je pryč, vrátí to \(Act.undo.keyName).")) }
         else if UserDefaults.standard.object(forKey: "macToldStack") == nil {
             UserDefaults.standard.set(true, forKey: "macToldStack")
-            Desk.shared.say(L("Now it acts as one clip. A double click opens it, Esc closes it.", "Teď se chová jako jeden klip. Dvojklik ho otevře, Esc zavře."))
+            Desk.shared.say(L("Now it acts as one clip. A double click opens it, Esc closes it.", "Teď se to chová jako jeden klip. Dvojklik skupinu otevře, Esc ji zavře."))
         }
     }
 
@@ -53,7 +53,7 @@ extension Session {
         let some = pickedStacks.isEmpty ? [stackAround].compactMap { $0 } : pickedStacks
         guard !some.isEmpty, free(Set(some.map(\.id))) != nil else { return }
         let ids = some.map(\.id), inside = p.inside(Set(ids)), close = closeGaps
-        guard arrange(L("Take the Stack apart", "Rozpustit Stack"), { q in for id in ids { try q.unstack(id, close: close) } }) else { return }
+        guard arrange(L("Take the Stack apart", "Odskupit"), { q in for id in ids { try q.unstack(id, close: close) } }) else { return }
         picked = inside
     }
 
@@ -86,7 +86,7 @@ extension Session {
         let all = p.clips.map(\.id)
         // (from the ends inwards, so more clips at an end can go at once)
         let order = some.sorted { a, b in (all.firstIndex(of: a) ?? -1) > (all.firstIndex(of: b) ?? -1) }
-        arrange(L("Take out of the Stack", "Vyndat ze Stacku")) { q in
+        arrange(L("Take out of the Stack", "Vyndat ze skupiny")) { q in
             var rest = order
             while !rest.isEmpty {
                 guard let k = rest.firstIndex(where: { q.whyStays($0) == nil }) else { throw EditError((q.whyStays(rest[0]) ?? "")) }
@@ -113,7 +113,7 @@ extension Session {
         func add(_ a: Act) { let i = ClosureItem(a.titleNow) { a.run() }; i.can = { a.isPossible }; i.on = { a.isOn }; m.addItem(i) }
         func add(_ title: String, _ can: Bool = true, _ go: @escaping () -> Void) { let i = ClosureItem(title, go); i.can = { can }; m.addItem(i) }
         let line = { m.addItem(.separator()) }
-        add(open ? L("Close the Stack", "Zavřít Stack") : L("Open the Stack", "Otevřít Stack")) { [self] in open ? close(stack: id) : self.open(stack: id) }
+        add(open ? L("Close the Stack", "Zavřít skupinu") : L("Open the Stack", "Otevřít skupinu")) { [self] in open ? close(stack: id) : self.open(stack: id) }
         add(.unstack)
         line()
         add(L("Cut here", "Rozdělit tady")) { [self] in split([id], at: t) }
@@ -136,11 +136,11 @@ extension Session {
     func stackItems(_ id: UUID) -> [NSMenuItem] {
         var out: [NSMenuItem] = []
         func add(_ title: String, _ go: @escaping () -> Void) { out.append(ClosureItem(title, go)) }
-        if picked.count > 1, whyNoStack == nil { add(pickedStacks.count == 1 ? L("Add to the Stack", "Přidat do Stacku") : L("Make a Stack", "Udělat Stack") + "  " + Act.stack.keyName) { [self] in stackUp() } }
+        if picked.count > 1, whyNoStack == nil { add(pickedStacks.count == 1 ? L("Add to the Stack", "Přidat do skupiny") : L("Make a Stack", "Seskupit") + "  " + Act.stack.keyName) { [self] in stackUp() } }
         if let s = p.stack(with: id), openStacks.contains(s.id) {
             let some = picked.contains(id) ? picked : [id]
-            if p.whyStays(id) == nil || some.count > 1 { add(L("Take out of the Stack", "Vyndat ze Stacku")) { [self] in leaveStack(some) } }
-            add(L("Close the Stack", "Zavřít Stack")) { [self] in close(stack: s.id) }
+            if p.whyStays(id) == nil || some.count > 1 { add(L("Take out of the Stack", "Vyndat ze skupiny")) { [self] in leaveStack(some) } }
+            add(L("Close the Stack", "Zavřít skupinu")) { [self] in close(stack: s.id) }
         }
         return out
     }
@@ -172,7 +172,7 @@ struct StackPart: View {
     let s: Session, all: [ClipStack]
     var body: some View {
         let p = s.p, one = all[0]
-        Fold(title: "Stack", fixed: true) {
+        Fold(title: L("In the Stack", "Ve skupině"), fixed: true) {
             if all.count == 1 {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(rows(one, p)) { r in
@@ -183,19 +183,19 @@ struct StackPart: View {
                             Text(r.long.secs).font(.small.monospacedDigit()).foregroundStyle(Ink.faint)
                             let why = p.whyStays(r.id)
                             Button { s.leaveStack([r.id]) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 16) }.buttonStyle(Plain(bare: true)).disabled(why != nil).opacity(why == nil ? 1 : 0.25)
-                                .help(why ?? L("Take out of the Stack", "Vyndat ze Stacku")).accessibilityLabel(L("Take \(r.name) out of the Stack", "Vyndat \(r.name) ze Stacku"))
+                                .help(why ?? L("Take out of the Stack", "Vyndat ze skupiny")).accessibilityLabel(L("Take \(r.name) out of the Stack", "Vyndat \(r.name) ze skupiny"))
                         }.frame(height: 22)
                     }
                 }
             }
             HStack(spacing: 6) {
                 if all.count == 1 { Button { s.open(stack: one.id) } label: { Text(L("Open", "Otevřít")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(L("Change its clips one by one. A double click on the timeline does the same, Esc closes it.", "Upravovat klipy po jednom. Totéž dvojklik na timeline, Esc zavře.")) }
-                Button { s.unstack() } label: { Text(L("Take apart", "Rozpustit")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(Act.unstack.hint())
+                Button { s.unstack() } label: { Text(L("Take apart", "Odskupit")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(Act.unstack.hint())
             }.padding(.top, 2)
             if !s.stackedClips.isEmpty {
                 HStack(spacing: 6) {
-                    Button { s.fitStack(true) } label: { Text(L("Fill with all", "Vyplnit všemi")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(L("Every clip in it fills the frame", "Každý klip ve Stacku vyplní rám"))
-                    Button { s.fitStack(false) } label: { Text(L("All whole", "Všechny celé")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(L("Every clip in it is seen whole", "Každý klip ve Stacku je vidět celý"))
+                    Button { s.fitStack(true) } label: { Text(L("Fill with all", "Vyplnit všemi")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(L("Every clip in it fills the frame", "Každý klip ve skupině vyplní rám"))
+                    Button { s.fitStack(false) } label: { Text(L("All whole", "Všechny celé")).frame(maxWidth: .infinity) }.buttonStyle(Plain()).help(L("Every clip in it is seen whole", "Každý klip ve skupině je vidět celý"))
                 }.place(.fill)
             }
         }
@@ -217,7 +217,7 @@ struct StackSpeedPart: View {
         Fold(tool: .speed, changed: all.contains { abs($0.speed - 1) > 0.001 }, reset: { s.setStackSpeed(ids, 1) }, fixed: true) {
             Choice(pick: Binding { mixed ? -1 : one.speed } set: { s.setStackSpeed(ids, $0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
             Dial(title: L("Exactly", "Přesně"), value: one.speed, range: 0.05...15, zero: 1, unit: "%", mixed: mixed, live: { s.tryStackSpeed(ids, $0) }, done: { s.keepPreview(Tool.speed.name, settled: true) })
-            Text(L("Everything in the Stack goes faster or slower, on top of the speed of each clip.", "Zrychlí nebo zpomalí všechno ve Stacku, k vlastní rychlosti klipů navíc.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            Text(L("Everything in the Stack goes faster or slower, on top of the speed of each clip.", "Zrychlí nebo zpomalí celou skupinu, k vlastní rychlosti klipů navíc.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

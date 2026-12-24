@@ -60,6 +60,42 @@ extension Project {
 
     // MARK: Together and apart
 
+    // (the iPhone's `Project.stackOf` from 1.6, under another name until the shared code here has it too)
+    /// The new Stack the picked clips and layers make, nil when they can't: the clips and every clip between them, or
+    /// two layers or more on their own. A picked layer that sits elsewhere than over the picked clips takes the clips
+    /// between in as well (`reached`), so any two things make a Stack; `dropped`: layers over no clip at all.
+    func gathered(_ ids: Set<UUID>) -> (stack: ClipStack, reached: Bool, dropped: Int)? {
+        let picked = overlays.filter { ids.contains($0.id) }
+        let idx = clips.indices.filter { ids.contains(clips[$0].id) && !clips[$0].isGap }
+        guard var a = idx.min(), var b = idx.max() else {
+            guard picked.count >= 2 else { return nil }
+            var st = ClipStack(clipIDs: [])
+            st.layerIDs = picked.map(\.id)
+            return (st, false, 0)
+        }
+        let starts = clipStarts
+        let a0 = a, b0 = b
+        var fits: [UUID] = []
+        for o in picked {
+            func under(_ i: Int) -> Bool {
+                min(o.end, starts[i] + clips[i].duration) - max(o.start, starts[i]) >= Self.stackJoinOverlap - 1e-6
+            }
+            let span = min(o.end, starts[b0] + clips[b0].duration) - max(o.start, starts[a0])
+            if span >= Self.stackJoinOverlap - 1e-6 { fits.append(o.id); continue }
+            // the nearest clip it does sit over
+            if let i = clips.indices.filter(under).min(by: { max(a0 - $0, $0 - b0) < max(a0 - $1, $1 - b0) }) {
+                a = min(a, i)
+                b = max(b, i)
+                fits.append(o.id)
+            }
+        }
+        // one clip makes a Stack only with a layer
+        guard b > a || !fits.isEmpty else { return nil }
+        var st = ClipStack(clipIDs: clips[a...b].map(\.id))
+        st.layerIDs = fits
+        return (st, a < a0 || b > b0, picked.count - fits.count)
+    }
+
     /// Anything picked becomes a Stack: clips with all that is between them, layers over them, or layers alone. With one
     /// Stack among them the others come into it and its look stays. `reached`: clips between came along, `dropped`: layers
     /// that lie over none of the clips.
@@ -67,8 +103,8 @@ extension Project {
     mutating func stackUp(_ ids: Set<UUID>, id: UUID) throws -> (id: UUID, reached: Bool, dropped: Int) {
         guard !isRigged else { throw EditError(L("The cameras of a podcast hold together already.", "Kamery podcastu už drží pohromadě samy.")) }
         let some = inside(ids), old = stacks.filter { ids.contains($0.id) }
-        guard let new = stackOf(some) else {
-            if old.count == 1, some == members(old[0]) { throw EditError(L("Select something to add to the Stack too.", "Vyber k tomu i to, co má do Stacku přijít.")) }
+        guard let new = gathered(some) else {
+            if old.count == 1, some == members(old[0]) { throw EditError(L("Select something to add to the Stack too.", "Vyber k tomu i to, co má do skupiny přijít.")) }
             throw EditError(some.count < 2 ? L("Select at least two things: clips, texts or pictures.", "Vyber aspoň dvě věci: klipy, texty nebo obrázky.") : L("The text or picture has to lie over the clip.", "Text nebo obrázek musí ležet nad klipem."))
         }
         var st = new.stack
@@ -84,7 +120,7 @@ extension Project {
 
     /// Apart again: the clips and layers stay where they are, what the Stack did to all of them goes.
     mutating func unstack(_ id: UUID, close: Bool = false) throws {
-        guard let s = stack(named: id) else { throw EditError(L("The Stack isn't there any more.", "Stack už tu není.")) }
+        guard let s = stack(named: id) else { throw EditError(L("The Stack isn't there any more.", "Skupina už tu není.")) }
         // (at their own speed the clips are as long as they were)
         if abs(s.speed - 1) > 1e-6 { setStackSpeed(id, 1, close: close) }
         stacks.removeAll { $0.id == id }
@@ -93,10 +129,10 @@ extension Project {
 
     /// Why this clip or layer can't leave its Stack. nil: it can.
     func whyStays(_ id: UUID) -> String? {
-        guard let s = stack(with: id) else { return L("It is in no Stack.", "V žádném Stacku není.") }
+        guard let s = stack(with: id) else { return L("It is in no Stack.", "V žádné skupině není.") }
         let mine = clips.filter { s.clipIDs.contains($0.id) && !$0.isGap }.map(\.id)
-        if members(s).count < 2 { return L("It is the only thing in the Stack.", "Je ve Stacku sám.") }
-        if let k = mine.firstIndex(of: id), k > 0, k < mine.count - 1 { return L("Only the first or the last clip can leave the Stack.", "Ze Stacku může jen první nebo poslední klip.") }
+        if members(s).count < 2 { return L("It is the only thing in the Stack.", "Nic jiného ve skupině není.") }
+        if let k = mine.firstIndex(of: id), k > 0, k < mine.count - 1 { return L("Only the first or the last clip can leave the Stack.", "Ze skupiny jde vyndat jen první nebo poslední klip.") }
         return nil
     }
     /// A clip at an end of its Stack or a layer stands by itself again, where it is.
@@ -207,8 +243,8 @@ extension Project {
     /// A Stack cut in two at `t` with everything that plays there. Both halves look as the whole did.
     @discardableResult
     mutating func splitStack(_ id: UUID, at t: Double) throws -> UUID {
-        guard let s = stack(named: id), let span = stackTime(s) else { throw EditError(L("The Stack isn't there any more.", "Stack už tu není.")) }
-        let why = EditError(L("Put the playhead inside the Stack.", "Posuň playhead dovnitř Stacku."))
+        guard let s = stack(named: id), let span = stackTime(s) else { throw EditError(L("The Stack isn't there any more.", "Skupina už tu není.")) }
+        let why = EditError(L("Put the playhead inside the Stack.", "Posuň playhead dovnitř skupiny."))
         guard t > span.start + 0.05, t < span.end - 0.05 else { throw why }
         let mine = members(s), had = Set(overlays.map(\.id))
         let under = Set(picture.all.filter { mine.contains($0.id) && t > $0.start + 0.05 && t < $0.end - 0.05 }.map(\.id))

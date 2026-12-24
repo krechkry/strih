@@ -88,7 +88,7 @@ enum Act: String, CaseIterable {
         case .chapters: L("Add parts of the video first", "Nejdřív přidej části videa")
         case .tidy: L("There is only one track", "Je tu jen jedna stopa")
         case .stack: s?.whyNoStack ?? ""
-        case .unstack: L("Select a Stack", "Vyber Stack")
+        case .unstack: L("Select a Stack", "Vyber skupinu")
         default: L("Select something", "Něco vyber")
         }
     }
@@ -122,8 +122,8 @@ enum Act: String, CaseIterable {
         case .nudgeBack: L("Move one frame back", "Posunout o snímek zpátky")
         case .nudgeOn: L("Move one frame forward", "Posunout o snímek dopředu")
         case .duplicate: Tool.duplicate.name
-        case .stack: L("Make a Stack", "Udělat Stack")
-        case .unstack: L("Take the Stack apart", "Rozpustit Stack")
+        case .stack: L("Make a Stack", "Seskupit")
+        case .unstack: L("Take the Stack apart", "Odskupit")
         case .trackUp: L("Move up a track", "O stopu výš")
         case .trackDown: L("Move down a track", "O stopu níž")
         case .keyframe: L("Add or remove a keyframe", "Přidat nebo smazat keyframe")

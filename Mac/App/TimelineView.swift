@@ -76,7 +76,7 @@ final class TimelineView: NSView {
 
     private let board = CALayer(), bands = CALayer(), upper = CALayer(), lower = CALayer(), top = CALayer(), divide = CALayer()
     /// Clips of the picture tracks. Transitions, cuts and the button on them lie over all of them.
-    private let films = CALayer()
+    private let films = CALayer(), frames = CALayer()
     /// Where each side is scrolled, when not all of its tracks fit.
     private let bars = [CALayer(), CALayer()]
     private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer()
@@ -105,7 +105,7 @@ final class TimelineView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer!.masksToBounds = true
-        for l in [board, bands, upper, lower, films, joins, divide, top, snapLine, dropLine, marked, playhead, lasso, fresh, cutLine] { l.actions = Box.still }
+        for l in [board, bands, upper, lower, films, frames, joins, divide, top, snapLine, dropLine, marked, playhead, lasso, fresh, cutLine] { l.actions = Box.still }
         board.masksToBounds = true
         layer!.addSublayer(board)
         board.addSublayer(bands)
@@ -113,7 +113,7 @@ final class TimelineView: NSView {
         board.addSublayer(fresh)
         // (each side ends at the line, what is scrolled doesn't go over it)
         for l in [upper, lower] { l.masksToBounds = true; board.addSublayer(l) }
-        for l in [films, joins, cutLine, plus] as [CALayer] { upper.addSublayer(l) }
+        for l in [films, frames, joins, cutLine, plus] as [CALayer] { upper.addSublayer(l) }
         board.addSublayer(divide)
         for l in bars { l.actions = Box.still; l.cornerRadius = 1.5; l.isHidden = true; board.addSublayer(l) }
         board.addSublayer(rulerLayer)
@@ -507,7 +507,7 @@ final class TimelineView: NSView {
         for l in [bands, top] { l.frame = board.bounds }
         // (what lies in them keeps the places of the whole timeline)
         for (l, sound) in [(upper, false), (lower, true)] { let f = side(sound); l.bounds = f; l.position = CGPoint(x: f.midX, y: f.midY) }
-        for l in [films, joins] { l.frame = board.bounds }
+        for l in [films, frames, joins] { l.frame = board.bounds }
         heads.frame = CGRect(x: 0, y: 0, width: Self.head, height: bounds.height)
         let held = { if case .line = drag { true } else { near == .line } }()
         heads.show(rows, top: rows.map(top), split: split, roof: roof, held: held)
@@ -641,7 +641,7 @@ final class TimelineView: NSView {
             for i in items where own.contains(i.id) { if let f = places[i.id] { floors.append(f) } }
             guard !floors.isEmpty else { continue }
             seen.insert(x.id)
-            let w = wraps[x.id] ?? { let n = StackFrame(); wraps[x.id] = n; films.addSublayer(n); return n }()
+            let w = wraps[x.id] ?? { let n = StackFrame(); wraps[x.id] = n; frames.addSublayer(n); return n }()
             // the sign lies on its lowest floor, at the right end of what is seen of it
             let base = floors[0], size = StackFrame.sign, right = min(base.maxX, wide)
             let room = right - max(0, base.minX) > size.width + 34 && base.height >= size.height + 4
@@ -649,7 +649,6 @@ final class TimelineView: NSView {
             let locked = p.locked.contains(x.id)
             if let at, !locked { signs.append((x.id, at)) }
             w.show(floors, sign: at, open: open, picked: s.picked.contains(x.id), over: near == .sign(x.id), scale: scale)
-            w.zPosition = drag == nil ? 3 : 2.5
         }
         for (id, w) in wraps where !seen.contains(id) { w.removeFromSuperlayer(); wraps[id] = nil }
     }
@@ -1309,7 +1308,7 @@ final class TimelineView: NSView {
             to.up = max(min(lane(at: at.y), most) - from, 1 - low)
             if let l = Set(m.items.compactMap { if case .pic(let l) = $0.kind { l + to.up } else { nil } }).first(where: { p.lockedLane($0) }) { note = L("\(sorts.name(l)) is locked", "Stopa \(sorts.name(l)) je zamčená"); to.up = 0 }
             // the clips of a Stack lie on the first track, that is where the file keeps them
-            if m.items.contains(where: { $0.stack != nil }) { (hint, to.up) = (to.up == 0 || m.grab.owner != nil && lane(at: at.y) == from ? nil : L("a Stack stays on this track", "Stack drží na téhle stopě"), 0) }
+            if m.items.contains(where: { $0.stack != nil }) { (hint, to.up) = (to.up == 0 || m.grab.owner != nil && lane(at: at.y) == from ? nil : L("a Stack stays on this track", "skupina drží na téhle stopě"), 0) }
             to.lane = m.items.contains { $0.stack != nil } ? 1 : from + to.up
         } else if case .sound(let from) = m.grab.kind {
             let low = m.items.compactMap { if case .sound(let l) = $0.kind { l } else { nil } }.min() ?? from

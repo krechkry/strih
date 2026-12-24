@@ -29,6 +29,7 @@ extension Session {
 
     /// The playhead comes to a thing that isn't under it.
     func come(to id: UUID) {
+        if p.stack(named: id) != nil { return show([id]) }
         guard let (_, x) = p.picture.find(id), stage.time < x.start - 0.001 || stage.time >= x.end - 0.02 else { return }
         stage.seek(x.start + min(0.5, x.length / 2))
     }

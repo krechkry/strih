@@ -10,7 +10,7 @@ struct StackBlock {
     var id: UUID, parts: [Part], length: Double, things: Int, speed: Double, keyframes: [Keyframe], volume: Double, dressed: Bool
     @MainActor var name: String {
         let n = Tongue.count(things, ("thing", "things"), ("věc", "věci", "věcí"))
-        return "Stack, " + n + (abs(speed - 1) > 0.001 ? "  " + Bend.name(speed) : "") + (dressed ? "  fx" : "")
+        return L("Stack", "Skupina") + ", " + n + (abs(speed - 1) > 0.001 ? "  " + Bend.name(speed) : "") + (dressed ? "  fx" : "")
     }
     var isOff: Bool { parts.allSatisfy(\.clip.isOff) }
     var sounds: Bool { volume > 0.0005 && parts.contains { !$0.clip.still && $0.clip.volume > 0.0005 && !$0.clip.isOff } }
@@ -27,7 +27,7 @@ struct StackBlock {
         guard let t = p.stackTime(s), let first = mine.first else { return nil }
         parts = mine.map { Part(clip: $0.clip, start: $0.start - first.start) }
         (id, length, things, speed) = (s.id, max(0, (mine.last?.end ?? t.end) - first.start), p.members(s).count, s.speed)
-        (keyframes, volume, dressed) = (s.keyframes, s.volume, s.hasLayer)
+        (keyframes, volume, dressed) = (s.keyframes, s.volume, s.filter != nil || !s.shownFXs.isEmpty)
     }
 }
 
@@ -40,7 +40,6 @@ final class StackFrame: CALayer {
         super.init()
         for l in [line, plate, icon] as [CALayer] { l.actions = Box.still; addSublayer(l) }
         actions = Box.still
-        zPosition = 3
         line.fillColor = nil
         line.lineWidth = 1.5
         plate.cornerRadius = 5
@@ -55,13 +54,6 @@ final class StackFrame: CALayer {
         let p = CGMutablePath()
         // (closed it goes around every floor, so what else lies between them isn't taken for a part of it)
         for f in open ? [all] : floors { p.addRoundedRect(in: f.offsetBy(dx: -all.minX, dy: -all.minY).insetBy(dx: 0.75, dy: 0.75), cornerWidth: min(5, f.width / 2 - 1), cornerHeight: min(5, f.height / 2 - 1)) }
-        if !open, floors.count > 1, let base = floors.first {
-            // the floors hold together
-            for f in floors.dropFirst() where f.maxY < base.minY {
-                let x = min(max(f.midX, base.minX + 3), base.maxX - 3) - all.minX
-                p.move(to: CGPoint(x: x, y: f.maxY - all.minY)); p.addLine(to: CGPoint(x: x, y: base.minY - all.minY))
-            }
-        }
         line.frame = bounds
         line.path = p
         line.strokeColor = (picked ? Ink.nsPick : Ink.nsText.withAlphaComponent(over ? 0.95 : 0.7)).cgColor

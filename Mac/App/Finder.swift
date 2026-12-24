@@ -122,7 +122,7 @@ extension Session {
     /// What a tool would work on, in words.
     var aimName: String? {
         switch kind {
-        case .stack: return pickedStacks.count == 1 ? "Stack" : pickedWords?.title
+        case .stack: return pickedStacks.count == 1 ? L("Stack", "Skupina") : pickedWords?.title
         case .clips, .layers:
             if picked.count > 1 { return Tongue.count(picked.count, ("clip", "clips"), ("klip", "klipy", "klipů")) }
             return pickedClips.first.map { Files.name($0.mediaFile) } ?? p.overlays.first { picked.contains($0.id) }?.kind.mediaFile.map { Files.name($0) }
@@ -164,8 +164,8 @@ extension Session {
     /// Why the tool can't be used now. nil: it can.
     func why(_ t: Tool) -> String? {
         if t == .stack { return whyNoStack }
-        if t == .openStack { return pickedStack == nil && stackAround == nil ? L("Select a Stack", "Vyber Stack") : nil }
-        if t == .unstack { return pickedStacks.isEmpty && stackAround == nil ? L("Select a Stack", "Vyber Stack") : nil }
+        if t == .openStack { return pickedStack == nil && stackAround == nil ? L("Select a Stack", "Vyber skupinu") : nil }
+        if t == .unstack { return pickedStacks.isEmpty && stackAround == nil ? L("Select a Stack", "Vyber skupinu") : nil }
         if t == .slip { return p.footage.isEmpty && p.audio.isEmpty ? L("Put a shot on the timeline first", "Nejdřív dej na timeline záběr") : nil }
         if tools.contains(t) || Self.whole.contains(t) {
             if can(t) { return nil }
@@ -178,7 +178,7 @@ extension Session {
         }
         let under = reached(t)
         if t == .adjust, kind == .none, coat != nil { return nil }
-        if under.count == 1, let x = p.stack(with: under[0].id), !openStacks.contains(x.id) { return stackTools([x]).contains(t) ? nil : L("Open the Stack first", "Nejdřív otevři Stack") }
+        if under.count == 1, let x = p.stack(with: under[0].id), !openStacks.contains(x.id) { return stackTools([x]).contains(t) ? nil : L("Open the Stack first", "Nejdřív otevři skupinu") }
         if !under.isEmpty, clipTools(under).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
         return switch t {
         case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")
