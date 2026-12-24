@@ -90,7 +90,7 @@ final class Finder {
             }
             let cut = s.joint
             for c in CutTransition.groups.flatMap(\.1) {
-                out.append(Found(id: "cut.\(c.key)", title: c.name, note: cut == nil ? "" : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
+                out.append(Found(id: "cut.\(c.key)", title: c.name, note: cut == nil ? "" : s.pickedCut != nil ? L("On the picked cut", "Na označený střih") : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
                                  isOn: cut?.cut?.key == c.key, why: cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil) { s.transition(c) })
             }
             let mine = MyFilterStore.load().map { ($0.id, $0.name) } + LUTLibrary.files().map { (FilterLibrary.lutID($0), LUTLibrary.title($0)) }

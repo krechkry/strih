@@ -260,6 +260,7 @@ extension Session {
     }
     /// The selected clips, on any track.
     var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
+    private var chosenCut: Project.Joint? { pickedCut.flatMap { id in p.joints.first { $0.id == id } } }
     private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
 
     /// Only what really does something with what is selected.
@@ -274,6 +275,8 @@ extension Session {
         case .text: return [.split, .duplicate, .words, .style, .captions, .blend, .off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
         case .sounds: return [.split] + (p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
+        // (a cut: what can be done with it)
+        case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
         case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
         }
     }
@@ -315,7 +318,7 @@ extension Session {
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
-        case .transition: pickedClips.contains { $0.cut != nil }
+        case .transition: pickedClips.contains { $0.cut != nil } || chosenCut?.cut != nil
         case .crop: looks.contains { $0.crop?.keepsAll == false }
         case .key: looks.contains { $0.key != nil }
         case .mask: looks.contains { $0.mask != nil }
