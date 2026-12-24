@@ -87,7 +87,7 @@ struct BuiltComposition {
     let duration: Double
     /// Where the end card starts (the end of the last clip), when there is one.
     var cardStart: Double? = nil
-    /// Clips, video layers and sounds whose file is here but can't be opened (a stand-in plays instead of the clips).
+    /// Clips, layers and sounds whose file is here but can't be opened (a stand-in plays instead of the clips).
     var unopened: [UUID] = []
     /// Video layers a lighter preview leaves out.
     var layersLeftOut = 0
@@ -285,18 +285,6 @@ enum CompositionBuilder {
         Proxies.ready(file).flatMap { DamagedMedia.isLeftOut($0, .picture) ? nil : $0 }
     }
 
-    /// A file that is here but can't be opened at all (empty, or only half of it).
-    private static func wontOpen(_ asset: AVURLAsset) async -> Bool {
-        do {
-            _ = try await asset.load(.tracks)
-            return false
-        } catch {
-            guard DamagedMedia.isDamage(error) else { return false }
-            DamagedMedia.leaveOut(asset.url, .file)
-            return true
-        }
-    }
-
     /// The video track to read, from the preview's light copy when it opens (a bad copy is thrown away).
     private static func picture(_ asset: AVURLAsset, light: URL?) async throws -> (asset: AVURLAsset, track: AVAssetTrack)? {
         if let light {
@@ -488,7 +476,7 @@ enum CompositionBuilder {
             var clip = original
             var asset = AVURLAsset(url: Paths.mediaURL(original.mediaFile))
             // (nor does one whose file is here but broken: it used to take the whole preview with it)
-            let missing = MissingClip.isMissing(original), broken = missing ? false : await Self.wontOpen(asset)
+            let missing = MissingClip.isMissing(original), broken = missing ? false : await DamagedMedia.wontOpen(asset)
             if missing || broken, let stand = await MissingClip.url() {
                 clip = MissingClip.standIn(for: original, file: stand.lastPathComponent)
                 asset = AVURLAsset(url: stand)
@@ -584,9 +572,10 @@ enum CompositionBuilder {
             return (p, .zero)
         }
         for o in project.overlays.sorted(by: { $0.start < $1.start }) {
+            if case .image(let file) = o.kind, !o.isOff, DamagedMedia.pictureWontOpen(Paths.mediaURL(file)) { unopened.append(o.id) }
             guard case .video(let file, _, let inPoint) = o.kind, !o.isOff, o.start < contentEnd.seconds else { continue }
             let asset = AVURLAsset(url: Paths.mediaURL(file))
-            if await Self.wontOpen(asset) { unopened.append(o.id); continue }
+            if await DamagedMedia.wontOpen(asset) { unopened.append(o.id); continue }
             guard !DamagedMedia.isLeftOut(asset.url, .picture),
                   let (videoAsset, src) = try? await Self.picture(asset, light: preview ? Self.lightCopy(file) : nil),
                   let loaded = try? await src.load(.preferredTransform, .timeRange, .formatDescriptions)
@@ -739,7 +728,7 @@ enum CompositionBuilder {
             // cleaned speech (same timing as the file) when the sound has it and it's made
             let file = AVURLAsset(url: Paths.mediaURL(a.file))
             guard let (asset, src) = await Self.sound(file, clean: SpeechCleanup.readyURL(a)) else {
-                if await Self.wontOpen(file) { unopened.append(a.id) }
+                if await DamagedMedia.wontOpen(file) { unopened.append(a.id) }
                 continue
             }
             guard let (range, formats) = try? await src.load(.timeRange, .formatDescriptions),

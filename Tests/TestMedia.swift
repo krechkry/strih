@@ -150,6 +150,18 @@ enum TestMedia {
         return name
     }
 
+    /// The first part of a video that has its table of contents in front, like downloads do: it opens as if it were whole.
+    static func cutOff(_ file: String, keep: Double) async throws -> String {
+        let whole = "test-\(UUID().uuidString).mp4", name = "test-\(UUID().uuidString).mp4"
+        let s = try XCTUnwrap(AVAssetExportSession(asset: AVURLAsset(url: Paths.mediaURL(file)), presetName: AVAssetExportPresetPassthrough))
+        s.shouldOptimizeForNetworkUse = true
+        try await s.export(to: Paths.mediaURL(whole), as: .mp4)
+        defer { remove([whole]) }
+        let d = try Data(contentsOf: Paths.mediaURL(whole))
+        try d.prefix(Int(Double(d.count) * keep)).write(to: Paths.mediaURL(name))
+        return name
+    }
+
     /// Not a video or sound at all, whatever its name says.
     static func rubbish(_ ext: String) throws -> String {
         let name = "test-\(UUID().uuidString)." + ext

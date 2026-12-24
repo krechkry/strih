@@ -2,6 +2,86 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "The GIF at %@ is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF v čase %@ je poškozený, video hraje bez něj. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "The picture at %@ is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázek v čase %@ je poškozený, video hraje bez něj. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "the GIF at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF v čase %@"
+          }
+        }
+      }
+    },
+    "the picture at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "obrázek v čase %@"
+          }
+        }
+      }
+    },
+    "For support: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro podporu: %@"
+          }
+        }
+      }
+    },
+    "Something will be missing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Něco bude chybět"
+          }
+        }
+      }
+    },
+    "Export anyway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesto exportovat"
+          }
+        }
+      }
+    },
+    "Add it again and it will be there.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Když to přidáš znovu, ve videu to bude."
+          }
+        }
+      }
+    },
     "The sound “%@” is damaged, so it's left out. Add it again.": {
       "localizations": {
         "cs": {
@@ -118,6 +198,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "video klipu %lld"
+          }
+        }
+      }
+    },
+    "the sound of the video layer at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zvuk vrstvy s videem v čase %@"
+          }
+        }
+      }
+    },
+    "the picture of clip %lld from %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "obraz klipu %lld od %@"
           }
         }
       }

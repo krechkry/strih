@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 
 /// Files that open but can't be played through, because their data is broken somewhere (a copy cut off by a full
 /// disk, a damaged download). One of them in the project stopped the whole preview, every time, also after the app was
@@ -45,7 +46,7 @@ enum DamagedMedia {
     }
 
     static func forgetAll() {
-        lock.lock(); marks = [:]; thrown = []; lock.unlock()
+        lock.lock(); marks = [:]; thrown = []; fine = [:]; spots = [:]; lock.unlock()
     }
 
     // MARK: Which errors are the file's fault
@@ -72,7 +73,7 @@ enum DamagedMedia {
     struct Suspect {
         enum Owner: Equatable {
             case clip(Int)              // its number on the timeline, from 1
-            case layer
+            case layer(gif: Bool)
             case sound(String)          // its name
         }
         let url: URL
@@ -92,8 +93,10 @@ enum DamagedMedia {
 
     struct Found {
         let suspect: Suspect
-        /// Timeline seconds where it breaks.
-        let at: Double
+        /// Source seconds where it breaks.
+        let source: Double
+        /// The same on the timeline.
+        var at: Double { suspect.place(source) }
     }
 
     /// Everything the preview (or an `export`, which reads the originals) reads for this project, without what is left
@@ -138,10 +141,10 @@ enum DamagedMedia {
             let k = max(to - inPoint, 0.001) / max(o.duration, 0.001)
             let place: @Sendable (Double) -> Double = { o.start + ($0 - inPoint) / k }
             let light = lightCopy(name)
-            add(Suspect(url: light ?? file, part: .picture, owner: .layer, own: light != nil, from: inPoint, to: to,
+            add(Suspect(url: light ?? file, part: .picture, owner: .layer(gif: o.loop != nil), own: light != nil, from: inPoint, to: to,
                         start: o.start, end: o.end, place: place))
             if o.volume > 0.001 {
-                add(Suspect(url: file, part: .sound, owner: .layer, own: false, from: inPoint, to: to, start: o.start, end: o.end, place: place))
+                add(Suspect(url: file, part: .sound, owner: .layer(gif: false), own: false, from: inPoint, to: to, start: o.start, end: o.end, place: place))
             }
         }
         for a in p.audio where !a.isOff && a.volume > 0.001 {
@@ -169,7 +172,7 @@ enum DamagedMedia {
             for s in group {
                 if Task.isCancelled { return [] }
                 if Date() > until { return out }
-                if let at = await breaks(s.url, s.part, from: s.from, to: s.to, until: until) { out.append(Found(suspect: s, at: s.place(at))) }
+                if let at = await breaks(s.url, s.part, from: s.from, to: s.to, until: until) { out.append(Found(suspect: s, source: at)) }
             }
             if !out.isEmpty { return out }
         }
@@ -206,25 +209,60 @@ enum DamagedMedia {
             out.alwaysCopiesSampleData = false
             guard reader.canAdd(out) else { return nil }
             reader.add(out)
-            guard reader.startReading() else { return blames(reader.error) ? from : nil }
-            return readOut(reader, out, from: from, until: until)
+            return await watched(reader, out, from: from, until: until)
         } catch {
             return blames(error) ? from : nil
         }
     }
 
-    private static func readOut(_ reader: AVAssetReader, _ out: AVAssetReaderTrackOutput, from: Double, until: Date) -> Double? {
-        var last = from
-        var more = true
-        while more {
-            autoreleasepool {
-                if Task.isCancelled || Date() > until { reader.cancelReading(); more = false; return }
-                guard let s = out.copyNextSampleBuffer() else { more = false; return }
-                let t = s.presentationTimeStamp.seconds
-                if t.isFinite { last = max(last, t) }
-            }
+    /// Seconds without a single frame or piece of sound after which a file counts as damaged: iOS waits for the rest of
+    /// some cut off files forever.
+    nonisolated(unsafe) static var patience = 6.0
+
+    /// How far a reading got, for whoever watches it.
+    private final class Reading: @unchecked Sendable {
+        private let lock = NSLock()
+        private var last: Double
+        private var moved = Date()
+        private var stopped = false
+        private var end: (broken: Double?, Bool)?
+
+        init(_ from: Double) { last = from }
+        func got(_ t: Double) { lock.withLock { if t.isFinite { last = max(last, t) }; moved = Date() } }
+        func finish(_ reader: AVAssetReader) {
+            let broken = reader.status == .failed && blames(reader.error)
+            lock.withLock { end = (broken ? last : nil, true) }
         }
-        return reader.status == .failed && blames(reader.error) ? last : nil
+        func stop() { lock.withLock { stopped = true } }
+        var isStopped: Bool { lock.withLock { stopped } }
+        var finished: (broken: Double?, Bool)? { lock.withLock { end } }
+        var reached: (at: Double, idle: Double) { lock.withLock { (last, Date().timeIntervalSince(moved)) } }
+    }
+
+    /// Reads it on a thread of its own (it can get stuck for good) and says where it broke, nil: it didn't, or there
+    /// was no time to get that far.
+    private static func watched(_ r: AVAssetReader, _ o: AVAssetReaderTrackOutput, from: Double, until: Date) async -> Double? {
+        nonisolated(unsafe) let reader = r, out = o
+        let state = Reading(from)
+        Thread.detachNewThread {
+            if reader.startReading() {
+                var more = true
+                while more, !state.isStopped {
+                    autoreleasepool {
+                        guard let s = out.copyNextSampleBuffer() else { more = false; return }
+                        state.got(s.presentationTimeStamp.seconds)
+                    }
+                }
+            }
+            if state.isStopped { reader.cancelReading() } else { state.finish(reader) }
+        }
+        while true {
+            if let f = state.finished { return f.broken }
+            if Task.isCancelled || Date() > until { state.stop(); return nil }
+            let now = state.reached
+            if now.idle > patience { state.stop(); return now.at }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     // MARK: Saying it
@@ -239,8 +277,9 @@ enum DamagedMedia {
 
     /// Puts each found file out of the way.
     static func handle(_ found: [Found]) {
-        for f in found where playsWithout(f) {
-            if f.suspect.own { throwAway(f.suspect.url, f.suspect.part) } else { leaveOut(f.suspect.url, f.suspect.part) }
+        for f in found {
+            if !playsWithout(f) { note(f.suspect.url, from: f.source, onward: false) }
+            else if f.suspect.own { throwAway(f.suspect.url, f.suspect.part) } else { leaveOut(f.suspect.url, f.suspect.part) }
         }
     }
 
@@ -252,8 +291,9 @@ enum DamagedMedia {
             switch (f.suspect.owner, f.suspect.part) {
             case (.sound(let name), _):
                 line = String(format: loc("The sound “%@” is damaged, so it's left out. Add it again."), name)
-            case (.layer, .picture), (.layer, .file):
-                line = String(format: loc("The video layer at %@ is damaged, so it's left out. Add it again."), clock(f.suspect.start))
+            case (.layer(let gif), .picture), (.layer(let gif), .file):
+                line = String(format: gif ? loc("The GIF at %@ is damaged, so it's left out. Add it again.")
+                                          : loc("The video layer at %@ is damaged, so it's left out. Add it again."), clock(f.suspect.start))
             case (.layer, .sound):
                 line = String(format: loc("The sound of the video layer at %@ is damaged, so it plays silent."), clock(f.suspect.start))
             case (.clip(let n), .sound):
@@ -271,9 +311,133 @@ enum DamagedMedia {
     static func unopened(_ id: UUID, in p: Project) -> String? {
         if let k = p.clips.firstIndex(where: { $0.id == id }) { return String(format: loc("The video of clip %lld can't be opened. Add it again."), k + 1) }
         if let o = p.overlays.first(where: { $0.id == id }) {
-            return String(format: loc("The video layer at %@ is damaged, so it's left out. Add it again."), clock(o.start))
+            let line = o.loop != nil ? loc("The GIF at %@ is damaged, so it's left out. Add it again.")
+                : o.kind.isVideo ? loc("The video layer at %@ is damaged, so it's left out. Add it again.")
+                : loc("The picture at %@ is damaged, so it's left out. Add it again.")
+            return String(format: line, clock(o.start))
         }
         return p.audio.first { $0.id == id }.map { String(format: loc("The sound “%@” is damaged, so it's left out. Add it again."), $0.name) }
+    }
+
+    // MARK: Files that won't open
+
+    /// Files that opened, so nobody opens them twice.
+    private nonisolated(unsafe) static var fine: [String: String] = [:]
+
+    /// A video or sound that is here but can't be opened at all (empty, or only half of it). It is left out from now on.
+    static func wontOpen(_ asset: AVURLAsset) async -> Bool {
+        if isLeftOut(asset.url, .file) { return true }
+        do {
+            _ = try await asset.load(.tracks)
+            opened(asset.url)
+            return false
+        } catch {
+            guard isDamage(error) else { return false }
+            leaveOut(asset.url, .file)
+            return true
+        }
+    }
+
+    /// The same for a picture.
+    static func pictureWontOpen(_ url: URL) -> Bool {
+        if isLeftOut(url, .file) { return true }
+        if hasOpened(url) || !FileManager.default.fileExists(atPath: url.path) { return false }
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 0 else {
+            leaveOut(url, .file)
+            return true
+        }
+        opened(url)
+        return false
+    }
+
+    private static func opened(_ url: URL) {
+        let v = version(url)
+        lock.lock(); fine[url.path] = v; lock.unlock()
+    }
+
+    private static func hasOpened(_ url: URL) -> Bool {
+        lock.lock(); let v = fine[url.path]; lock.unlock()
+        return v != nil && v == version(url)
+    }
+
+    /// Before an export: opens what the project plays and says what the video will go without (nil: nothing). Files
+    /// that open and break in the middle aren't found here (reading them takes as long as the export): the export
+    /// stops at those and names them.
+    /// Files cut off in the middle are found (they only have to be asked where their last frame is).
+    /// At most `seconds`: the export doesn't wait longer, it stops at a damaged file by itself.
+    static func beforeExport(_ p: Project, seconds: Double = 15) async -> String? {
+        let look = Task.detached(priority: .userInitiated) { await lookThrough(p) }
+        let late = Task { try? await Task.sleep(for: .seconds(seconds)); look.cancel() }
+        await look.value
+        late.cancel()
+        return leftOut(in: p)
+    }
+
+    private static func lookThrough(_ p: Project) async {
+        for c in p.clips where !c.isOff { await open(c.mediaFile) }
+        for o in p.overlays where !o.isOff {
+            if case .image(let f) = o.kind { _ = pictureWontOpen(Paths.mediaURL(f)) } else if case .video(let f, _, _) = o.kind { await open(f) }
+        }
+        for a in p.audio where !a.isOff && a.volume > 0.001 { await open(a.file) }
+        var ends: [Mark: Double] = [:]          // each file once, however many pieces of it play
+        for s in suspects(p, export: true) {
+            if Task.isCancelled { return }
+            let m = Mark(path: s.url.path, part: s.part)
+            if ends[m] == nil { ends[m] = await cutOff(s.url, s.part) ?? .infinity }
+            guard let end = ends[m], end < s.to - 0.05 else { continue }
+            let f = Found(suspect: s, source: end)
+            if playsWithout(f) { handle([f]) } else { note(s.url, from: end, onward: true) }
+        }
+    }
+
+    // MARK: Files cut off in the middle
+
+    /// Where the file's picture or sound ends too soon, in source seconds: its table of contents lists frames past the
+    /// end of the file (a full disk, a download that stopped). nil: it is whole. Reading there has to fail too, so a
+    /// file with an unusual table is never blamed.
+    static func cutOff(_ url: URL, _ part: Part) async -> Double? {
+        let asset = AVURLAsset(url: url)
+        guard let size = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64,
+              let track = part == .sound ? await AudioPick.track(asset) : try? await asset.loadTracks(withMediaType: .video).first,
+              (try? await track.load(.canProvideSampleCursors)) == true,
+              let last = track.makeSampleCursorAtLastSampleInDecodeOrder() else { return nil }
+        func gone(_ c: AVSampleCursor) -> Bool {
+            let r = c.currentSampleStorageRange
+            return c.currentChunkStorageURL.map { $0.path == url.path } ?? true && r.offset >= 0 && r.length > 0 && r.offset + r.length > size
+        }
+        guard gone(last) else { return nil }
+        var a = 0.0, b = last.presentationTimeStamp.seconds
+        guard b.isFinite else { return nil }
+        while b - a > 0.02 {
+            let m = (a + b) / 2
+            guard let c = track.makeSampleCursor(presentationTimeStamp: time(m)) else { return nil }
+            if gone(c) { b = m } else { a = m }
+        }
+        return await breaks(url, part, from: max(0, a - 0.5), to: b + 0.5) == nil ? nil : a
+    }
+
+    private static func time(_ s: Double) -> CMTime { CMTime(seconds: s, preferredTimescale: 60_000) }
+
+    /// Clips whose picture breaks somewhere (they play, the picture stands still there): from which source second, and
+    /// whether to the end of the file.
+    private nonisolated(unsafe) static var spots: [String: (version: String, from: Double, onward: Bool)] = [:]
+
+    private static func note(_ url: URL, from: Double, onward: Bool) {
+        let v = version(url)
+        lock.lock(); spots[url.path] = (v, from, onward); lock.unlock()
+    }
+
+    /// Source second from which this clip's picture breaks (nil: nothing known, or not in the part that plays).
+    private static func brokenSpot(_ s: Suspect) -> Double? {
+        lock.lock(); let k = spots[s.url.path]; lock.unlock()
+        guard let k, k.version == version(s.url), k.from < s.to - 0.05, k.onward || k.from >= s.from else { return nil }
+        return max(k.from, s.from)
+    }
+
+    private static func open(_ file: String) async {
+        let url = Paths.mediaURL(file)
+        guard !hasOpened(url), FileManager.default.fileExists(atPath: url.path) else { return }
+        _ = await wontOpen(AVURLAsset(url: url))
     }
 
     /// What an export of the project goes without (nil: nothing): files found damaged while editing or building it.
@@ -284,9 +448,20 @@ enum DamagedMedia {
         }
         for (k, c) in p.clips.enumerated() where !c.isOff && c.volume > 0.001 && SpeechCleanup.readyURL(c) == nil
             && isLeftOut(Paths.mediaURL(c.mediaFile), .sound) && !isLeftOut(Paths.mediaURL(c.mediaFile), .file) { names.append(String(format: loc("the sound of clip %lld"), k + 1)) }
+        for s in suspects(p, export: true) {
+            guard case .clip(let n) = s.owner, s.part == .picture, let from = brokenSpot(s) else { continue }
+            names.append(String(format: loc("the picture of clip %lld from %@"), n, clock(s.place(from))))
+        }
         for o in p.overlays where !o.isOff {
-            guard case .video(let f, _, _) = o.kind, isLeftOut(Paths.mediaURL(f), .picture) else { continue }
-            names.append(String(format: loc("the video layer at %@"), clock(o.start)))
+            guard let f = o.kind.mediaFile else { continue }
+            guard isLeftOut(Paths.mediaURL(f), .picture) else {
+                if o.kind.isVideo, o.volume > 0.001, isLeftOut(Paths.mediaURL(f), .sound) {
+                    names.append(String(format: loc("the sound of the video layer at %@"), clock(o.start)))
+                }
+                continue
+            }
+            let name = o.loop != nil ? loc("the GIF at %@") : o.kind.isVideo ? loc("the video layer at %@") : loc("the picture at %@")
+            names.append(String(format: name, clock(o.start)))
         }
         for a in p.audio where !a.isOff && SpeechCleanup.readyURL(a) == nil && isLeftOut(Paths.mediaURL(a.file), .sound) { names.append("“\(a.name)”") }
         guard !names.isEmpty else { return nil }

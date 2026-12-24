@@ -223,6 +223,11 @@ struct ExportSheet: View {
     /// Where to go once one of the two is answered (true: videos can go out).
     @State private var after: ((Bool) -> Void)?
 
+    /// What the video would go without (damaged files), asked about before it is made.
+    @State private var damaged: String?
+    @State private var checking = false
+    @State private var check: Task<Void, Never>?
+
     enum Phase: Equatable {
         case setup
         case exporting(Double)
@@ -277,6 +282,12 @@ struct ExportSheet: View {
             .frame(maxHeight: .infinity)
         }
         .overlay { if askPart { partPopup } }
+        .alert(loc("Something will be missing"), isPresented: Binding(get: { damaged != nil }, set: { if !$0 { damaged = nil } })) {
+            Button(loc("Export anyway")) { askAboutPart() }
+            Button(loc("Cancel"), role: .cancel) {}
+        } message: {
+            Text(verbatim: (damaged ?? "") + "\n\n" + loc("Add it again and it will be there."))
+        }
         .animation(.easeOut(duration: 0.18), value: askPart)
         // after the first video OK and Back lead to the 7 free days, a swipe would go around them
         .interactiveDismissDisabled(isExporting || (isDone && TrialGate.asksNow))
@@ -668,7 +679,7 @@ struct ExportSheet: View {
             }
         } label: {
             VStack(spacing: 2) {
-                Text("Export").font(.headline.weight(.bold))
+                Text(checking ? loc("Checking clips and sound…") : loc("Export")).font(.headline.weight(.bold))
                 Text(verbatim: "\(outSize.w) × \(outSize.h) · \(String(format: "%g", fps)) fps · \(String(format: "%.1f", mbps)) Mbps · \(effectiveHEVC ? "HEVC" : "H.264")")
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .opacity(0.65)
@@ -733,7 +744,22 @@ struct ExportSheet: View {
 
     // MARK: Export run
 
+    /// Damaged files first: what the video would go without is said before it is made, not after.
     private func ask() {
+        guard check == nil else { return }
+        check = Task {
+            // (it mostly takes no time: the button says so only when it does)
+            let slow = Task { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { checking = true } }
+            let without = await DamagedMedia.beforeExport(project)
+            slow.cancel()
+            checking = false
+            check = nil
+            guard case .setup = phase else { return }
+            if without != nil { damaged = without } else { askAboutPart() }
+        }
+    }
+
+    private func askAboutPart() {
         // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
         wholeVideo = false
         if part != nil { askPart = true } else { start() }
