@@ -55,6 +55,7 @@ struct Fold<Content: View>: View {
     var remove: (() -> Void)?
     @ViewBuilder let content: Content
     @Environment(\.aim) private var aim
+    @Environment(\.reveal) private var reveal
 
     private func flip(_ v: Bool) {
         withAnimation(.easeOut(duration: 0.12)) { open = v }
@@ -64,7 +65,7 @@ struct Fold<Content: View>: View {
         let name = tool?.name ?? title
         let all = VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Button { flip(!open) } label: {
+                Button { flip(!open); if open, let tool { reveal?(tool) } } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(Ink.faint)
                         if let tool { ToolIcon(tool: tool, size: 12).foregroundStyle(tool.group.tint).frame(width: 20) }
@@ -88,6 +89,9 @@ struct Fold<Content: View>: View {
     }
 }
 
+/// A section opened by its name comes into view with all that is in it.
+extension EnvironmentValues { @Entry var reveal: ((Tool) -> Void)? = nil }
+
 /// The rows of a panel. The place of the tool that was pressed in the bar comes into view.
 struct Rows<Content: View>: View {
     @ViewBuilder let content: Content
@@ -97,6 +101,7 @@ struct Rows<Content: View>: View {
     var body: some View {
         ScrollViewReader { r in
             ScrollView { VStack(spacing: 0) { content } }
+                .environment(\.reveal) { t in Task { try? await Task.sleep(for: .milliseconds(160)); withAnimation(.easeOut(duration: 0.2)) { r.scrollTo(t) } } }
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 3 } action: { _, v in under = v }
                 .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.28), .clear], startPoint: .top, endPoint: .bottom).frame(height: 9).opacity(under ? 1 : 0).allowsHitTesting(false) }
                 .onChange(of: aim, initial: true) { _, a in

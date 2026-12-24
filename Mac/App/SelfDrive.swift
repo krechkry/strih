@@ -186,22 +186,25 @@ enum SelfDrive {
 
     // MARK: Things on the screen
 
-    private struct Element { var label: String; var frame: CGRect; var role: String }
+    private struct Element { var label: String; var frame: CGRect; var role: String; var seen = true }
     /// What assistive technology would read, with places in the window (from the top left).
     private static func elements() -> [Element] {
         var out: [Element] = []
         let high = w.contentView!.bounds.height, origin = w.contentRect(forFrameRect: w.frame).origin
         func get(_ o: NSObject, _ k: String) -> Any? { o.responds(to: NSSelectorFromString(k)) ? o.value(forKey: k) : nil }
-        func walk(_ o: Any, _ deep: Int) {
+        func walk(_ o: Any, _ deep: Int, _ room: CGRect) {
             guard deep < 80, let e = o as? NSObject else { return }
             let f = (get(e, "accessibilityFrame") as? NSValue)?.rectValue ?? .zero
             let texts = ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"].compactMap { get(e, $0) as? String }.filter { !$0.isEmpty }
+            let role = get(e, "accessibilityRole") as? String ?? ""
+            // (what is scrolled out of its panel has a place too, but the mouse can't reach it there)
+            let room = role == NSAccessibility.Role.scrollArea.rawValue && f.width > 0 ? room.intersection(f) : room
             if let t = texts.first, f.width > 0 {
-                out.append(Element(label: t, frame: CGRect(x: f.minX - origin.x, y: high - (f.maxY - origin.y), width: f.width, height: f.height), role: get(e, "accessibilityRole") as? String ?? ""))
+                out.append(Element(label: t, frame: CGRect(x: f.minX - origin.x, y: high - (f.maxY - origin.y), width: f.width, height: f.height), role: role, seen: room.contains(CGPoint(x: f.midX, y: f.midY))))
             }
-            for c in get(e, "accessibilityChildren") as? [Any] ?? [] { walk(c, deep + 1) }
+            for c in get(e, "accessibilityChildren") as? [Any] ?? [] { walk(c, deep + 1, room) }
         }
-        walk(w!, 0)
+        walk(w!, 0, .infinite)
         return out
     }
     private static func find(_ t: String) -> [Element] {
@@ -215,7 +218,7 @@ enum SelfDrive {
     private static func at(_ t: String) throws -> CGPoint {
         if t.hasPrefix("@") {
             // ("@Sound#2": the second thing with this text)
-            let part = t.dropFirst().split(separator: "#", maxSplits: 1).map(String.init), name = part[0], n = part.count > 1 ? Int(part[1]) ?? 1 : 1, all = find(name)
+            let part = t.dropFirst().split(separator: "#", maxSplits: 1).map(String.init), name = part[0], n = part.count > 1 ? Int(part[1]) ?? 1 : 1, all = find(name).filter(\.seen)
             guard all.count >= n else { throw EditError("not on the screen: \(name)") }
             let e = all[n - 1]
             return CGPoint(x: e.frame.midX, y: e.frame.midY)
@@ -317,7 +320,7 @@ enum SelfDrive {
             for (n, f) in [("cmd+", NSEvent.ModifierFlags.command), ("shift+", .shift), ("alt+", .option), ("ctrl+", .control)] where c.contains(n) { flags.insert(f); c = c.replacingOccurrences(of: n, with: "") }
         }
         let named: [String: (String, UInt16)] = [
-            "space": (" ", 49), "return": ("\r", 36), "esc": ("\u{1b}", 53), "back": ("\u{7f}", 51), "delete": ("\u{F728}", 117), "left": ("\u{F702}", 123), "right": ("\u{F703}", 124),
+            "space": (" ", 49), "return": ("\r", 36), "escape": ("\u{1b}", 53), "esc": ("\u{1b}", 53), "back": ("\u{7f}", 51), "delete": ("\u{F728}", 117), "left": ("\u{F702}", 123), "right": ("\u{F703}", 124),
             "up": ("\u{F700}", 126), "down": ("\u{F701}", 125), "f9": ("\u{F70C}", 101), "f10": ("\u{F70D}", 109), "f12": ("\u{F70F}", 111), "[": ("[", 33), "]": ("]", 30), ",": (",", 43), ".": (".", 47), "tab": ("\t", 48),
         ]
         let letters: [Character: UInt16] = ["a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20,
