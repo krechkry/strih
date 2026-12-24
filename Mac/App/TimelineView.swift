@@ -67,6 +67,9 @@ final class TimelineView: NSView {
     private var keySpots: [KeySpot] = []
     struct KeySpot { var owner: UUID, id: UUID, at: Double, place: CGPoint }
     private let heads: TrackHeads
+    /// The parts of the video, when it has some. The tracks begin under it.
+    let strip: PartsStrip
+    private var roof: CGFloat { Self.ruler + (p.parts == nil ? 0 : PartsStrip.high) }
     private let bubble = Bubble()
     private var bag: Set<AnyCancellable> = []
     private var dirty = false
@@ -74,6 +77,7 @@ final class TimelineView: NSView {
     init(_ s: Session) {
         self.s = s
         heads = TrackHeads(s)
+        strip = PartsStrip(s)
         super.init(frame: .zero)
         wantsLayer = true
         layer!.masksToBounds = true
@@ -100,6 +104,8 @@ final class TimelineView: NSView {
         fresh.borderWidth = 1
         heads.clipsToBounds = true
         addSubview(heads)
+        addSubview(strip)
+        strip.guide = { [weak self] in self?.showSnap($0) }
         addSubview(bubble)
         bubble.isHidden = true
         s.zoom.view = self
@@ -193,12 +199,12 @@ final class TimelineView: NSView {
     /// The tracks from the top. Where there is room, some of it stays above the pictures for the next track.
     private func stack() {
         let pics = CGFloat(kinds.count { $0.isPic }), sounds = CGFloat(kinds.count { $0.isSound }), words = CGFloat(kinds.count) - pics - sounds
-        let free = bounds.height - Self.ruler - 14 - Self.over - words * (24 + Self.between) - (pics + sounds) * Self.between, part = free / max(1, pics * 64 + sounds * 44)
+        let free = bounds.height - roof - 14 - Self.over - words * (24 + Self.between) - (pics + sounds) * Self.between, part = free / max(1, pics * 64 + sounds * 44)
         let h = (words: CGFloat(24), pic: min(64, max(48, (64 * part).rounded(.down))), sound: min(44, max(38, (44 * part).rounded(.down))))
         high = h
         func height(_ k: Kind) -> CGFloat { switch k { case .words: h.words; case .pic: h.pic; case .sound: h.sound } }
-        let all = kinds.reduce(0) { $0 + height($1) + Self.between }, spare = bounds.height - Self.ruler - all - 14
-        var y = Self.ruler + min(max(Self.over, spare / 2), h.pic + Self.between), last: Kind?
+        let all = kinds.reduce(0) { $0 + height($1) + Self.between }, spare = bounds.height - roof - all - 14
+        var y = roof + min(max(Self.over, spare / 2), h.pic + Self.between), last: Kind?
         rows = kinds.map { k in
             if let last, last.isPic != k.isPic { y += last.isPic ? 6 : 2 }   // pictures and sounds a little apart
             last = k
@@ -206,11 +212,11 @@ final class TimelineView: NSView {
             return Row(kind: k, y: y, h: height(k), locked: lockedRows.contains(k))
         }
     }
-    private var topPic: Row { rows.first { $0.kind.isPic } ?? Row(kind: .pic(1), y: Self.ruler + 8, h: high.pic) }
+    private var topPic: Row { rows.first { $0.kind.isPic } ?? Row(kind: .pic(1), y: roof + 8, h: high.pic) }
     /// Where a track that isn't there yet would be.
     private func y(of lane: Int) -> CGFloat {
         if let r = rows.first(where: { $0.kind == .pic(lane) }) { return r.y - oy }
-        return max(Self.ruler + 2, topPic.y - oy - CGFloat(lane - topPic.kind.lane) * (topPic.h + Self.between))
+        return max(roof + 2, topPic.y - oy - CGFloat(lane - topPic.kind.lane) * (topPic.h + Self.between))
     }
     /// Its height: a new one only as much as there is room for, so it covers nothing.
     private func h(of lane: Int) -> CGFloat {
@@ -218,7 +224,7 @@ final class TimelineView: NSView {
     }
     private func y(ofSound lane: Int) -> CGFloat {
         if let r = rows.first(where: { $0.kind == .sound(lane) }) { return r.y - oy }
-        return (rows.last.map { $0.y + $0.h + Self.between } ?? Self.ruler) - oy
+        return (rows.last.map { $0.y + $0.h + Self.between } ?? roof) - oy
     }
     /// The picture track at a height: over the highest one it is a new one, under V1 it is V1.
     private func lane(at y: CGFloat) -> Int {
@@ -325,6 +331,9 @@ final class TimelineView: NSView {
         for l in [bands, stuff, joins, top] { l.frame = board.bounds }
         heads.frame = CGRect(x: 0, y: 0, width: Self.head, height: bounds.height)
         heads.show(rows, oy)
+        strip.isHidden = p.parts == nil
+        strip.frame = CGRect(x: 0, y: Self.ruler, width: bounds.width, height: PartsStrip.high)
+        if !strip.isHidden { strip.show(ox: ox, px: px) }
         // the rows
         while bands.sublayers?.count ?? 0 < rows.count { let l = CALayer(); l.actions = Box.still; l.cornerRadius = 5; bands.addSublayer(l) }
         for (k, l) in (bands.sublayers ?? []).enumerated() {
@@ -464,9 +473,9 @@ final class TimelineView: NSView {
         slipPill.isHidden = !s.slipping
         ghost.isHidden = true
         guard s.slipping else { return }
-        slipLine.frame = CGRect(x: 0, y: Self.ruler - 2, width: wide, height: 2)
+        slipLine.frame = CGRect(x: 0, y: roof - 2, width: wide, height: 2)
         slipLine.backgroundColor = Ink.nsLime.cgColor
-        slipPill.show(CGPoint(x: wide - 10, y: Self.ruler + 4), over: near == .slipOff, scale: scale)
+        slipPill.show(CGPoint(x: wide - 10, y: roof + 4), over: near == .slipOff, scale: scale)
         // how much footage there is on both sides of the clip in the hand
         guard case .slip(let m) = drag, let i = item(m.grab.id) else { return }
         let d = slid?.by ?? 0, r = rows[i.row], a = x(i.start - m.own.upperBound + d), b = x(i.end - m.own.lowerBound + d)
@@ -517,6 +526,7 @@ final class TimelineView: NSView {
             if let r = s.range { if abs(q.x - x(r.lowerBound)) < 6 { return .mark(start: true) }; if abs(q.x - x(r.upperBound)) < 6 { return .mark(start: false) } }
             return .ruler
         }
+        if q.y < roof { return .nothing }   // (the strip of parts lies over the tracks)
         if s.slipping, slipPill.frame.contains(q) { return .slipOff }
         guard let r = rows.indices.first(where: { q.y >= rows[$0].y - oy && q.y < rows[$0].y - oy + rows[$0].h }) else { return .nothing }
         let all = items.filter { $0.row == r }, here = all.filter { !$0.isGap }
@@ -624,8 +634,8 @@ final class TimelineView: NSView {
     private func setHover(_ id: UUID?) { if hover != id { hover = id; place() } }
     private func point(_ e: NSEvent) {
         guard drag == nil else { return }
-        let sp = spot(convert(e.locationInWindow, from: nil))
-        cursor(sp).set()
+        let at = convert(e.locationInWindow, from: nil), sp = spot(at)
+        if at.y < Self.ruler || at.y >= roof { cursor(sp).set() }   // (the strip has its own)
         setNear(sp)
         switch sp {
         case .item(let id), .edge(let id, _), .fade(let id, _), .key(let id, _), .bend(let id, _), .slip(let id): setHover(id)
@@ -971,7 +981,7 @@ final class TimelineView: NSView {
         let x = last.x - Self.head
         var v = CGPoint(x: x > wide - 20 ? min(18, (x - wide + 20) / 4) : x < 12 && ox > -Self.pad ? max(-18, (x - 12) / 4) : 0, y: 0)
         if case .move = drag {
-            if last.y < Self.ruler + 14, oy > 0 { v.y = -5 } else if last.y > bounds.height - 14, oy < tall - bounds.height { v.y = 5 }
+            if last.y < roof + 14, oy > 0 { v.y = -5 } else if last.y > bounds.height - 14, oy < tall - bounds.height { v.y = 5 }
         }
         return v
     }

@@ -119,6 +119,8 @@ final class Session {
     var hunting: Double?
     /// A text that was just added, its field waits for the letters.
     @ObservationIgnored var newText: UUID?
+    /// A part of the video that was just made: its name is written first.
+    @ObservationIgnored var newPart: UUID?
     /// What it was opened for.
     @ObservationIgnored private(set) var start: Start?
 
