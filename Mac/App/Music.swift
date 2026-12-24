@@ -27,7 +27,7 @@ final class Listen: NSObject, AVAudioPlayerDelegate {
                 clock = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
                     MainActor.assumeIsolated { if let self, let p = self.player { self.part = p.currentTime / max(0.01, p.duration) } }
                 }
-            } catch { stop(); Desk.shared.say(inWords(error), bad: true) }
+            } catch { guard on == id else { return }; stop(); Desk.shared.say(inWords(error), bad: true) }
         }
     }
     func stop() {
@@ -38,143 +38,8 @@ final class Listen: NSObject, AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully ok: Bool) { Task { @MainActor in if self.player === p { self.stop() } } }
 }
 
-extension SoundLibrary {
-    /// The file of an item, once it really came. A server in trouble sends an empty one and the library would keep it for good.
-    func whole(_ item: LibraryItem) async throws -> URL {
-        let u = try await file(item), size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0
-        if size > (item.bytes ?? 1000) / 2 { return u }
-        try? FileManager.default.removeItem(at: u)
-        throw EditError(L("\(item.displayTitle) can't be downloaded now. Try it in a while.", "\(item.displayTitle) teď nejde stáhnout. Zkus to za chvíli."))
-    }
-}
-
-/// Free music and sounds that come with the app, the person's own files, and one button that levels it all.
-struct MusicPanel: View {
-    let s: Session
-    @ObservedObject private var lib = SoundLibrary.shared
-    @State private var tab = SoundLibrary.Tab.music
-    @State private var category: String?
-    @State private var search = ""
-    @State private var asking = false
-
-    /// The whole list. Its server sometimes answers with an empty file and goes on sending it over the same connection,
-    /// so the next tries go over new ones (a second library over the same folder has its own).
-    private func getList() async {
-        guard !asking else { return }
-        asking = true
-        defer { asking = false }
-        await lib.refresh()
-        for wait in [0.4, 1.2, 3] where !lib.haveFullList {
-            do { try await Task.sleep(for: .seconds(wait)) } catch { return }
-            let again = SoundLibrary()
-            await again.refresh()
-            if again.haveFullList { lib.loadLocal() }
-        }
-    }
-
-    var body: some View {
-        let list = lib.list(tab, category: category, search: search)
-        VStack(spacing: 0) {
-            VStack(spacing: 8) {
-                Choice(pick: Binding { tab } set: { tab = $0; category = nil }, all: [(.music, L("Music", "Hudba")), (.sfx, L("Sounds", "Zvuky")), (.liked, L("Liked", "Oblíbené"))], wide: true)
-                HStack(spacing: 6) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Ink.faint)
-                        TextField("", text: $search, prompt: Text(L("Search", "Hledat")).foregroundStyle(Ink.soft)).textFieldStyle(.plain).font(.system(size: 12.5)).onExitCommand { App.delegate.window?.makeFirstResponder(nil) }
-                        if !search.isEmpty { Button { search = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 11)).foregroundStyle(Ink.faint) }.buttonStyle(.plain).accessibilityLabel(L("Clear", "Smazat hledání")) }
-                    }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
-                    Button { s.chooseSound() } label: { Label(L("My file", "Můj soubor"), systemImage: "plus") }.buttonStyle(Plain()).help(L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu"))
-                }
-                if tab != .liked {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 5) {
-                            chip(L("All", "Vše"), nil)
-                            ForEach(lib.categories(tab), id: \.self) { c in chip(lib.categoryName(c), c) }
-                        }
-                    }
-                }
-            }.padding(.horizontal, 12).padding(.bottom, 8)
-            if list.isEmpty {
-                VStack(spacing: 8) {
-                    Spacer()
-                    Text(!search.isEmpty ? L("Nothing like that here.", "Nic takového tu není.") : L("Click the heart on a sound and it stays here.", "Klikni u zvuku na srdíčko a zůstane tady.")).font(.body13).foregroundStyle(Ink.soft).multilineTextAlignment(.center)
-                    Spacer()
-                }.padding(.horizontal, 40)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 1) {
-                        ForEach(lib.sections(list, category: category)) { g in
-                            if let t = g.title { Text(t).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint).padding(.leading, 8).padding(.top, 10).padding(.bottom, 4) }
-                            ForEach(g.items) { SoundRow(s: s, lib: lib, item: $0) }
-                        }
-                        if !lib.haveFullList, tab != .liked, search.isEmpty {
-                            HStack(spacing: 8) {
-                                if asking { ProgressView().controlSize(.mini) }
-                                Text(asking ? L("Getting the rest…", "Načítám zbytek…") : L("The rest comes from the internet and I can't reach it now.", "Zbytek se bere z internetu a teď se k němu nedostanu.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 0)
-                                if !asking { Button(L("Try again", "Zkusit znovu")) { Task { await getList() } }.buttonStyle(Plain()) }
-                            }.padding(8).padding(.top, 4)
-                        }
-                        Text(L("Everything here is free to use, also in videos you earn from.", "Všechno tady můžeš použít zadarmo, i ve videích, na kterých vyděláváš."))
-                            .font(.small).foregroundStyle(Ink.faint).padding(8).padding(.top, 8)
-                    }.padding(.horizontal, 8).padding(.bottom, 10)
-                }
-            }
-            if s.p.audio.contains(where: { !$0.isOff }) || s.p.footage.count > 1 { LevelBar(s: s) }
-        }
-        .task { await getList() }
-        .onDisappear { Listen.shared.stop() }
-    }
-
-    private func chip(_ name: String, _ c: String?) -> some View {
-        Button { category = c } label: {
-            Text(name).font(.system(size: 12)).foregroundStyle(category == c ? Ink.text : Ink.soft).padding(.horizontal, 9).frame(height: 24)
-                .background(Capsule().fill(category == c ? Ink.raised : Ink.control)).contentShape(Capsule())
-        }.buttonStyle(.plain).accessibilityAddTraits(category == c ? .isSelected : [])
-    }
-}
-
-private struct SoundRow: View {
-    let s: Session
-    @ObservedObject var lib: SoundLibrary
-    let item: LibraryItem
-    @State private var over = false
-    var body: some View {
-        let plays = Listen.shared.on == item.id
-        HStack(spacing: 9) {
-            Button { Listen.shared.toggle(item.id) { try await lib.whole(item) } } label: {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6).fill(plays ? Ink.lime : Ink.control)
-                    Image(systemName: plays ? "stop.fill" : "play.fill").font(.system(size: 12)).foregroundStyle(plays ? Ink.onLime : Ink.soft)
-                }.frame(width: 30, height: 30)
-            }.buttonStyle(.plain).accessibilityLabel((plays ? L("Stop", "Zastavit") : L("Play", "Pustit")) + " " + item.displayTitle)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.displayTitle).font(.system(size: 12.5)).foregroundStyle(Ink.text).lineLimit(1)
-                Text([item.duration < 10 ? item.duration.secs : item.duration.clock, item.isMusic ? item.bpm.map { "\(Int($0.rounded())) BPM" } : nil].compactMap { $0 }.joined(separator: ", ")).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint)
-            }
-            Spacer(minLength: 0)
-            if lib.downloading.contains(item.id) { ProgressView().controlSize(.mini) }
-            if over || lib.isLiked(item) {
-                Button { lib.toggleLike(item) } label: { Image(systemName: lib.isLiked(item) ? "heart.fill" : "heart").foregroundStyle(lib.isLiked(item) ? Ink.pick : Ink.soft) }.buttonStyle(.plain).accessibilityLabel(L("Like", "Oblíbit"))
-            }
-            Button { s.add(item) } label: { Image(systemName: "plus") }.buttonStyle(Plain(bare: !over)).help(item.isMusic ? L("Add to the video", "Do videa") : L("Add to the video at the playhead", "Do videa na playhead")).accessibilityLabel(L("Add", "Přidat") + " " + item.displayTitle)
-        }
-        .padding(.leading, 6).padding(.trailing, 4).frame(height: 40)
-        .background(alignment: .leading) {
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 7).fill(over || plays ? Ink.control.opacity(0.6) : .clear)
-                if plays { GeometryReader { g in Ink.raised.frame(width: g.size.width * Listen.shared.part) }.clipShape(RoundedRectangle(cornerRadius: 7)) }
-            }
-        }
-        .contentShape(Rectangle()).onHover { over = $0 }
-        .onTapGesture(count: 2) { s.add(item) }
-        .onDrag { NSItemProvider(object: PanelDrag.text(.sound, item.id) as NSString) }
-        .accessibilityElement(children: .contain).accessibilityLabel(item.displayTitle)
-    }
-}
-
 /// Voices level, music quieter under them.
-private struct LevelBar: View {
+struct LevelBar: View {
     let s: Session
     var body: some View {
         HStack(spacing: 10) {
@@ -209,7 +74,7 @@ extension Session {
     func add(_ item: LibraryItem, at: Double? = nil, lane: Int? = nil) {
         Listen.shared.stop()
         job {
-            do { try await addSound(try await SoundLibrary.shared.whole(item), name: item.displayTitle, music: item.isMusic, at: at, lane: lane) }
+            do { try await addSound(try await SoundLibrary.shared.file(item), name: item.displayTitle, music: item.isMusic, at: at, lane: lane) }
             catch { Desk.shared.say(inWords(error), bad: true) }
         }
     }
