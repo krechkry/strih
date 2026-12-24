@@ -95,6 +95,11 @@ enum SelfDrive {
             // what it comes over hears of it before what it leaves: SwiftUI promises no order either
             for into in [true, false] { for (id, u) in under where u.0.contains(p) == into && u.1 != into { under[id]?.1 = into; u.2(into) } }
             await wait(0.25)
+        #if DEBUG
+        case "tips": try await tips(rest)   // "tips", "tips TrackHeads": shows every tool tip there, one after another
+        case "tip":   // "tip 14 250": the mouse has come to a stop there, the tool tip is on its way. "tip": what it says.
+            if rest.isEmpty { await wait(1.2); log("  tip: \(Tips.seen.joined(separator: " | "))") } else { try Tips.start(at(rest), in: w) }
+        #endif
         case "drag":   // x y x y [steps], or a place on the timeline: see `at`
             let parts = rest.components(separatedBy: " -> ")
             try await drag(at(parts[0]), at(parts[1]))
@@ -560,3 +565,58 @@ private final class Carried: NSObject, NSDraggingInfo {
     func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions = [], for v: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:], using block: @escaping (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
     func resetSpringLoading() {}
 }
+
+#if DEBUG
+/// The tool tips AppKit keeps by itself. The system shows them only to a real mouse that waits, so this goes the way its
+/// timer goes: whoever was to answer for a tool tip and is gone by then brings the app down here as well.
+@MainActor
+private enum Tips {
+    static let boss = (NSClassFromString("NSToolTipManager") as! NSObject.Type).perform(NSSelectorFromString("sharedToolTipManager")).takeUnretainedValue() as! NSObject
+    static func of(_ v: NSView) -> [NSObject] {
+        let x = boss.perform(NSSelectorFromString("_toolTipsForView:"), with: v)?.takeUnretainedValue()
+        return (x as? [NSObject]) ?? (x as? NSObject).map { [$0] } ?? []
+    }
+    static func all(_ v: NSView) -> [(view: NSView, tip: NSObject)] { of(v).map { (v, $0) } + v.subviews.flatMap(all) }
+    static func place(_ t: NSObject) -> CGRect { (t.value(forKey: "trackingRect") as? NSValue)?.rectValue ?? .zero }
+    static func show(_ t: NSObject) { boss.perform(NSSelectorFromString("displayToolTip:"), with: t) }
+    static func away() { boss.perform(NSSelectorFromString("abortToolTip")) }
+    /// The system asks whether the mouse is over the window: the window goes to the mouse, not the mouse to the window.
+    static func under(_ w: NSWindow) {
+        let m = NSEvent.mouseLocation
+        w.allowsToolTipsWhenApplicationIsInactive = true
+        w.setFrameOrigin(CGPoint(x: m.x - 200, y: m.y - 200))
+    }
+    static var seen: [String] { NSApp.windows.filter { $0.isVisible && $0.className == "NSToolTipPanel" }.map { said($0.contentView) ?? "?" } }
+    private static func said(_ v: NSView?) -> String? { (v?.className == "NSCustomToolTipDrawView" ? v?.value(forKey: "attributedString") as? NSAttributedString : nil)?.string ?? v?.subviews.lazy.compactMap(said).first }
+    /// The system's own timer, as when the mouse stops over something.
+    static func start(_ p: CGPoint, in w: NSWindow) throws {
+        let at = CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)
+        guard let t = all(w.contentView!).last(where: { place($0.tip).contains($0.view.convert(at, from: nil)) })?.tip else { throw EditError("no tool tip there") }
+        away()
+        under(w)
+        typealias Start = @convention(c) (AnyObject, Selector, Double, AnyObject) -> Void
+        let go = NSSelectorFromString("startTimer:userInfo:")
+        unsafeBitCast(boss.method(for: go), to: Start.self)(boss, go, 0.8, t)
+    }
+}
+extension SelfDrive {
+    fileprivate static func tips(_ name: String) async throws {
+        let w = App.delegate.window!
+        let was = w.frame.origin
+        Tips.under(w)
+        defer { Tips.away(); w.setFrameOrigin(was) }
+        let all = Tips.all(w.contentView!).filter { name.isEmpty || $0.view.className.contains(name) }
+        var shown = 0
+        for (v, t) in all {
+            let r = Tips.place(t)
+            log("  \(v.className.suffix(28)) \(Int(r.minX)) \(Int(r.minY))")
+            Tips.show(t)
+            await wait(0.03)
+            let s = Tips.seen
+            if !s.isEmpty { shown += 1; log("    says: \(s.joined(separator: " | "))") }
+            Tips.away()
+        }
+        log("  \(all.count) tool tips, \(shown) shown")
+    }
+}
+#endif
