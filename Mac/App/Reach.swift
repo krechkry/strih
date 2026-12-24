@@ -1,0 +1,165 @@
+import SwiftUI
+@testable import Bombocut
+
+// What a tool works on, in the window: the rule itself is `Scope` (Mac/Edit), shared with Claude. Here is what the
+// person sees of it. A tool that will only work in the marked stretch always says so before it is pressed.
+
+extension Project {
+    /// Where the clips are, for finding the marked stretch that belonged to it.
+    var spanKey: [Double] { timingKey + [duration] }
+}
+
+extension Session {
+    /// The marked stretch, as far as the video goes.
+    var part: ClosedRange<Double>? { p.marked(range) }
+    /// What a tool works on now: `some` of the picked things it can use, then the marked stretch, then everything.
+    func scope(_ some: Set<UUID>) -> Scope { .rule(picked: some, marked: range, in: p) }
+
+    /// An edit that takes time out of the marked stretch: it stays around what is left of it, and a step back returns it.
+    @discardableResult
+    func shortening(to new: ClosedRange<Double>?, _ edit: () -> Bool) -> Bool {
+        let was = range, key = p.spanKey
+        guard edit() else { return false }
+        spans.updateValue(was, forKey: key)
+        spans.updateValue(new, forKey: p.spanKey)
+        range = new
+        return true
+    }
+
+    // MARK: Captions
+
+    /// Picked clips and sounds somebody can speak in, on any track.
+    var speakers: Set<UUID> {
+        guard !picked.isEmpty else { return [] }
+        let clips = p.footage.map(\.clip).filter { picked.contains($0.id) && !$0.still && $0.gifLoop == nil }.map(\.id)
+        return Set(clips + p.audio.filter { picked.contains($0.id) && !$0.isRobo }.map(\.id))
+    }
+
+    enum Reach: CaseIterable { case all, part, picked }
+
+    /// What the captions would be made of, and why they can't be (nil: they can).
+    func captionScope(_ r: Reach) -> (scope: Scope, why: String?) {
+        switch r {
+        case .all:
+            if p.duration <= 0 { return (.all, L("Put a shot on the timeline first.", "Nejdřív dej na timeline záběr.")) }
+            return (.all, p.sounds(in: 0...p.duration) ? nil : L("There is no sound in the video.", "Ve videu není žádný zvuk."))
+        case .part:
+            guard let r = part else { return (.all, L("Mark it with \(Act.markIn.keyName) and \(Act.markOut.keyName) on the timeline.", "Označ ho na timeline klávesami \(Act.markIn.keyName) a \(Act.markOut.keyName).")) }
+            return (.part(r), p.sounds(in: r) ? nil : L("There is no sound in it.", "Není v něm žádný zvuk."))
+        case .picked:
+            let ids = speakers
+            guard !ids.isEmpty else {
+                let some = !picked.isDisjoint(with: p.things) && kind != .words
+                return (.all, some ? L("What is selected has no sound.", "Co je vybrané, nemá zvuk.") : L("Select them on the timeline.", "Vyber je na timeline."))
+            }
+            let q = p.hearing(only: ids), loud = q.places(of: ids).contains { q.sounds(in: $0) }
+            return (.picked(ids), loud ? nil : L("What is selected is muted.", "Co je vybrané, je ztlumené."))
+        }
+    }
+    /// The one the rule says.
+    var captionReach: Reach {
+        switch scope(speakers) { case .all: .all; case .part: .part; case .picked: .picked }
+    }
+}
+
+extension Scope {
+    /// What it is only for, in words. nil: for everything.
+    @MainActor var told: String? {
+        switch self {
+        case .all: nil
+        case .part(let r): L("Only the marked part, ", "Jen označený úsek, ") + r.long.length
+        case .picked(let ids): L("Only what is selected, ", "Jen to, co je vybrané, ") + Tongue.count(ids.count, ("clip", "clips"), ("klip", "klipy", "klipů"))
+        }
+    }
+}
+
+extension Double {
+    /// A length: 4.4 s, 2:05 min
+    var length: String { self < 59.95 ? secs : clock + " min" }
+}
+
+/// What the new captions are made of: everything, the marked part or the selected clips. The one the rule says is
+/// chosen, another choice holds until something else is picked or marked.
+struct ReachRows: View {
+    let s: Session
+    @Binding var own: Own?
+    struct Own: Equatable { var reach: Session.Reach, picked: Set<UUID>, range: ClosedRange<Double>? }
+
+    static func now(_ s: Session, _ own: Own?) -> Session.Reach {
+        guard let own, own.picked == s.picked, own.range == s.range, s.captionScope(own.reach).why == nil else { return s.captionReach }
+        return own.reach
+    }
+
+    var body: some View {
+        let now = Self.now(s, own)
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Session.Reach.allCases, id: \.self) { r in row(r, on: r == now) }
+        }
+        .padding(4).background(RoundedRectangle(cornerRadius: 9).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 9).stroke(Ink.line))
+        .accessibilityElement(children: .contain).accessibilityLabel(L("What to listen to", "Co poslechnout"))
+    }
+
+    private func name(_ r: Session.Reach) -> String {
+        switch r { case .all: L("Whole video", "Celé video"); case .part: L("Marked part", "Označený úsek"); case .picked: L("Selected clips", "Vybrané klipy") }
+    }
+    private func size(_ r: Session.Reach) -> String {
+        switch r {
+        case .all: s.p.duration.length
+        case .part: s.part?.long.length ?? ""
+        case .picked: { n in n == 0 ? "" : Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů")) }(s.speakers.count)
+        }
+    }
+
+    private func row(_ r: Session.Reach, on: Bool) -> some View {
+        let why = s.captionScope(r).why
+        return Button { own = Own(reach: r, picked: s.picked, range: s.range) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().strokeBorder(on ? Ink.pick : Ink.faint, lineWidth: on ? 4.5 : 1.5).frame(width: 14, height: 14).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(name(r)).font(.system(size: 13, weight: on ? .medium : .regular)).foregroundStyle(why == nil ? Ink.text : Ink.faint)
+                        Spacer(minLength: 6)
+                        Text(size(r)).font(.system(size: 12).monospacedDigit()).foregroundStyle(why == nil ? Ink.soft : Ink.faint)
+                    }
+                    if let why { Text(why).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+                }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 6).fill(on ? Ink.raised : .clear)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(why != nil).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Everything about making captions: what of, in which language, and the button that says it.
+struct MakeCaptions: View {
+    let s: Session
+    /// There are captions already.
+    var again = false
+    var done: () -> Void = {}
+    @State private var own: ReachRows.Own?
+
+    var body: some View {
+        let reach = ReachRows.now(s, own), it = s.captionScope(reach)
+        VStack(alignment: .leading, spacing: 12) {
+            ReachRows(s: s, own: $own)
+            LanguageRow(s: s)
+            if again { Text(loss(it.scope)).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+            Button(name(reach)) { done(); s.words.begin(s, it.scope) }.buttonStyle(Main(big: !again, wide: true)).disabled(it.why != nil)
+        }
+    }
+
+    private func name(_ r: Session.Reach) -> String {
+        switch r {
+        case .all: again ? L("Regenerate all captions", "Vytvořit znovu všechny titulky") : L("Make captions", "Udělat titulky")
+        case .part: again ? L("Regenerate in the marked part", "Vytvořit znovu v označeném úseku") : L("Caption the marked part", "Titulky v označeném úseku")
+        case .picked: again ? L("Regenerate for selected clips", "Vytvořit znovu pro vybrané klipy") : L("Caption the selected clips", "Titulky pro vybrané klipy")
+        }
+    }
+    private func loss(_ x: Scope) -> String {
+        guard x != .all else { return L("Your corrections will be replaced. One step back returns them.", "Tvoje opravy se přepíšou. Krok zpět je vrátí.") }
+        let places = s.p.stretches(s.whole(x)), n = s.captions?.cues.filter { q in places.contains { Project.lies(q.start, q.end, in: $0) } }.count ?? 0
+        if n == 0 { return L("There are no captions in it yet. The others stay as they are.", "Zatím v něm žádné titulky nejsou. Ostatní zůstanou, jak jsou.") }
+        return L("Only \(n) lines there will be replaced, also with your corrections. The others stay as they are.", "Přepíše se tam jen \(Tongue.count(n, ("", ""), ("titulek", "titulky", "titulků"))), i s tvými opravami. Ostatní zůstanou, jak jsou.")
+    }
+}
