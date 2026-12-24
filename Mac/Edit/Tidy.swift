@@ -442,7 +442,7 @@ extension Project {
             guard ordered else { return }
             let n = 1 + (laid.filter { $0.value! <= k }.keys.max() ?? 1)
             // alone on a track right there
-            if own == n, !others.contains(where: { lane[$0.id] == n }) { return }
+            if own == n && !others.contains(where: { lane[$0.id] == n }) || holds(n, sound: false) { return }
             lane = lane.mapValues { $0 >= n ? $0 + 1 : $0 }
             lane[o.id] = n
             openName(n, sound: false)
@@ -464,13 +464,18 @@ extension Project {
         } else {
             guard ordered else { return }
             let n = 1 + (laid.filter { $0.value! <= k }.keys.max() ?? 0)
-            if own == n, !others.contains(where: { ear[$0.id] == n }) { return }
+            if own == n && !others.contains(where: { ear[$0.id] == n }) || holds(n, sound: true) { return }
             ear = ear.mapValues { $0 >= n ? $0 + 1 : $0 }
             ear[a.id] = n
             openName(n, sound: true)
         }
         for i in audio.indices { audio[i].lane = ear[audio[i].id] }
         applySwitches()
+    }
+
+    /// A locked track from `n` on: nothing opens under it, it doesn't move.
+    private func holds(_ n: Int, sound: Bool) -> Bool {
+        (tracks?.locked ?? []).contains { $0.hasPrefix(sound ? "A" : "V") && Int($0.dropFirst()) ?? 0 >= n }
     }
 
     /// The switches of the tracks from `n` on belong to the next one.

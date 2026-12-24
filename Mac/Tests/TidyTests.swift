@@ -331,15 +331,19 @@ final class TidyTests: XCTestCase {
     /// A track that is new between the others takes no switch from them.
     func testANewTrackBetweenKeepsTheSwitches() {
         var p = Self.project([Self.clip("a", 30)], [Self.shot(2, 0, 5), Self.text(3, 0, 5)], [Self.sound("s1", 1, 0, 20), Self.sound("m1", 2, 0, 30)])
-        p.flip(.locked, "V3")
+        p.flip(.hidden, "V3")
         p.flip(.silent, "A2")
+        var q = p
+        q.flip(.locked, "A2")
+        q.bringSounds([Self.sound("s2", 1, 3, 3)].map { var a = $0; a.lane = nil; return a })
+        XCTAssertEqual(q.audio.map { q.soundLanes[$0.id] }, [1, 2, 3], "a locked track stays where it is")
         var shot = Self.shot(1, 2, 2, "w.mov")
         (shot.lane, shot.track) = (nil, nil)
         p.placeNewOverlay(&shot)
         p.overlays.append(shot)
         p.sortIn([shot.id])
         p.bringSounds([Self.sound("s2", 1, 3, 3)])
-        XCTAssertEqual(p.tracks?.locked, ["V4"], shape(p))
+        XCTAssertEqual(p.tracks?.hidden, ["V4"], shape(p))
         XCTAssertEqual(p.tracks?.silent, ["A3"], shape(p))
         XCTAssertEqual(p.audio.filter(\.isOff).map(\.file), ["m1"])
     }
