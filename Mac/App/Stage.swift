@@ -18,6 +18,9 @@ final class Stage {
         didSet { UserDefaults.standard.set(volume, forKey: "macVolume"); deck.forEach { $0.player.volume = volume } }
     }
 
+    /// The time for who looks only now and then (reading `time` draws a view again on every frame).
+    @ObservationIgnored private(set) var now = 0.0
+
     /// Told the time on every tick, for what draws itself (the timeline).
     @ObservationIgnored var ticks: [(Double) -> Void] = []
     /// Told when the picture under the playhead may look different.
@@ -313,7 +316,7 @@ final class Stage {
 
     private func place(_ t: Double) {
         guard t != time else { return }
-        time = t
+        (time, now) = (t, t)
         for f in ticks { f(t) }
     }
 

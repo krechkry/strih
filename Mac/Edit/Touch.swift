@@ -69,9 +69,10 @@ extension Project {
         for (id, v) in o0 where o1[id] != v { out.insert(.layer(id)) }
         for id in o1.keys where o0[id] == nil { out.insert(.layer(id)) }
         // a layer that sits on another moment of the footage now: it moved by itself, or the footage under it went
-        for o in overlays where o0[o.id] != nil {
-            guard let x = old.overlays.first(where: { $0.id == o.id }) else { continue }
-            if let a = old.locate(x.start + 0.001), let b = locate(o.start + 0.001), a.media != b.media || abs(a.src - b.src) > 0.05 { out.insert(.layer(o.id)) }
+        let places = (old: old.places, new: self.places), began = Dictionary(old.overlays.map { ($0.id, $0.start) }, uniquingKeysWith: { a, _ in a })
+        for o in overlays {
+            guard let start = began[o.id] else { continue }
+            if let a = old.locate(start + 0.001, places.old), let b = locate(o.start + 0.001, places.new), a.media != b.media || abs(a.src - b.src) > 0.05 { out.insert(.layer(o.id)) }
         }
 
         func sounds(_ p: Project) -> [UUID: AudioItem] {
@@ -168,7 +169,9 @@ extension EditCommand {
         case let .sound(s, _), let .deleteSound(s): [.sound(s)]
         case .captions, .captionStyle, .nameStyle, .canvas: [.project]
         case let .parts(l): Set(l.map { .clip($0.clip, .gone) })
-        case .mix, .tidy: []
+        case let .over(x): [.clip(x.clip, .gone)]
+        case let .clean(l): Set(l.map { .footage($0.media, $0.from, $0.to) })
+        case .mix, .tidy, .cameras, .show, .hear, .onCamera, .kind: []
         }
     }
 
@@ -179,6 +182,7 @@ extension EditCommand {
         case let .addSound(a, _, _): a.id
         case let .addPicture(o, _, _): o.id
         case let .lowerThird(t): t.new
+        case let .over(x): x.new
         case let .layer(new, _): new
         default: nil
         }
@@ -197,8 +201,9 @@ extension EditCommand {
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
         case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
         case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
+        case let .over(x): [x.clip]
         case let .parts(l): Set(l.map(\.clip))
-        case .captionStyle, .nameStyle, .canvas, .mix, .tidy: []
+        case .captionStyle, .nameStyle, .canvas, .mix, .tidy, .cameras, .show, .hear, .onCamera, .kind, .clean: []
         }
     }
 }

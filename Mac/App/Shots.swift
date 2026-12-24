@@ -91,6 +91,8 @@ struct ShotList: Codable {
     var closed: Set<UUID>?
     /// The stretch of the timeline marked with In and Out, from and to.
     var marked: [Double]?
+    /// How high single tracks are, and where the line between pictures and sounds is.
+    var heights: [String: Double]?, line: Double?
 
     static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }

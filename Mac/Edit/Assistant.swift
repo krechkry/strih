@@ -84,7 +84,10 @@ final class Assistant {
     pictures of frames. With a project start with projects, then look, then storyboard: it shows and tells \
     everything the person put into the window, on the timeline or not, and needs no folder and no permission. \
     organize keeps that footage in folders and under names a person understands. \
-    With a folder of new footage start with storyboard or footage, then start. New footage is measured in the \
+    With a folder of new footage start with storyboard or footage, then start. A talk filmed by more cameras, or with \
+    microphones of its own, is a podcast: edit line_up lays all of it over each other by the sound, then clean, cameras, \
+    mix. Somebody who talks to the camera and shots of what they talk about are a vlog: edit vlog, clean, over, mix. Both \
+    are only a first version, then read it and cut what doesn't have to be there. New footage is measured in the \
     background: when an answer says the app is still at it, call the same thing again in a moment. Change things with \
     edit: it is done at once. Give all calls of one task the same job name: a version of the project is kept before it \
     and the person takes the whole job back in one step. The person can be editing at the same time: what they changed \
@@ -171,7 +174,7 @@ final class Assistant {
                 try await storyboard(args)
         })
         all.append(BomboTool(name: "start", title: "Start projects from a folder",
-                      description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert.",
+                      description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert (one by one), line_up (a podcast from all its cameras and microphones) or vlog.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
                                            "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage)."),
                                            "link": Self.prop("boolean", "true: the footage isn't copied into the app, the projects play it from its disk and only when that is connected. For big footage on another disk.")], required: ["folder", "names"]), readOnly: false) { [self] args in
@@ -573,13 +576,19 @@ final class Assistant {
             switch x["do"] as? String ?? "" {
             case "insert_words", "cut_words": must.formUnion(src)
             case "insert", "music": better.formUnion(src)
-            case "captions", "mix": all = true
+            case "captions", "mix", "clean": all = true
+            // (with a microphone for everybody the loudness says who speaks)
+            case "cameras": all = Set((doc.project.rig?.parts ?? []).filter { $0.isMic && $0.heard && $0.at != nil }.map(\.number)).count < 2
+            case "vlog": must.formUnion(src.isEmpty ? offered(doc).map(\.name) : src)
+            case "over" where x["clip"] == nil && x["of"] == nil: must.formUnion(offered(doc).map(\.name))
             default: if x["clip"] is [String: Any] || x["on"] != nil { all = true }
             }
             // (clips chosen by what is in their picture)
             if !Set((x["clip"] as? [String: Any] ?? [:]).keys).isDisjoint(with: ["night", "faces", "talk", "tag"]) { looks = true }
         }
-        let used = all ? Set(self.used(doc).map(\.media)) : []
+        // (the cameras of a podcast heard the same as its microphones)
+        let ears = Set((doc.project.rig?.parts ?? []).filter { $0.heard && $0.at != nil }.map(\.file))
+        let used = !all ? [] : doc.project.isRigged && !ears.isEmpty ? ears : Set(self.used(doc).map(\.media))
         return (doc.spoken.filter { must.contains($0.name) || used.contains($0.media) || (all && better.contains($0.name)) }, looks ? self.used(doc) : [])
     }
 
@@ -600,7 +609,7 @@ final class Assistant {
         if let left { throw EditError("nothing was \(propose ? "proposed" : "done"): " + left) }
         try counted(doc, list.filter { ["insert_words", "cut_words"].contains($0["do"] as? String ?? "") }.compactMap { $0["src"] as? String })
         let mute = Ready.shared.missing(need.must), spoken = Set(need.must.map(\.media))
-        if let mute, list.contains(where: { ["insert_words", "cut_words", "captions"].contains($0["do"] as? String ?? "") }), !doc.spoken.contains(where: { spoken.contains($0.media) && !$0.words.isEmpty }) {
+        if let mute, list.contains(where: { ["insert_words", "cut_words", "captions", "clean", "vlog"].contains($0["do"] as? String ?? "") }), !doc.spoken.contains(where: { spoken.contains($0.media) && !$0.words.isEmpty }) {
             throw EditError("nothing was \(propose ? "proposed" : "done"): " + mute)
         }
         let base = args["base"] as? Int ?? seen[id] ?? doc.rev

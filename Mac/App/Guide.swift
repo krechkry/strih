@@ -10,10 +10,16 @@ struct GuidePanel: View {
     var body: some View {
         Rows {
             if s.p.isPodcast {
-                TalkStep(s: s, n: 1)
-                CleanStep(s: s, n: 2)
-                LevelStep(s: s, n: 3, target: .podcast)
-                ClipsStep(s: s, n: 4)
+                let more = (s.p.rig?.cameras.count ?? 0) > 1 ? 1 : 0
+                CamerasStep(s: s, n: 1)
+                // (there is nothing to cut until they lie on each other)
+                if !s.waitsForCameras {
+                    TalkStep(s: s, n: 2)
+                    CleanStep(s: s, n: 3)
+                    if more == 1 { SwitchStep(s: s, n: 4) }
+                    LevelStep(s: s, n: 4 + more, target: .podcast)
+                    ClipsStep(s: s, n: 5 + more)
+                }
             } else {
                 BoneStep(s: s, n: 1, films: films)
                 CleanStep(s: s, n: 2)

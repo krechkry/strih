@@ -53,15 +53,17 @@ extension Session {
     }
     /// What gave way or stayed behind, so nothing on the other tracks changes without a word.
     func sayAside() {
-        let a = Project.aside, lanes = p.picture.lanes, ear = p.soundLanes
+        let a = Project.aside
+        guard a != .init() else { return }
+        let lanes = p.picture.lanes, ear = p.soundLanes, sorts = p.sorts(ear: ear)
         Project.aside = .init()
-        let gone = lanes.sorted { $0.key < $1.key }.flatMap { l, some in some.filter { a.gone.contains($0.id) }.map { ($0.name, Project.name(l)) } }
-            + p.audio.filter { a.gone.contains($0.id) }.map { ($0.name, Project.name(ear[$0.id] ?? 1, sound: true)) }
+        let gone = lanes.sorted { $0.key < $1.key }.flatMap { l, some in some.filter { a.gone.contains($0.id) }.map { ($0.name, sorts.name(l)) } }
+            + p.audio.filter { a.gone.contains($0.id) }.map { ($0.name, sorts.name(ear[$0.id] ?? 1, sound: true)) }
         if let (name, track) = gone.first {
             let more = gone.count - 1
-            Desk.shared.say(more == 0 ? L("\(name) moved to \(track), its own track is taken there.", "\(name): přesunuto na \(track), původní stopa je tam obsazená.") : L("\(name) and \(more) more moved to free tracks, their own are taken there.", "\(name) a další (\(more)): přesunuto na volné stopy, původní jsou tam obsazené."))
+            Desk.shared.say(more == 0 ? L("\(name) moved to \(track), its own track is taken there.", "\(name): přesunuto na stopu \(track), na původní je obsazeno.") : L("\(name) and \(more) more moved to free tracks, their own are taken there.", "\(name) a další (\(more)): přesunuto na volné stopy, původní jsou tam obsazené."))
         } else if !a.stayed.isEmpty {
-            let some = a.stayed.sorted().joined(separator: ", ")
+            let some = a.stayed.sorted().map { sorts.name($0, sound: true) }.joined(separator: ", ")
             Desk.shared.say(L("\(some) stayed as it was, a sound plays across that place.", "\(some) zůstává, jak byla: přes to místo tam hraje zvuk."))
         }
     }
@@ -110,8 +112,8 @@ extension Session {
         }
         let onTop = how == .over
         let lane: Int = if case .track(let n, _) = how { n } else if onTop { p.freeLane(at...(at + max(0.1, length))) } else { 1 }
-        if !clips.isEmpty, p.lockedLane(lane) { return sayLocked(Project.name(lane)) }
-        if !sounds.isEmpty, let sound, p.lockedLane(sound, sound: true) { return sayLocked(Project.name(sound, sound: true)) }
+        if !clips.isEmpty, p.lockedLane(lane) { return sayLocked(p.trackName(lane)) }
+        if !sounds.isEmpty, let sound, p.lockedLane(sound, sound: true) { return sayLocked(p.trackName(sound, sound: true)) }
         let shape = first ? new.first { $0.kind != .sound }?.size : nil
         let ok = arrange(L("Add footage", "Přidat záběr")) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
@@ -168,6 +170,7 @@ extension Session {
         }
         if !keysInHand.isEmpty { return removePickedKeys() }
         guard let ids = free(picked), !ids.isEmpty else { return }
+        if close ?? closeGaps, rigLocked() { return }
         let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
         arrange(L("Delete", "Smazat"), at: c ? first.map { min($0, stage.time) } : nil) { $0.takeOut(ids, close: c) }
         picked = []
@@ -175,6 +178,7 @@ extension Session {
 
     func removeRange(_ r: ClosedRange<Double>, close: Bool? = nil) {
         let c = close ?? closeGaps
+        if c, rigLocked() { return }
         // (a step back returns the marks too)
         let had = Desk.shared.says
         guard shortening(to: nil, { arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) } }), Desk.shared.says == had || Desk.shared.says == nil else { return }
@@ -232,9 +236,9 @@ extension Session {
     /// Things moved by the hand or the keys, with `copy` the originals stay.
     func carry(_ ids: Set<UUID>, by d: Double, up: Int = 0, down: Int = 0, copy: Bool = false) {
         let was = p, pics = was.picture.lanes.filter { $0.value.contains { ids.contains($0.id) } }.keys
-        if let l = pics.map({ $0 + up }).first(where: { was.lockedLane(max(1, $0)) }) { return sayLocked(Project.name(max(1, l))) }
+        if let l = pics.map({ $0 + up }).first(where: { was.lockedLane(max(1, $0)) }) { return sayLocked(p.trackName(max(1, l))) }
         let low = was.soundLanes.filter { ids.contains($0.key) }.values
-        if let l = low.map({ $0 + down }).first(where: { was.lockedLane(max(1, $0), sound: true) }) { return sayLocked(Project.name(max(1, l), sound: true)) }
+        if let l = low.map({ $0 + down }).first(where: { was.lockedLane(max(1, $0), sound: true) }) { return sayLocked(p.trackName(max(1, l), sound: true)) }
         // the highest thing alone on its track goes no higher, there would only be an empty track under it
         let stamp = copy ? UUID() : nil, close = closeGaps
         let what = copy ? L("Copy on the timeline", "Kopie na timeline") : up == 0 && down == 0 ? L("Move", "Posunout") : L("To another track", "Na jinou stopu")
@@ -243,7 +247,7 @@ extension Session {
     }
     func tuck(_ ids: Set<UUID>, after prev: UUID?, before next: UUID?, on lane: Int, up: Int, copy: Bool) {
         let was = p, stamp = copy ? UUID() : nil
-        if was.lockedLane(lane) { return sayLocked(Project.name(lane)) }
+        if was.lockedLane(lane) { return sayLocked(p.trackName(lane)) }
         guard arrange(copy ? L("Copy on the timeline", "Kopie na timeline") : L("Move the clip", "Přesunout klip"), { $0.tuck(ids, after: prev, before: next, on: lane, up: up, copy: stamp) }) else { return }
         moved(ids, stamp, was)
     }
@@ -296,8 +300,8 @@ extension Session {
     func paste() {
         guard let c = Session.clipping else { return }
         let t = stage.time, stamp = UUID(), insert = closeGaps
-        if let l = c.pieces.map(\.lane).first(where: { p.lockedLane($0) }) { return sayLocked(Project.name(l)) }
-        if let l = c.sounds.compactMap(\.lane).first(where: { p.lockedLane($0, sound: true) }) { return sayLocked(Project.name(l, sound: true)) }
+        if let l = c.pieces.map(\.lane).first(where: { p.lockedLane($0) }) { return sayLocked(p.trackName(l)) }
+        if let l = c.sounds.compactMap(\.lane).first(where: { p.lockedLane($0, sound: true) }) { return sayLocked(p.trackName(l, sound: true)) }
         let from = c.pieces.map(\.piece.start).min() ?? c.start
         let sounds = c.sounds.map { a in var n = a; n.id = .made(from: a.id.uuidString, "copy", stamp.uuidString); n.start = max(0, t + a.start - c.start); return n }
         let end = t + max(c.pieces.map(\.piece.end).max() ?? 0, c.sounds.map(\.end).max() ?? 0) - c.start
@@ -324,6 +328,7 @@ extension Session {
         let r = picked.isEmpty && pickedCut == nil ? part : nil
         let mine = r.map { Set(pictures(in: $0).map(\.id)) } ?? (picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked)
         guard pickedCut == nil, let ids = free(mine), !ids.isEmpty else { return }
+        if switchCameras(ids) { return }
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
             || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil
@@ -375,14 +380,21 @@ extension Session {
     // MARK: The heads of the tracks
 
     func flip(_ w: Project.Switch, _ track: String) {
-        let on = p.isOn(w, track)
+        let on = p.isOn(w, track), name = p.sorts().names[track] ?? track
         let what = switch w {
-        case .hidden: on ? L("Show track \(track)", "Ukázat stopu \(track)") : L("Hide track \(track)", "Skrýt stopu \(track)")
-        case .silent: on ? L("Sound of track \(track) on", "Zapnout zvuk stopy \(track)") : L("Sound of track \(track) off", "Ztlumit stopu \(track)")
-        case .alone: on ? L("All tracks play", "Hrají všechny stopy") : L("Only track \(track) plays", "Hraje jen stopa \(track)")
-        case .locked: on ? L("Unlock track \(track)", "Odemknout stopu \(track)") : L("Lock track \(track)", "Zamknout stopu \(track)")
+        case .hidden: on ? L("Show track \(name)", "Ukázat stopu \(name)") : L("Hide track \(name)", "Skrýt stopu \(name)")
+        case .silent: on ? L("Sound of track \(name) on", "Zapnout zvuk stopy \(name)") : L("Sound of track \(name) off", "Ztlumit stopu \(name)")
+        case .alone: on ? L("All tracks play", "Hrají všechny stopy") : L("Only track \(name) plays", "Hraje jen stopa \(name)")
+        case .locked: on ? L("Unlock track \(name)", "Odemknout stopu \(name)") : L("Lock track \(name)", "Zamknout stopu \(name)")
         }
         if change(what, settled: true, { $0.flip(w, track) }) { picked.subtract(p.locked) }
+    }
+    /// nil: the track is called by what is on it again.
+    func call(track: String, _ name: String?) {
+        let was = p.tracks?.names[track]
+        let new = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard new != was ?? "", !new.isEmpty || was != nil else { return }
+        change(new.isEmpty ? L("Name of the track by what is on it", "Jméno stopy podle obsahu") : L("Rename the track", "Přejmenovat stopu"), settled: true) { $0.call(track: track, new) }
     }
 
     // MARK: The menu of the right button

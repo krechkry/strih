@@ -304,7 +304,7 @@ extension Project {
 
     /// What an edit did besides what was asked for, the window says it in a sentence: things that gave way to another
     /// track, and tracks where something stayed. Not a part of the project.
-    struct Aside: Equatable { var gone = Set<UUID>(), stayed = Set<String>() }
+    struct Aside: Equatable { var gone = Set<UUID>(), stayed = Set<Int>() }
     nonisolated(unsafe) static var aside = Aside()
 
     /// Which of the things on one track go along with a step (`go`), and which lie in the way of what comes (`off`).
@@ -376,7 +376,7 @@ extension Project {
                 out += x.off
                 for id in x.off { ear[id] = -l }   // in the air, until everything lies
                 shiftSounds(x.go)
-                if x.stuck { Self.aside.stayed.insert(Self.name(l, sound: true)) }
+                if x.stuck { Self.aside.stayed.insert(l) }
             }
         }
         Self.aside.gone.formUnion(up.map(\.piece.id) + out)
@@ -442,6 +442,7 @@ extension Project {
     /// Things out of any track. `close`: what comes after moves up, otherwise their places stay empty. An empty place
     /// itself always closes. `alone`: only on their own tracks.
     mutating func takeOut(_ ids: Set<UUID>, close: Bool, alone: Bool = false) {
+        if close, !alone, let gone = rigPlaces(ids) { return cutThrough(gone) }
         let was = self, pic = picture, ear = soundLanes
         var shut: [(step: Step, from: Double)] = []
         func add(_ r: ClosedRange<Double>, _ lane: Int, _ sound: Bool = false) {
@@ -471,6 +472,7 @@ extension Project {
 
     /// A stretch of the timeline out of every track that isn't locked, pictures and sounds.
     mutating func takeOut(_ r: ClosedRange<Double>, close: Bool) {
+        if close, isRigged { return cutThrough([r]) }
         let was = picture, A = canvas.aspect, length = r.upperBound - r.lowerBound, ear = soundLanes
         var pic = was
         for l in was.lanes.keys where !lockedLane(l) {
@@ -541,6 +543,10 @@ extension Project {
     /// The cut between two moves, nothing else does.
     mutating func moveCut(_ a: UUID, _ b: UUID, by dt: Double) {
         if index(a) != nil, index(b) != nil { return roll(a, b, by: dt) }
+        // between two cameras the edge lies on more tracks, all of it moves
+        if isRigged, rigCamera(a) != nil, rigCamera(a) == rigCamera(b), let y = overlays.first(where: { $0.id == b }), overlays.first(where: { $0.id == a })?.isOff != y.isOff {
+            return moveSwitch(at: y.start, to: y.start + cutRange(a, b).clamp(dt))
+        }
         var pic = picture
         let d = cutRange(a, b).clamp(dt), A = canvas.aspect
         guard abs(d) > 1e-6, let (lane, x) = pic.find(a), let (l, y) = pic.find(b), l == lane else { return }
@@ -974,6 +980,15 @@ extension Project {
         applySwitches()
     }
 
+    /// The name a person gives to a track. nil or nothing: it is called by what is on it again.
+    mutating func call(track: String, _ name: String?) {
+        var t = tracks ?? TrackSwitches()
+        let n = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        t.names[track] = n.isEmpty ? nil : String(n.prefix(40))
+        tracks = t
+        applySwitches()
+    }
+
     /// What the heads of the tracks say, written into the things on them (after every edit: things come and go).
     mutating func applySwitches() {
         guard var t = tracks else { return }
@@ -996,6 +1011,11 @@ extension Project {
         t.silent.removeAll { !there.contains($0) }
         t.alone.removeAll { !there.contains($0) }
         t.locked.removeAll { !there.contains($0) }
+        let top = lane.values.max() ?? 1, low = sounds.values.max() ?? 1
+        t.names = t.names.filter { n, _ in
+            guard let k = Int(n.dropFirst()) else { return false }
+            return n.hasPrefix("V") ? k <= top : n.hasPrefix("T") ? k <= captionTracks.count : k <= low
+        }
         func quiet(_ n: String) -> Bool { t.silent.contains(n) || !t.alone.isEmpty && !t.alone.contains(n) }
         for k in clips.indices where !clips[k].isGap {
             if t.hidden.contains("V1"), !clips[k].isOff { clips[k].disabled = true; t.off.append(clips[k].id) }

@@ -13,7 +13,7 @@ struct EditInput {
     /// Names the edits give to what they make themselves ("as": "x").
     private(set) var own: [String: UUID] = [:]
     /// What the app did on the way that the author should know.
-    private(set) var notes: [String] = []
+    var notes: [String] = []
 
     struct Step {
         /// Which of the edits as written (from 1, 0: the app's own, it keeps the music and the mix in step).
@@ -94,7 +94,7 @@ struct EditInput {
 
     private mutating func add(_ x: [String: Any], _ k: Int, why: Bool) async throws {
         let because = (x["why"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let commands = try await parse(x)
+        let commands = try await parse(try placed(x))
         guard !because.isEmpty || !why else { throw EditError("\"why\" is missing, the person decides by it") }
         // (what clips are like can fit a single one: it is still a step on many)
         let many = commands.count > 1 || x["clip"] is [String: Any] || ["clip", "layer", "track"].contains { x[$0] as? String == "all" }
@@ -107,6 +107,27 @@ struct EditInput {
             }
             try did(c, k, because, loose: loose)
         }
+    }
+
+    /// "of" a recording of a podcast "at" its second (or "word" its number): the clip that lies there, as the other edits
+    /// want it.
+    private func placed(_ x: [String: Any]) throws -> [String: Any] {
+        if let l = x["parts"] as? [[String: Any]] { var x = x; x["parts"] = try l.map(placed); return x }
+        guard let of = x["of"] as? String else { return x }
+        guard now.isRigged else { throw EditError("\"of\" is for a podcast with more cameras or microphones, say \"clip\"") }
+        let s = try doc.file(of), at: Double
+        if let n = x["word"] as? Int {
+            guard s.words.indices.contains(n - 1) else { throw EditError("\(of) has words 1 to \(s.words.count)") }
+            at = s.words[n - 1].from
+        } else {
+            guard let t = x["at"] as? NSNumber, CFGetTypeID(t) != CFBooleanGetTypeID() else { throw EditError("\"at\" (a second of \(of)) or \"word\" is missing") }
+            at = t.doubleValue
+        }
+        guard let t = try now.rigTimes(s.media, at, at + 0.1).first?.lowerBound, let k = now.clips.indices.last(where: { now.clipStarts[$0] <= t + 0.0005 }) else { throw EditError("\(at.short) of \(of) is not on the timeline, it was cut out") }
+        var x = x
+        x["clip"] = now.clips[k].id.uuidString
+        x["at"] = now.clips[k].retime.source(atLocal: max(0, t - now.clipStarts[k]))
+        return x
     }
 
     private mutating func did(_ c: EditCommand, _ edit: Int, _ why: String, loose: Bool) throws {
@@ -161,6 +182,19 @@ struct EditInput {
     fontName, fontWeight (100 to 900), text, highlight and boxColor ({"r":1,"g":0.9,"b":0,"a":1}), box, stroke and strokeWidth, shadow, caps, lines (rows at most), maxChars (letters in a row), \
     punctuation. look says the size and place they have now. "like" between a text and "captions" takes the look and leaves size, place and rows. \
     Rows are cut anew when lines, maxChars or punctuation change. A text that is too long gets smaller, break it into rows.
+    TALK {"do":"clean","pauses":1,"fillers":true,"again":false} takes out all silences longer than "pauses" seconds (false: none), every "um", and with "again" sentences \
+    said more times (the last whole one stays; in a conversation the same words are often an answer, read them first).
+    PODCAST {"do":"line_up"} lays all cameras and microphones of the project over each other by what they heard, the microphones are heard and the cameras are silent ("src":["A1","A4"]: only these; more of them can come later). \
+    From then on cut_words, cut and clean with any of them take the passage out of all of them. {"do":"cameras","pace":"calm|normal|lively"} changes the cameras by who speaks; \
+    {"do":"on_camera","camera":2,"who":"A4|v1|everybody|nobody"} says who is there when the app can't tell (their microphone or voice), do cameras after it; \
+    {"do":"camera","src":"A4","show":2,"from":61.2,"to":68} or "words":[120,151] another camera at one place; {"do":"hear","src":"A4","on":false}. \
+    Where an edit takes a "clip" with "at", a podcast takes "of":"A4" with "at" (its second) or "word" (its number): names, texts, parts, shots over it, music. \
+    Clean and cut first, then cameras, and cameras once more after bigger cuts. No camera for less than 2 to 3 s, no change for a "yes", everybody now and then and when two talk at once, a look at who listens in a long answer. \
+    Change with the first word of somebody or in a breath, never inside a word. Leave a pause that says something. In the end mix with the target podcast, parts by topics, and chapters with write.
+    VLOG {"do":"vlog"} on an empty timeline lays everybody who talks to the camera by the time it was filmed, from the first word to the last one ("src": only these). \
+    {"do":"over","src":"A3","from":2,"to":5.5,"clip":"c4","at":7.4} a silent shot over the talk, which goes on under it (without a place, or with "src":"all", the app finds the places, "length" of each). delete_layer takes it away. \
+    The talk holds a vlog together: the first sentence says why to watch, so what doesn't lead anywhere goes out. The face comes first, a shot over it begins with a sentence and shows what is just said, 2 to 5 s, \
+    then the face comes back, and the strongest sentences stay on the face. Some places can live without words, with their own sound (insert). Music is low under speech (mix, youtube).
     A PART OF THE VIDEO: when the person has a part marked (look says "marked 12-20 s"), edits that name no clip or say "all" work only there, as every tool \
     in their window does, and the answer says so. "part":"all" is for the whole video anyway, "part":[12,20] for another part (seconds of the timeline, as look shows them). \
     {"do":"captions","part":[12,20]} makes only the lines there again, the others stay with their corrections; filter, adjust and effect put an adjustment layer exactly over the part (no clip is cut); \
@@ -202,12 +236,13 @@ struct EditInput {
             guard d == d.rounded(), abs(d) < 1e9 else { throw EditError("\"\(k)\" has to be a word number in \(what)") }
             return Int(d)
         }
-        func named(_ s: String) throws -> UUID { try own[s] ?? doc.id(s) }
+        func named(_ s: String) throws -> UUID { try own[s] ?? UUID(uuidString: s) ?? doc.id(s) }
         func thing(_ k: String) throws -> UUID { try named(try text(k)) }
         func clip(_ id: UUID) throws -> Clip {
             guard let c = now.clips.first(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
             return c
         }
+        func names(_ v: Any?) -> [String]? { v as? [String] ?? (v as? String).map { [$0] } }
         func place() throws -> UUID? { try text("after") == "start" ? nil : thing("after") }
         /// Where something begins on the clip "clip": a second of its footage, its start or its end.
         func moment() throws -> (UUID, Double) {
@@ -318,6 +353,38 @@ struct EditInput {
                 fx.restore = restore ?? fx.restore
                 return .voice(clip: id, fx.isActive ? fx : nil)
             }
+        case "line_up": return try await lineUp(x["src"])
+        case "camera":
+            guard now.isRigged else { throw EditError("only a podcast with more cameras has them, line_up makes one") }
+            let s = try doc.file(try text("src")), n = try whole("show")
+            guard x["words"] == nil else {
+                guard let w = x["words"] as? [Int], w.count == 2 else { throw EditError("\"words\" is the first and the last word, like [12, 40]") }
+                let r = try s.range(w[0], w[1], length: try length(of: s))
+                return [.show(media: s.media, [.init(camera: n, from: r.from, to: r.to)])]
+            }
+            return [.show(media: s.media, [.init(camera: n, from: try number("from"), to: try number("to"))])]
+        case "hear": return [.hear(media: try doc.file(try text("src")).media, try yes("on") ?? true)]
+        case "on_camera": return [try onCamera(try whole("camera"), try text("who"))]
+        case "cameras":
+            let (out, say) = try await cameras(x["pace"] as? String)
+            notes += say
+            return out
+        case "clean":
+            let off = (try? yes("pauses")) == false
+            let r = try part(x)
+            let (c, say) = try await clean(in: r, pause: off ? nil : x["pauses"] is NSNumber && (try? yes("pauses")) == nil ? try number("pauses") : 1, fillers: try yes("fillers") ?? true, again: try yes("again") ?? false)
+            notes.append(say)
+            return c.map { [$0] } ?? []
+        case "vlog":
+            let (out, say) = try await vlog(names(x["src"]))
+            notes += say
+            return out
+        case "over":
+            let place = x["clip"] == nil ? nil : try moment()
+            let (out, say) = try await over(x["src"] as? String == "all" ? nil : names(x["src"]), from: try maybe("from"), to: try maybe("to"), long: try maybe("length"), place: place, x)
+            notes += say
+            return out
+
         case "mix":
             var set = AutoMixSettings()
             if let t = x["target"] as? String {
@@ -416,8 +483,7 @@ struct EditInput {
 
         case "captions":
             let t = try Self.preset(x["preset"] as? String), only = x["clip"] == nil ? nil : Set(try await clips(x))
-            let used = Set(now.clips.map(\.mediaFile) + now.overlays.filter { $0.kind.isVideo && $0.loop == nil }.compactMap(\.kind.mediaFile))
-            let words = Dictionary(doc.spoken.map { ($0.media, $0.words) }, uniquingKeysWith: { a, _ in a }).filter { m, w in !w.isEmpty && used.contains(m) }
+            let words = await words()
             let r = only == nil ? try part(x).flatMap(now.named) : nil
             return [.captions(EditCommand.CaptionPlan(language: x["language"] as? String ?? now.captionTracks.first?.language ?? "cs", style: try Patch.apply(try values(), to: t.style, known: Self.styleKeys, "the caption style"),
                                                       template: t.id, words: words, clips: only, part: r, seed: UUID()))]
@@ -563,7 +629,7 @@ struct EditInput {
             (i, start) = (k, old.start)
         } else {
             guard let c = x["clip"] as? String else { throw EditError("\"clip\" is missing in lower_third") }
-            let id = try own[c] ?? doc.id(c)
+            let id = try own[c] ?? UUID(uuidString: c) ?? doc.id(c)
             guard let k = now.clips.firstIndex(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
             let clip = now.clips[k]
             if let at = try number("at") {
@@ -655,7 +721,7 @@ struct EditInput {
         return o.style
     }
 
-    private mutating func newID(_ x: [String: Any]) throws -> UUID {
+    mutating func newID(_ x: [String: Any]) throws -> UUID {
         let id = UUID()
         if let name = x["as"] as? String {
             guard own[name] == nil, (try? doc.id(name)) == nil, (try? doc.file(name)) == nil else { throw EditError("the name \(name) is taken") }
@@ -673,15 +739,60 @@ struct EditInput {
     }
 
     /// The file in the Media folder: footage of a folder comes in when it is used the first time.
-    private func bring(_ s: Spoken) async throws -> String {
+    func bring(_ s: Spoken) async throws -> String {
         guard !FileManager.default.fileExists(atPath: Paths.mediaURL(s.media).path) else { return s.media }
         guard let path = s.path, let key = s.key else { throw EditError("the file of \(s.name) is missing") }
         guard FileManager.default.fileExists(atPath: path) else { throw EditError("\(s.name) is not in its folder any more (\(path))") }
         return try await Footage.copyIn(URL(fileURLWithPath: path), key: key, link: doc.linked)
     }
 
+    /// The cameras and microphones of a podcast found on one clock by their sound.
+    private mutating func lineUp(_ src: Any?) async throws -> [EditCommand] {
+        let names = src as? [String] ?? (src as? String).map { [$0] }
+        var some = try names?.map { try doc.file($0) } ?? Assistant.offered(doc).filter { $0.still != true }
+        let base = now.rigBase { m in doc.spoken.first { $0.media == m }?.title ?? m }
+        guard base != nil || now.clips.allSatisfy(\.isGap) else { throw EditError("line_up needs an empty timeline or a podcast. Start a new project for it") }
+        some.removeAll { s in base?.contains { $0.file == s.media && $0.at != nil } == true }
+        guard some.count + (base?.count ?? 0) > 0 else { throw EditError("there is no recording to line up") }
+        if base == nil, some.count == 1 {
+            // one camera with its own sound is a podcast too
+            let s = some[0], l = try await like(s), long = try await length(of: s, Paths.mediaURL(s.media))
+            return [.kind(Rig.podcast), .insert(media: s.media, from: 0, to: long, length: long, after: nil, new: UUID(), like: l)]
+        }
+        var files: [RigAlign.File] = [], made: [String: Clip] = [:]
+        for s in some {
+            guard s.still != true else { throw EditError("\(s.name) is a photo") }
+            let url = Paths.mediaURL(try await bring(s))
+            let sound = Footage.kind(url) == .sound, length = try await length(of: s, url)
+            var c = Clip(mediaFile: s.media, sourceDuration: length)
+            if !sound, let l = try await like(s) { (c.aspect, c.fill, c.filter) = (l.aspect, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            c.motionBlurOn = false
+            made[s.media] = c
+            files.append(.init(file: s.media, name: s.title ?? s.name, isSound: sound, length: length, aspect: c.aspect, taken: s.taken))
+        }
+        let meter = Patience.meter
+        let parts = try await RigAlign.align(files, known: base ?? [], url: { Paths.mediaURL($0) }) { step in
+            Task { @MainActor in
+                switch step {
+                case .listening(let f): meter?.tell(f * 0.7, "listening")
+                case .laying(let k, let n): meter?.tell(0.7 + 0.3 * Double(k) / Double(max(1, n)), "lining up")
+                }
+            }
+        }
+        func name(_ f: String) -> String { doc.spoken.first { $0.media == f }?.name ?? f }
+        for p in parts where files.contains(where: { $0.file == p.file }) {
+            if p.at == nil { notes.append("\(name(p.file)) \(p.name): its sound has nothing in common with the others, it is not on the timeline. Tell the person, they can lay it by hand in the window") }
+            else if p.torn { notes.append("\(name(p.file)) was stopped on the way, only a part of it lies right") }
+        }
+        return [.cameras(parts, made: made, fresh: base == nil)]
+    }
+    private func length(of s: Spoken, _ url: URL) async throws -> Double {
+        if let l = s.length, l > 0 { return l }
+        return try await AVURLAsset(url: url).load(.duration).seconds
+    }
+
     /// How a file nobody used yet goes on the timeline: log footage in normal colors, filling the picture.
-    private mutating func like(_ s: Spoken) async throws -> EditCommand.NewClip? {
+    mutating func like(_ s: Spoken) async throws -> EditCommand.NewClip? {
         _ = try await bring(s)
         guard !now.clips.contains(where: { $0.mediaFile == s.media }) else { return nil }
         let f: FootageFile
@@ -717,7 +828,7 @@ struct EditInput {
 
     /// The clips an edit is about, in their order on the timeline: a name, a list, all, or what they are like.
     private mutating func clips(_ x: [String: Any]) async throws -> [UUID] {
-        if let s = x["clip"] as? String, s != "all" { return [try own[s] ?? doc.id(s)] }
+        if let s = x["clip"] as? String, s != "all" { return [try own[s] ?? UUID(uuidString: s) ?? doc.id(s)] }
         // (everything, or what something is like: only as far as the part goes. Named clips are what was meant)
         let r = x["clip"] is [String] ? nil : try part(x), some = r.map { inPart($0, x["do"] as? String ?? "") } ?? now.clips
         if x["clip"] as? String == "all" { return some.map(\.id) }
@@ -872,8 +983,9 @@ struct EditInput {
                 notes.append(Self.moved(best, now.canvas))
             }
         }
-        let end = now.duration, was = doc.project
-        for a in now.audio where end > a.start + 0.1 && a.reverse == nil {
+        // (a microphone of a podcast is no song: its pieces lie where the talk is)
+        let end = now.duration, was = doc.project, talk = now.isRigged ? Set(now.rig!.parts.map(\.file)) : []
+        for a in now.audio where end > a.start + 0.1 && a.reverse == nil && !talk.contains(a.file) {
             var s = EditCommand.SoundSet(from: a.inPoint, length: a.duration, volume: a.volume, fadeIn: a.fadeIn ?? 0, fadeOut: a.fadeOut ?? 0)
             let ran = was.audio.first { $0.id == a.id }.map { abs($0.end - was.duration) < 0.05 } ?? false
             if a.end > end + 0.02 { s.length = end - a.start } else if ran, a.end < end - 0.02 { s.length = min(end - a.start, (a.sourceDuration - a.inPoint) / a.speed) } else { continue }
@@ -923,7 +1035,7 @@ enum Mixing {
     /// Only what lies in a stretch of the timeline. Volumes belong to whole clips, so those that lie in it get theirs
     /// whole; music goes down only under what is said in the stretch (and where it did before).
     static func measure(_ p: Project, _ settings: AutoMixSettings, background: Set<UUID>, spoken: [Spoken], in r: ClosedRange<Double>) async throws -> AutoMixState {
-        let ids = p.things(in: r), new = p.mixParts(in: r)
+        let ids = p.things(in: r).union(p.ears.filter { $0.pieces.contains { Project.lies($0.start, $0.end, in: r) } }.map(\.id)), new = p.mixParts(in: r)
         let part = p.autoMix == nil ? new : p.autoMix?.part.map { AutoMixPart.merged($0 + new) }
         var m = try await measure(p, settings, background: background, spoken: spoken, part: part, of: ids)
         m.only = ids
@@ -946,6 +1058,7 @@ enum Mixing {
             s.id = i.id
             sources.append(sorted(s, i))
         }
+        for e in p.ears where ids?.contains(e.id) ?? true { if let s = await measure(e, in: p) { sources.append(s) } }
         guard !sources.isEmpty else { throw EditError("there is no sound to mix yet") }
 
         /// The measured sound at its place now.

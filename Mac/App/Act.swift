@@ -13,7 +13,7 @@ enum Act: String, CaseIterable {
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
-    case fit, bigger, smaller, snap, close, allKeys, full, wholePicture, tabShots, tabCaptions, tabMusic, tabEffects
+    case fit, bigger, smaller, pictures, picHigher, picLower, soundHigher, soundLower, evenTracks, snap, close, allKeys, full, wholePicture, tabShots, tabCaptions, tabMusic, tabEffects
     case keys, settings, find
 
     enum Part: CaseIterable {
@@ -29,7 +29,7 @@ enum Act: String, CaseIterable {
         case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle, .tidy, .videoPart, .guessParts, .chapters: .edit
         case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .slip, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
-        case .fit, .bigger, .smaller, .snap, .close, .allKeys, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
+        case .fit, .bigger, .smaller, .pictures, .picHigher, .picLower, .soundHigher, .soundLower, .evenTracks, .snap, .close, .allKeys, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
         }
     }
     /// A sign beside it in Find.
@@ -40,6 +40,7 @@ enum Act: String, CaseIterable {
         case .tidy: "square.3.layers.3d"
         case .videoPart: "rectangle.split.3x1"; case .guessParts: "text.magnifyingglass"; case .chapters: "list.number"
         case .keyframe, .allKeys: "diamond"; case .slip: "arrow.left.and.line.vertical.and.arrow.right"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
+        case .pictures: "photo.on.rectangle"; case .picHigher, .soundHigher: "arrow.up.and.down"; case .picLower, .soundLower: "arrow.down.and.line.horizontal.and.arrow.up"; case .evenTracks: "arrow.counterclockwise"
         case .fit, .bigger, .smaller: "arrow.left.and.right"; case .full, .wholePicture: "arrow.up.left.and.arrow.down.right"
         default: part == .play ? "play" : part == .clip ? "scissors" : "macwindow"
         }
@@ -56,6 +57,10 @@ enum Act: String, CaseIterable {
         case .allKeys: "keyframes show timeline klicove snimky ukazat"
         case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
         case .snap: "magnet snap pritahovat"
+        case .pictures: "previews images film strip color timeline nahledy obrazky barvy klipy"
+        case .picHigher, .picLower: "video track height size bigger smaller vyska stopy velikost obraz zvetsit zmensit"
+        case .soundHigher, .soundLower: "audio track height size bigger smaller vyska stopy velikost zvuk vlna zvetsit zmensit"
+        case .evenTracks: "reset default track height divider vychozi vyska stop cara puvodni"
         case .close: "ripple gaps diry"
         case .tidy: "clean up arrange organize sort tracks layers colors srovnat usporadat seradit poradek stopy vrstvy barvy"
         case .videoPart: "section chapter intro end sekce kapitola uvod zaver nova"
@@ -138,6 +143,12 @@ enum Act: String, CaseIterable {
         case .fit: L("See the whole video", "Vidět celé video")
         case .bigger: L("Zoom in", "Přiblížit")
         case .smaller: L("Zoom out", "Oddálit")
+        case .pictures: L("Thumbnails on clips", "Náhledy na klipech")
+        case .picHigher: L("Higher picture tracks", "Vyšší obrazové stopy")
+        case .picLower: L("Lower picture tracks", "Nižší obrazové stopy")
+        case .soundHigher: L("Higher sound tracks", "Vyšší zvukové stopy")
+        case .soundLower: L("Lower sound tracks", "Nižší zvukové stopy")
+        case .evenTracks: L("Usual track heights", "Vrátit výchozí výšky stop")
         case .snap: L("Snapping", "Přichytávání")
         case .close: L("Close gaps", "Zavírat mezery")
         case .allKeys: L("Keyframes on all clips", "Keyframy na všech klipech")
@@ -201,7 +212,7 @@ enum Act: String, CaseIterable {
         }
     }
     var isOn: Bool {
-        switch self { case .snap: s?.snapping == true; case .close: s?.closeGaps == true; case .slip: s?.slipping == true; case .allKeys: s?.allKeys == true; default: false }
+        switch self { case .snap: s?.snapping == true; case .close: s?.closeGaps == true; case .slip: s?.slipping == true; case .allKeys: s?.allKeys == true; case .pictures: TrackLook.shared.pictures; default: false }
     }
 
     func run() {
@@ -267,6 +278,12 @@ enum Act: String, CaseIterable {
         case .fit: s.zoom.fit()
         case .bigger: s.zoom.by(1.5)
         case .smaller: s.zoom.by(1 / 1.5)
+        case .pictures: TrackLook.shared.pictures.toggle()
+        case .picHigher: s.zoom.view?.grow(sound: false, by: 1.25)
+        case .picLower: s.zoom.view?.grow(sound: false, by: 1 / 1.25)
+        case .soundHigher: s.zoom.view?.grow(sound: true, by: 1.25)
+        case .soundLower: s.zoom.view?.grow(sound: true, by: 1 / 1.25)
+        case .evenTracks: s.zoom.view?.even()
         case .snap: s.snapping.toggle()
         case .close: s.closeGaps.toggle()
         case .tidy: s.tidy()
@@ -348,6 +365,11 @@ enum Keys {
             guard let c = byStroke[s] else { continue }
             guard c.isPossible else { return false }
             c.run()
+            return true
+        }
+        // (the number keys by their place: on a Czech keyboard they write letters)
+        if mods.isEmpty, let s = desk.session, s.p.isRigged, let n = [18, 19, 20, 21, 23, 22, 26, 28, 25].firstIndex(of: Int(e.keyCode)) {
+            s.look(n + 1)
             return true
         }
         return false
@@ -505,6 +527,9 @@ enum Menus {
         group(.frame)
         group(.look) { [line(), act(.copyStyle), act(.pasteStyle)] }
         group(.sound)
+        let heights = NSMenuItem(title: L("Track heights", "Výška stop"), action: nil, keyEquivalent: ""), hm = NSMenu()
+        for i in [act(.picHigher), act(.picLower), line(), act(.soundHigher), act(.soundLower), line(), act(.evenTracks)] { hm.addItem(i) }
+        heights.submenu = hm
         let looks = NSMenuItem(title: L("Light or dark", "Světlé nebo tmavé"), action: nil, keyEquivalent: ""), lm = NSMenu()
         for l in Look.allCases {
             let i = ClosureItem(l.title) { Look.current = l }
@@ -512,7 +537,7 @@ enum Menus {
             lm.addItem(i)
         }
         looks.submenu = lm
-        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabEffects), act(.tabMusic), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), act(.allKeys), line(), looks, act(.full), act(.wholePicture),
+        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabEffects), act(.tabMusic), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.pictures), heights, line(), act(.snap), act(.close), act(.allKeys), line(), looks, act(.full), act(.wholePicture),
                                       plain(L("Full screen window", "Okno na celou obrazovku"), #selector(NSWindow.toggleFullScreen), "f", [.command, .control])])
         menu(L("Window", "Okno"), [plain(L("Minimize", "Minimalizovat"), #selector(NSWindow.performMiniaturize), Keys.table.values.contains { $0.contains(Stroke("cmd+m")) } ? "" : "m"), plain(L("Zoom", "Zvětšit"), #selector(NSWindow.performZoom)),
                                    plain(L("Close window", "Zavřít okno"), #selector(NSWindow.performClose), "w", [.command, .shift])])

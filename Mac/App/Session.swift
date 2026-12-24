@@ -112,6 +112,10 @@ final class Session {
             if let oldValue, picked.count == 1, let o = p.layer(over: oldValue), picked == [o.id] { picked = [] }
         }
     }
+    /// Heights of single tracks the person has set ("V2": 90), and where the line between pictures and sounds is, 0 to 1
+    /// from the top. The project remembers them. They aren't a step back: nothing in the video changes.
+    var heights: [String: Double] = [:] { didSet { if heights != oldValue { keepRange() } } }
+    var line: Double? { didSet { if line != oldValue { keepRange() } } }
     @ObservationIgnored private var keeping: Task<Void, Never>?
     /// The marked stretch before and after an edit that made it shorter or used it up: a step back returns it too.
     @ObservationIgnored var spans: [[Double]: ClosedRange<Double>?] = [:]
@@ -119,6 +123,9 @@ final class Session {
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
+    /// Cameras and microphones of a podcast being lined up.
+    let cameras = RigJob()
+    let switching = SwitchJob()
     let zoom = Zoom()
     /// How close the player looks at the picture.
     let lens = Lens()
@@ -190,6 +197,7 @@ final class Session {
         // (clips somebody suggested are on the page with the text)
         talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
         if let m = l.marked, m.count == 2, m[0] < m[1] { range = doc.project.marked(m[0]...m[1]) }
+        (heights, line) = (l.heights ?? [:], l.line)
         // (the video may have changed without the window, and marks cut out of it are kept too)
         placePicks()
         // (these save the list as they change, so only once all of it is here)
@@ -242,15 +250,17 @@ final class Session {
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
-        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(shots) }
+        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(Preparing.worth(shots, p)) }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
         if p.rig != nil { tab = .guide; byText = true }
         if p.isVlog { Preparing.take(shots) }   // its steps stand on what is said in every shot
-        if start == .captions || start == .talk || start == .podcast { words.begin(self) }
+        if start == .podcast, waitsForCameras { cameras.begin(self) } else if start == .captions || start == .talk || start == .podcast { words.begin(self) }
     }
 
     func close() {
         words.cancel()
+        cameras.cancel()
+        switching.cancel()
         if keeping != nil { keepShots() }
         talkTask?.cancel()
         (inPicture, matte) = (nil, nil)
@@ -267,7 +277,10 @@ final class Session {
     }
 
     func wantCopies() {
-        Proxies.shared.want(p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } })
+        // (light copies of three cameras over three hours would take tens of gigabytes: a podcast plays from its own files)
+        let long = p.isPodcast ? Set(p.footage.map(\.clip).filter { $0.sourceDuration > 1200 }.map(\.mediaFile)) : []
+        let files = p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } }
+        Proxies.shared.want(files.filter { !long.contains($0) })
         let speech = SpeechCleanup.shared.missing(in: p)
         if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
     }
@@ -454,7 +467,7 @@ final class Session {
         let list = shots.map(\.listed)
         waiting.append { $0.know(list) }
         save()
-        Preparing.take(shots)
+        Preparing.take(Preparing.worth(shots, p))
     }
 
     func keepShots() {
@@ -462,6 +475,7 @@ final class Session {
         keeping = nil
         var l = ShotList(shots: every, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
         l.marked = range.map { [$0.lowerBound, $0.upperBound] }
+        (l.heights, l.line) = (heights.isEmpty ? nil : heights, line)
         l.save(id)
     }
     /// (an edge pulled over the ruler changes it many times a second)

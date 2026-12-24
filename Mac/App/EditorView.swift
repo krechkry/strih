@@ -35,7 +35,7 @@ struct EditorView: View {
                 ToolBar(s: s)
                 ZStack {
                     TimelineHost(s: s)
-                    if s.p.clips.isEmpty && s.p.overlays.isEmpty {
+                    if s.p.clips.isEmpty && s.p.overlays.isEmpty && !s.waitsForCameras {
                         Text(L("Drop footage here, or press \"+\" on a shot", "Přetáhni sem záběry, nebo na záběru klikni na plus"))
                             .font(.system(size: 14)).foregroundStyle(Ink.faint).allowsHitTesting(false)
                     }
@@ -171,7 +171,9 @@ struct Picture: View {
                 Rectangle().fill(.black).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
                 if !s.fullPicture { StageHost(s: s, picture: r, lens: s.lens) }
                 if let k = s.peek { PeekPicture(s: s, peek: k).frame(width: g.size.width, height: g.size.height) }
-                if s.p.clips.isEmpty && s.p.overlays.isEmpty {
+                if s.waitsForCameras {
+                    if !s.cameras.runs { Button(L("Line up by the sound", "Srovnat podle zvuku")) { s.cameras.begin(s) }.buttonStyle(Main(big: true)).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
+                } else if s.p.clips.isEmpty && s.p.overlays.isEmpty {
                     let ready = s.sorted.filter { $0.kind != .sound }
                     VStack(spacing: 14) {
                         if ready.isEmpty {
@@ -316,6 +318,10 @@ final class Zoom {
     fileprivate(set) var px = 80.0
     @ObservationIgnored weak var view: TimelineView?
     func set(_ p: Double) { px = p }
+    /// How high the tracks are now, also when they fit themselves to the room.
+    private var tall = (pic: Lanes.pic, sound: Lanes.sound)
+    func set(pic: Double, sound: Double) { if tall != (pic, sound) { tall = (pic, sound) } }
+    func high(sound: Bool) -> Double { sound ? tall.sound : tall.pic }
     /// 0: all of it, 1: single frames
     var level: Double {
         get { guard let v = view else { return 0 }; let r = v.pxRange; return max(0, min(1, log(px / r.lowerBound) / log(max(1.01, r.upperBound / r.lowerBound)))) }
