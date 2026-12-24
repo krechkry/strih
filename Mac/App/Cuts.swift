@@ -310,6 +310,9 @@ extension Project {
         if ids.isDisjoint(with: pieces) { ids = Set(pieces).subtracting(locked) }
         if let (c, start) = clip(at: t), ids.contains(c.id), !c.isGap, let new = c.halvesNew(at: t - start) {
             let (lines, sounds, layers) = (captionTracks, audio, overlays)
+            let together = rig
+            rig = nil   // (in a podcast a cut moves nothing either)
+            defer { rig = together }
             try apply(.split(clip: c.id, at: c.retime.source(atLocal: t - start), new: new))
             (captionTracks, audio, overlays) = (lines, sounds, layers)   // a cut moves nothing
             any = true

@@ -115,6 +115,7 @@ extension Project {
             if case .image = o.kind { return true }
             return o.kind.mediaFile.map(Clip.isClear) ?? false
         }.map(\.id))
+        let talk = rigTracks
         var used: [String: Int] = [:]
         for n in own.values { used[n, default: 0] += 1 }
         for t in order {
@@ -123,7 +124,7 @@ extension Project {
             for x in some { sum[s.of[x.id] ?? .video, default: 0] += x.long }
             let k = t == "V1" ? TrackKind.video : sum.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? .video
             s.most[t] = k
-            if let n = own[t] {
+            if let n = own[t] ?? talk[t] {
                 if k == .texts, Set(some.filter { s.of[$0.id] == k }.map(\.id)).isSubset(of: s.gifs) { s.marks.insert(t) }
                 s.names[t] = n
                 continue
@@ -139,6 +140,16 @@ extension Project {
             s.names[t] = used[n]! > 1 ? n + " \(used[n]!)" : n
         }
         for (t, n) in own where s.names[t] == nil { s.names[t] = n }
+    }
+
+    /// The cameras and microphones of a podcast are called what they are in its steps.
+    private var rigTracks: [String: String] {
+        guard isRigged, let rig else { return [:] }
+        var out: [String: String] = [:]
+        if rig.cameras.count > 1 { for (n, l) in rigLanes { out[Self.name(l)] = L("Camera \(n)", "Kamera \(n)") } }
+        let mics = Dictionary(rig.parts.filter(\.isMic).map { ($0.file, $0.number) }, uniquingKeysWith: { a, _ in a }), more = Set(mics.values).count > 1
+        for a in audio { if let l = a.lane, let n = mics[a.file] { out[Self.name(l, sound: true)] = more ? L("Microphone \(n)", "Mikrofon \(n)") : L("Microphone", "Mikrofon") } }
+        return out
     }
 
     /// What the person sees at the head of a track.

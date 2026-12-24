@@ -56,7 +56,7 @@ final class Desk {
     var asked: [URL]?
     /// Footage of a reel, waiting for "How long?"
     var reel: [Shot]?
-    /// Footage of a vlog, waiting for "What shall it start with?"
+    /// Footage of a vlog, waiting for "What goes on the timeline?"
     var vlog: [Shot]?
     private(set) var bringing: Bringing?
     /// One sentence at the bottom of the window (what went wrong, what just happened).

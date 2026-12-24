@@ -178,4 +178,10 @@ final class SwitchingTests: XCTestCase {
         XCTAssertGreaterThan(s.count, 200)
         XCTAssertLessThan(Date().timeIntervalSince(from), 2)
     }
+
+    func testWhoSpeaksRightNow() {
+        let t = RigTalk(said: [.init(who: "a", from: 0, to: 5), .init(who: "b", from: 5.4, to: 6), .init(who: "a", from: 5.5, to: 12), .init(who: "b", from: 20, to: 30)], voices: [], byMics: true)
+        let at: [Double] = [-3, 2, 5.1, 5.35, 7, 12.5, 15, 19.5, 25, 40], who: [String?] = [nil, "a", "a", "b", "a", "a", nil, "b", "b", nil]
+        XCTAssertEqual(at.map { t.who(at: $0) }, who)
+    }
 }

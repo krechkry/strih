@@ -7,6 +7,9 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): obrazové a zvukové stopy, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
+- [x] Podcast z víc kamer a mikrofonů a Vlog, šest začátků na úvodu, totéž umí Claude (Mac 2.0 08, 2026-12-24), pro build 4. Popis a čísla: [docs/mac-native.md](mac-native.md), část Podcast a Vlog
+- [ ] Podcast vyzkoušet se skutečnými kamerami a mikrofony: srovnání, čí je která kamera podle tváří, přeslech mezi mikrofony v jedné místnosti
+- [ ] Další čtení zvuku v 16 kHz (rozbor hlasů, vlna, ticho) používá převod od Applu, který se na mnohahodinových souborech rozchází až o desetiny sekundy. Srovnání a přepis už čtou po svém (`Aligning.read`), ostatní zatím ne (našel Mac 2.0 08)
 - [x] Jména stop podle obsahu místo V1 a A1, předěl mezi obrazem a zvukem, výšky stop, náhledy nebo jen barvy, nastavení timeline (Mac 2.0 06, 2026-12-24), pro build 4
 - [ ] Výšky stop, předěl a kolečko se Shiftem vyzkoušet na MacBooku skutečnou myší i trackpadem
 - [x] Složky v panelu Záběry a tlačítko Roztřídit, které zvukům dá lidská jména, totéž umí Claude (Mac 2.0 07, 2026-12-24), pro build 4. Čísla: [docs/mac-native.md](mac-native.md), část Složky a roztřídění

@@ -69,7 +69,7 @@ final class ExportJob {
                 let bad = await Reading.check(q)
                 if !bad.isEmpty { Grants.shared.look(); throw EditError(Grants.words(bad)) }
                 let track = s.captions
-                if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } }
+                if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } } else if track?.disabled == true, let k = q.captionTracks.firstIndex(where: { $0 == track }) { q.captionTracks[k].disabled = nil }
                 let project = q
                 let url: URL = try await Drawing.alone {
                     if stopped { throw CancellationError() }
@@ -273,6 +273,9 @@ extension Session {
         stage.pause()
         App.delegate.window?.makeFirstResponder(nil)   // the keys belong to the card now
         fullPicture = false
-        export = ExportJob(p.name)
+        let job = ExportJob(p.name)
+        // (what is seen is what comes out, until the person says otherwise)
+        job.captions = captions?.disabled != true
+        export = job
     }
 }

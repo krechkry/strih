@@ -39,6 +39,8 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Velké záběry na jiném disku** (`start --link --to SLOŽKA`): záběry se nekopírují, projekt má jen odkazy na ně, a hotová videa jdou jinam než k záběrům. Na disk se nic nezapíše. Projekt hraje, jen když je disk připojený, a záloha projektu záběry neobsahuje. Složka na vstupu může být i jen výběr odkazů.
 - **Víc videí z jedné složky** (`start`): jeden projekt na každé video, k tomu LUT, předvolby titulků a zadání, co leží ve složce. Předvolba i LUT jdou vzít taky z projektu sdíleného z iPhonu (`.bbc`).
 - **Střih**: podle slov, na doby hudby, pořadí, délky, rychlost, výřez. Obraz na šířku ve videu na výšku sám najede na toho, kdo mluví.
+- **Podcast** (`line_up`, `cameras`, `clean`): srovná kamery a mikrofony podle zvuku, i když jejich hodiny nejdou stejně rychle, střihy potom jdou přes všechny naráz a kamery se střídají podle toho, kdo mluví.
+- **Vlog** (`vlog`, `over`, `clean`): řeč do kamery podle času natočení, záběry bez řeči přes ni.
 - **Pořádek na timeline** (`tidy`, `parts`): roztřídí všechno na stopy podle druhu beze změny obrazu a zvuku, udělá části videa a z nich kapitoly pro YouTube (`write` chapters).
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
 - **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody, krytí a režim prolnutí na kterékoliv stopě (`composite`).
@@ -71,6 +73,13 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
 | `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
 | `Edit/Kinds.swift` | co je věc na timeline zač a jak se jmenuje stopa: jedno pravidlo pro okno, úklid i model |
+| `Edit/Aligning.swift`, `RigAlign.swift` | srovnání nahrávek podle zvuku: čtení v původní rychlosti, posun a rozdíl hodin |
+| `Edit/Rigging.swift` | podcast na timeline: společné hodiny kamer a mikrofonů, střih přes všechny, převod na obyčejné klipy |
+| `Edit/Switching.swift`, `RigEyes.swift` | střídání kamer podle mluvčího, čí je která kamera |
+| `Edit/RigCommands.swift`, `RigMix.swift` | příkazy podcastu a vlogu pro model, hlasitost podle mikrofonů |
+| `Edit/Cleaning.swift` | co v řeči vyčistit: pauzy, váhání, věty řečené znovu |
+| `Edit/Vlog.swift`, `TalkInput.swift` | co ve vlogu mluví a co jde přes řeč |
+| `App/Guide.swift`, `Cameras.swift` | kroky vlevo u podcastu a vlogu |
 | `Edit/Tidy.swift` | Uklidit: co musí zůstat nad čím, nejmíň stop, a kam patří nová věc |
 | `Edit/PartsHold.swift`, `PartsGuess.swift` | části videa drží u svých klipů, jejich návrh z řeči, kapitoly |
 | `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |

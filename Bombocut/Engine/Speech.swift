@@ -353,7 +353,9 @@ enum Transcriber {
         // a space can come as a piece of its own (the model does it before numbers): the next piece starts a word
         var spaced = false
         for t in tokens {
-            var piece = t.token.replacingOccurrences(of: "▁", with: " ")
+            // (the model's mark for a sound it has no letters for is never a word)
+            var piece = t.token.replacingOccurrences(of: "<unk>", with: "").replacingOccurrences(of: "▁", with: " ")
+            if piece.isEmpty, !t.token.isEmpty { continue }
             var startsWord = piece.hasPrefix(" ") || out.isEmpty || spaced
             piece = piece.trimmingCharacters(in: .whitespaces)
             if piece.isEmpty { spaced = spaced || !t.token.isEmpty; continue }

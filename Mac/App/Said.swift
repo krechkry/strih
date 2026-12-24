@@ -17,6 +17,7 @@ func inWords(_ e: Error) -> String {
         ("locked by the person", L("This part is locked.", "Tahle část je zamčená.")),
         ("speed curve", L("This clip has a speed curve from the iPhone, it can't be cut or shortened here yet.", "Klip má rychlostní křivku z iPhonu, tady ho zatím nejde stříhat ani zkracovat.")),
         ("a picture has no speed", L("A photo has no speed.", "Fotka nemá rychlost.")),
+        ("in a podcast with more cameras", Session.together),
         ("nothing to undo", L("There is nothing to take back.", "Není co vracet.")),
         ("nothing to do again", L("There is nothing to do again.", "Není co zopakovat.")),
         ("this step can't be read", L("This step can't be taken back any more.", "Tenhle krok už vrátit nejde.")),

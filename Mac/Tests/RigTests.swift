@@ -40,6 +40,7 @@ final class RigTests: XCTestCase {
             live.append(b)
         }
         XCTAssertLessThan(worst, 0.0005, "slipped", file: file, line: line)
+        XCTAssertTrue(p.isInStep, "the app thinks it slipped", file: file, line: line)
         // on one track nothing lies over anything
         for (_, row) in Dictionary(grouping: some, by: \.what) { for (a, b) in zip(row, row.dropFirst()) { XCTAssertLessThan(a.to, b.from + 1e-6, file: file, line: line) } }
     }
@@ -167,6 +168,81 @@ final class RigTests: XCTestCase {
         XCTAssertEqual(Set(RigAlign.inRow([["other": .init(sure: 1)], one], files).keys), ["m1", "a1"])
         // nobody hears anybody: the longest is something to begin with
         XCTAssertEqual(Set(RigAlign.inRow([["a1": .init(sure: 1)], ["other": .init(sure: 1)]], files).keys), ["other"])
+    }
+
+    /// What a hand can do on the timeline: a cut, a switch and a video in front of it all are fine, a thing moved alone isn't.
+    func testNothingMovesAlone() throws {
+        var p = Self.project()
+        p.show(camera: 2, 100...130)
+        p.cutThrough([200...210])
+        XCTAssertTrue(p.isInStep)
+        let all = p.clips.filter { !$0.isGap }.map(\.id) + p.overlays.map(\.id) + p.audio.map(\.id)
+        for id in all {
+            var q = p
+            q.carry(all: [id], by: 5)
+            XCTAssertFalse(q.isInStep, "moved alone")
+            q = p
+            q.carry(all: [id], by: -0.2)
+            if q != p, q.rigSpans.first?.from == p.rigSpans.first?.from { XCTAssertFalse(q.isInStep, "moved a little") }
+        }
+        var q = p
+        try q.setSpeed([q.clips[0].id], 2)
+        XCTAssertFalse(q.isInStep, "faster")
+        q = p
+        q.editClips([q.clips[0].id]) { $0.inPoint += 1; $0.outPoint += 1 }
+        XCTAssertFalse(q.isInStep, "slipped inside")
+        // a cut with nothing picked goes through all of them, then the piece can go
+        q = p
+        try q.split([], at: 50)
+        try q.split([], at: 60)
+        XCTAssertTrue(q.isInStep)
+        XCTAssertTrue(q.isRigged)
+        XCTAssertEqual(q.duration, p.duration, accuracy: 0.001)
+        let piece = zip(q.clips, q.clipStarts).first { abs($0.1 - 50) < 0.01 }!.0
+        XCTAssertEqual(piece.duration, 10, accuracy: 0.01)
+        XCTAssertEqual(q.audio.filter { abs($0.start - 50) < 0.01 }.count, 2)
+        q.cutThrough(q.rigDelete([piece.id]).talk)
+        XCTAssertEqual(q.duration, p.duration - 10, accuracy: 0.01)
+        check(q)
+        // all of them at once, and something in front of them
+        q = p
+        q.carry(all: Set(all), by: 8)
+        XCTAssertTrue(q.isInStep, "all of it moved")
+        q = p
+        q.bring([Clip(mediaFile: "intro", sourceDuration: 6)], at: 0, lane: 1, insert: true)
+        XCTAssertTrue(q.isInStep, "an intro")
+        XCTAssertEqual(q.duration, p.duration + 6, accuracy: 0.01)
+        q = p
+        let edge = q.overlays.filter { $0.lane == 2 }.sorted { $0.start < $1.start }
+        q.moveCut(edge[0].id, edge[1].id, by: 1)
+        XCTAssertTrue(q.isInStep, "a change of the camera moved")
+    }
+
+    /// Delete by what it is a piece of, and what a person took out of a microphone stays out.
+    func testDelete() {
+        var p = Self.project()
+        p.show(camera: 2, 100...130)
+        p.cutThrough([200...210])
+        let v1 = p.clips.filter { !$0.isGap }.map(\.id), on = p.overlays.filter { !$0.isOff }, off = p.overlays.filter(\.isOff), long = p.duration
+        XCTAssertEqual(p.rigDelete([v1[0]]).talk.count, 1)
+        XCTAssertEqual(p.rigDelete(Set(on.map(\.id))).pictures.map(\.camera), on.map { p.rigCamera($0.id)! })
+        XCTAssertEqual(p.rigDelete([off[0].id]).hidden, 1)
+        let m = p.audio.filter { $0.file == "m1" }.sorted { $0.start < $1.start }
+        XCTAssertEqual(m.count, 2)
+        XCTAssertEqual(p.rigDelete([m[0].id]).sounds, [m[0].id])
+        p.takeOut([m[0].id], close: false)
+        p.quietRig()
+        XCTAssertEqual(p.duration, long, accuracy: 0.001)
+        XCTAssertTrue(p.rig!["m1"]!.heard)
+        check(p)
+        p.hear("m2", false)
+        p.hear("m2", true)
+        XCTAssertEqual(p.audio.filter { $0.file == "m1" }.map(\.id), [m[1].id], "the other microphone is as it was left")
+        XCTAssertEqual(p.audio.filter { $0.file == "m2" }.count, 2)
+        check(p)
+        p.takeOut([m[1].id], close: false)
+        p.quietRig()
+        XCTAssertFalse(p.rig!["m1"]!.heard)
     }
 
     /// A wrong clock is put right where it is quiet, often enough, and every stretch is right in its middle.
