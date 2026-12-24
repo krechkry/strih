@@ -16,6 +16,10 @@ NEW IN MAC 2.0
 - One job is one undo step, and there is always a version to go back to.
 - A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
 - A timeline like in a cutting room: V1, V2, V3 and A1, A2. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
+- Transitions by hand: click a cut and press + Transition, or use the right button on it. The transition lies over the cut exactly as long as it is, pull its edge and watch the picture change.
+- Keyframes on the timeline: drag the diamonds in time, one or several at once, and show them on every clip if you want.
+- The speed curve is drawn right on the clip, with words where it slows down and speeds up, and you can pull its points there.
+- Slip on the timeline: press T and drag inside a clip. The clip stays, what plays in it moves, and you see its first and last frame. It works for sound too.
 - Zoom into the picture with a pinch or Cmd and the wheel, down to single pixels.
 - The tools you know from the iPhone, with the same icons, names and order, between the picture and the timeline. Move the mouse over a group and it opens.
 - Crop in the picture, Chroma Key, person mask, freeze, reverse, duplicate, speed curves, motion blur, Remove silence, Slip, adjustment layers and keyframes, the same as on the iPhone.
@@ -46,6 +50,10 @@ NOVÉ V MACU 2.0
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
 - Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
 - Timeline jako ve střižně: V1, V2, V3 a A1, A2. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.
+- Přechody rukou: klikni na střih a zmáčkni + Přechod, nebo na něj klikni pravým tlačítkem. Přechod leží přes střih přesně tak dlouhý, jak je, zatáhni za jeho okraj a dívej se, jak se obraz mění.
+- Keyframy na timeline: kosočtverce se posouvají myší v čase, jeden nebo víc najednou, a když chceš, ukážou se na všech klipech.
+- Rychlostní křivka je nakreslená přímo na klipu, s popisky, kde zpomaluje a kde zrychluje, a její body jdou tahat rovnou tam.
+- Slip na timeline: zmáčkni T a táhni uvnitř klipu. Klip zůstane, posune se to, co v něm hraje, a vidíš první a poslední snímek. Platí to i pro zvuk.
 - Přiblížení obrazu prsty nebo Cmd a kolečkem, až na jednotlivé body.
 - Nástroje, které znáš z iPhonu, se stejnými ikonami, jmény a pořadím, mezi obrazem a timeline. Najeď myší na skupinu a rozbalí se.
 - Ořez přímo v obraze, Chroma Key, maska člověka, zmrazení, pozpátku, duplikování, křivky rychlosti, motion blur, Odstranit ticho, Slip, vrstva úprav a keyframy, stejně jako na iPhonu.

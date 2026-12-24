@@ -18,6 +18,19 @@ enum SelfDrive {
     private static var out = URL(fileURLWithPath: "/tmp")
     private static var number = 0
 
+    /// How long the timeline takes for one move of the mouse and for drawing itself, in milliseconds.
+    private static var took: [String: [Double]] = [:]
+    static func timed(_ what: String, _ go: () -> Void) {
+        guard on else { return go() }
+        let t = CACurrentMediaTime()
+        go()
+        took[what, default: []].append((CACurrentMediaTime() - t) * 1000)
+    }
+    private static func sayTimes() {
+        for (k, t) in took.sorted(by: { $0.key < $1.key }) { let s = t.sorted(); log("  \(k): \(s.count) times, middle \(String(format: "%.1f", s[s.count / 2])) ms, worst \(String(format: "%.1f", s.last!)) ms") }
+        took = [:]
+    }
+
     /// Every walk starts with the settings a new person has.
     static func forget() {
         for k in UserDefaults.standard.dictionaryRepresentation().keys where k.hasPrefix("mac") { UserDefaults.standard.removeObject(forKey: k) }
@@ -56,6 +69,7 @@ enum SelfDrive {
         let desk = Desk.shared
         switch word {
         case "wait": await wait(n.first ?? 0.5)
+        case "times": sayTimes()   // and from now on again
         case "size": w.setFrame(NSRect(x: 60, y: 60, width: n[0], height: n[1]), display: true); await wait(0.3)
         case "order": if let s = Desk.shared.session { s.order = ShotOrder(rawValue: String(rest.split(separator: " ")[0])) ?? .added; s.orderBack = rest.hasSuffix("back"); log("  order " + s.shown.map(\.name).joined(separator: ", ")) }   // the menu can't be opened here
         case "zoom": NSApp.sendAction(#selector(NSWindow.performZoom), to: w, from: nil); await wait(0.6)   // as the menu does
@@ -73,6 +87,7 @@ enum SelfDrive {
             let e = NSEvent.mouseEvent(with: .mouseMoved, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
             func hosts(_ v: NSView) -> [NSView] { (String(describing: type(of: v)).contains("HostingView") ? [v] : []) + v.subviews.flatMap(hosts) }
             for v in hosts(w.contentView!) { v.mouseMoved(with: e) }
+            if let t = desk.session?.zoom.view, t.bounds.contains(t.convert(e.locationInWindow, from: nil)) { t.mouseMoved(with: e) }
             // what it comes over hears of it before what it leaves: SwiftUI promises no order either
             for into in [true, false] { for (id, u) in under where u.0.contains(p) == into && u.1 != into { under[id]?.1 = into; u.2(into) } }
             await wait(0.25)
@@ -268,6 +283,9 @@ enum SelfDrive {
         case "edge": let i = clips[Int(n[0]) - 1]; return w0[2] == "start" ? spot(i.start, video.y + 30, 5) : spot(i.end, video.y + 30, -5)
         case "cut": return spot(clips[Int(n[0]) - 1].end, video.y + 30)
         case "time": return spot(n[0], 12)
+        case "join", "diamond", "bend", "plus", "slipoff":   // "join 1 start", "diamond 2", "bend 3 2" (clip, point), "plus all"
+            guard let q = v.place(of: "\(first)", n.map { Int($0) }, "\(w0.last ?? "")") else { throw EditError("not on the timeline: \(t)") }
+            return CGPoint(x: top.x + TimelineView.head + q.x, y: top.y + q.y)
         case "track":
             let y: CGFloat = switch w0.last { case "over": highest.y - 20; case "under": lowest.y + lowest.h + 14; default: video.y + 30 }
             return spot(n[0], y)
