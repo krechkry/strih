@@ -544,7 +544,7 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
 - [ ] Audio FX: nová sekce efektů na zvuk, Autotune v ní bude jen jeden z nich (Krystof 2026-12-24, starší plán AUD-00). Efekty, návrh obrazovky, zapojení a čísla: [audio-fx.md](audio-fx.md)
   - [x] 15 efektů v kódu a testy (iOS 1.6 02, 2026-12-24, větev `ios-16-02-audiofx`, do `v1.6` zatím nesloučeno). V appce ještě nejsou. Ukázky k poslechu a kresba obrazovky jsou v `assets/nahledy/audio-fx-2026-12/` (mimo git)
   - [ ] Krystof: poslechnout ukázky, vybrat jednoho ze tří Komárů, říct, které efekty chce a co změnit, schválit jméno Audio FX a obrazovku. K tomu poslat reelsko, podle kterého se Komár doladí
-  - [ ] Zapojit do projektu, náhledu a exportu, včetně dozvuku za koncem klipu (postup je v audio-fx.md)
+  - [ ] Zapojit do projektu, náhledu a exportu, včetně dozvuku za koncem klipu a omezení u dlouhých souborů, kvůli paměti (postup je v audio-fx.md)
   - [ ] Obrazovka: jedno tlačítko místo Autotune
   - [ ] Změřit rychlost a paměť na iPhonu (zatím jen Mac Studio)
   - [ ] Mac a Android, až budou efekty vybrané

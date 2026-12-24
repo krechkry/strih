@@ -46,12 +46,12 @@ Větrák, Koktání a Výpadek proudu jsou tři nápady navíc. Jména, hlasy an
 3. Zvuk se vyrobí jednou a uloží jako dnes u Řeči (`SpeechCleanup`), náhled i export hrají stejný soubor. Vstup je už vyčištěný a naladěný hlas. Do jména souboru patří i `AudioFX.version`: zvednout, kdykoli má nějaký efekt znít jinak.
 4. **Efekty bez dozvuku** se počítají z celého souboru, takže ořez ani rozdělení nepotřebuje nový výpočet a na střihu není slyšet šev. **Echo, Reverb, Za zdí, Megafon s ulicí a Výpadek proudu** (`placed`) se počítají jen z kousku, který klip opravdu hraje, jinak by se do klipu ozvalo slovo, které tam není. Po ořezu se vyrobí znovu. Hlasitost se měří vždycky na celém zdroji, aby všechny kousky rozstříhaného klipu byly stejně nahlas.
 5. **Dozvuk za konec klipu:** `render` vrátí klip v původní délce a za ním dozvuk (`body` říká, kde začíná, nejvýš 8 s). Klip se neprodlouží. Dozvuk hraje na vlastní zvukové stopě přes to, co následuje. Klip s dozníváním (fade out) ho nemá. Na konci videa se dozvuk měkce usekne, video kvůli němu delší nebude.
-6. Dlouhý soubor a krátký klip: teď se počítá celý zdroj. Než se to pustí na telefon, omezit na okolí klipu, nebo aspoň změřit na iPhonu.
+6. **Dlouhé soubory se musí omezit, než to půjde na telefon.** Teď se počítá celý zdroj najednou a na minutu stereo zvuku to vezme až 330 MB paměti. Desetiminutový záběr by telefon neunesl. Počítat jen okolí klipu (třeba 10 s na každou stranu), nebo po kusech.
 7. Zrychlený klip: efekt se počítá v čase zdroje, takže se s klipem zrychlí i ozvěna.
 
 ## Čísla (Mac Studio, 2026-12-24)
 
-- **Rychlost na minutě stereo zvuku:** nejrychlejší Výpadek proudu 0,03 s, Echo 0,09 s, Fried 0,18 s, Reverb 0,18 až 0,25 s, Komár 0,42 až 0,59 s, nejpomalejší Výška hlasu nahoru 0,64 s. Na iPhonu neměřeno.
+- **Rychlost na minutě stereo zvuku:** nejrychlejší Výpadek proudu 0,03 s, Echo 0,09 s, Fried 0,18 s, Reverb 0,18 až 0,25 s, Komár 0,42 až 0,59 s, nejpomalejší Výška hlasu nahoru 0,64 s. Klip, který z té minuty hraje jen 10 s, vyjde nejvýš asi na 1 s. Na iPhonu neměřeno.
 - **Hlasitost** na třech hlasech (minus 13,8, minus 17,2 a minus 10,1 LUFS): výchozí i nejvyšší síla se od originálu liší nejvýš o 0,2 LU. Výjimky: Robot na hlasitém zpěvu o 0,5 LU tišší, Výpadek proudu na nejvyšší sílu o 0,45 LU tišší (konec klipu utichne).
 - **Špičky** nikdy nad minus 1 dB. Fried má špičky kolem minus 9 až minus 13 dB, tedy níž než originál.
 - Extrémně nahlas zmasterovaný vstup (kolem minus 9 LUFS): 8D a Větrák jsou naplno až o 3,6 LU tišší, protože se nesmí přebudit.

@@ -147,10 +147,12 @@ case "speed":
     v = (Array(v.l[0..<Int(60 * rate)]), Array(v.r[0..<Int(60 * rate)]))
     // a real stereo sound: both sides have to be made
     for i in v.r.indices { v.r[i] = v.r[i] * 0.9 + (i > 40 ? v.l[i - 40] * 0.1 : 0) }
+    // a clip that plays only 10 s of that minute: `speed FILE part`
+    let part = args.last == "part" ? Int(25 * rate)..<Int(35 * rate) : nil
     var sum = 0.0
     for s in samples {
         let t = Date()
-        _ = AudioFX.render(v.l, v.r, rate: rate, chain: [s.fx])
+        _ = AudioFX.render(v.l, v.r, rate: rate, chain: [s.fx], range: part)
         let d = Date().timeIntervalSince(t)
         sum += d
         print("\(s.file.padding(toLength: 20, withPad: " ", startingAt: 0)) \(String(format: "%.2f", d)) s")
@@ -187,5 +189,5 @@ case "cut":
     try write(p, args[3])
 
 default:
-    print("test | speed [FILE] | table FILE | demo VOICES OUT [NAMES] | fx IN OUT KIND AMOUNT SECOND | cut IN OUT FROM SECONDS")
+    print("test | speed [FILE [part]] | table FILE | demo VOICES OUT [NAMES] | fx IN OUT KIND AMOUNT SECOND | cut IN OUT FROM SECONDS")
 }
