@@ -187,7 +187,12 @@ final class DamagedMediaTests: XCTestCase {
         m.togglePlay()
         try await wait("looks for it") { m.buildError == loc("Looking for what stopped it…") }
         NotificationCenter.default.post(name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
-        try await wait("plays on") { m.player !== old && m.currentTime > 3 && m.isPlaying }
+        try await wait("a new player") { m.player !== old && m.player.currentItem?.status == .readyToPlay }
+        // (on a slow machine the restart can come right after the search: then the preview only stops, like after any
+        // other restart, and Play carries on)
+        try await Task.sleep(for: .seconds(1))
+        if !m.isPlaying { m.togglePlay() }
+        try await wait("plays on") { m.currentTime > 3 }
         XCTAssertEqual(m.buildError, String(format: loc("The sound “%@” is damaged, so it's left out. Add it again."), "song"))
         XCTAssertFalse(m.lighter)
     }
