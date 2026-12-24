@@ -9,10 +9,10 @@ import androidx.media3.common.util.Size
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
+import cz.krechler.bombocut.model.FrameSteps
 import cz.krechler.bombocut.model.GaussianBlurFX
 import cz.krechler.bombocut.model.InvertColorFX
 import cz.krechler.bombocut.model.WiggleFX
-import cz.krechler.bombocut.model.WiggleNoise
 import kotlin.math.roundToInt
 
 /** A blur of the whole picture, its edges held (the frame doesn't go dark at its sides). `sigma`: in this picture's
@@ -64,9 +64,11 @@ class InvertColorEffect(private val v: InvertColorFX) : GlEffect {
 /** Every pixel taken from a spot a little beside it, its colors and its alpha together. `start`: when the clip or layer
  *  starts; `key`: its name (WiggleFX.key), so each wiggles its own way; `short`: the canvas's short side in this picture's
  *  pixels at an output time (null: the picture is the canvas); `free`: outside the picture is see-through (a layer), else
- *  the frame's edge pixels are carried out. */
+ *  the frame's edge pixels are carried out; `steps`, `lead`: Stop Motion on the same clip or layer, so both jump
+ *  together (HoldFrames.index). */
 class WiggleEffect(private val v: WiggleFX, private val start: Double, private val key: String,
-                   private val free: Boolean = false, private val short: ((Long) -> Double)? = null) : GlEffect {
+                   private val free: Boolean = false, private val short: ((Long) -> Double)? = null,
+                   private val steps: FrameSteps? = null, private val lead: Double = 0.0) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = object : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlPasses(useHdr)
         private var w = 0; private var h = 0
@@ -75,7 +77,8 @@ class WiggleEffect(private val v: WiggleFX, private val start: Double, private v
             val s = short?.invoke(presentationTimeUs) ?: minOf(w, h).toDouble()
             val reach = v.reach(s)
             if (reach <= 0.05) { gl.pass(GlPasses.COPY, inputTexId, null); return }
-            val z = WiggleNoise.phase(presentationTimeUs / 1e6 - start, v.rate)
+            // (half a microsecond: the time came in whole ones, a held picture must not fall into the one before)
+            val z = v.phase(presentationTimeUs / 1e6 + 5e-7 - start, steps, lead)
             gl.pass(WIGGLE, inputTexId, null) { g ->
                 g.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
                 g.setFloatsUniform("uG", floatArrayOf((1 / v.wavelength(s)).toFloat(), reach.toFloat(), z, WiggleFX.seed(key).toFloat()))

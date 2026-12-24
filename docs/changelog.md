@@ -137,7 +137,8 @@ NEW IN 1.5.2
 - Contact Shadow uses the whole layer, also the part outside the picture: when you move a GIF or a picture up and out of the frame, its shadow on the ground stays the same instead of shrinking and disappearing.
 - New effect: Gaussian Blur. One Amount slider, on clips, GIFs, pictures, texts and adjustment layers.
 - New effect: Invert Color. Turns the picture to its negative, no settings needed. R, G and B switches let you flip only some color channels. On GIFs, cut-outs and texts only the colors flip, the see-through parts stay see-through.
-- New effect: Wiggle. A living noise moves the picture a little, like a hand-drawn frame that boils: a layer of imperfection for any clip. Amount, Size (from a fine shimmer to big slow waves) and Speed (0 holds a still warp). On GIFs, cut-outs and texts the edge wobbles too. Works on clips, GIFs, pictures, texts, Stacks and adjustment layers.
+- New effect: Wiggle. The picture moves a little like a hand-drawn animation: it stands, then jumps to a new shape about ten times a second. Amount, Size (from a fine shimmer to big waves) and Hold frames: how many frames one drawing stays, 1 to 12, all the way left it flows smoothly at its own Speed. On GIFs, cut-outs and texts the edge wobbles too. With Stop Motion on the same clip both jump together. Works on clips, GIFs, pictures, texts, Stacks and adjustment layers.
+- New effect: Paper Texture. The flaws of real paper lie over the picture, made from photos of real sheets: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains, splashes, a cup ring). Amount, Random rotation (how far each new sheet may turn) and Hold frames (how long one sheet stays, all the way left always the same one, also behind a cut). Only the flaws darken the picture, the paper itself is white, so the video stays as bright as it was. Works on clips, GIFs, cut-outs, texts, Stacks and adjustment layers, and jumps together with Wiggle and Stop Motion.
 - Save a whole stack of effects to Favorites: in Effects > Order, Save to Favorites keeps the effects in their order with all their settings. The stack shows first in Favorites as a little deck of effect cards with its name; tap it to put the whole stack on a clip, layer, Stack or adjustment layer (it replaces the effects there, one undo brings them back). Hold it to rename or delete it. Kept on your phone for every project.
 - Effects on GIFs, cut-outs and texts work on the whole shape: Lens Blur, Helios and Gaussian Blur soften its outline too, VHS, Dadcam and Low Quality move and pixelate its edge with the picture, and no effect leaves a dark or colored rim around it anymore (Low Quality's black and blue pixels, Grain's dark edge).
 - Adjustment layers can work on just a part of the picture: Area gives a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in the picture under the layer. Invert area changes everything else.
@@ -176,6 +177,11 @@ NEW IN 1.5.2
 - The Area tool on adjustment layers sits next to Track.
 - Bombo's Transitions and Tracking guides no longer jump back a few steps.
 - A project with a missing clip opens even when its stand-in picture was left unfinished.
+- One damaged file no longer stops the preview for good. BOMBOCUT finds the bad sound, video layer or clip, plays on without it and tells you which one to add again. Export asks first when something damaged would be missing from the video.
+- Every clip keeps its own volume to the end. A clip used to fade towards the volume of a quieter one after it, and a quiet clip got louder, also in the exported video. Fades and transitions stay as they were.
+- Projects with many video layers and sounds need far less memory: layers and sounds that never play at the same time now share it. When a video is still too much for your iPhone, the preview turns simpler by itself and says so. The export doesn't change.
+- When the preview can't play, it says what to do, and Play tries again. No need to restart the app. The small print under it is for support: a screenshot is enough.
+- Send feedback adds the kind of your iPhone and, if the preview stopped by itself in the last week, its error number, at the end of the mail where you can see it and delete it.
 - Projects from Android: their moving stickers and GIFs move on the iPhone too.
 - Safer iCloud sync: when you edit the same project on two devices without internet, both versions stay. The other one shows up next to yours with the device and time in its name.
 - A project made in a newer version of BOMBOCUT opens here to watch, with a short explanation, and you can edit a copy. The original stays untouched, and nothing the newer version added gets lost.
@@ -184,13 +190,18 @@ NEW IN 1.5.2
 - Sound library: only a whole sound is kept. When a download comes empty or cut short, BOMBOCUT tries again by itself, and a sound that stayed silent since 1.5.1 downloads again when you tap it. If it still can't be downloaded, the app says so instead of asking you to connect to the internet.
 - Photos and GIFs keep their colors: a picture you put on the timeline looks the same as in Photos, in the preview and in the finished video. They used to come out a little lighter, most in the dark parts. Works for pictures and GIFs you add from now on, the ones already in your projects stay as they are.
 - Freeze matches the video next to it: the held frame no longer gets lighter, on iPhone HDR footage too. It also keeps the clip's filter, so a frozen LOG clip is no longer flat.
+- Your work is safer: captions, translation or anything else that finishes after you closed a project no longer replaces newer edits, and typing is saved even when you leave the app with the keyboard open. When your phone is full, BOMBOCUT says that a change could not be saved and tries again.
+- An export stays the way you started it: captions or a translation finishing meanwhile no longer show up in the middle of the video.
+- Files that could not be imported are named after the import, and two project files opened one after another both come in.
+- iCloud: a project that has not reached iCloud yet can no longer be removed by mistake as if it were there.
 
 CS
 NOVĚ V 1.5.2
 - Vržený stín se počítá z celé vrstvy, i z části mimo obraz: když GIF nebo obrázek posuneš nahoru z obrazu, jeho stín na zemi zůstane stejný a nezmenšuje se ani nezmizí.
 - Nový efekt Rozmazání. Jeden posuvník Síla, funguje na klipu, GIFu, obrázku, textu i vrstvě úprav.
 - Nový efekt Převrátit barvy. Udělá z obrazu negativ, nic se nemusí nastavovat. Přepínači R, G a B jde převrátit jen některé barevné kanály. Na GIFu, vyříznuté postavě nebo textu se převrátí jen barvy, průhledná místa zůstanou průhledná.
-- Nový efekt Wiggle. Živý šum obraz lehce rozvlní, jako ručně kreslený snímek, který se chvěje: vrstva nedokonalosti na jakýkoli klip. Síla, Velikost (od jemného chvění po velké pomalé vlny) a Rychlost (0 nechá vlnění stát). Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj. Funguje na klipu, GIFu, obrázku, textu, Stacku i vrstvě úprav.
+- Nový efekt Wiggle. Obraz se lehce hýbe jako ručně kreslená animace: chvíli stojí a pak skočí na nový tvar, asi desetkrát za sekundu. Síla, Velikost (od jemného chvění po velké vlny) a Držet snímky: kolik snímků jedna kresba stojí, 1 až 12, úplně vlevo se vlní plynule vlastní Rychlostí. Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj. Když je na klipu i Stop motion, skáčou spolu. Funguje na klipu, GIFu, obrázku, textu, Stacku i vrstvě úprav.
+- Nový efekt Textura papíru. Přes obraz leží nedokonalosti skutečného papíru z fotek opravdových listů: Čistý (zrno a vlákna), Použitý (záhyby a ošoupání) nebo Špinavý (skvrny, cákance, kolečko od hrnku). Síla, Náhodné otočení (jak moc se každý nový papír smí otočit) a Držet snímky (jak dlouho jeden papír zůstane, úplně vlevo pořád stejný, i za střihem). Ztmavují jen nedokonalosti, papír sám je bílý, takže video zůstane stejně světlé. Funguje na klipu, GIFu, vyříznuté postavě, textu, Stacku i vrstvě úprav a skáče spolu s Wiggle a Stop motion.
 - Celou sadu efektů si uložíš do Oblíbených: v Efektech > Pořadí tlačítko Uložit do oblíbených uloží efekty v jejich pořadí se všemi nastaveními. V Oblíbených je sada první, jako balíček karet efektů s názvem. Ťukni na ni a celá sada jde na klip, vrstvu, Stack nebo vrstvu úprav (nahradí efekty, které tam jsou, jedno Zpět je vrátí). Podržením ji přejmenuješ nebo smažeš. Zůstává v telefonu pro všechny projekty.
 - Efekty na GIFech, vyříznutých postavách a textech pracují s celým tvarem: Rozmazání objektivu, Helios a Rozmazání rozmažou i jejich obrys, VHS, Dadcam a Nízká kvalita posouvají a rozkostičkují i jejich hranu a žádný efekt už kolem nich nenechá tmavý ani barevný lem (černé a modré pixely u Nízké kvality, tmavý okraj u Zrna).
 - Vrstva úprav může měnit jen část obrazu: Oblast nabízí obdélník nebo elipsu s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidi či hlavní objekt, které najde v obraze pod vrstvou. Obrátit oblast mění všechno ostatní.
@@ -229,6 +240,11 @@ NOVĚ V 1.5.2
 - Nástroj Oblast na vrstvě úprav sedí vedle Tracku.
 - Bombovi průvodci Přechody a Tracking už neskáčou o pár kroků zpátky.
 - Projekt s chybějícím klipem se otevře, i když jeho náhradní obrázek zůstal nedodělaný.
+- Jeden poškozený soubor už náhled nezastaví napořád. BOMBOCUT najde vadný zvuk, vrstvu s videem nebo klip, hraje dál bez něj a řekne, co přidat znovu. Export se předem zeptá, když by ve videu něco poškozeného chybělo.
+- Každý klip drží svou hlasitost až do konce. Dřív klip slábl k hlasitosti tiššího klipu za ním a tichý klip naopak sílil, i v hotovém videu. Nájezdy hlasitosti a přechody zůstaly stejné.
+- Projekty s hodně vrstvami s videem a zvuky potřebují mnohem míň paměti: co nehraje ve stejnou chvíli, si ji teď dělí. Když je video na iPhone i tak moc, náhled se sám zjednoduší a řekne to. Export se nemění.
+- Když náhled nejde přehrát, řekne, co s tím, a Play to zkusí znovu. Appku není potřeba restartovat. Malé písmo pod tím je pro podporu: stačí poslat screenshot.
+- Napsat zpětnou vazbu přidá na konec mailu typ iPhonu, a když se náhled v posledním týdnu sám zastavil, i číslo chyby. Vidíš to tam a můžeš to smazat.
 - Projekty z Androidu: jejich hýbající se samolepky a GIFy se hýbou i na iPhonu.
 - Bezpečnější synchronizace přes iCloud: když stejný projekt upravíš na dvou zařízeních bez internetu, zůstanou obě verze. Ta druhá se objeví vedle tvojí a v názvu má zařízení a čas.
 - Projekt z novějšího BOMBOCUTu si tu pustíš s krátkým vysvětlením a upravit můžeš jeho kopii. Originál zůstane, jak je, a nic, co do něj novější verze přidala, se neztratí.
@@ -237,6 +253,34 @@ NOVĚ V 1.5.2
 - Knihovna zvuků: uloží se jen celý zvuk. Když se stáhne prázdný nebo kus chybí, appka to sama zkusí znovu, a zvuk, který od 1.5.1 zůstal němý, se po ťuknutí stáhne znovu. Když to pořád nejde, appka to řekne a nechce po tobě připojení k internetu.
 - Fotky a GIFy si drží barvy: obrázek na timeline vypadá stejně jako ve Fotkách, v náhledu i v hotovém videu. Dřív vycházel o něco světlejší, nejvíc v tmavých místech. Platí pro obrázky a GIFy, které přidáš teď, ty v hotových projektech zůstanou, jak jsou.
 - Zmrazit přesně navazuje na video vedle: zastavený snímek už nezesvětlá, ani u HDR videa z iPhonu. Nechá si i filtr klipu, takže zmrazený LOG klip už není plochý.
+- Tvoje práce je víc v bezpečí: titulky, překlad nebo cokoli, co doběhne až po zavření projektu, už nepřepíše novější úpravy, a rozepsaný text se uloží, i když z appky odejdeš s otevřenou klávesnicí. Když je telefon plný, appka řekne, že se změna neuložila, a zkusí to znovu.
+- Export zůstane takový, jaký jsi ho spustil: titulky nebo překlad, které mezitím doběhnou, se už neobjeví uprostřed videa.
+- Soubory, které se nepodařilo importovat, appka po importu vyjmenuje, a dva soubory projektů otevřené po sobě přijdou oba.
+- iCloud: projekt, který do iCloudu ještě neodešel, už nejde omylem odebrat, jako by tam byl.
+
+## 1.5.2: nový začátek (iOS 1.5.2 46, na `v1.5`)
+
+EN
+- The first launch says hello, Bombo Jr. hops a whole video together on a small timeline, and then you see how paying works: three stops, nothing more. Then you're in and you edit. Nothing to set up, nothing to confirm.
+- Your first video is free: edit as long as you like and export it. Only then the 7 free days start.
+- Before Apple's window comes up, BOMBOCUT tells you what it is: just a confirmation that starts your 7 free days. Nothing is charged automatically. Not now? Keep editing, it comes back before your next video.
+- When you open your first project, BOMBOCUT asks one thing: just starting, or done this before? That picks Basic or Advanced. After ten projects in Basic it may suggest Advanced, once.
+- Caption languages and the speech model come when you open captions for the first time.
+- iCloud sync starts off on a new install. You find it in Settings. If you already use it, nothing changes.
+- Settings > Your BOMBOCUT: buy it, or restore your purchase, any time.
+- Opening the app without internet no longer brings up "Can't reach the App Store" over the export page.
+- The price on the home screen is always whole, also on a small iPhone.
+
+CS
+- První spuštění tě přivítá, Bombo Jr. za pár vteřin naskáče na malé časové ose celé video, a potom ukáže, jak se platí: tři zastávky, nic víc. Pak už stříháš. Nic se nenastavuje a nic se nepotvrzuje.
+- První video je zdarma: stříhej, jak dlouho chceš, a vyexportuj ho. Teprve potom začne 7 dní zdarma.
+- Než se ozve okno Applu, BOMBOCUT řekne, co to je: jen potvrzení, kterým začne 7 dní zdarma. Nic se automaticky nestrhne. Teď ne? Stříhej dál, zeptá se zase před dalším videem.
+- Když otevřeš první projekt, BOMBOCUT se zeptá na jednu věc: úplně začínáš, nebo už něco umíš? Podle toho zapne Základní, nebo Pokročilý. Po deseti projektech v Základním ti může jednou navrhnout Pokročilý.
+- Jazyky titulků a hlasový model přijdou, až poprvé otevřeš titulky.
+- Synchronizace přes iCloud je u nové instalace vypnutá. Najdeš ji v Nastavení. Komu už běží, tomu se nic nemění.
+- Nastavení > Tvůj BOMBOCUT: koupit nebo obnovit nákup jde kdykoli.
+- Když appku otevřeš bez internetu, už na stránce Export nevyskočí "Nedá se spojit s App Storem".
+- Cena na úvodní obrazovce je vždycky celá, i na malém iPhonu.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 

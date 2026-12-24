@@ -5,16 +5,19 @@ import Foundation
 /// drawn picture that boils. The whole picture moves, its alpha too: on a GIF, a cut-out or a text the edge wobbles
 /// out into the see-through part (`WiggleRenderer`).
 ///
-/// Three sliders, all 0...1: Amount (how far, a part of the picture's short side, so it looks the same at any
-/// resolution), Size (from a fine shimmer to big slow waves) and Speed (0: a still warp).
+/// Two sliders, 0...1: Amount (how far, a part of the picture's short side, so it looks the same at any resolution)
+/// and Size (from a fine shimmer to big waves). Hold frames (iOS 1.5.2 45): one shape stands for that many frames,
+/// then jumps to a new one, like stop motion (`HoldFrames`). At 0 it flows smoothly as it did at first, and only
+/// then Speed (0...1, 0: a still warp) means something.
 struct WiggleFX: Codable, Hashable {
     var extra = Extra()
-    var amount = 0.3          // how far the pixels move
-    var size = 0.4            // how big the waves of the noise are
-    var speed = 0.35          // how fast the noise changes (0: it holds still)
+    var amount = 0.3              // how far the pixels move
+    var size = 0.4                // how big the waves of the noise are
+    var speed = 0.35              // how fast the smooth noise changes (0: it holds still)
+    var hold = HoldFrames.usual   // how many frames one shape stands (0: it flows smoothly)
 
-    init(amount: Double = 0.3, size: Double = 0.4, speed: Double = 0.35) {
-        self.amount = amount; self.size = size; self.speed = speed
+    init(amount: Double = 0.3, size: Double = 0.4, speed: Double = 0.35, hold: Int = HoldFrames.usual) {
+        self.amount = amount; self.size = size; self.speed = speed; self.hold = hold
     }
 
     init(from d: Decoder) throws {
@@ -23,6 +26,8 @@ struct WiggleFX: Codable, Hashable {
         amount = (try? c.decodeIfPresent(Double.self, forKey: .amount)) ?? base.amount
         size = (try? c.decodeIfPresent(Double.self, forKey: .size)) ?? base.size
         speed = (try? c.decodeIfPresent(Double.self, forKey: .speed)) ?? base.speed
+        // saved before Hold frames was there: it flowed smoothly and still does
+        hold = (try? c.decodeIfPresent(Int.self, forKey: .hold)) ?? 0
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 
@@ -43,8 +48,26 @@ struct WiggleFX: Codable, Hashable {
         return max(short * 0.015 * pow(40, Self.unit(size)), 1)
     }
 
-    /// How many times a second the noise turns into a new one (0: a still warp, up to 6).
+    /// It flows smoothly instead of jumping from shape to shape.
+    var isSmooth: Bool { hold <= 0 }
+
+    /// How many times a second the smooth noise turns into a new one (0: a still warp, up to 6).
     var rate: Double { 6 * pow(Self.unit(speed), 1.6) }
+
+    /// Where the noise is in time at `local` seconds into the clip or layer. Held shapes sit on whole steps of the
+    /// noise, where nothing of the shape before is left. `steps`, `lead`: see `HoldFrames.index`.
+    func phase(at local: Double, steps: FrameSteps? = nil, lead: Double = 0) -> Float {
+        isSmooth ? WiggleNoise.phase(local, rate: rate)
+            : WiggleNoise.phase(Double(HoldFrames.index(local, hold: hold, steps: steps, lead: lead)), rate: 1)
+    }
+
+    /// The settings used last, for a new Wiggle (nil: none yet). Ones kept from before Hold frames was there get
+    /// the usual hold: a new Wiggle is stop motion until somebody sets it to flow.
+    static var last: WiggleFX? {
+        guard var w = FXMemory.load(WiggleFX.self, .wiggle) else { return nil }
+        if !FXMemory.has("hold", .wiggle) { w.hold = HoldFrames.usual }
+        return w
+    }
 
     /// Each clip or layer wiggles its own way (the name of the clip or layer, `key`), the same in the preview and
     /// the export: a fixed hash (FNV-1a), never Swift's `hashValue`, which changes every launch.

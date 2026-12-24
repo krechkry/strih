@@ -33,6 +33,10 @@ targets:
       - path: BomboLibrary
         type: folder
         buildPhase: resources
+      # photos of real paper (CC0) for the Paper Texture effect, and where they come from
+      - path: PaperTextures
+        type: folder
+        buildPhase: resources
       # the beat and bar line model (Beat This!, Core ML), for robo songs
       - path: Models/BeatThis
         type: folder
@@ -135,6 +139,9 @@ targets:
         type: folder
         buildPhase: resources
       - path: BomboLibrary
+        type: folder
+        buildPhase: resources
+      - path: PaperTextures
         type: folder
         buildPhase: resources
       - path: Models/BeatThis

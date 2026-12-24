@@ -44,6 +44,38 @@ final class StackMoveTests: XCTestCase {
         XCTAssertEqual(p.stacks[0].clipIDs, p.clips.map(\.id))
     }
 
+    /// A clip out of a Stack at 2x is long again: what comes after it moves with its footage (audit 1.5.2: a text and
+    /// the captions stayed behind, in the export too).
+    func testLeavingASpedUpStackMovesWhatFollows() {
+        func start() -> (Project, ClipStack) {
+            var p = Project(name: "sped up")
+            p.clips = (0..<6).map { Clip(mediaFile: "\($0).mov", sourceDuration: 4) }
+            var a = ClipStack(clipIDs: p.clips[1...3].map(\.id))
+            a.speed = 2
+            let b = ClipStack(clipIDs: p.clips[4...5].map(\.id))
+            p.stacks = [a, b]
+            p.syncStackSpeeds()
+            p.overlays = [Overlay(kind: .text("Hi"), start: 15, duration: 1)]
+            return (p, b)
+        }
+        // through the Stack's Layers
+        var (p, b) = start()
+        XCTAssertEqual(p.clipStarts[5], 14, accuracy: 1e-6)
+        var model = EditorModel(project: p, store: ProjectStore(persist: false))
+        model.setStackMembers(b.id, Set(p.clips[3...5].map(\.id)))
+        XCTAssertEqual(model.project.clipStarts[5], 16, accuracy: 1e-6)
+        XCTAssertEqual(model.project.overlays[0].start, 17, accuracy: 0.01, "a second into the last clip, as before")
+        model.undo()
+        XCTAssertEqual(model.project.overlays[0].start, 15, accuracy: 1e-6, "one undo step")
+        model.tearDown()
+        // and by a new Stack
+        (p, b) = start()
+        model = EditorModel(project: p, store: ProjectStore(persist: false))
+        model.stackClips([p.clips[3].id, p.clips[4].id])
+        XCTAssertEqual(model.project.overlays[0].start, 17, accuracy: 0.01)
+        model.tearDown()
+    }
+
     /// Before 1.5 24 the old Stack took the clip back and the new one vanished; now it moves, one undo step.
     func testStackingAClipFromAnotherStackMovesIt() {
         var p = Project(name: "stack again")

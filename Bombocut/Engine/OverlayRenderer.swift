@@ -234,14 +234,20 @@ struct OverlayTrack {
     /// `shown`: the composition track with the layer's picture already in it. Its time is where that picture really is,
     /// not the layer's own length: a layer may last past the last clip, or its file may end sooner. The end card
     /// asked for the frames of such a layer, which are never there.
-    init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, pixelAspect: CGFloat = 1) {
+    /// `from`: where this layer was put in (layers that never meet share a track; it is the last one on it so far).
+    init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, from: CMTime = .zero,
+         pixelAspect: CGFloat = 1) {
         self.trackID = trackID
         self.prefTransform = prefTransform
         self.pixelAspect = pixelAspect
-        let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target)
+        let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target).filter { $0.start >= from }
         start = there.first?.start.seconds ?? 0
         end = there.last?.end.seconds ?? 0
     }
+
+    /// Is what the track shows at `t` this layer's picture? Another layer can be on the same track, always further away
+    /// than this (a layer dragged somewhere else shows nothing until the preview is built again, never the other one).
+    func shows(_ t: Double) -> Bool { t > start - 0.1 && t < end + 0.1 }
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.
@@ -261,7 +267,7 @@ final class OverlayRenderer: @unchecked Sendable {
     /// (nil: every layer except the ones a playing Stack draws under its layer). `alsoUnder`: draws that Stack's
     /// layers as well as the usual ones (a clip's own subject cut-out inside the Stack).
     func draw(on base: CIImage, at t: Double, size: CGSize, behindOnly: Bool? = nil, preview: Bool = false,
-              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false,
+              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false, hdr: Bool = false,
               video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage {
         let (list, A) = OverlayStore.shared.current
         guard !list.isEmpty else { return base }
@@ -285,14 +291,14 @@ final class OverlayRenderer: @unchecked Sendable {
                     // below: on a see-through canvas it would have nothing to change)
                     let clear = CIImage(color: .clear).cropped(to: frame)
                     let mine = draw(on: clear, at: t, size: size, behindOnly: behindOnly, preview: preview, under: owner,
-                                    skipAdjustments: true, video: video)
+                                    skipAdjustments: true, hdr: hdr, video: video)
                     var masked = false
                     let placed = Self.groupCompositor.stackLayer(mine, g, t: t, size: size, preview: preview,
                                                                  hasOverlays: false, video: { _ in nil }, masked: &masked,
                                                                  transparent: true)
                     out = placed.composited(over: out).cropped(to: frame)
                     for a in list where a.isAdjustment && !a.isOff && TimelineSnap.covers(t, start: a.start, end: a.end) && g.stack.layerIDs.contains(a.id) {
-                        out = adjusted(out, a, at: t, size: size, preview: preview)
+                        out = adjusted(out, a, at: t, size: size, preview: preview, hdr: hdr)
                     }
                 }
                 continue
@@ -303,7 +309,7 @@ final class OverlayRenderer: @unchecked Sendable {
             if o.isAdjustment {
                 if skipAdjustments { continue }
                 // no picture of its own: it changes everything drawn so far (the clips and the rows under it)
-                out = adjusted(out, o, at: t, size: size, preview: preview)
+                out = adjusted(out, o, at: t, size: size, preview: preview, hdr: hdr)
                 continue
             }
             func put(_ img: CIImage) {
@@ -335,7 +341,8 @@ final class OverlayRenderer: @unchecked Sendable {
     /// grain, glow...) on the whole frame, mixed with the untouched frame by its opacity and its fades.
     /// iOS 1.5.2 28: Stop Motion / Slow Shutter hold the frame under it first, Censor covers what is in it, and the
     /// change shows only in its area (a drawn rectangle or ellipse, people, the main subject) when it has one.
-    func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false) -> CIImage {
+    func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false,
+                  hdr: Bool = false) -> CIImage {
         if preview && LookStore.shared.bypassEffects { return under }
         let frame = CGRect(origin: .zero, size: size)
         let a = o.anim.fadesOnly.pose(local: t - o.start, length: o.duration)
@@ -351,7 +358,7 @@ final class OverlayRenderer: @unchecked Sendable {
         // Stop Motion / Slow Shutter (iOS 1.5.2 28): the whole finished frame under it held
         var seen = local
         if let steps = fxs.steps {
-            base = FrameHold.shared.held(under, key: memo, local: local, steps: steps, size: size)
+            base = FrameHold.shared.held(under, key: memo, local: local, steps: steps, size: size, hdr: hdr)
             seen = steps.start(steps.index(local))
         }
         // Censor (iOS 1.5.2 28): on what is in that frame, found there
@@ -420,16 +427,19 @@ final class OverlayRenderer: @unchecked Sendable {
         let src = CGSize(width: w, height: h)
         // Censor Blur (iOS 1.5 09): on the layer's own upright picture, before it is reframed, cropped or placed,
         // so its areas stay on the footage (a layer that tracks moves its picture; the censor stays on the face)
+        // what was done to the picture before its look: part of the kept look's key (`finished`)
+        var keyTag = ""
         for c in Self.effects(o, preview: preview).compactMap(\.censorRendered) {
             img = FrameCompositor.censorUpright(img, c, at: o.sourceTime(at: t), file: o.kind.mediaFile,
                                                 preview: preview).cropped(to: CGRect(origin: .zero, size: src))
+            // a picture with a filter kept its look from before the censor, faces and all (audit 1.5.2)
+            keyTag += "censor \(c.hashValue)|\(preview)|"
         }
         // chroma key first, on the untouched picture (the eyedropper picking a key color turns it off)
-        var keyTag = ""
         if o.isMedia, let k = LookStore.shared.key(o.key, preview: preview) {
             let showMatte = preview && LookStore.shared.keyMatte == o.id
             img = KeyRenderer.apply(img, k, showMatte: showMatte)
-            keyTag = "\(k.hashValue)|\(showMatte)"
+            keyTag += "\(k.hashValue)|\(showMatte)"
         }
         // a video copied from a clip: its stabilization and subject tracking baked into its picture first,
         // so the crop and the mask go on the reframed picture (and the layer itself stays where it is placed / pinned)
@@ -466,8 +476,9 @@ final class OverlayRenderer: @unchecked Sendable {
         // see-through, the edge blurs and moves with the look and gets no dark rim.
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        // the canvas's short side in the layer's own pixels: how big the layer is placed (and zoomed right now)
-        func canvasShortInLayer() -> CGFloat {
+        // the canvas's short side in the layer's own pixels: how big the layer is placed (and zoomed right now, or
+        // `zoomed` this much)
+        func canvasShortInLayer(zoomed: Double? = nil) -> CGFloat {
             let placed: CGFloat
             if natural {
                 placed = 1
@@ -475,11 +486,11 @@ final class OverlayRenderer: @unchecked Sendable {
                 let base = o.baseFraction(canvasAspect: A)
                 placed = min(base.width * size.width / w, base.height * size.height / h)
             }
-            let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
+            let zoom = CGFloat(max(zoomed ?? Double(abs(o.pose(at: t).transform.scale)), 0.01))
             return min(size.width, size.height) / max(placed * zoom, 0.0001)
         }
         for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.kind == .gaussianBlur
-            || fx.kind == .invertColor || fx.kind == .wiggle || fx.bokeh != nil {
+            || fx.kind == .invertColor || fx.kind == .wiggle || fx.kind == .paper || fx.bokeh != nil {
             let r = img.extent
             guard r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 else { continue }
             let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
@@ -529,7 +540,21 @@ final class OverlayRenderer: @unchecked Sendable {
                 // Wiggle (iOS 1.5.2 37): colors and alpha moved together, the edge wobbles out into the see-through
                 // part. Measured on the canvas (like Low Quality), so a small sticker wiggles like the clip under it.
                 looked = WiggleRenderer.layer(own, fx.wiggleSettings, at: local, box: box,
-                                              short: Double(canvasShortInLayer()), key: "layer \(o.id)")
+                                              short: Double(canvasShortInLayer()), key: "layer \(o.id)", steps: fxs.steps)
+            } else if fx.kind == .paper {
+                // Paper Texture (iOS 1.5.2 45): only the colors, so it is just where the layer is. As big as on the
+                // clip under it where the layer is the biggest; with the layer's keyframes it grows and shrinks (the
+                // layer is what is drawn on the paper). A sheet that stays goes by the layer's own size instead: the
+                // two halves of a cut layer have other keyframes, but still that same size.
+                let canvas = PaperSheet.side(size) / Double(max(min(size.width, size.height), 1))
+                var zoomed: Double?
+                if !o.keys.isEmpty {
+                    zoomed = fx.paperSettings.isStill ? max(Double(abs(o.transform.scale)), 0.25)
+                        : o.keys.map { Double(abs($0.transform.scale)) }.max()
+                }
+                looked = PaperRenderer.layer(own, fx.paperSettings, at: local, box: box,
+                                             side: canvas * Double(canvasShortInLayer(zoomed: zoomed)), key: "layer \(o.id)",
+                                             steps: fxs.steps)
             } else if let b = fx.bokeh {
                 // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
                 // part of the short side, so it is given for the bigger room the same in pixels

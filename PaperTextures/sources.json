@@ -1,0 +1,27 @@
+{
+  "about": "Photos of real paper for the Paper Texture effect. Every source is CC0 1.0 (checked on its own page on 2026-12-23). Made from the originals by tools/paper-textures.swift: gray, evenly lit, the paper itself white, repeating with no seam. To use other scans, make a picture the same way and save it under the same name.",
+  "license": "CC0-1.0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sources": {
+    "Paper001": { "title": "Paper 001", "author": "ambientCG", "url": "https://ambientcg.com/a/Paper001" },
+    "Paper002": { "title": "Paper 002", "author": "ambientCG", "url": "https://ambientcg.com/a/Paper002" },
+    "Paper003": { "title": "Paper 003", "author": "ambientCG", "url": "https://ambientcg.com/a/Paper003" },
+    "Paper005": { "title": "Paper 005", "author": "ambientCG", "url": "https://ambientcg.com/a/Paper005" },
+    "SurfaceImperfections002": { "title": "Surface Imperfections 002", "author": "ambientCG", "url": "https://ambientcg.com/a/SurfaceImperfections002" },
+    "SurfaceImperfections006": { "title": "Surface Imperfections 006", "author": "ambientCG", "url": "https://ambientcg.com/a/SurfaceImperfections006" },
+    "SurfaceImperfections012": { "title": "Surface Imperfections 012", "author": "ambientCG", "url": "https://ambientcg.com/a/SurfaceImperfections012" },
+    "flyleaf-815-65": { "title": "Schutblad, Bestanddeelnr 815 65 (a flyleaf of a photo album, 1870)", "author": "Nationaal Archief", "url": "https://commons.wikimedia.org/wiki/File:Schutblad,_Bestanddeelnr_815_65.jpg" },
+    "flyleaf-851-04": { "title": "Schutblad, Bestanddeelnr 851 04 (a flyleaf of a photo album)", "author": "Nationaal Archief", "url": "https://commons.wikimedia.org/wiki/File:Schutblad,_Bestanddeelnr_851_04.jpg" }
+  },
+  "textures": {
+    "clean-1": { "from": ["Paper001"], "make": "Paper001_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.05 --gain 0.5 --quality 0.5" },
+    "clean-2": { "from": ["Paper002"], "make": "Paper002_2K-JPG_NormalGL.jpg --normal --times Paper002_2K-JPG_Color.jpg --tiled --flat 0.05 --quality 0.5" },
+    "clean-3": { "from": ["flyleaf-815-65"], "make": "flyleaf-815-65.jpg --crop 0.1,0.08,0.62 --flat 0.05 --gain 1.5 --quality 0.5" },
+    "mid-1": { "from": ["Paper003"], "make": "Paper003_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.4" },
+    "mid-2": { "from": ["Paper005"], "make": "Paper005_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.6 --quality 0.5" },
+    "mid-3": { "from": ["flyleaf-851-04"], "make": "flyleaf-851-04.jpg --crop 0.2,0.05,0.64 --flat 0.3 --gain 2 --quality 0.5" },
+    "dirty-1": { "from": ["flyleaf-851-04", "SurfaceImperfections002"], "make": "flyleaf-851-04.jpg --crop 0.2,0.05,0.64 --flat 0.3 --gain 2 --stain SurfaceImperfections002_2K-JPG_Opacity.jpg,0.6 --quality 0.5" },
+    "dirty-2": { "from": ["Paper003", "SurfaceImperfections006"], "make": "Paper003_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.4 --stain SurfaceImperfections006_2K-JPG_Opacity.jpg,0.45 --quality 0.5" },
+    "dirty-3": { "from": ["Paper005", "SurfaceImperfections012"], "make": "Paper005_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.6 --stain SurfaceImperfections012_2K-JPG_Opacity.jpg,0.5 --quality 0.5" }
+  }
+}

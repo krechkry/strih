@@ -279,7 +279,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
                 // a layer that is a whole clip comes as its finished picture on the canvas
                 if uppers[id] != nil { return self.upperImage(id, instr, uppers, t: t, size: size).map { ($0, .identity) } }
-                guard let ot = instr.overlayTracks[id], let pb = self.sourceFrame(request, ot.trackID) else { return nil }
+                guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
                 let img = CIImage(video: pb)
                 return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,
@@ -422,7 +422,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if hasOverlays {
                 RenderProbe.shared.mark("layers")
                 image = OverlayRenderer.shared.draw(on: image, at: t, size: size, behindOnly: masked ? false : nil,
-                                                    preview: preview, video: video)
+                                                    preview: preview, hdr: Self.hdr, video: video)
             }
             RenderProbe.shared.mark("captions")
             // (captions behind the subject were already drawn under it, when this frame has a subject mask)
@@ -686,7 +686,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if hasOverlays {
                 // (a clip inside a Stack: the Stack's own layers behind the subject go here too, under the Stack's layer)
                 back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview,
-                                                   alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
+                                                   alsoUnder: StackStore.shared.layer(info.clipID)?.id, hdr: Self.hdr, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
             for caps in CaptionStore.shared.all where !p.forMask && !info.over && caps.style.behindSubject && !caps.isOff {
@@ -706,7 +706,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
         // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
         // sharp). Gaussian Blur: the finished picture softened. Invert Color: its colors' negative. Wiggle: the finished
-        // picture moved by its noise (seeded by the clip, so the preview and the export match). All in their order.
+        // picture moved by its noise (seeded by the clip, so the preview and the export match). Paper Texture: the
+        // flaws of real paper over it (its sheets drawn by lot from the clip too). All in their order.
         for (i, f) in fxs.enumerated() where !showMatte {
             // the tape's clock: when the clip was shot plus where in the file this frame is (trim and speed)
             if f.kind == .vhs {
@@ -721,8 +722,14 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             }
             if f.kind == .invertColor { image = FXRenderer.invert(image, f.invertSettings) }
             if f.kind == .wiggle {
-                image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)")
-                shape = shape.map { WiggleRenderer.render($0, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)") }
+                image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)",
+                                              steps: info.steps, lead: info.lead)
+                shape = shape.map { WiggleRenderer.render($0, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)",
+                                                          steps: info.steps, lead: info.lead) }
+            }
+            if f.kind == .paper {
+                image = PaperRenderer.render(image, f.paperSettings, at: local, size: size, key: "clip \(info.clipID)",
+                                             steps: info.steps, lead: info.lead)
             }
             if let b = f.bokeh {
                 image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on,
@@ -760,7 +767,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         var img = img
         if hasOverlays && !s.layerIDs.isEmpty {
             img = OverlayRenderer.shared.draw(on: img, at: t, size: size, behindOnly: masked ? false : nil, preview: preview,
-                                              under: l.id, video: video)
+                                              under: l.id, hdr: Self.hdr, video: video)
         }
         let bypass = preview && LookStore.shared.bypassEffects
         let local = t - l.start
@@ -849,7 +856,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 back = shadow.composited(over: back).cropped(to: frame)
             }
             if hasOverlays {
-                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: preview, video: video)
+                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: preview, hdr: Self.hdr, video: video)
             }
             for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
@@ -865,7 +872,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios), in their order
         if showMatte { return image }
         let looked = FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview, memo: "stack \(l.id)", t: t)
-        guard transparent, !fxs.isEmpty else { return looked }
+        // only the looks made for whole pictures fill the see-through parts. Cutting the others to the layers' shape
+        // took every soft edge and half opacity twice and cut a blur off at the old outline (audit 1.5.2)
+        guard transparent, fxs.contains(where: \.fillsFrame) else { return looked }
         // layers only: the looks stay where the layers are, the rest stays see-through
         return looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
             kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: frame),

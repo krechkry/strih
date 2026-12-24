@@ -394,6 +394,7 @@ extension ClipFX {
         case .helios: return [d(strength, \.helios, \.heliosSettings, \.amount), d(L("Swirl", "Víření"), \.helios, \.heliosSettings, \.swirl), d(L("Sharp middle", "Ostrý střed"), \.helios, \.heliosSettings, \.sharpArea)]
         case .gaussianBlur: return [d(strength, \.gaussian, \.gaussianSettings, \.amount)]
         case .wiggle: return [d(strength, \.wiggle, \.wiggleSettings, \.amount), d(L("Size", "Velikost"), \.wiggle, \.wiggleSettings, \.size), d(speed, \.wiggle, \.wiggleSettings, \.speed)]
+        case .paper: return [d(strength, \.paper, \.paperSettings, \.amount), d(L("Turning", "Natáčení"), \.paper, \.paperSettings, \.rotation)]
         case .invertColor: return []
         }
     }

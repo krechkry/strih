@@ -689,16 +689,19 @@ extension Clip {
         return out
     }
 
-    /// Swap to the reversed copy at `file` (covering inPoint...outPoint of the current file, `length` long).
-    func reversing(to file: String, length: Double) -> Clip {
+    /// Swap to the reversed copy at `file` (covering inPoint...outPoint of the current file, `length` long). `made`:
+    /// what the copy covers when the clip was trimmed or split while it was being made: it used to play other
+    /// footage then (audit 1.5.2).
+    func reversing(to file: String, length: Double, made: ClosedRange<Double>? = nil) -> Clip {
         var c = self
-        c.reversed = ReverseOrigin(mediaFile: mediaFile, sourceDuration: sourceDuration, inPoint: inPoint, outPoint: outPoint)
+        let from = made?.lowerBound ?? inPoint, to = made?.upperBound ?? outPoint
+        c.reversed = ReverseOrigin(mediaFile: mediaFile, sourceDuration: sourceDuration, inPoint: from, outPoint: to)
         c.mediaFile = file
         c.sourceDuration = length
-        c.inPoint = 0
-        c.outPoint = min(length, outPoint - inPoint)
+        c.inPoint = max(0, to - outPoint)
+        c.outPoint = min(length, to - inPoint)
         c.speedCurve = Clip.mirrored(speedCurve)
-        c.keyframes = Clip.mirrored(keyframes, pivot: outPoint)
+        c.keyframes = Clip.mirrored(keyframes, pivot: to)
         // shake and tracking were measured on the forward footage
         c.stabilization = nil
         c.tracking = nil
