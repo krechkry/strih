@@ -1275,8 +1275,10 @@ final class TrackHeads: NSView {
             NSBezierPath(roundedRect: CGRect(x: 4, y: y, width: bounds.width - 5, height: r.h), xRadius: 5, yRadius: 5).fill()
             let name = r.kind.name ?? L("Captions", "Titulky") + (r.kind.lane == 0 ? "" : " \(r.kind.lane + 1)")
             let off = spots.contains { $0.row == n && $0.on && $0.button != .track(.alone) && $0.button != .track(.locked) }
-            (name as NSString).draw(at: CGPoint(x: 11, y: r.kind.name == nil ? y + r.h / 2 - 7 : y + (r.h - 38) / 2 + 2),
-                                    withAttributes: [.font: NSFont.systemFont(ofSize: r.kind.name == nil ? 11 : 12, weight: r.kind.name == nil ? .medium : .bold), .foregroundColor: off ? Ink.nsFaint : r.kind.name == nil ? Ink.nsSoft : Ink.nsText])
+            let words = r.kind.name == nil, high: CGFloat = words ? y + r.h / 2 - 7 : y + (r.h - 38) / 2 + 2
+            let font = NSFont.systemFont(ofSize: words ? 11 : 12, weight: words ? .medium : .bold), plain: NSColor = words ? Ink.nsSoft : Ink.nsText
+            let color: NSColor = off ? Ink.nsFaint : plain
+            (name as NSString).draw(at: CGPoint(x: 11, y: high), withAttributes: [.font: font, .foregroundColor: color])
         }
         for b in spots {
             let (icon, tint): (String, NSColor) = switch b.button {
