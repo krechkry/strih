@@ -249,7 +249,7 @@ final class SmoothFrames: @unchecked Sendable {
     /// Sizes per kind that stay ready: two clips of different sizes on screen at once would have the engine started
     /// anew for every frame. A phone hasn't the memory for more than one.
     #if os(macOS)
-    private static let kept = 3
+    private static let kept = 2
     #else
     private static let kept = 1
     #endif
