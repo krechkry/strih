@@ -127,6 +127,9 @@ final class WordsJob {
                 guard !made.isEmpty else { throw EditError(L("There are no words left in it, so the captions stay as they were.", "Nezbylo v tom žádné slovo, titulky zůstaly, jak byly.")) }
                 others = c.cues.count > made.count
             }
+            // (a word written down a little late must not go on after the video ends)
+            let end = p.duration, new = Set(made)
+            for n in c.cues.indices where c.cues[n].end > end && c.cues[n].start < end - 0.1 && new.contains(c.cues[n].id) { c.cues[n].end = end }
             if off { c.disabled = true }
             if old != nil { p.captionTracks[k] = c } else { p.captionTracks.append(c) }
         }

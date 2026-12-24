@@ -28,6 +28,15 @@ final class ScopeTests: XCTestCase {
         XCTAssertEqual(Scope.rule(picked: [], marked: 5...5, in: p), .all)
     }
 
+    /// Pauses and "um"s of a part: only what lies in it, a pause over its edge only up to the edge.
+    func testCleaningOfAPart() {
+        let all = Cleaning(pauses: [1...3, 8...12, 20...22], fillers: [4...4.5, 14...14.5], again: [])
+        let some = all.only(in: [10...15])
+        XCTAssertEqual(some.pauses, [10...12])
+        XCTAssertEqual(some.fillers, [14...14.5])
+        XCTAssertEqual(all.only(in: [0...30]), all)
+    }
+
     func testWhatLiesInIt() {
         let p = EditTests.doc().project, c = p.clips.map(\.id), title = p.overlays[0].id, music = p.audio[0].id
         XCTAssertEqual(p.things(in: 2...5), [c[0], music])
@@ -181,6 +190,26 @@ final class ScopeTests: XCTestCase {
     }
 
     /// At double speed the words are where they are heard.
+    /// A pause found by how loud it is can end in the middle of a word that was written down early.
+    @MainActor func testAWordOverTheEndOfAPauseStays() throws {
+        let was = EditTests.doc().project, c = was.clips[0], w = was.captionTracks[0].words
+        let k = try XCTUnwrap(w.firstIndex { $0.start > 3 }), hole = (w[k].start - 0.3)...(w[k].start + 0.2)
+        let parts = try XCTUnwrap(Silence.pieces(c, cutting: [hole], fade: 0))
+        func cut(_ first: (inout Project) -> Void) -> Project {
+            var q = was
+            first(&q)
+            q.clips.replaceSubrange(0...0, with: parts)
+            q.follow(from: was)
+            return q
+        }
+        XCTAssertEqual(cut { _ in }.captionTracks[0].words.count, w.count - 1, "this is why it is needed")
+        let now = cut { $0.captionTracks[0].startAfter([hole]) }.captionTracks[0]
+        XCTAssertEqual(now.words.map(\.text), w.map(\.text))
+        XCTAssertEqual(now.cues.map(\.text), was.captionTracks[0].cues.map(\.text))
+        XCTAssertEqual(now.words[k].start, hole.lowerBound, accuracy: 0.01)
+        clean(now)
+    }
+
     func testSpeed() {
         let was = EditTests.doc().project, id = was.clips[1].id
         var now = was

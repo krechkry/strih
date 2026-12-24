@@ -514,7 +514,7 @@ private struct VideoPart: View {
                     Fold(tool: .mix, changed: true, reset: { s.level(off: true) }) {
                         if m.part != nil {
                             // (a mix of a part leaves the loudness of the rest, so there is no target for the whole)
-                            Text(L("Only the part you leveled. The rest of the video stayed as it was.", "Jen v úseku, který jsi vyrovnal. Zbytek videa zůstal, jak byl.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                            Text(L("Only the part you leveled. The rest of the video stayed as it was.", "Jen ve vyrovnaném úseku. Zbytek videa zůstal, jak byl.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                         } else { PickRow(title: L("Made for", "Pro"), value: m.settings.target, all: [(.instagram, "Instagram, TikTok"), (.youtube, "YouTube"), (.podcast, "Podcast"), (.tv, "TV"), (.none, L("Only leveled", "Jen vyrovnat"))]) { v in level { $0.target = v } } }
                         SwitchRow(title: L("Music down under speech", "Hudba pod řečí tišeji"), on: m.settings.duckMusic) { v in level { $0.duckMusic = v } }
                         if m.settings.duckMusic { DuckDial(s: s, value: m.settings.duckDB) }

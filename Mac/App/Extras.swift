@@ -56,6 +56,7 @@ extension Session {
         out.append(SmallTool(id: "words.srt", group: .text, title: part == nil ? L("Save captions as SRT…", "Uložit titulky jako SRT…") : L("Save captions of the marked part as SRT…", "Uložit titulky z označeného úseku jako SRT…"), words: "export srt save captions ulozit titulky", icon: Tool.captions.icon, apart: true, why: noWords) { [self] in saveCaptions(srt: true) })
         out.append(SmallTool(id: "words.text", group: .text, title: part == nil ? L("Save captions as text…", "Uložit titulky jako text…") : L("Save captions of the marked part as text…", "Uložit titulky z označeného úseku jako text…"), words: "export text txt transcript prepis ulozit", icon: Tool.captions.icon, why: noWords) { [self] in saveCaptions(srt: false) })
         out.append(SmallTool(id: "words.load", group: .text, title: L("Load SRT…", "Nahrát SRT…"), words: "import srt captions nacist titulky", icon: Tool.captions.icon) { [self] in tab = .captions; loadSRT() })
+        out.append(SmallTool(id: "words.drop", group: .text, title: part == nil ? L("Delete all captions", "Smazat všechny titulky") : L("Delete captions in the marked part", "Smazat titulky v označeném úseku"), words: "delete remove captions smazat odstranit titulky", icon: Tool.captions.icon, why: noWords) { [self] in dropCaptions() })
 
         let mirror = loc("Mirror")
         for (id, name, k) in [("x", L("left to right", "zleva doprava"), \CropRect.flipX), ("y", L("upside down", "vzhůru nohama"), \CropRect.flipY)] {

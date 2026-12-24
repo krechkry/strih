@@ -123,6 +123,7 @@ extension Session {
         guard shortening(to: left, {
             arrange(Tool.silence.name) { q in
                 let was = q
+                for k in q.captionTracks.indices { q.captionTracks[k].startAfter(holes) }
                 for (id, parts) in plan { try q.fall(id, into: parts) }
                 q.musicToEnd(from: was, all: true)
             }
