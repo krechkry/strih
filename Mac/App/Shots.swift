@@ -127,11 +127,12 @@ enum Files {
     /// Another program over the same projects (the line to Claude): it reads this list and leaves it as it is.
     static var guest = false
     /// What the window wrote since.
-    static func again() { if let k = try? JSONDecoder().decode([String: Known].self, from: Data(contentsOf: store)) { known = k } }
+    static func again() { if let k = try? JSONDecoder().decode([String: Known].self, from: Data(contentsOf: store)) { known = k; Reading.learn(k.mapValues(\.name)) } }
     private static var known: [String: Known] = (try? JSONDecoder().decode([String: Known].self, from: Data(contentsOf: store))) ?? [:]
-    private static var open: Set<String> = []
+    private static var open: [String: URL] = [:]
 
     private static func keep() {
+        Reading.learn(known.mapValues(\.name))
         guard !guest else { return }
         try? FileManager.default.createDirectory(at: Folders.support, withIntermediateDirectories: true)
         try? JSONEncoder().encode(known).write(to: store, options: .atomic)
@@ -146,19 +147,18 @@ enum Files {
     static func rename(_ file: String, _ name: String, made: Bool = false) { known[file, default: Known(name: name)].name = name; if made { known[file]?.made = true }; keep() }
     static func isMade(_ file: String) -> Bool { known[file]?.made == true }
 
-    static func isHere(_ file: String) -> Bool { FileManager.default.fileExists(atPath: Paths.mediaURL(file).path) }
+    /// It can be opened now (asks the disk, what is on the screen reads `Grants.bad`).
+    static func isHere(_ file: String) -> Bool { Reading.of(file) == .fine }
 
-    /// The disk a missing file is on.
-    static func volume(_ file: String) -> String? { known[file]?.volume }
-
-    /// Lets the app read the linked files of a project (once each while it runs).
-    static func reach(_ files: Set<String>) {
-        for f in files where !open.contains(f) {
+    /// Lets the app read the linked files of a project (once each while it runs, `afresh`: their disk may have come back).
+    static func reach(_ files: Set<String>, afresh: Bool = false) {
+        for f in files where afresh || open[f] == nil {
             guard let mark = known[f]?.bookmark else { continue }
             var stale = false
             guard let u = try? URL(resolvingBookmarkData: mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale) else { continue }
             _ = u.startAccessingSecurityScopedResource()
-            open.insert(f)
+            open[f]?.stopAccessingSecurityScopedResource()
+            open[f] = u
             if u.path != known[f]?.path, !guest { link(f, to: u) }
             if stale, !guest, let new = try? u.bookmarkData(options: .withSecurityScope) { known[f]?.bookmark = new; keep() }
         }
@@ -173,11 +173,26 @@ enum Files {
         keep()
     }
 
+    /// Where the links in the Media folder lead.
+    static func links() -> [String: String] {
+        let fm = FileManager.default
+        return ((try? fm.contentsOfDirectory(atPath: Paths.media.path)) ?? []).reduce(into: [:]) { o, f in o[f] = try? fm.destinationOfSymbolicLink(atPath: Paths.mediaURL(f).path) }
+    }
+    /// A folder is called or lies differently now: what led into it leads there again.
+    static func moved(from: String, to: String) {
+        for (f, at) in links() where Reading.isIn(at, from) { link(f, to: URL(fileURLWithPath: to + at.dropFirst(from.count))) }
+    }
+    /// The footage was found in a folder the app may read: that is enough, only a file with a mark of its own gets a new one.
+    static func lead(_ file: String, to u: URL) {
+        if known[file]?.bookmark != nil { known[file]?.bookmark = try? u.bookmarkData(options: .withSecurityScope); open[file] = nil }
+        link(file, to: u)
+    }
+
     /// The person showed where a missing file is now.
     static func relink(_ file: String, to u: URL) throws {
         _ = u.startAccessingSecurityScopedResource()
         known[file, default: Known(name: u.deletingPathExtension().lastPathComponent)].bookmark = try? u.bookmarkData(options: .withSecurityScope)
-        open.insert(file)
+        open[file] = u
         link(file, to: u)
         guard isHere(file) else { throw EditError(L("That file can't be opened.", "Ten soubor nejde otevřít.")) }
     }
@@ -185,8 +200,10 @@ enum Files {
     /// Whether the file should stay where it is: another disk, but not a camera card (that goes back into the camera).
     private nonisolated static func stays(_ u: URL) -> Bool {
         let v = try? u.resourceValues(forKeys: [.volumeURLKey, .volumeIsRemovableKey, .volumeIsLocalKey])
+        // (in a test a disk image stands for a disk that stays connected)
+        let image = SelfDrive.on && ProcessInfo.processInfo.environment["BOMBOCUT_IMAGE"] != nil
         guard let here = try? Paths.media.resourceValues(forKeys: [.volumeURLKey]).volume, let there = v?.volume else { return false }
-        return here != there && v?.volumeIsRemovable != true
+        return here != there && (v?.volumeIsRemovable != true || image)
     }
 
     /// Brings a file into the Media folder and gives back its name there.
@@ -199,7 +216,7 @@ enum Files {
         let file = UUID().uuidString + "." + ext
         if stays(u) {
             known[file] = Known(name: name, bookmark: try? u.bookmarkData(options: .withSecurityScope))
-            open.insert(file)
+            open[file] = u
             link(file, to: u)
             return file
         }

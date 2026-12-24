@@ -165,7 +165,10 @@ private struct ShotMenu: View {
         if shot.kind != .sound { Button(Act.over.title) { s.put([shot], at: s.stage.time, how: .over) } }
         if shot.from != nil || shot.to != nil { Button(L("Use all of it", "Použít celý")) { s.update(shot.file) { $0.from = nil; $0.to = nil } } }
         Divider()
-        if !Files.isHere(shot.file) { Button(L("Find the file…", "Najít soubor…")) { s.find(shot.file) } }
+        if let r = Grants.shared.bad[shot.file] {
+            if r == .locked, let t = Grants.troubles(Grants.shared.bad).first(where: { $0.files.contains(shot.file) }) { Button(L("Allow the folder…", "Povolit složku…")) { Grants.shared.allow(t) } }
+            else { Button(L("Find the file…", "Najít soubor…")) { s.find(shot.file) } }
+        }
         Button(L("Show in Finder", "Ukázat ve Finderu")) { NSWorkspace.shared.activateFileViewerSelecting([Paths.mediaURL(shot.file).resolvingSymlinksInPath()]) }
         Button(L("Take it out of the project", "Vyřadit z projektu")) { s.forget([shot.file]) }
     }
@@ -176,7 +179,7 @@ private struct ShotCell: View {
     @State private var at: Double?
     @State private var width: CGFloat = 100
     var body: some View {
-        let here = Files.isHere(shot.file), picked = s.shelfPick.contains(shot.file)
+        let bad = Grants.shared.bad[shot.file], picked = s.shelfPick.contains(shot.file)
         VStack(alignment: .leading, spacing: 4) {
             ShotPicture(shot: shot, at: at ?? shot.from ?? min(1, shot.length / 2))
                 .frame(maxWidth: .infinity).frame(height: 62).clipped()
@@ -190,7 +193,7 @@ private struct ShotCell: View {
                             .buttonStyle(.plain).padding(4).help(Act.insert.hint(L("Into the video at the playhead", "Do videa na playhead"))).accessibilityLabel(L("Insert", "Vložit"))
                     }
                 }
-                .overlay { if !here { ZStack { Color.black.opacity(0.65); Image(systemName: "externaldrive.badge.xmark").foregroundStyle(Ink.warn) } } }
+                .overlay { if let bad { ZStack { Color.black.opacity(0.65); Image(systemName: bad.icon).foregroundStyle(Ink.warn) } } }
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(picked ? Ink.pick : Ink.line, lineWidth: picked ? 2 : 1))
                 .background(GeometryReader { g in Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { _, w in width = w } })
@@ -231,7 +234,7 @@ private struct ShotRow: View {
             ShotPicture(shot: shot, at: shot.from ?? min(1, shot.length / 2)).frame(width: 46, height: 28).clipShape(RoundedRectangle(cornerRadius: 4))
             Text(shot.name).font(.system(size: 12.5)).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 0)
-            if !Files.isHere(shot.file) { Image(systemName: "externaldrive.badge.xmark").foregroundStyle(Ink.warn) }
+            if let r = Grants.shared.bad[shot.file] { Image(systemName: r.icon).foregroundStyle(Ink.warn) }
             if s.order == .taken, let d = shot.taken { Text(d.short).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint).lineLimit(1) }
             if used { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.pick) }
             if shot.kind == .photo { Image(systemName: "photo").font(.system(size: 11)).foregroundStyle(Ink.faint) } else { Text(((shot.to ?? shot.length) - (shot.from ?? 0)).clock).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.faint) }
@@ -251,5 +254,5 @@ private extension Date {
 }
 private extension Shot {
     /// For the mouse that waits over it.
-    var about: String { [name, taken.map { L("Shot ", "Natočeno ") + $0.short }, kind == .photo ? nil : length.clock].compactMap { $0 }.joined(separator: "\n") }
+    @MainActor var about: String { [name, taken.map { L("Shot ", "Natočeno ") + $0.short }, kind == .photo ? nil : length.clock, Grants.shared.bad[file]?.why].compactMap { $0 }.joined(separator: "\n") }
 }
