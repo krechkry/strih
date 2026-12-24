@@ -15,8 +15,9 @@ struct Tidied: Equatable {
     var more: [TrackKind] = []
     /// A kind that stayed over one it belongs under, because they cover each other there.
     var crossed: [Over] = []
-    /// Locked tracks, by the names they have now.
-    var locked: [String] = []
+    /// Locked tracks: what each was called and is called now, when tracks came or went under it.
+    struct Lock: Equatable { var was: String, now: String }
+    var locked: [Lock] = []
     /// Kinds on more tracks because the switches at their heads differ.
     var switched: [TrackKind] = []
     /// The layers lie over each other so much that sorted they would need this many tracks: they stayed as they are.
@@ -165,6 +166,11 @@ extension Project {
         q.normalizeOverlays()
         let sorts = q.sorts(), lane = q.overlayLanes, ear = q.soundLanes
         let pics = q.sortedPictures(sorts, lane, mostNew, &did), heard = q.sortedSounds(sorts, ear, &did)
+        func locks(_ lanes: [UUID: Int], _ new: [UUID: Int], sound: Bool) -> [Tidied.Lock] {
+            let all = Dictionary(lanes.filter { q.lockedLane($0.value, sound: sound) }.map { ($0.value, new[$0.key] ?? $0.value) }, uniquingKeysWith: { a, _ in a })
+            return all.sorted { $0.key < $1.key }.map { Tidied.Lock(was: Self.name($0.key, sound: sound), now: Self.name($0.value, sound: sound)) }
+        }
+        did.locked = locks(lane, pics?.lane ?? lane, sound: false) + locks(ear, heard?.lane ?? ear, sound: true)
         guard pics != nil || heard != nil else { return (self, did) }
         let newLane = pics?.lane ?? lane, newEar = heard?.lane ?? ear
         did.was = max(1, lane.values.max() ?? 1) + (ear.values.max() ?? 0)
@@ -180,7 +186,6 @@ extension Project {
             }
             (t.hidden, t.silent, t.alone, t.locked) = (named(t.hidden, 1), named(t.silent, 2), named(t.alone, 4), named(t.locked, 8))
             q.tracks = t
-            did.locked = t.locked
         }
         if pics != nil { q.lieOn(newLane) }
         if heard != nil { for k in q.audio.indices { q.audio[k].lane = newEar[q.audio[k].id] } }
@@ -271,7 +276,10 @@ extension Project {
             let order = now.compactMap { rank($0.first!) }
             let crossed = order.indices.reduce(0) { n, j in n + order[..<j].count { $0 > order[j] } }
             let count = (2...top).map { n in up.count { l($0) == n } }
-            if !fine.cost.lexicographicallyPrecedes([now.count, crossed, Pile.odd(count, now.map { $0.first! }, rank)]) { return nil }
+            if !fine.cost.lexicographicallyPrecedes([now.count, crossed, Pile.odd(count, now.map { $0.first! }, rank)]) {
+                did.cross(now.map { kinds[$0.first!] })
+                return nil
+            }
         }
 
         // rows that can stay whole for the same price do, then at least what touches
@@ -296,10 +304,7 @@ extension Project {
             for i in some.flatMap({ p.knots[$0].items }) { out[overlays[i].id] = n }
             sw[n] = b.sorts[t] % 16
         }
-        for (j, s) in order.enumerated() {
-            guard let k = kinds[s] else { continue }
-            for r in order[..<j] { if let x = kinds[r], x > k, !did.crossed.contains(.init(top: k, low: x)) { did.crossed.append(.init(top: k, low: x)) } }
-        }
+        did.cross(order.map { kinds[$0] })
         did.count(order.filter { $0 < 1024 }.map { (kinds[$0]!, $0 % 16) })
         return (out, sw)
     }
@@ -372,11 +377,12 @@ extension Tidied {
             out.append(L("Tidied. The picture and the sound stayed the same.", "Uklizeno. Obraz i zvuk zůstaly stejné."))
         }
         if let c = crossed.first {
-            out.append(L("\(c.top.name) stayed above \(c.low.name), they cover each other there.", "Stopa \(c.top.name) zůstala nad stopou \(c.low.name), překrývají se."))
+            out.append(L("\"\(c.top.name)\" stays above \"\(c.low.name)\", because they cover each other there.", "„\(c.top.name)“ zůstává nad stopou „\(c.low.name)“, protože se tam překrývají."))
         }
-        if locked.count == 1 { out.append(L("\(locked[0]) is locked, it wasn't touched.", "Stopa \(locked[0]) je zamčená, té se to netýkalo.")) }
-        if locked.count > 1 { out.append(L("\(locked.joined(separator: ", ")) are locked, they weren't touched.", "Stopy \(locked.joined(separator: ", ")) jsou zamčené, těch se to netýkalo.")) }
-        if let k = switched.first, locked.isEmpty { out.append(L("\(k.name) has more tracks, because some of them are switched off at their heads.", "\(k.name) má víc stop, protože některé jsou na začátku vypnuté.")) }
+        let names = locked.map { $0.was == $0.now ? $0.was : L("\($0.was) (now \($0.now))", "\($0.was) (teď \($0.now))") }.joined(separator: ", ")
+        if locked.count == 1 { out.append(L("\(names) is locked, nothing on it changed.", "Stopa \(names) je zamčená, nic se na ní nezměnilo.")) }
+        if locked.count > 1 { out.append(L("\(names) are locked, nothing on them changed.", "Stopy \(names) jsou zamčené, nic se na nich nezměnilo.")) }
+        if let k = switched.first, locked.isEmpty { out.append(L("\"\(k.name)\" has more tracks, because some of them are hidden, silent or alone.", "„\(k.name)“ má víc stop, protože některé z nich jsou skryté, ztlumené nebo sólo.")) }
         return out.joined(separator: " ")
     }
 
@@ -388,12 +394,19 @@ extension Tidied {
         for c in crossed { out.append("\"\(c.top.name)\" stayed over \"\(c.low.name)\", they cover each other") }
         if !more.isEmpty { out.append("more tracks of \(names(more)), because some of it plays at the same time") }
         if !switched.isEmpty { out.append("more tracks of \(names(switched)), because their switches differ") }
-        if !locked.isEmpty { out.append("locked and not touched: \(locked.joined(separator: ", "))") }
+        if !locked.isEmpty { out.append("locked and not touched: \(locked.map { $0.was == $0.now ? $0.was : "\($0.was), now \($0.now)" }.joined(separator: ", "))") }
         return out.joined(separator: "; ")
     }
 }
 
 private extension Tidied {
+    /// Kinds that lie over one they belong under (the tracks from the bottom up).
+    mutating func cross(_ order: [TrackKind?]) {
+        for (j, k) in order.enumerated() {
+            guard let k else { continue }
+            for case let x? in order[..<j] where x > k && !crossed.contains(Over(top: k, low: x)) { crossed.append(Over(top: k, low: x)) }
+        }
+    }
     /// Why there is more than one track of a kind.
     mutating func count(_ tracks: [(TrackKind, Int)]) {
         for (k, some) in Dictionary(grouping: tracks, by: \.0).sorted(by: { $0.key < $1.key }) {

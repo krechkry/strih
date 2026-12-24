@@ -36,6 +36,8 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
     private var over: Spot = .none
     private let playhead = CALayer()
     private var field: NSTextField?, naming: UUID?
+    /// Where the playhead was before the first click of a double click.
+    private var before: Double?
     private var tips: [CGRect] = []
 
     init(_ s: Session) {
@@ -77,7 +79,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
             tips = new
         }
         setAccessibilityLabel(L("Video parts", "Části videa") + ": " + spans.map { Self.words($0.part, $0.end) }.joined(separator: "; "))
-        if let id = naming { if let f = field, let q = spans.first(where: { $0.part.id == id }) { f.frame = place(q.part, q.end) } else { stopNaming() } }
+        if let id = naming { if let f = field, let q = spans.first(where: { $0.part.id == id }) { f.frame = place(q.part, q.end); ground(f, q.part, q.end) } else { stopNaming() } }
         if let id = s.newPart, s.p.parts?.contains(where: { $0.id == id }) == true {
             s.newPart = nil
             DispatchQueue.main.async { MainActor.assumeIsolated { self.rename(id) } }
@@ -165,8 +167,10 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(superview)
         let at = convert(e.locationInWindow, from: nil)
         switch spot(at) {
-        case .edge(let id): drag = .edge(id, from: at.x, moved: false)
-        case .part(let id): if e.clickCount == 2 { rename(id) } else { drag = .press(id) }
+        // (of a very short part there is only the edge to click on)
+        case .edge(let id): if e.clickCount == 2 { rename(id) } else { drag = .edge(id, from: at.x, moved: false) }
+        case .part(let id):
+            if e.clickCount == 2 { if let t = before { s.stage.seek(t) }; rename(id) } else { drag = .press(id) }
         default: break
         }
     }
@@ -189,6 +193,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         case .press(let id):
             guard spot(convert(e.locationInWindow, from: nil)) == .part(id), let q = s.p.parts?.first(where: { $0.id == id }) else { return }
             s.stage.pause()
+            before = s.stage.time
             s.stage.seek(q.start)
         case .edge(let id, _, true):
             guard let t = held?.first(where: { $0.id == id })?.start else { return }
@@ -226,11 +231,11 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
             m.addItem(.separator())
             let t = s.stage.grid(time(at.x))
             m.addItem(ClosureItem(L("New part from here", "Nová část odtud")) { [s] in s.addPart(at: t) })
-            m.addItem(ClosureItem(L("Delete the part", "Smazat část")) { [s] in s.change(L("Delete a part of the video", "Smazat část videa"), settled: true) { $0.removePart(q.id) } })
+            m.addItem(ClosureItem(L("Remove the label (clips stay)", "Zrušit označení části (klipy zůstanou)")) { [s] in s.change(L("Remove the label of a part", "Zrušit označení části"), settled: true) { $0.removePart(q.id) } })
             m.addItem(.separator())
         }
         m.addItem(ClosureItem(Act.chapters.title) { Act.chapters.run() })
-        m.addItem(ClosureItem(L("Delete all parts", "Smazat všechny části")) { [s] in s.change(L("Delete all parts of the video", "Smazat všechny části videa"), settled: true) { $0.parts = nil } })
+        m.addItem(ClosureItem(L("Remove all labels (clips stay)", "Zrušit označení všech částí (klipy zůstanou)")) { [s] in s.change(L("Remove the labels of all parts", "Zrušit označení všech částí"), settled: true) { $0.parts = nil } })
         // (a walk has nobody to choose from it: it is only listed)
         if SelfDrive.on { SelfDrive.log("  menu: " + m.items.map { $0.isSeparatorItem ? "-" : $0.title }.joined(separator: " | ")); return nil }
         return m
@@ -242,13 +247,17 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         let f = frame(part, end), from = max(f.minX, TimelineView.head) + 5
         return CGRect(x: min(from, bounds.width - 140) - 1, y: Self.high / 2 - 7.5, width: max(130, min(260, f.maxX - from - 3)), height: 16)
     }
+    /// A field wider than its part lies over the next one, so it needs a ground of its own.
+    private func ground(_ f: NSTextField, _ part: VideoPart, _ end: Double) {
+        f.drawsBackground = f.frame.maxX > frame(part, end).maxX
+        f.backgroundColor = Ink.nsBack
+    }
     func rename(_ id: UUID) {
         stopNaming()
         guard let q = spans.first(where: { $0.part.id == id }) else { return }
         let f = NSTextField(string: q.part.name)
         f.font = .systemFont(ofSize: 11.5, weight: .semibold)
         f.isBordered = false
-        f.drawsBackground = false
         f.textColor = Ink.nsText
         f.focusRingType = .none
         f.usesSingleLineMode = true
@@ -256,6 +265,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         f.setAccessibilityLabel(L("Name of the part", "Název části"))
         f.delegate = self
         f.frame = place(q.part, q.end)
+        ground(f, q.part, q.end)
         (field, naming) = (f, id)
         addSubview(f)
         needsDisplay = true
@@ -275,7 +285,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         f.removeFromSuperview()
         if back { window?.makeFirstResponder(superview) }
         needsDisplay = true
-        if let id, !name.isEmpty, s.p.parts?.first(where: { $0.id == id })?.name != name { s.change(L("Rename a part", "Přejmenovat část"), settled: true) { $0.editPart(id) { $0.name = name } } }
+        if let id, !name.isEmpty, s.p.parts?.first(where: { $0.id == id })?.name != name { s.name(id, name) }
     }
     private func stopNaming() { if field != nil { window?.makeFirstResponder(superview) } }
 
@@ -298,7 +308,28 @@ extension Session {
             return Desk.shared.say(there ? L("A part already begins here. Move the playhead to where the next one should begin.", "Tady už jedna část začíná. Dej playhead tam, kde má začít další.") : L("The video ends here. Move the playhead to where the part should begin.", "Tady video končí. Dej playhead tam, kde má část začít."))
         }
         newPart = id
-        change(L("New part of the video", "Nová část videa"), settled: true) { $0.addPart(at: t, id: id) { L("Part \($0)", "Část \($0)") } }
+        change(Self.makes, settled: true) { $0.addPart(at: t, id: id) { L("Part \($0)", "Část \($0)") } }
+        newborn = (id, t)
+    }
+    private static var makes: String { L("New part of the video", "Nová část videa") }
+    /// A name for a part. The first one of a part that was just made belongs to making it: one step back takes both.
+    func name(_ id: UUID, _ name: String) {
+        if let (new, t) = newborn.map({ ($0.id, $0.at) }), new == id, undoName == Self.makes {
+            undo()
+            change(Self.makes, settled: true) { q in
+                q.addPart(at: t, id: id) { L("Part \($0)", "Část \($0)") }
+                q.editPart(id) { $0.name = name }
+            }
+        } else { change(L("Rename a part", "Přejmenovat část"), settled: true) { $0.editPart(id) { $0.name = name } } }
+        newborn = nil
+    }
+    /// Parts that have no time left after an edit of the clips went with them, that isn't done without a word.
+    func sayGone(_ was: Project) {
+        guard let had = was.parts, was.clips != p.clips || was.overlays != p.overlays || was.audio != p.audio else { return }
+        let left = Set((p.parts ?? []).map(\.id)), gone = had.filter { !left.contains($0.id) }.map(\.name)
+        guard let one = gone.first else { return }
+        let all = gone.joined(separator: ", ")
+        Desk.shared.say(gone.count == 1 ? L("The part \"\(one)\" is gone, nothing of it is left in the video.", "Část „\(one)“ zmizela, ve videu z ní nic nezbylo.") : L("These parts are gone, nothing of them is left in the video: \(all).", "Tyhle části zmizely, ve videu z nich nic nezbylo: \(all)."))
     }
 
     /// Parts read off the talk. Only on a word of the person, and only when it is plain where they are.
@@ -308,6 +339,10 @@ extension Session {
             let seed = UUID()
             guard change(L("Parts of the video", "Části videa"), settled: true, { $0.take(g, seed: seed) }) else { return }
             Desk.shared.say(L("The video has \(g.count) parts. A double click renames one, the edge between two moves with the mouse.", "Video má \(Tongue.count(g.count, ("part", "parts"), ("část", "části", "částí"))). Dvojklik část přejmenuje, hranici mezi nimi posuneš myší."))
+        case .unheard where !WordsJob.isReady:
+            // (without speech recognition nobody ever listens to it: the download is on the page that opens)
+            Desk.shared.settings = .app
+            Desk.shared.say(L("The parts are found in what is said. For that your Mac needs speech recognition, one download: Writing captions from speech.", "Části se poznají podle toho, co se ve videu říká. K tomu tvůj Mac potřebuje jedno stažení: Přepis řeči na titulky."))
         case .unheard: Desk.shared.say(L("Some of the footage hasn't been listened to yet. Try it again in a while.", "Některé záběry ještě nejsou poslechnuté. Zkus to za chvíli znovu."))
         case .unsure: Desk.shared.say(L("It isn't clear where the parts are here. Put the playhead where one begins and choose New part from the playhead.", "Tady nejde s jistotou poznat, kde jsou části. Dej playhead tam, kde jedna začíná, a zvol Nová část od playheadu."))
         }
