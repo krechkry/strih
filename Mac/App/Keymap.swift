@@ -74,7 +74,7 @@ struct Keymap: Codable, Equatable {
         "duplicate": "cmd+d", "keyframe": "alt+k", "insert": "f9", "overwrite": "f10", "over": "f12", "off": "d", "slip": "t", "text": "shift+t",
         "play": "space", "back": "j", "stop": "k", "forth": "l", "stepBack": "left", "stepOn": "right", "cutBack": "up", "cutOn": "down", "toStart": "home", "toEnd": "end", "markIn": "i", "markOut": "o", "markNone": "alt+x",
         "fit": "shift+z", "bigger": "cmd++ cmd+=", "smaller": "cmd+-", "snap": "n", "full": "f", "wholePicture": "cmd+0", "tabShots": "cmd+1", "tabCaptions": "cmd+2", "tabEffects": "cmd+3", "tabMusic": "cmd+4",
-        "keys": "cmd+/", "settings": "cmd+,", "find": "shift+space",
+        "keys": "cmd+/", "settings": "cmd+,", "find": "shift+space", "tool.voice": "r alt+r",
     ]
     /// What DaVinci Resolve has from the start and differs from ours.
     static let resolve: [String: String] = [

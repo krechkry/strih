@@ -280,11 +280,14 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 Krystof: "určitě chci mít možnost mít víc timelines v jednom projektu, primárně tedy na to, abych mohl mít víc variant Aspect ratios, např když chci exportovat shorts z delšího střihu."
 
 **V okně** (`Mac/App/TimelineTabs.swift`, `Mac/App/Timelines.swift`)
-- Nahoře vedle poměru stran jsou záložky a plus. S jednou timeline je tam jen plus. Tvar timeline ukazuje malý rámeček před jménem.
+- Každá timeline je nahoře vlastní slot, i když je jen jedna, a za posledním je plus. Samostatné tlačítko Poměr stran od buildu 6 není. Otevřený slot je modrý, má jméno a pod ním, v čem se exportuje: "1080p 16:9 25 fps". Ostatní mají stejný tvar, jsou klidnější a mají jen jméno.
+- **Šipka ve slotu** timeline otevře a ukáže její menu: poměr stran, rozlišení, snímky za sekundu, Přejmenovat, Duplikovat, Kopie v jiném poměru stran, Smazat. Stejné menu otevře i nástroj Poměr stran v horním menu a v Najít funkci.
+- **Rozlišení a snímky má každá timeline svoje** (`Project.videoSize`, nepovinné pole, mobil ho ponechá). Dokud je nikdo nevybere, rozhodují záběry a slot ukazuje, co z exportu opravdu vyjde: `ExportJob.size` je jeden výpočet pro slot, menu i export. Bez volby je to Full HD, a kdo naposled exportoval v Nejvyšší kvalitě, má velikost podle záběrů. Vybraná velikost platí pro Na sítě i Nejvyšší kvalitu, Malý náhled zůstává 720p. Malý náhled a Vlastní nastavení platí jen pro jeden export, okno exportu na nich příště nezačíná.
+- Záběry v 50 a 60 fps dávají bez volby video v 25 a 30 fps, jako dřív (jsou na zpomalení). Kdo chce 50 nebo 60, vybere je v menu.
 - **Plus** nabídne kopii téhle timeline v poměru stran, na který člověk klikne, a prázdnou timeline. Když je označený úsek In a Out, nabízí se napřed ten, takže short jsou dvě kliknutí. Nová je na konci řady a hned se otevře.
 - Klik přepne, dvojklik přejmenuje, tažení změní pořadí, pravé tlačítko má Přejmenovat, Duplikovat, Kopie v jiném poměru stran, Smazat. Totéž je v menu Rámeček a v Najít funkci.
 - Jméno je podle tvaru (Na šířku, Na výšku, Čtverec) a mění se s ním, úsek na výšku je Short. Jméno napsané rukou zůstane.
-- Když se záložky nevejdou, nejdřív se zkrátí jména, zbytek je pod číslem (+3). Otevřená je vidět vždycky.
+- Když se sloty nevejdou, zúží se: nejdřív zmizí obrázek tvaru, pak snímky za sekundu (celé je to v bublině a v menu), zkrátí se jména a zbytek je pod číslem (+3). Otevřený je vidět vždycky. Všechny mají stálou šířku, takže při přepnutí nic neujede pod myší.
 - **Každá timeline má svoje:** tvar, střih, titulky, stopy, části, tempo, In a Out, výšky stop, přiblížení, kde stojí hlava, co je vybrané, a vlastní Zpět. **Společné:** Média, složky, Moje věci a jméno projektu.
 - Co začalo na jedné timeline (titulky, pozpátku, srovnání hlasitosti), doběhne na ní, i když je člověk mezitím na jiné. Okno řekne, kde je hotovo.
 
@@ -298,7 +301,7 @@ Krystof: "určitě chci mít možnost mít víc timelines v jednom projektu, pri
 
 **Export.** Tahle timeline, nebo všechny: jedna po druhé, každá do svého souboru "Projekt Jméno timeline.mp4" ve svém tvaru, s titulky a SRT podle volby. Když jedna udělat nejde, ostatní doběhnou a okno řekne proč. Prázdná se přeskočí. Označený úsek platí jen pro jednu.
 
-**Claude.** Nástroj `timelines` je vypíše, založí (`part` z úseku, `copy`, `empty`), přejmenuje a smaže. Ostatní nástroje mají `timeline`, a když ho Claude nenapíše, zůstává na té, na které dělal naposled, poprvé na té, kterou má člověk otevřenou. Každá odpověď říká, na které timeline to je, a klip z jiné timeline odmítne s jejím jménem. Okno člověku nepřepne, jen přibude záložka. Zámky a návrhy patří té timeline, na které vznikly. V příkazech `--timeline Short` a `timelines PROJEKT`.
+**Claude.** Nástroj `timelines` je vypíše, založí (`part` z úseku, `copy`, `empty`), přejmenuje a smaže. Ostatní nástroje mají `timeline`, a když ho Claude nenapíše, zůstává na té, na které dělal naposled, poprvé na té, kterou má člověk otevřenou. Každá odpověď říká, na které timeline to je, a klip z jiné timeline odmítne s jejím jménem. Okno člověku nepřepne, jen přibude záložka. Zámky a návrhy patří té timeline, na které vznikly. V příkazech `--timeline Short` a `timelines PROJEKT`. Rozlišení a snímky nastaví úprava `size` (`{"do":"size","to":"1080p","fps":25}`), jeho export `full` a snímky za sekundu se jimi řídí.
 
 **Soubor a mobil** (`Bombocut/Model/Timelines.swift`, společné s iPhonem)
 - **Hlavní pro mobil je první v řadě.** Ta leží v souboru přesně tam, kde projekt ležel vždycky, ostatní jsou v nepovinném poli `timelines`. Když si člověk dá na první místo jinou, okno mu to řekne.

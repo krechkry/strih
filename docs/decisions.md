@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, každá timeline má vlastní slot (Mac / 2.0 / 11, build 6)
+Krystof: "nechci aby zůstávala modrá bublina vlevo a od ní vpravo se vytvářely timeline slots. chci aby každá timeline měla tenhle "modrý" slot a při zakliknutí se zobrazil Název a pod ním specifika (1080p 16:9 60fps) s dropdown menu v každém slotu."
+- Rozlišení a snímky za sekundu patří timeline, ne exportu. Export je bere jako výchozí. Bez volby slot říká, co opravdu vyjde, nic si nevymýšlí: prázdná timeline snímky za sekundu neukáže.
+- Šipka na jiné timeline ji napřed otevře. Změna tvaru něčeho, co není vidět, by mátla.
+- Neotevřené sloty údaje neukazují, ale mají stejnou šířku jako otevřené, aby při kliknutí nic neuhnulo.
+- Malý náhled a Vlastní nastavení si okno exportu nepamatuje. Jinak by slot sliboval 720p jen proto, že člověk naposled poslal náhled.
+
 ## 2026-12-24: Mac 2.0, build 5 (Mac / 2.0 / 02)
 - Staví se až po zelené kontrole všeho na GitHubu. U buildu 4 přišla červená až po něm.
 - Každý další build má v `backups/mac-test/` vlastní jméno s číslem, starší se nepřepisuje.
