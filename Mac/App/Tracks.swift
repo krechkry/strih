@@ -992,17 +992,21 @@ extension Project {
         (t.off, t.volumes) = ([], [:])
         // tracks that are gone say nothing any more
         let lane = overlayLanes, sounds = soundLanes
-        let there = Set(["V1"] + lane.values.map { Self.name($0) } + sounds.values.map { Self.name($0, sound: true) })
+        // (one between others with nothing on it is still there)
+        let top = max(1, lane.values.max() ?? 1), low = max(1, sounds.values.max() ?? 1)
+        let there = Set((1...top).map { Self.name($0) } + (1...low).map { Self.name($0, sound: true) })
         t.hidden.removeAll { !there.contains($0) }
         t.silent.removeAll { !there.contains($0) }
         t.alone.removeAll { !there.contains($0) }
         t.locked.removeAll { !there.contains($0) }
-        let top = lane.values.max() ?? 1, low = sounds.values.max() ?? 1
         t.names = t.names.filter { n, _ in
             guard let k = Int(n.dropFirst()) else { return false }
             return n.hasPrefix("V") ? k <= top : n.hasPrefix("T") ? k <= captionTracks.count : k <= low
         }
-        func quiet(_ n: String) -> Bool { t.silent.contains(n) || !t.alone.isEmpty && !t.alone.contains(n) }
+        // (one with nothing on it can't play alone: the others would go silent for no reason that is seen)
+        let full = Set(lane.values.map { Self.name($0) } + sounds.values.map { Self.name($0, sound: true) } + (clips.allSatisfy(\.isGap) ? [] : ["V1"]))
+        let alone = !full.isDisjoint(with: t.alone)
+        func quiet(_ n: String) -> Bool { t.silent.contains(n) || alone && !t.alone.contains(n) }
         for k in clips.indices where !clips[k].isGap {
             if t.hidden.contains("V1"), !clips[k].isOff { clips[k].disabled = true; t.off.append(clips[k].id) }
             if quiet("V1"), clips[k].volume > 0 { t.volumes[clips[k].id.uuidString] = clips[k].volume; clips[k].volume = 0 }

@@ -10,9 +10,12 @@ Krystof: "nechci, aby to vypadalo hrozně technicky", "nedá se pohnout tou link
 - Hlavička je v klidu jen jméno. Přepínače jsou pod myší, zapnutý zůstává vidět.
 - Shift a kolečko mění výšku, Option a kolečko přibližuje, Cmd a kolečko posouvá v čase. Tak to má i DaVinci (podle jeho uživatelů na fóru, oficiální tabulka kolečka není).
 - Obrazová stopa se zvětšuje za horní okraj hlavičky, zvuková za spodní. Obrazové stopy rostou od předělu nahoru, takže okraj jde s myší. Krystof psal o spodním okraji, u obrazu by se ale pod myší nehnul.
-- Dokud si člověk výšky nenastaví, stopy se vejdou samy. Když si je nastaví, drží je a každá strana se posouvá zvlášť. Předěl a výška jedné stopy patří projektu, náhledy a společné výšky celé appce. Nic z toho není krok zpět, video se tím nemění.
+- Dokud si člověk výšky nenastaví, stopy se vejdou samy: nejdřív se ztenčí prázdné a texty (nemají náhledy), Video až poslední, aby v něm byly vidět záběry i přechody. Když si je nastaví, drží je a každá strana se posouvá zvlášť. Předěl a výška jedné stopy patří projektu, náhledy a společné výšky celé appce. Nic z toho není krok zpět, video se tím nemění.
 - Na nízké stopě zůstane jen barva a jméno. Klíčové snímky, křivka, hlasitost i přechody se schovají, aby se nepřekrývaly.
 - Bez náhledů se obrázky ze záběrů vůbec nečtou.
+- Výška zadaná jedné stopě patří tomu, co na ní je, ne jejímu číslu. Jde s obsahem při úklidu i přesunu a krok zpět ji vrátí.
+- Sólo na prázdné stopě neztlumí ostatní. Jinak by po smazání posledního zvuku ze sólo stopy bylo ticho a nikdo by nevěděl proč.
+- "Vrátit výchozí výšky" vrátí i předěl, je to jedno tlačítko pro všechno, co se tažením změnilo.
 
 ## 2026-12-24: Mac 2.0, složky a roztřídění záběrů (Mac / 2.0 / 07)
 Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi to automaticky roztřídilo a pojmenovalo třeba sound effects, protože ty často jsou stažený a jsou debilně pojmenovaný".

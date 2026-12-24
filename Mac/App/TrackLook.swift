@@ -27,10 +27,11 @@ struct TrackLookPanel: View {
             line(Act.pictures.title) { Toggle(isOn: $look.pictures) {}.toggleStyle(Flip()).accessibilityLabel(Act.pictures.title) }
             line(L("Picture height", "Výška obrazu")) { slide(false) }
             line(L("Sound height", "Výška zvuku")) { slide(true) }
-            button(Act.evenTracks, L("Usual heights", "Vrátit výchozí výšky"))
+            button(Act.evenTracks, L("Usual heights", "Vrátit výchozí výšky"), L("Heights of all tracks, and the line between picture and sound", "Výšky všech stop i čára mezi obrazem a zvukem"))
             Rectangle().fill(Ink.line).frame(height: 1).padding(.vertical, 8)
             button(Act.tidy, Act.tidy.title)
-            Text(L("Over the timeline: Shift and the wheel for the height, Option and the wheel to zoom, Cmd and the wheel to move in time.", "Nad timeline: Shift a kolečko mění výšku, Option a kolečko přibližuje, Cmd a kolečko posouvá v čase."))
+            Text(L("Over the timeline: Shift and the wheel for the height, Option and the wheel to zoom, Cmd and the wheel to move in time. The line between picture and sound and the edges of the track heads can be pulled, a double click puts them back.",
+                   "Nad timeline: Shift a kolečko mění výšku, Option a kolečko přibližuje, Cmd a kolečko posouvá v čase. Čára mezi obrazem a zvukem i okraje hlaviček stop se dají táhnout, dvojklik je vrátí."))
                 .font(.small).foregroundStyle(Ink.faint).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
         }.padding(14).frame(width: 300)
     }
@@ -39,10 +40,10 @@ struct TrackLookPanel: View {
         HStack(spacing: 10) { Text(name).font(.body13); Spacer(minLength: 8); what() }.frame(height: 32)
     }
     private func slide(_ sound: Bool) -> some View {
-        Slide(value: Binding { s.zoom.high(sound: sound) } set: { s.zoom.view?.grow(sound: sound, to: $0) }, range: Lanes.least...Lanes.most)
+        Slide(value: Binding { s.zoom.high(sound: sound) } set: { s.zoom.view?.grow(sound: sound, to: $0) }, range: (sound ? Lanes.least : Lanes.lowest)...Lanes.most)
             .frame(width: 130).accessibilityLabel(sound ? L("Sound height", "Výška zvuku") : L("Picture height", "Výška obrazu"))
     }
-    private func button(_ a: Act, _ name: String) -> some View {
-        Button { a.run() } label: { Label(name, systemImage: a.icon).frame(maxWidth: .infinity, alignment: .leading) }.buttonStyle(Plain(bare: true)).disabled(!a.isPossible).help(a.isPossible ? "" : a.missing).padding(.leading, -7)
+    private func button(_ a: Act, _ name: String, _ help: String = "") -> some View {
+        Button { a.run() } label: { Label(name, systemImage: a.icon).frame(maxWidth: .infinity, alignment: .leading) }.buttonStyle(Plain(bare: true)).disabled(!a.isPossible).help(a.isPossible ? help : a.missing).padding(.leading, -7)
     }
 }
