@@ -72,4 +72,29 @@ final class SilenceTests: XCTestCase {
         let c = Clip(mediaFile: "talk.mov", sourceDuration: 5)
         XCTAssertNil(Silence.pieces(c, cutting: [], fade: 0.03))
     }
+
+    /// A word written down a little early begins in the pause before it. It is said after the cut, so its caption stays.
+    func testCaptionOfAWordThatBeginsInThePauseStays() throws {
+        var was = Project(name: "Pauses")
+        let c = Clip(mediaFile: "talk.mov", sourceDuration: 10)
+        was.clips = [c]
+        let words = [("one", 0.5), ("two", 1.0), ("three", 5.8), ("four", 6.5)].map { CaptionWord(text: $0.0, start: $0.1, end: $0.1 + 0.45) }
+        was.captionTracks = [Captions(language: "en", words: words, cues: [CaptionCue(start: 0.5, end: 1.45, text: "one two", words: Array(words[0...1])),
+                                                                           CaptionCue(start: 5.8, end: 6.95, text: "three four", words: Array(words[2...3]))], style: CaptionStyle())]
+        // the sound begins at 6.0, the word is written from 5.8
+        let pause = 2.0...6.0, pieces = try XCTUnwrap(Silence.pieces(c, cutting: [pause], fade: 0.03))
+        XCTAssertEqual(was.timeline([pause], of: c), [pause])
+        func cut(_ first: (inout Project) -> Void) -> Captions {
+            var p = was
+            first(&p)
+            p.clips = pieces
+            p.follow(from: was)
+            return p.captionTracks[0]
+        }
+        XCTAssertEqual(cut { _ in }.words.map(\.text), ["one", "two", "four"], "what happened before")
+        let now = cut { $0.captionTracks[0].startAfter([pause]) }
+        XCTAssertEqual(now.words.map(\.text), ["one", "two", "three", "four"])
+        XCTAssertEqual(now.cues.map(\.text), ["one two", "three four"])
+        XCTAssertEqual(now.words[2].start, 2, accuracy: 0.02)
+    }
 }

@@ -9,7 +9,7 @@ extension Attribute {
     var tool: Tool? {
         switch self {
         case .transform: .transform; case .crop: .crop; case .zoom: .zoom; case .composite: .blend; case .colors: .adjust; case .filter: .filters; case .effects: .effects; case .mask: .mask
-        case .key: .key; case .blur: .blur; case .anim: nil; case .cut: .transition; case .style: .style; case .speed: .speed; case .volume: .volume; case .speech: .speech; case .fades: .fades
+        case .key: .key; case .blur: .blur; case .anim: nil; case .cut: .transition; case .style: .style; case .speed: .speed; case .volume: .volume; case .speech: .speech; case .audioFX: .audioFX; case .fades: .fades
         }
     }
     @MainActor var name: String {
@@ -19,6 +19,7 @@ extension Attribute {
         case .style: L("Look of the letters", "Vzhled písma")
         case .fades: L("Fades of the sound", "Náběh a doběh zvuku")
         case .speech: L("Cleaned voice", "Vyčištěný hlas")
+        case .audioFX: "Audio FX"
         default: tool?.name ?? rawValue
         }
     }

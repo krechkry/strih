@@ -264,7 +264,7 @@ final class AssistantTests: XCTestCase {
         r = try await call("edit", ["project": short, "job": job, "title": "Ticho", "edits": [["do": "volume", "clip": ["c1", "c2"], "to": 0]]])
         XCTAssertTrue(r.text.contains("left out: volume of c1 to 0.00: changed since revision 3: ruka"), r.text)
         XCTAssertEqual(try store.find(short).clips.map(\.volume), [0.9, 0.5, 0])
-        r = try await call("edit", ["project": short, "job": job, "title": "Ticho", "edits": [["do": "volume", "clip": "c1", "to": 5]]])
+        r = try await call("edit", ["project": short, "job": job, "title": "Ticho", "edits": [["do": "volume", "clip": "c1", "to": 50]]])
         XCTAssertTrue(r.error && r.text.hasPrefix("nothing was done. edit 1: the volume"), r.text)
         r = try await call("versions", ["project": short])
         XCTAssertTrue(r.text.hasPrefix("v1") && r.text.hasSuffix("before: Sestřih"), r.text)

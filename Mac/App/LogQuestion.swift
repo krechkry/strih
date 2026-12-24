@@ -27,8 +27,9 @@ final class LogQuestion {
         }
     }
     private func ask(_ k: [LogFootage.Kind]) async -> Bool {
-        answer(false, always: false)
-        // (nobody sits at a walk-through)
+        // (more footage came before the first question was answered: it waits, each has an answer of its own)
+        while asked != nil { try? await Task.sleep(for: .milliseconds(150)) }
+        if LogFootage.choice != .ask { return LogFootage.choice == .convert }
         return await withCheckedContinuation { c in
             waiting = c
             withAnimation(.easeOut(duration: 0.18)) { asked = Asked(kinds: k) }

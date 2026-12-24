@@ -113,4 +113,58 @@ final class FollowTests: XCTestCase {
         XCTAssertEqual(t.samples.filter { $0.t >= 1 }.count, 1)
         XCTAssertEqual(t.samples.map(\.t), t.samples.map(\.t).sorted())
     }
+
+    func testSteady() throws {
+        var d = EditTests.doc()
+        let c = d.project.clips[0]
+        let st = Stabilization(strength: 0.4, path: [PathSample(t: 0, x: 0, y: 0, a: 0, z: 0), PathSample(t: 1, x: 0.1, y: 0, a: 0, z: 0)], mode: .smooth, maxZoom: 0.2)
+        try d.perform([.steady(clip: c.id, st)], what: "x")
+        XCTAssertEqual(d.project.clips[0].stabilization?.maxZoom, 0.2)
+        XCTAssertTrue(DocText(doc: d).timeline(d.project).contains("stabilized"))
+        try d.perform([.steady(clip: c.id, nil)], what: "x")
+        XCTAssertNil(d.project.clips[0].stabilization)
+    }
+
+    /// What only completes the last change goes back with it, and what was taken back stays there to be done again.
+    func testFill() throws {
+        var d = EditTests.doc()
+        let was = d.project.clips, id = was[0].id
+        try d.change("a", still: true) { $0.clips[0].volume = 0.5 }
+        try d.fill("b") { $0.clips[0].fadeIn = 0.3 }
+        XCTAssertEqual(d.project.clips[0].fadeIn, 0.3)
+        try d.undo()
+        XCTAssertEqual(d.project.clips, was)
+        try d.fill("c") { $0.clips[0].fadeOut = 0.2 }
+        XCTAssertTrue(d.canRedo)
+        _ = try d.redo()
+        XCTAssertEqual(d.project.clips.first { $0.id == id }?.volume, 0.5)
+        XCTAssertEqual(d.project.clips.first { $0.id == id }?.fadeIn, 0.3)
+    }
+    /// A picture or a text of a layer lies where its placement says.
+    func testSightOfLayer() throws {
+        var t = ClipTransform(x: 0.1, y: -0.1, scale: 2, rotation: 0)
+        let q = try XCTUnwrap(Sight(base: CGSize(width: 0.2, height: 0.1), t, flip: (1, 1), canvas: Canvas(ratioW: 16, ratioH: 9)))
+        let r = q.seen(CGRect(x: 0, y: 0, width: 1, height: 1))
+        XCTAssertEqual(r.midX, 0.6, accuracy: 1e-9); XCTAssertEqual(r.midY, 0.4, accuracy: 1e-9); XCTAssertEqual(r.width, 0.4, accuracy: 1e-9)
+        t.rotation = .pi / 2
+        let turned = try XCTUnwrap(Sight(base: CGSize(width: 0.2, height: 0.1), t, flip: (-1, 1), canvas: Canvas(ratioW: 16, ratioH: 9)))
+        XCTAssertEqual(turned.seen(CGPoint(x: 0.5, y: 0.5)).x, 0.6, accuracy: 1e-9)
+    }
+
+    /// A clip on a higher track takes a filter, colors and effects by its name, as one on the first track.
+    func testLooksOnHigherTrack() throws {
+        var p = Project(name: "x")
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        c.aspect = 1.5
+        p.clips = [c]
+        var o = Overlay.of(c, at: 1, canvas: p.canvas.aspect)
+        o.id = UUID()
+        p.overlays = [o]
+        var e = Effects()
+        e.exposure = 0.3
+        for x: EditCommand in [.filter(clip: o.id, LookFilter(id: "bw")), .adjust(clip: o.id, e), .effects(clip: o.id, [.factory(.vhs)])] { try p.apply(x) }
+        let now = try XCTUnwrap(p.clipAnywhere(o.id))
+        XCTAssertEqual(now.filter?.id, "bw"); XCTAssertEqual(now.effects.exposure, 0.3); XCTAssertEqual(now.fxs.map(\.kind), [.vhs])
+        XCTAssertNil(p.clips[0].filter)
+    }
 }

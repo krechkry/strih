@@ -9,12 +9,20 @@ final class Quiet {
     private(set) var levels: [String: [Float]] = [:]
     @ObservationIgnored private var asked: Set<String> = []
 
-    static func key(_ c: Clip) -> String { "\(c.mediaFile)|\(c.inPoint)|\(c.outPoint)|\(c.speech?.renders == true)" }
+    /// (with the cleaned sound it was measured from: until that is made, it is the noisy one)
+    static func key(_ c: Clip) -> String { "\(c.mediaFile)|\(c.inPoint)|\(c.outPoint)|\(SpeechCleanup.readyURL(c.speechSource)?.lastPathComponent ?? "")" }
 
     func read(_ clips: [Clip]) {
         let new = clips.filter { asked.insert(Self.key($0)).inserted }
         guard !new.isEmpty else { return }
-        Task { for c in new { levels[Self.key(c)] = await Silence.levels(c) ?? [] } }
+        Task {
+            for c in new {
+                let k = Self.key(c), l = await Silence.levels(c)
+                levels[k] = l ?? []
+                // (what couldn't be read now may be there the next time)
+                if l == nil { asked.remove(k) }
+            }
+        }
     }
 
     /// What goes, in seconds from the start of the clip's footage. nil: not measured yet.
@@ -60,10 +68,10 @@ struct QuietPart: View {
                     Spacer(minLength: 0)
                 }
                 Dial(title: L("Shortest", "Nejkratší"), value: o.minSilence, range: 0.2...2, zero: 0.5, times: 1, unit: "s", digits: 1, live: { o.minSilence = $0 }, done: {})
-                HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     Dial(title: L("Quieter than", "Tišší než"), value: clips.first.map { q.line($0, o) } ?? -40, range: -70 ... -10, times: 1, unit: "dB", live: { o.threshold = $0.rounded() }, done: {})
                     // (every clip has its own line then, between its noise and its voice)
-                    Button("Auto") { o.threshold = o.threshold == nil ? (clips.first.map { q.line($0, o) } ?? -40).rounded() : nil }.buttonStyle(Plain(on: o.threshold == nil)).accessibilityAddTraits(o.threshold == nil ? .isSelected : [])
+                    Button(L("Auto, by the noise", "Auto podle šumu")) { o.threshold = o.threshold == nil ? (clips.first.map { q.line($0, o) } ?? -40).rounded() : nil }.buttonStyle(Plain(on: o.threshold == nil)).padding(.leading, 92).accessibilityAddTraits(o.threshold == nil ? .isSelected : [])
                         .help(L("Finds the line by itself, between the noise and the voice of every clip", "Najde hranici sama, mezi šumem a hlasem každého klipu"))
                 }
                 Dial(title: L("Before speech", "Před řečí"), value: o.before, range: 0...0.5, zero: 0.1, times: 1, unit: "s", digits: 2, live: { o.before = $0 }, done: {})

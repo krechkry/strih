@@ -62,6 +62,7 @@ struct LooksPart: View {
             EffectsPart(s: s, all: all, live: live, set: set)
             if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }
             if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, some: some { $0.key != nil }, over: over, live: live, set: set) }
+            if s.has(.steady), case let some = s.steeredPicks, !some.isEmpty { SteadyPart(s: s, clips: some, some: onSome(some.filter { $0.stabilization != nil }.count, of: all.count)) }
             if s.has(.blur) { if s.kind == .stack { StackBlurPart(s: s, all: s.pickedStacks) } else { motionBlur } }
             colors
         }
@@ -139,6 +140,7 @@ struct LooksPart: View {
         volume
         if s.kind == .stack, s.has(.fades) { StackFadesPart(s: s, all: s.pickedStacks) }
         if s.kind == .stack, s.has(.speech) { cleaned }
+        if s.kind != .mixed, s.has(.audioFX), !s.soundingIDs.isEmpty { AudioFXPart(s: s, ids: s.soundingIDs, some: self.some { $0.speech?.autotune != nil || $0.audioFX?.known.isEmpty == false }) }
         if !some.isEmpty, s.kind != .mixed {
             if s.has(.speech) {
                 cleaned
@@ -154,9 +156,9 @@ struct LooksPart: View {
         }
     }
     private var cleaned: some View {
-        Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
-            let h = having { $0.speech != nil }, own = s.kind == .stack ? s.stackedClips.first { !$0.still } : clips.first { $0.id == h.id }
-            SpeechRows(s: s, speech: h.speech, clip: own, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
+        Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = .voiceCopy(nil, onto: $0.speech) } } }, some: self.some { $0.speech?.cleans == true }) {
+            let h = having { $0.speech?.cleans == true }, own = s.kind == .stack ? s.stackedClips.first { !$0.still } : clips.first { $0.id == h.id }
+            SpeechRows(s: s, speech: h.speech, all: all.map(\.speech), clip: own, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
         }
     }
     private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>, _ mixed: Bool) -> some View {

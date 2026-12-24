@@ -13,6 +13,7 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Testy exportu z více sessions najednou si už neberou stejné jméno dočasného souboru, má v sobě číslo programu a pořadí (Mac 2.0 07, 2026-12-24), pro build 5
 - [x] Přechod na střihu na obrázcích z okna (`SelfDrive`) chyběl, na obrazovce byl: vrstvy timeline mají teď správné pořadí samy, takže je vidět i na obrázku (2026-12-24, po buildu 4)
 - [x] Víc timelin v jednom projektu (Mac 2.0 11, 2026-12-24), pro build 5: záložky a plus nahoře, kopie v jiném poměru stran, short z označeného úseku, vlastní Zpět, export všech naráz, totéž umí Claude. Popis: [docs/mac-native.md](mac-native.md), Víc timelin
+- [x] Obraz podle iPhonu (Mac 2.0 14, 2026-12-25), pro build 6: Tracking a přilepení k místu ve videu, Oblast vrstvy úprav, ořez křivkou, AutoZoom v obraze, 3D, křivky a barva po barvě, všechna nastavení a pořadí efektů, Oblíbené a kategorie, dotaz na LOG, stabilizace z 1.6, vodítka, uložení výřezu. Popis: [docs/mac-native.md](mac-native.md), Obraz podle iPhonu
 - [x] Každá timeline má vlastní slot s menu, vlastní rozlišení a snímky za sekundu (Mac 2.0 11, 2026-12-24), pro build 6
 - [ ] Víc timelin přenést na iPhone: společný kód je v samostatných commitech (seznam v předání `mac-2.0-11-timeliny.md`), aby `v1.6` znala pole `timelines` a ukázala v seznamu projektů, že na Macu jsou další. Bez toho nic nechybí, starší iPhone je jen neukáže
 - [ ] Víc timelin vyzkoušet na MacBooku: short ze skutečného rozhovoru na šířku, záložky myší (tažení, dvojklik), export všech
@@ -34,7 +35,12 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [ ] Složky vyzkoušet na MacBooku se skutečným projektem: tažení myší, jak sedí jména u Krystofových stažených zvuků
 - [x] Uklidit stopy a Části videa (Mac 2.0 09, 2026-12-24), pro build 4: úklid podle druhu beze změny obrazu a zvuku, proužek s částmi, kapitoly pro YouTube, oboje umí i Claude
 - [x] Označený úsek In a Out platí pro všechny nástroje i pro Clauda, titulky s volbou rozsahu (Mac 2.0 10, 2026-12-24), pro build 4. Tabulka: [docs/mac-native.md](mac-native.md), Označený úsek
-- [ ] iPhone: po Odstranit ticho můžou z titulků zmizet slova, která mají v přepisu začátek ještě v tichu (podle kódu, na zařízení nezkoušeno; na Macu opraveno, `Captions.startAfter`, našel Mac 2.0 10)
+- [x] iPhone: po Odstranit ticho nezmizí z titulků slova, která začínají ještě v tichu (Mac 2.0 15, 2026-12-24): samostatný commit na `mac-native` (`Model/CaptionPauses.swift`), do `v1.5` a `v1.6` ještě nepřenesený
+- [x] Závěrečná karta hraje vlastní hlasitostí (Mac 2.0 15, 2026-12-24): samostatný commit na `mac-native` (`CompositionBuilder`), do `v1.5` a `v1.6` ještě nepřenesený
+- [x] Zvuk jako na iPhonu (Mac 2.0 15, 2026-12-24), pro build 6: Nahrát hlas, BPM a Beaty, Audio FX, Knihovna zvuků s kategoriemi, Vylepšit hlas, rychlost a pozpátku u zvuku, Auto mix s opravou, co slyšel. Popis: [docs/mac-native.md](mac-native.md), část Zvuk
+- [ ] Nahrát hlas vyzkoušet se skutečným mikrofonem: otázka systému na povolení, jestli nahrávka sedí na obraz, sluchátka a Bluetooth, odpojení mikrofonu uprostřed
+- [ ] Odstranit ticho: Sloučit do Stacku, až budou na Macu skupiny
+- [ ] Auto mix (společné s iPhonem): klip, ve kterém je skoro ticho (asi minus 60 LUFS), se bere jako atmosféra a zesílí se tak, že všechno ostatní jde o desítky dB dolů. V exportu to srovná cílová hlasitost, v náhledu je video tiché (našel Mac 2.0 15)
 - [ ] Editor klíčových snímků s grafem (jako v Blenderu) a předělání vyhlazení pohybu: Krystof řekl "zatím to nech být", nestavět, dokud o to nepožádá
 - [x] Ucelenější okno (Mac 2.0 03, 2026-12-24): lišta ikon jako na iPhonu, menu podle skupin, Najít funkci, vlastní klávesy a načtení z DaVinci, řazení a filtr záběrů, okno přes celou plochu, nástroje z iPhonu (zmrazit, duplikovat, pozpátku, ořez, Chroma Key, maska, klíčové snímky, křivka rychlosti, motion blur, odstranit ticho, Slip, vrstva úprav, GIFy). Pravidla jsou v [docs/mac-native.md](mac-native.md), část Okno.
 - [x] Záběry, které nejdou přečíst (Mac 2.0 03, 2026-12-24, build 3): po novém spuštění appka zase čte záběry, které Claude jen propojil. Nečitelný záběr neshodí video, appka řekne proč a jedním výběrem složky se to spraví. Pravidla v [docs/mac-native.md](mac-native.md), část Záběry mimo appku.
@@ -42,7 +48,7 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Okno po buildu 2 (Mac 2.0 03, 2026-12-24), pro build 4: pravý panel se záložkami a jen s tím, co na klipu je, Prolnutí pro každý klip, zpět a znovu u Play, In a Out jako závorky, přepínače v liště se jménem. Popis: [docs/mac-native.md](mac-native.md), Okno
 - [ ] Build 3 nebo 4 vyzkoušet na MacBooku: otevřít projekt, který byl v buildu 2 černý. Kdyby povolení chybělo, stačí tlačítko Povolit složku v proužku nahoře.
 - [ ] Vyzkoušet se skutečným externím diskem: vytáhnout za přehrávání, připojit zpátky (zatím jen s obrazem disku)
-- [ ] Další nástroje z iPhonu do okna, podle užitku: voiceover, BPM, překlad titulků, skupiny, vlastní GIF z videa, sledování
+- [ ] Další nástroje z iPhonu do okna, podle užitku: překlad titulků, skupiny, vlastní GIF z videa, sledování
 - [ ] Titulky ve stylu po dvou slovech spojí konec jedné věty se začátkem další ("Krištof Dneska"), sdílený kód s iPhonem (našel kritik Mac 2.0 03)
 - [ ] Popisky "Vignette" a "Grain" zůstávají v češtině anglicky, i na iPhonu
 - [ ] iPhone: režim prolnutí "Add" se česky jmenuje "Přidat", má být "Sečíst" (katalog textů, našel Mac 2.0 03)

@@ -7,7 +7,7 @@ import Foundation
 
 /// One property that can be copied. In the order of the panel.
 enum Attribute: String, CaseIterable, Codable {
-    case transform, crop, zoom, composite, colors, filter, effects, mask, key, blur, anim, cut, style, speed, volume, speech, fades
+    case transform, crop, zoom, composite, colors, filter, effects, mask, key, blur, anim, cut, style, speed, volume, speech, audioFX, fades
     /// They change along the way when the thing has keyframes.
     var moves: Bool { [.transform, .crop, .composite, .colors].contains(self) }
     /// A look or a move: with those alone nothing on the timeline changes its place.
@@ -48,21 +48,21 @@ struct Attributes {
         when(looks.autoZoom != nil, .zoom); when(looks.filter != nil, .filter); when(!looks.fxs.isEmpty, .effects); when(looks.mask != nil, .mask); when(looks.key != nil, .key)
         when(blur?.on == true, .blur); when(!looks.anim.isNone, .anim); when(cut != nil, .cut); when(style != nil, .style)
         when(speed.map { $0.curve != nil || abs($0.constant - 1) > 0.001 } ?? false, .speed)
-        when(from != .text && from != .layer && abs(looks.volume - 1) > 0.001, .volume); when(looks.speech != nil, .speech); when(fades.map { $0.in + $0.out > 0.001 } ?? false, .fades)
+        when(from != .text && from != .layer && abs(looks.volume - 1) > 0.001, .volume); when(looks.speech?.cleans == true, .speech); when(looks.speech?.autotune != nil || looks.audioFX?.known.isEmpty == false, .audioFX); when(fades.map { $0.in + $0.out > 0.001 } ?? false, .fades)
         return out
     }
     /// What there is to copy at all from a thing of this kind.
     var there: Set<Attribute> {
         var out: Set<Attribute>
         switch from {
-        case .sound: return [.volume, .speech, .fades]
+        case .sound: return [.volume, .speech, .audioFX, .fades]
         case .text: out = [.transform, .zoom, .composite, .colors, .effects, .anim, .style]
         case .layer: out = [.composite, .colors, .filter, .effects, .anim]
         case .picture: out = [.transform, .crop, .zoom, .composite, .colors, .filter, .effects, .mask, .key, .anim]
         case .stack: out = [.transform, .crop, .zoom, .composite, .colors, .filter, .effects, .mask, .key, .blur, .anim, .speed, .volume, .fades]
-        case .clip: out = [.transform, .crop, .zoom, .composite, .colors, .filter, .effects, .mask, .key, .blur, .anim, .speed, .volume, .speech, .fades]
+        case .clip: out = [.transform, .crop, .zoom, .composite, .colors, .filter, .effects, .mask, .key, .blur, .anim, .speed, .volume, .speech, .audioFX, .fades]
         }
-        if speed == nil { out.subtract([.speed, .blur, .volume, .speech, .fades]) }
+        if speed == nil { out.subtract([.speed, .blur, .volume, .speech, .audioFX, .fades]) }
         return cut == nil ? out : out.union([.cut])
     }
     var isMoving: Bool { keys.count > 1 }
@@ -73,7 +73,7 @@ extension Project {
     func attributes(of id: UUID, at t: Double) -> Attributes? {
         if let a = audio.first(where: { $0.id == id }) {
             var c = Clip(mediaFile: a.file, sourceDuration: 1)
-            (c.volume, c.speech) = (a.volume, a.speech)
+            (c.volume, c.speech, c.audioFX) = (a.volume, a.speech, a.audioFX)
             var x = Attributes(from: .sound, media: a.file, looks: Looks(c))
             (x.fades, x.speed) = (a.fades, (1, nil, true, false))
             return x
@@ -104,7 +104,7 @@ extension Project {
         some.intersection(a.there).filter { takes(a, $0, on: id) }
     }
     private func takes(_ a: Attributes, _ k: Attribute, on id: UUID) -> Bool {
-        if audio.contains(where: { $0.id == id }) { return [.volume, .speech, .fades].contains(k) }
+        if audio.contains(where: { $0.id == id }) { return [.volume, .speech, .audioFX, .fades].contains(k) }
         // (a mask painted by hand fits only the footage it was painted on)
         func painted(_ media: String?) -> Bool { a.looks.mask.map { $0.kind.painted && $0.picks != nil && media != a.media } ?? false }
         if let s = stack(named: id) {
@@ -114,7 +114,7 @@ extension Project {
             case .effects: return a.looks.fxs.isEmpty || a.looks.fxs.contains { $0.kind.fitsStack }
             case .mask: return a.looks.mask?.kind.painted != true
             case .speed: return loud && a.speed?.curve == nil
-            case .volume, .speech, .fades, .blur: return loud
+            case .volume, .speech, .audioFX, .fades, .blur: return loud
             default: return true
             }
         }
@@ -124,7 +124,7 @@ extension Project {
             case .cut: return joints.contains { $0.id == id }
             case .mask: return !painted(c.mediaFile)
             case .speed: return !c.still && c.gifLoop == nil
-            case .volume, .speech, .fades, .blur: return !c.still
+            case .volume, .speech, .audioFX, .fades, .blur: return !c.still
             default: return true
             }
         }
@@ -138,6 +138,7 @@ extension Project {
         case .style: return o.isText
         case .volume: return o.kind.isVideo
         case .composite, .colors, .anim: return true
+        case .audioFX: return o.kind.isVideo
         case .blur, .speed, .speech, .fades, .cut: return false
         }
     }
@@ -151,6 +152,7 @@ extension Project {
             if let n = audio.firstIndex(where: { $0.id == id }) {
                 if k.contains(.volume) { audio[n].volume = a.looks.volume }
                 if k.contains(.speech) { audio[n].speech = SpeechFX.voiceCopy(a.looks.speech, onto: audio[n].speech) }
+                if k.contains(.audioFX) { (audio[n].audioFX, audio[n].speech) = (a.looks.audioFX, SpeechFX.tuneCopy(a.looks.speech, onto: audio[n].speech)) }
                 if k.contains(.fades), let f = a.fades { (audio[n].fadeIn, audio[n].fadeOut) = (f.in > 0.001 ? f.in : nil, f.out > 0.001 ? f.out : nil) }
                 continue
             }
@@ -165,6 +167,7 @@ extension Project {
                 if k.contains(.key) { l.key = a.looks.key }
                 if k.contains(.volume) { l.volume = a.looks.volume }
                 if k.contains(.speech) { l.speech = SpeechFX.voiceCopy(a.looks.speech, onto: l.speech) }
+                if k.contains(.audioFX) { (l.audioFX, l.speech) = (a.looks.audioFX, SpeechFX.tuneCopy(a.looks.speech, onto: l.speech)) }
                 if k.contains(.composite), l.blend != nil { l.blend = a.looks.blend ?? .normal }
             }
             // (a layer's own kind of transition and look of the letters)

@@ -17,6 +17,7 @@ struct Looks {
     var opacity: Double
     var volume = 1.0
     var speech: SpeechFX?
+    var audioFX: [AudioFXItem]?
     /// Only clips fill the frame or fit into it, a picture has its own size.
     var fill: Bool?
     var anim: AnimPair
@@ -33,6 +34,7 @@ struct Looks {
         let first = at.map { c.look(atSource: $0) } ?? c.keyframes.first?.look ?? c.staticLook
         (id, filter, fxs, effects, transform, opacity) = (c.id, c.filter, c.fxs, first.effects, first.transform, first.opacity)
         (volume, speech, fill, anim, autoZoom, blend) = (c.volume, c.speech, c.fill, c.anim, c.autoZoom, c.blend ?? .normal)
+        audioFX = c.audioFX
         (crop, key, mask) = (at.map { c.crop(atSource: $0) } ?? c.keyframes.lazy.compactMap(\.crop).first ?? c.crop, c.key, c.mask)
     }
     /// `at`: a moment of the video when it moves by keyframes.
@@ -40,6 +42,7 @@ struct Looks {
         let now = at.map { o.pose(at: $0) } ?? (o.transform, o.opacity)
         (id, filter, fxs, effects, transform, opacity) = (o.id, o.filter, o.fxs, o.effects, now.0, now.1)
         (volume, anim, autoZoom, blend) = (o.volume, o.anim, o.autoZoom, o.isAdjustment ? nil : o.blend)
+        (speech, audioFX) = (o.speech, o.audioFX)
         (crop, key, mask) = (at.map { o.crop(at: $0) } ?? o.keys.lazy.compactMap(\.crop).first ?? o.crop, o.key, o.mask)
     }
 }
@@ -65,6 +68,7 @@ extension Project {
             body(&n)
             c.blend = n.blend == .normal ? nil : n.blend
             (c.filter, c.fxs, c.volume, c.speech, c.anim, c.autoZoom, c.key, c.mask) = (n.filter, n.fxs, n.volume, n.speech, n.anim, n.autoZoom, n.key, n.mask)
+            c.audioFX = n.audioFX
             if let f = n.fill { c.fill = f }
             if let src {
                 guard n.effects != was.effects || n.opacity != was.opacity || n.transform != was.transform || n.crop != was.crop else { return }
@@ -98,6 +102,7 @@ extension Project {
             var n = was
             body(&n)
             (o.filter, o.fxs, o.volume, o.effects, o.anim, o.autoZoom, o.key, o.mask) = (n.filter, n.fxs, n.volume, n.effects, n.anim, n.autoZoom, n.key, n.mask)
+            if o.kind.isVideo { (o.speech, o.audioFX) = (n.speech, n.audioFX) }
             if !o.isAdjustment { o.blend = n.blend ?? .normal }
             if let now {
                 if n.opacity != was.opacity || n.transform != was.transform { o.changePose(at: now) { ($0, $1) = (n.transform, n.opacity) } }
@@ -121,6 +126,11 @@ extension ClipTransform {
         var n = self
         (n.x, n.y, n.rotation) = (x + b.x - a.x, y + b.y - a.y, rotation + b.rotation - a.rotation)
         n.scale = scale * b.scale / max(0.001, a.scale)
+        // (each only when it was changed, so nothing else of a movement gets lost in rounding)
+        if a.stretchX != b.stretchX { n.stretchX = stretchX * b.stretchX / max(0.001, a.stretchX) }
+        if a.stretchY != b.stretchY { n.stretchY = stretchY * b.stretchY / max(0.001, a.stretchY) }
+        for k in [\ClipTransform.anchorX, \.anchorY, \.tiltX, \.tiltY, \.roll, \.perspective, \.depth] where a[keyPath: k] != b[keyPath: k] { n[keyPath: k] = self[keyPath: k] + b[keyPath: k] - a[keyPath: k] }
+        if a.hideBack != b.hideBack { n.hideBack = b.hideBack }
         return n
     }
 }
