@@ -34,6 +34,7 @@ NEW IN MAC 2.0
 - Claude sees the whole footage at a glance, finds every try at the same sentence, and asks for a folder with one click when it needs one.
 - Names of people in the lower third, one look for the whole video, never over a face or the captions.
 - Save an overview of your footage as a PDF for any other AI.
+- Footage that can't be read no longer blacks out the whole video: the rest plays, the clip is marked and the app says why (no permission, the disk isn't connected, or the file was moved). One click lets it read the whole folder again.
 
 CS
 NOVÉ V MACU 2.0
@@ -63,6 +64,7 @@ NOVÉ V MACU 2.0
 - Claude vidí celý materiál na jeden pohled, najde všechny pokusy o stejnou větu, a když potřebuje složku, požádá a stačí jedno kliknutí.
 - Jmenovky lidí, jeden vzhled pro celé video, nikdy přes obličej ani přes titulky.
 - Přehled záběrů jde uložit jako PDF pro jakoukoliv jinou AI.
+- Záběr, který nejde přečíst, už nezhasne celé video: zbytek hraje, klip je označený a appka řekne proč (chybí povolení, disk není připojený, nebo je soubor jinde). Jedním výběrem složky se spraví všechny najednou.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

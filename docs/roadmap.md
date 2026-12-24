@@ -7,6 +7,9 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): V1, V2, V3 a A1, A2, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Ucelenější okno (Mac 2.0 03, 2026-12-24): lišta ikon jako na iPhonu, menu podle skupin, Najít funkci, vlastní klávesy a načtení z DaVinci, řazení a filtr záběrů, okno přes celou plochu, nástroje z iPhonu (zmrazit, duplikovat, pozpátku, ořez, Chroma Key, maska, klíčové snímky, křivka rychlosti, motion blur, odstranit ticho, Slip, vrstva úprav, GIFy). Pravidla jsou v [docs/mac-native.md](mac-native.md), část Okno.
+- [x] Záběry, které nejdou přečíst (Mac 2.0 03, 2026-12-24, build 3): po novém spuštění appka zase čte záběry, které Claude jen propojil. Nečitelný záběr neshodí video, appka řekne proč a jedním výběrem složky se to spraví. Pravidla v [docs/mac-native.md](mac-native.md), část Záběry mimo appku.
+- [ ] Build 3 vyzkoušet na MacBooku: otevřít projekt, který byl v buildu 2 černý. Kdyby povolení chybělo, stačí tlačítko Povolit složku v proužku nahoře.
+- [ ] Vyzkoušet se skutečným externím diskem: vytáhnout za přehrávání, připojit zpátky (zatím jen s obrazem disku)
 - [ ] Další nástroje z iPhonu do okna, podle užitku: voiceover, BPM, překlad titulků, skupiny, vlastní GIF z videa, sledování
 - [ ] Titulky ve stylu po dvou slovech spojí konec jedné věty se začátkem další ("Krištof Dneska"), sdílený kód s iPhonem (našel kritik Mac 2.0 03)
 - [ ] Popisky "Vignette" a "Grain" zůstávají v češtině anglicky, i na iPhonu
