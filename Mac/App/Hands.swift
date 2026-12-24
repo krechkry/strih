@@ -7,9 +7,24 @@ import SwiftUI
 extension Project {
     /// Everything that can be selected.
     var things: Set<UUID> { ids.union(audio.map(\.id)).union(holes.map(\.id)) }
+    /// These after an edit: what is gone isn't picked any more. A picked cut stays as long as the two still touch.
+    func still(_ picked: Set<UUID>, cut: UUID?) -> Set<UUID> {
+        guard let cut, picked == [Self.mark(cutBefore: cut)] else { return picked.intersection(things) }
+        return self.cut(before: cut) == nil ? [] : picked
+    }
 
     mutating func cue(_ id: UUID, _ change: (inout CaptionCue) -> Void) {
         for k in captionTracks.indices { if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { change(&captionTracks[k].cues[q]); return } }
+    }
+}
+
+extension Piece {
+    /// As it is called on the timeline.
+    @MainActor var name: String {
+        switch self {
+        case .clip(let c, _): return Files.name(c.mediaFile)
+        case .layer(let o): return o.kind.mediaFile.map { Files.name($0) } ?? o.title.replacingOccurrences(of: "\n", with: " ")
+        }
     }
 }
 
@@ -17,15 +32,33 @@ extension Session {
     /// A change that says itself where everything lies. Captions stay on their words.
     @discardableResult
     func arrange(_ what: String, at: Double? = nil, _ body: @escaping (inout Project) throws -> Void) -> Bool {
-        change(what, at: at, settled: true) { q in
+        Project.aside = .init()
+        let ok = change(what, at: at, settled: true) { q in
             let was = q
             try body(&q)
             q.captionTracks = q.captions(q.captionTracks, since: was)
+        }
+        if ok { sayAside() }
+        return ok
+    }
+    /// What gave way or stayed behind, so nothing on the other tracks changes without a word.
+    func sayAside() {
+        let a = Project.aside, lanes = p.picture.lanes, ear = p.soundLanes
+        Project.aside = .init()
+        let gone = lanes.sorted { $0.key < $1.key }.flatMap { l, some in some.filter { a.gone.contains($0.id) }.map { ($0.name, Project.name(l)) } }
+            + p.audio.filter { a.gone.contains($0.id) }.map { ($0.name, Project.name(ear[$0.id] ?? 1, sound: true)) }
+        if let (name, track) = gone.first {
+            let more = gone.count - 1
+            Desk.shared.say(more == 0 ? L("\(name) moved to \(track), its own track is taken there.", "\(name): přesunuto na \(track), původní stopa je tam obsazená.") : L("\(name) and \(more) more moved to free tracks, their own are taken there.", "\(name) a další (\(more)): přesunuto na volné stopy, původní jsou tam obsazené."))
+        } else if !a.stayed.isEmpty {
+            let some = a.stayed.sorted().joined(separator: ", ")
+            Desk.shared.say(L("\(some) stayed as it was, a sound plays across that place.", "\(some) zůstává, jak byla: přes to místo tam hraje zvuk."))
         }
     }
 
     /// The same, only to look at (a slider that is held). `keepPreview(…, settled: true)` writes it.
     func peek(_ body: (inout Project) throws -> Void) {
+        Project.aside = .init()
         preview(settled: true) { q in
             let was = q
             try body(&q)
@@ -66,7 +99,7 @@ extension Session {
         let lane: Int = if case .track(let n, _) = how { n } else if onTop { p.freeLane(at...(at + max(0.1, length))) } else { 1 }
         if !clips.isEmpty, p.lockedLane(lane) { return sayLocked(Project.name(lane)) }
         if !sounds.isEmpty, let sound, p.lockedLane(sound, sound: true) { return sayLocked(Project.name(sound, sound: true)) }
-        let shape = p.clips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
+        let shape = p.placedClips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
         let ok = arrange(L("Add footage", "Přidat záběr")) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
             switch how {
@@ -76,9 +109,13 @@ extension Session {
             case .over: q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
             case .track(let n, let insert): q.bring(clips, at: at, lane: n, insert: insert)
             }
-            // music as long as the video, not the other way round
-            let end = q.duration
-            q.bringSounds(sounds.map { a in var a = a; if end > a.start + 1 { a.duration = min(a.duration, end - a.start) }; return a }, lane: sound)
+            // music without a place given to it by the hand goes under the video, as from the Music panel
+            let end = q.duration, by = if case .track = how { true } else { false }
+            q.bringSounds(sounds.map { a in
+                var a = a
+                if !by, sound == nil, a.duration > 20, end > a.start + 1, a.end > end { a.duration = end - a.start; a.fadeOut = min(2, a.duration / 4) }
+                return a
+            }, lane: sound)
         }
         // one is ready to be worked on; several aren't selected, or the first one that is dragged would take all along
         if ok { picked = new.count == 1 ? Set(clips.map(\.id) + sounds.map(\.id)) : [] }
@@ -104,6 +141,10 @@ extension Session {
     /// `close` nil: by the switch.
     func removePicked(close: Bool? = nil) {
         if let range, picked.isEmpty { return removeRange(range, close: close) }
+        if let id = pickedCut {
+            guard p.cut(before: id)?.after.cut != nil else { return Desk.shared.say(L("A cut is picked, there is nothing to delete on it. Click on a clip.", "Vybraný je jen střih, na něm není co smazat. Klikni na klip.")) }
+            return transition(nil, at: id)
+        }
         guard let ids = free(picked), !ids.isEmpty else { return }
         let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
         arrange(L("Delete", "Smazat"), at: c ? first.map { min($0, stage.time) } : nil) { $0.takeOut(ids, close: c) }
@@ -139,6 +180,13 @@ extension Session {
 
     func nudge(_ frames: Int) {
         guard !picked.isEmpty else { return stage.step(frames) }
+        if let id = pickedCut {
+            // the cut itself, the video stays as long as it was
+            guard let c = p.cut(before: id), !p.lockedLane(c.lane) else { return sayLocked() }
+            let (a, b) = (c.before.id, c.after.id), by = p.cutRange(a, b).clamp(Double(frames) * stage.frame)
+            if abs(by) > 1e-6 { arrange(L("Move the cut", "Posunout střih")) { $0.moveCut(a, b, by: by) } }
+            return
+        }
         guard let ids = free(picked) else { return }
         let d = Double(frames) * stage.frame
         arrange(L("Move", "Posunout")) { $0.carry(all: ids, by: d) }
@@ -146,7 +194,7 @@ extension Session {
 
     /// Selected things to the nearest track up or down that is free there.
     func shift(_ up: Int) {
-        guard let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
+        guard pickedCut == nil, let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
         let pics = !p.picture.all.allSatisfy { !ids.contains($0.id) }
         guard let k = p.nearest(ids, way: up) else {
             let end = up > 0 ? L("It can't go higher from here.", "Výš už to odsud nejde.") : L("Nothing below is free at this place.", "Pod tím není v tomhle místě nic volného.")
@@ -243,7 +291,7 @@ extension Session {
     // MARK: On and off, the sound on its own
 
     func toggleOff() {
-        guard let ids = free(picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked), !ids.isEmpty else { return }
+        guard pickedCut == nil, let ids = free(picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked), !ids.isEmpty else { return }
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
             || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil

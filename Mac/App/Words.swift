@@ -168,7 +168,9 @@ extension Session {
     func cutOut(_ list: [ClosedRange<Double>], _ what: String) {
         guard let first = list.map(\.lowerBound).min() else { return }
         change(what, at: first) { p in
+            let was = p
             p.cutOut(list)
+            p.musicToEnd(from: was, all: true)
         }
     }
     /// Pauses in the talk longer than `long`, each without what stays of it.

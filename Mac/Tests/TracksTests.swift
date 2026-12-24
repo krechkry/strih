@@ -9,7 +9,7 @@ final class TracksTests: XCTestCase {
         return (d, d.project.clips.map(\.id))
     }
     private func go(_ d: inout ProjectDoc, _ body: @escaping (inout Project) throws -> Void) throws {
-        try d.change("x", settled: true) { q in let was = q; try body(&q); q.captionTracks = q.captions(q.captionTracks, since: was) }
+        try d.change("x", settled: true) { q in let was = q; try body(&q); q.captionTracks = q.captions(q.captionTracks, since: was); q.hear(since: was) }
         let lane = d.project.overlayLanes
         XCTAssertTrue(d.project.overlays.allSatisfy { $0.lane == nil || $0.lane == lane[$0.id] }, "every layer knows its track: " + shape(d.project) + " \(d.project.overlays.map { [$0.track ?? -1, $0.lane ?? -1, lane[$0.id] ?? -1] })")
         for (l, some) in d.project.picture.lanes { for (a, b) in zip(some, some.dropFirst()) { XCTAssertLessThanOrEqual(a.end, b.start + (b.cut == nil ? 0.01 : 2), "V\(l) has two things on one place") } }
@@ -462,6 +462,101 @@ final class TracksTests: XCTestCase {
         XCTAssertEqual(d.project.audio[0].start, 0)
     }
 
+    private func sounds(_ p: Project) -> [String] {
+        let ear = p.soundLanes
+        func f(_ v: Double) -> String { let r = (v * 100).rounded() / 100; return r == r.rounded() ? String(Int(r)) : String(r) }
+        return p.audio.sorted { $0.start < $1.start }.map { "\($0.name) A\(ear[$0.id] ?? 0) \(f($0.start))+\(f($0.duration))" }
+    }
+
+    /// Time that closes takes the sounds along: one in the way goes to a free track, music that plays on over the place
+    /// keeps its track as it is and the window says so.
+    func testSoundsStayWithWhatTheyBelongTo() throws {
+        var (d, c) = start()
+        func s(_ n: String, _ t: Double, _ l: Double) -> AudioItem { AudioItem(file: n + ".m4a", name: n, sourceDuration: 60, start: t, duration: l) }
+        try go(&d) { $0.audio = [s("x", 1, 8), s("y", 12, 3)] }
+        Project.aside = .init()
+        try go(&d) { $0.takeOut([c[0]], close: true) }
+        XCTAssertEqual(sounds(d.project), ["x A2 1+8", "y A1 2+3"])
+        XCTAssertEqual(Project.aside.gone, [d.project.audio.first { $0.name == "x" }!.id])
+        XCTAssertEqual(Project.aside.stayed, [])
+        _ = try d.undo()
+        // music over the cut, the next song right after it: neither is torn off
+        try go(&d) { $0.audio = [s("x", 1, 14), s("y", 15, 8), s("z", 27, 3)] }
+        Project.aside = .init()
+        try go(&d) { $0.pull(c[0], leading: false, toLength: 7, close: true) }
+        XCTAssertEqual(sounds(d.project), ["x A1 1+14", "y A1 15+8", "z A1 24+3"], "what lies further goes along")
+        XCTAssertEqual(Project.aside.stayed, ["A1"])
+        Project.aside = .init()
+    }
+
+    /// Slower on V2 makes room on the tracks under it too when nothing there would be torn apart, as V1 does.
+    func testRoomIsMadeTheSameWay() throws {
+        var (d, c) = start()
+        try go(&d) { $0.overlays = []; $0.audio = [] }
+        try go(&d) { $0.carry([c[1]], by: 0, up: 1) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a20+10 | V2 b10+10")
+        try go(&d) { try $0.setSpeed([c[1]], 0.5) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a20+10 | V2 b10+20", "V1 begins right where it ends: together")
+        _ = try d.undo()
+        try go(&d) { $0.carry([c[1]], by: 3) }
+        try go(&d) { $0.carry([c[2]], by: 5) }
+        try go(&d) { try $0.setSpeed([c[1]], 0.5) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a25+10 | V2 b13+20", "there is an empty place, nothing has to move")
+    }
+
+    /// The video ends with the last thing that is heard, and nobody makes a sound shorter.
+    func testTheVideoLastsUntilTheLastSound() throws {
+        var (d, c) = start()
+        let s = AudioItem(file: "s.m4a", name: "s", sourceDuration: 10, start: 25, duration: 10)
+        try go(&d) { $0.bringSounds([s], lane: 2) }
+        XCTAssertEqual(d.project.duration, 35, accuracy: 0.001)
+        XCTAssertEqual(d.project.audio.last?.duration, 10)
+        try go(&d) { $0.takeOut([c[2]], close: true) }
+        XCTAssertEqual(d.project.duration, 35, accuracy: 0.001)
+        try go(&d) { $0.takeOut([s.id], close: false) }
+        XCTAssertEqual(d.project.duration, 30, accuracy: 0.001, "the music still plays")
+        try go(&d) { [m = d.project.audio[0].id] in $0.takeOut([m], close: false) }
+        XCTAssertEqual(d.project.duration, 20, accuracy: 0.001)
+        // the last clip pulled on under music: no black is added behind it
+        (d, c) = start()
+        try go(&d) { [m = d.project.audio[0].id] in $0.pullSound(m, leading: false, toLength: 40) }
+        XCTAssertEqual(d.project.duration, 40, accuracy: 0.001)
+        try go(&d) { $0.pull(c[2], leading: false, toLength: 15, close: true) }
+        XCTAssertEqual(d.project.duration, 40, accuracy: 0.001)
+        try go(&d) { $0.pull(c[2], leading: false, toLength: 4, close: true) }
+        XCTAssertEqual(d.project.duration, 40, accuracy: 0.001)
+        // a song from the iPhone that goes on after the end doesn't make the video longer by itself
+        (d, c) = start()
+        var p = d.project
+        p.audio[0].duration = 60
+        d = ProjectDoc(p)
+        try go(&d) { $0.takeOut([c[2]], close: false) }
+        XCTAssertLessThanOrEqual(d.project.duration, 30.001)
+        try go(&d) { try $0.split([], at: 12) }
+        XCTAssertLessThanOrEqual(d.project.duration, 30.001)
+    }
+
+    /// A stretch goes out of every track that isn't locked, whichever one is.
+    func testAStretchOutWithV1Locked() throws {
+        var (d, _) = start()
+        try go(&d) { $0.flip(.locked, "V1") }
+        try go(&d) { $0.takeOut(4...6, close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+10 a20+10 | V2 T10+3")
+        XCTAssertEqual(sounds(d.project), ["hudba A1 0+4", "hudba A1 4+24"])
+    }
+
+    /// An empty place between sounds can be closed as between pictures.
+    func testAnEmptyPlaceBetweenSounds() throws {
+        var (d, _) = start()
+        func s(_ n: String, _ t: Double, _ l: Double) -> AudioItem { AudioItem(file: n + ".m4a", name: n, sourceDuration: 60, start: t, duration: l) }
+        try go(&d) { $0.audio = [s("x", 1, 4), s("y", 9, 3)] }
+        let h = d.project.holes.filter(\.sound)
+        XCTAssertEqual(h.map(\.range), [0...1, 5...9])
+        try go(&d) { $0.takeOut([h[1].id], close: false) }
+        XCTAssertEqual(sounds(d.project), ["x A1 1+4", "y A1 5+3"])
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+10 a20+10 | V2 T12+3", "V1 plays on there")
+    }
+
     /// A title lying on V1 between clips: an edge pulled over it cuts it, slower pushes it on, the empty clip under it is
     /// no gap.
     func testATitleOnTheFirstTrack() throws {
@@ -491,15 +586,16 @@ final class TracksTests: XCTestCase {
     /// move, the way back is exact, and the file says the same.
     func testManyEditsInARow() throws {
         let rounds = ProcessInfo.processInfo.environment["TRACKS_ROUNDS"].flatMap(Int.init) ?? 12
-        for seed in 1...rounds {
+        let first = ProcessInfo.processInfo.environment["TRACKS_FIRST"].flatMap(Int.init) ?? 1
+        for seed in first..<(first + rounds) {
             var g = Dice(s: UInt64(seed)), (d, c) = start(), log: [String] = []
             let v = AudioItem(file: "v.m4a", name: "v", sourceDuration: 30, start: 11, duration: 6)
             try go(&d) { [c] q in q.audio.append(v); q.carry([c[1]], by: 3, up: 2) }
             for step in 0..<25 {
-                let was = d.project, pic = was.picture, all = pic.all.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }.filter { !was.locked.contains($0.id) }
+                let was = d.project, pic = was.picture, all = pic.lanes.sorted { $0.key < $1.key }.flatMap(\.value).filter { !was.locked.contains($0.id) }
                 let t = (Double.random(in: 0...max(1, was.duration), using: &g) * 25).rounded() / 25, shut = Bool.random(using: &g), ids = all.map(\.id)
                 guard let one = all.randomElement(using: &g) else { break }
-                let lane = pic.find(one.id)!.lane, what = Int.random(in: 0..<13, using: &g), stamp = UUID()
+                let lane = pic.find(one.id)!.lane, what = Int.random(in: 0..<13, using: &g), stamp = UUID.made(from: "stamp", String(seed), String(step))
                 var gone: Set<UUID>? = []   // nil: something may go under something else
                 defer { if (self.testRun?.failureCount ?? 0) > 0 { print("LOG \(seed)\n" + log.suffix(2).joined(separator: "\n")) } }
                 log.append("\(step): \(what) \(shape(was))  \(t) \(shut) \(one.start) V\(lane) locked \(was.tracks?.locked.sorted() ?? [])")
@@ -544,6 +640,13 @@ final class TracksTests: XCTestCase {
                     XCTAssertEqual(was.soundLanes[a.id], now.soundLanes[a.id], say("a locked sound's track"))
                 }
                 XCTAssertEqual(now.duration, max(now.duration, new.all.map(\.end).max() ?? 0), accuracy: 0.05, say("the video ends before its last thing"))
+                // the captions stay over what is said
+                let (h, k) = (was.voiced, now.voiced), said = now.captionTracks[0].cues.flatMap(\.words)
+                for w in was.captionTracks[0].cues.flatMap(\.words) {
+                    guard let a = h.locate((w.start + w.end) / 2), h.locate(w.start)?.id == a.id, h.locate(w.end)?.id == a.id, let i = k.clips.firstIndex(where: { $0.id == a.id && a.src > $0.inPoint + 0.4 && a.src < $0.outPoint - 0.4 }) else { continue }
+                    let there = said.filter { $0.text == w.text }.compactMap { k.locate(($0.start + $0.end) / 2) }
+                    XCTAssertTrue(there.contains { $0.id == a.id && abs($0.src - a.src) < 0.2 }, say("\(w.text) is not over its speech: was \(w.start) in \(a.media) \(a.src), is \(there.map { "\($0.media) \($0.src)" }), should be about \(k.clipStarts[i])"))
+                }
                 let read = try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(now))
                 XCTAssertEqual(shape(read), shape(now), say("the file"))
                 guard now != was else { continue }   // nothing changed, there is no step

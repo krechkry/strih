@@ -1236,7 +1236,8 @@ extension Captions {
                 guard let t = q.words.isEmpty ? old.firstKept(q.start, q.end, in: new, held: held).map({ $0 + 0.001 }) : q.words[kept[0]].start else { continue }
                 from = t
             }
-            guard let r = map(from, q.end) else { continue }
+            // (a line torn apart by an earlier edit: its later words can lie past its end)
+            guard let r = map(from, q.end > from || kept.isEmpty ? q.end : q.words[kept[0]].end) else { continue }
             var n = q
             n.start = r.0
             n.end = r.1

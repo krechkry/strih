@@ -28,6 +28,10 @@ final class Session {
         }
     }
     /// Clips, layers, sounds and caption lines that are selected on the timeline.
+    /// A cut that was clicked on: what comes after it. Picked is the cut, not the two clips.
+    @ObservationIgnored private(set) var cutAt: UUID?
+    var pickedCut: UUID? { cutAt.flatMap { picked == [Project.mark(cutBefore: $0)] ? $0 : nil } }
+    func pickCut(before id: UUID) { cutAt = id; picked = [Project.mark(cutBefore: id)] }
     var picked: Set<UUID> = [] {
         didSet {
             guard picked != oldValue else { return }
@@ -174,6 +178,7 @@ final class Session {
         var q = doc.project
         guard (try? q.edit(still: still, settled: settled, body)) != nil else { return }
         q.musicToEnd(from: doc.project)
+        q.hear(since: doc.project)
         if q.tracks != nil { q.applySwitches() }
         draft = q
         stage.show(played(q))
@@ -182,11 +187,13 @@ final class Session {
     @discardableResult
     func keepPreview(_ what: String, still: Bool = false, settled: Bool = false) -> Bool {
         guard let d = draft else { return false }
-        return change(what, still: still, settled: settled) { q in
+        let ok = change(what, still: still, settled: settled) { q in
             let id = q.id
             q = d
             q.id = id
         }
+        if ok, settled { sayAside() }
+        return ok
     }
     func dropPreview() { if draft != nil { draft = nil; stage.show(played(p)) } }
 
@@ -200,6 +207,7 @@ final class Session {
             let was = q
             try body(&q)
             q.musicToEnd(from: was)
+            q.hear(since: was)
             if q.tracks != nil { q.applySwitches() }
         }
         do { try doc.change(what, still: still, settled: settled, body) } catch {
@@ -213,7 +221,7 @@ final class Session {
     }
 
     private func after(_ at: Double? = nil, _ again: @escaping Change) {
-        picked.formIntersection(p.things)
+        picked = p.still(picked, cut: cutAt)
         stage.show(played(p), at: at)
         wantCopies()
         waiting.append(again)
@@ -256,7 +264,7 @@ final class Session {
         if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
         Files.learn(d)
         guard other else { return }
-        picked.formIntersection(p.things)
+        picked = p.still(picked, cut: cutAt)
         var l = ShotList(shots: shots)
         l.add(missing: d.project)
         shots = l.shots
@@ -265,12 +273,16 @@ final class Session {
         wantCopies()
     }
 
-    var canUndo: Bool { !doc.undoStack.isEmpty }
+    var canUndo: Bool { !doc.undoStack.isEmpty || work != nil }
     var canRedo: Bool { !doc.redoStack.isEmpty }
     var undoName: String? { doc.undoWhat }
     var redoName: String? { doc.redoWhat }
 
-    func undo() { step { _ = try $0.undo() } }
+    /// While something is being made (a clip turned backwards), the step back is not to make it.
+    func undo() {
+        if let w = work { w.task?.cancel(); work = nil; return }
+        step { _ = try $0.undo() }
+    }
     func redo() { step { _ = try $0.redo() } }
     func step(_ go: @escaping Change) {
         guard export == nil else { return }

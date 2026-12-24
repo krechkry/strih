@@ -11,6 +11,7 @@ struct Inspector: View {
             if let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
             else if !looks.isEmpty { LooksPart(s: s, all: looks) }
             else if p.audio.contains(where: { ids.contains($0.id) }) { SoundPart(s: s, all: p.audio.filter { ids.contains($0.id) }) }
+            else if let id = s.pickedCut, let j = p.joints.first(where: { $0.id == id }) { CutPart(s: s, j: j) }
             else if s.tab == .captions { StylesPanel(s: s).lit([.style]) }
             else { VideoPart(s: s) }
         }.frame(maxHeight: .infinity, alignment: .top).environment(\.aim, s.aim)
@@ -54,6 +55,36 @@ private struct CleanRows: View {
         if on {
             Dial(title: L("How much", "Jak moc"), value: speech?.denoise ?? 0, range: 0.1...1, unit: "%", live: live, done: done)
             if !work.progress.isEmpty { HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(L("Cleaning…", "Čistím…")).font(.small).foregroundStyle(Ink.soft) } }
+        }
+    }
+}
+
+// MARK: A cut
+
+/// A cut that was clicked on: its transition, or that there can be one.
+private struct CutPart: View {
+    let s: Session, j: Project.Joint
+    var body: some View {
+        Head(title: j.cut?.name ?? L("Cut", "Střih"), note: L("Between \(Files.name(j.before.mediaFile)) and \(Files.name(j.after.mediaFile)).", "Mezi \(Files.name(j.before.mediaFile)) a \(Files.name(j.after.mediaFile))."))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let cut = j.cut { TransitionRows(s: s, id: j.id, cut: cut) } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L("Drag it to move it, the video stays as long as it is.", "Tažením ho posuneš, video zůstane stejně dlouhé.")).font(.small).foregroundStyle(Ink.soft)
+                        Button(L("Add a transition", "Přidat přechod")) { s.use(.transition) }.buttonStyle(Plain())
+                    }.padding(14)
+                }
+            }
+        }
+    }
+}
+private struct TransitionRows: View {
+    let s: Session, id: UUID, cut: CutTransition
+    var body: some View {
+        Fold(tool: .transition, remove: { s.transition(nil, at: id) }) {
+            HStack { Button(cut.name) { s.use(.transition) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný")); Text(L("at its start", "na začátku klipu")).font(.small).foregroundStyle(Ink.soft) }
+            Dial(title: L("Length", "Délka"), value: cut.duration, range: 0.1...2.5, zero: 0.5, times: 1, unit: "s", digits: 1,
+                 live: { v in var n = cut; n.duration = v; let new = n; s.peek { try $0.setCut(id, new) } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu"), settled: true) })
         }
     }
 }
@@ -220,13 +251,7 @@ private struct LooksPart: View {
         }
     }
 
-    private func transition(_ c: Clip, _ cut: CutTransition) -> some View {
-        Fold(tool: .transition, remove: { s.transition(nil, at: c.id) }) {
-            HStack { Button(cut.name) { s.use(.transition) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný")); Text(L("at its start", "na začátku klipu")).font(.small).foregroundStyle(Ink.soft) }
-            Dial(title: L("Length", "Délka"), value: cut.duration, range: 0.1...2.5, zero: 0.5, times: 1, unit: "s", digits: 1,
-                 live: { v in var n = cut; n.duration = v; let new = n; s.peek { try $0.setCut(c.id, new) } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu"), settled: true) })
-        }
-    }
+    private func transition(_ c: Clip, _ cut: CutTransition) -> some View { TransitionRows(s: s, id: c.id, cut: cut) }
 
     private func effect(_ f: ClipFX, _ n: Int) -> some View {
         let kind = f.kind, name = loc(kind.name)

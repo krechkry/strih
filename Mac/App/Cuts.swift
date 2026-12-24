@@ -377,15 +377,33 @@ extension Project {
         return min(lo, 0)...max(hi, 0)
     }
 
-    /// Music that ended with the video ends with it again after the video got shorter or longer.
-    mutating func musicToEnd(from was: Project) {
+    /// Music the app put under the whole video (it fades out at its end) ends with it again after the video got shorter
+    /// or longer. What the hand put somewhere stays as long as it is. `all`: any music that ended with the video, after
+    /// a tool went through all of it (pauses out).
+    mutating func musicToEnd(from was: Project, all: Bool = false) {
         let end = duration, before = was.duration
         guard abs(end - before) > 0.02, end > 0.5 else { return }
         let shut = was.locked
-        for a in was.audio where a.duration > 5 && abs(a.end - before) < 0.06 && !shut.contains(a.id) {
+        for a in was.audio where a.duration > (all ? 5 : 1) && (all || (a.fadeOut ?? 0) > 0) && abs(a.end - before) < 0.06 && !shut.contains(a.id) {
             guard let k = audio.firstIndex(where: { $0.id == a.id }), audio[k].start == a.start, audio[k].duration == a.duration, end - a.start > 1 else { continue }
             audio[k].duration = min(end - a.start, (a.sourceDuration - a.inPoint) / max(a.speed, 0.05))
         }
+    }
+
+    /// The video lasts until the last thing that is heard, as it does for what is seen. A song that already went on
+    /// after the end of the video (projects from the iPhone) doesn't make it longer until somebody changes its length.
+    mutating func hear(since was: Project) {
+        guard audio != was.audio || clips != was.clips else { return }
+        let long = was.duration, over = was.audio.filter { $0.end > long + 0.05 }
+        let heard = audio.filter { a in
+            !over.contains { o in o.file == a.file && (abs(o.end - a.end) < 0.01 || o.id == a.id && abs(o.duration - a.duration) < 0.01 && a.start < long) }
+        }
+        if clips.last?.isGap == true {
+            // the empty place at the end is as long as something is seen or heard over it
+            let need = max(overlays.map(\.end).max() ?? 0, heard.map(\.end).max() ?? 0, over.isEmpty ? 0 : long)
+            if duration > need + Self.gapMin { setPlaced(placedClips); reach(need) }
+        }
+        reach(heard.map(\.end).max() ?? 0)
     }
 
     /// The clips dropped between others: they go where the cut nearest to `t` is, the rest makes room.

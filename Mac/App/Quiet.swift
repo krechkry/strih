@@ -96,7 +96,11 @@ extension Session {
         }
         guard !plan.isEmpty else { return }
         Silence.Settings.saved = o
-        guard arrange(Tool.silence.name, { q in for (id, parts) in plan { try q.fall(id, into: parts) } }) else { return }
+        guard arrange(Tool.silence.name, { q in
+            let was = q
+            for (id, parts) in plan { try q.fall(id, into: parts) }
+            q.musicToEnd(from: was, all: true)
+        }) else { return }
         Desk.shared.say(Tongue.czech ? "Vystřiženo, video je o \(gone.secs) kratší." : "Cut out, the video is \(gone.secs) shorter.")
     }
 }

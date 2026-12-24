@@ -277,6 +277,7 @@ extension Session {
     var joint: Project.Joint? { joint(near: stage.time) }
     func joint(near t: Double, on lane: Int? = nil) -> Project.Joint? {
         let shut = Set(p.joints.map(\.lane)).filter { p.lockedLane($0) }, all = p.joints.filter { (lane == nil || $0.lane == lane) && !shut.contains($0.lane) }
+        if lane == nil, let id = pickedCut, let j = all.first(where: { $0.id == id }) { return j }
         if lane == nil, picked.count == 1, let j = all.first(where: { picked.contains($0.id) }) { return j }
         // (a cut of the track the selected clip lies on comes before the others)
         let own = lane == nil ? Set(p.overlayLanes.filter { picked.contains($0.key) }.values).union(p.clips.contains { picked.contains($0.id) } ? [1] : []) : []
@@ -311,7 +312,7 @@ extension Session {
         arrange(c == nil ? L("Transition off", "Přechod pryč") : L("Transition \(c!.name)", "Přechod \(c!.name)")) { try $0.setCut(id, c) }
         sayShorter(long)
         if let start = p.joints.first(where: { $0.id == id })?.time, c != nil {
-            picked = [id]
+            pickCut(before: id)
             // a look at it right away
             let a = max(0, start - (c!.duration / 2 + 0.6))
             Task { await stage.settled(); stage.play(from: a, to: start + c!.duration / 2 + 0.6) }

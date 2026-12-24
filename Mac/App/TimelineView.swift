@@ -53,7 +53,7 @@ final class TimelineView: NSView {
     private var whole = true
 
     private let board = CALayer(), bands = CALayer(), stuff = CALayer(), top = CALayer()
-    private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer()
+    private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer()
     private var boxes: [UUID: Box] = [:]
     private let joins = CALayer()
     /// Transitions as they lie on the cuts, to click on.
@@ -70,7 +70,7 @@ final class TimelineView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer!.masksToBounds = true
-        for l in [board, bands, stuff, joins, top, snapLine, dropLine, marked, playhead, lasso, fresh] { l.actions = Box.still }
+        for l in [board, bands, stuff, joins, top, snapLine, dropLine, marked, playhead, lasso, fresh, cutLine] { l.actions = Box.still }
         board.masksToBounds = true
         layer!.addSublayer(board)
         board.addSublayer(bands)
@@ -80,7 +80,8 @@ final class TimelineView: NSView {
         board.addSublayer(joins)
         board.addSublayer(rulerLayer)
         board.addSublayer(top)
-        for l in [snapLine, dropLine, playhead, lasso] { top.addSublayer(l) }
+        for l in [cutLine, snapLine, dropLine, playhead, lasso] { top.addSublayer(l) }
+        cutLine.cornerRadius = 1.5
         playhead.addSublayer(knob)
         knob.actions = Box.still
         snapLine.isHidden = true; dropLine.isHidden = true; lasso.isHidden = true; fresh.isHidden = true
@@ -159,7 +160,7 @@ final class TimelineView: NSView {
         // empty places: nothing to see, but they can be picked and closed
         let mixed = p.mixed
         for (c, start) in p.starts where c.isGap && !mixed { out.append(Item(id: c.id, row: row[.pic(1)]!, start: start, end: start + c.duration, kind: .pic(1), thing: .gap)) }
-        for h in p.holes { if let r = row[.pic(h.lane)] { out.append(Item(id: h.id, row: r, start: h.range.lowerBound, end: h.range.upperBound, kind: .pic(h.lane), thing: .gap)) } }
+        for h in p.holes { let k = h.sound ? Kind.sound(h.lane) : .pic(h.lane); if let r = row[k] { out.append(Item(id: h.id, row: r, start: h.range.lowerBound, end: h.range.upperBound, kind: k, thing: .gap)) } }
         for a in p.audio { let k = Kind.sound(sounds[a.id] ?? 1); if let r = row[k] { out.append(Item(id: a.id, row: r, start: a.start, end: a.end, kind: k, thing: .sound(a))) } }
         items = out.sorted { ($0.row, $0.isGap ? 0 : 1, $0.start) < ($1.row, $1.isGap ? 0 : 1, $1.start) }
         joints = p.joints
@@ -325,6 +326,7 @@ final class TimelineView: NSView {
         knob.path = CGPath(roundedRect: CGRect(x: -5.5, y: 0, width: 12.5, height: 14), cornerWidth: 4, cornerHeight: 4, transform: nil)
         knob.fillColor = Ink.nsPick.cgColor
         snapLine.backgroundColor = Ink.nsText.withAlphaComponent(0.55).cgColor
+        cutLine.backgroundColor = Ink.nsPick.cgColor
         dropLine.backgroundColor = Ink.nsPick.cgColor
         fresh.backgroundColor = Ink.nsPick.withAlphaComponent(0.1).cgColor
         fresh.borderColor = Ink.nsPick.withAlphaComponent(0.55).cgColor
@@ -360,6 +362,9 @@ final class TimelineView: NSView {
     /// A small bow tie on every cut with a transition, as wide as the transition is long.
     private func drawJoins(_ scale: CGFloat) {
         joinSpots = []
+        let one = drag == nil ? s.pickedCut : nil, piece = one.flatMap(item)
+        cutLine.isHidden = piece == nil
+        if let i = piece { cutLine.frame = CGRect(x: x(i.start) - 1.5, y: rows[i.row].y - oy - 2, width: 3, height: rows[i.row].h + 4) }
         if drag == nil {
             for j in joints {
                 guard let cut = j.cut, let r = rows.first(where: { $0.kind == .pic(j.lane) }) else { continue }
@@ -378,7 +383,7 @@ final class TimelineView: NSView {
         for (k, l) in (joins.sublayers ?? []).enumerated() {
             l.isHidden = k >= joinSpots.count
             guard k < joinSpots.count, let m = l.sublayers?.first as? CAShapeLayer else { continue }
-            let (id, f) = joinSpots[k], on = s.picked == [id]
+            let (id, f) = joinSpots[k], on = s.pickedCut == id
             l.frame = f
             l.backgroundColor = NSColor.black.withAlphaComponent(0.62).cgColor
             l.borderWidth = 1
@@ -425,7 +430,7 @@ final class TimelineView: NSView {
         guard let r = rows.indices.first(where: { q.y >= rows[$0].y - oy && q.y < rows[$0].y - oy + rows[$0].h }) else { return .nothing }
         let all = items.filter { $0.row == r }, here = all.filter { !$0.isGap }
         if rows[r].locked { return here.contains { q.x >= x($0.start) && q.x <= x($0.end) } ? .locked(rows[r].kind.name ?? "") : .nothing }
-        if let j = joinSpots.first(where: { abs($0.frame.midX - q.x) < 9 && $0.frame.contains(CGPoint(x: q.x, y: q.y)) }) { return .item(j.id) }
+        if let j = joinSpots.first(where: { abs($0.frame.midX - q.x) < 9 && $0.frame.contains(CGPoint(x: q.x, y: q.y)) }), let k = here.firstIndex(where: { $0.id == j.id }), k > 0 { return .roll(here[k - 1].id, j.id) }
         let e = Self.edge
         // a cut: the end of one, the middle, the start of the other
         if rows[r].kind.isPic {
@@ -558,7 +563,7 @@ final class TimelineView: NSView {
             peek(i, leading: l, by: 0)
         case .roll(let a, let b):
             guard let i = item(a), let j = item(b) else { return }
-            s.picked = [a, b]
+            s.pickCut(before: b)
             s.stage.pause()
             catching = catches(but: [a, b])
             drag = .roll(i, j, from: at.x)
@@ -889,9 +894,8 @@ final class TimelineView: NSView {
             }
             return .copy
         }
-        let to = drop(at)
-        guard !p.lockedLane(to.lane) else { dropLine.isHidden = true; return [] }
-        let (pics, sounds) = carried(i.draggingPasteboard)
+        let to = drop(at), (pics, sounds) = carried(i.draggingPasteboard)
+        guard pics == 0 && sounds > 0 || !p.lockedLane(to.lane) else { dropLine.isHidden = true; return [] }
         if pics == 0, sounds > 0 {
             let l = soundLane(at: at.y, to.t, sounds)
             guard !p.lockedLane(l, sound: true) else { dropLine.isHidden = true; return [] }

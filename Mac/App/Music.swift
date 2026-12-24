@@ -220,7 +220,8 @@ extension Session {
         Task { do { try await addSound(u, name: u.deletingPathExtension().lastPathComponent, music: nil) } catch { Desk.shared.say(inWords(error), bad: true) } }
     }
 
-    /// Music goes under the whole video, a sound to the playhead. `music` nil: by its length.
+    /// Music goes under the whole video, a sound to the playhead. `music` nil: by its length. `at`: where the hand let
+    /// go of it, then it is as long as it is.
     func addSound(_ u: URL, name: String, music: Bool?, at: Double? = nil, lane: Int? = nil) async throws {
         let file = try await Files.bring(u)
         Files.note(file, name: name)
@@ -230,7 +231,7 @@ extension Session {
         let first = music && !p.audio.contains { !$0.isOff && $0.duration > 8 }
         let t = stage.grid(at ?? (first ? 0 : stage.time))
         var a = AudioItem(file: file, name: name, sourceDuration: long, start: t, duration: long)
-        if music, end > t + 1, long > end - t {
+        if music, at == nil, end > t + 1, long > end - t {
             a.duration = end - t
             a.fadeOut = min(2, a.duration / 4)
         }

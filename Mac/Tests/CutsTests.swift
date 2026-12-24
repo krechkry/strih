@@ -167,9 +167,16 @@ final class CutsTests: XCTestCase {
         XCTAssertNil(d.project.clips[0].cut)
     }
 
-    /// A song that ended with the video ends with it again, one that ended elsewhere stays as it was put.
+    /// A song the app put under the whole video (it fades out) ends with it again, any other stays as it was put.
     func testMusicEndsWithTheVideo() throws {
-        let (d, c) = start()
+        var (d, c) = start()
+        var hand = d.project
+        hand.remove([c[1]], close: true)
+        hand.musicToEnd(from: d.project)
+        XCTAssertEqual(hand.audio[0].end, 30, accuracy: 0.001, "put there by the hand")
+        hand.musicToEnd(from: d.project, all: true)
+        XCTAssertEqual(hand.audio[0].end, 20, accuracy: 0.001, "after a tool went through all of it")
+        try d.change("x") { $0.audio[0].fadeOut = 2 }
         var p = d.project
         p.remove([c[1]], close: true)
         p.musicToEnd(from: d.project)
