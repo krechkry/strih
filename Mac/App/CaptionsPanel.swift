@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 struct CaptionsPanel: View {
     let s: Session
     enum Way { case fix, cut }
-    @State private var way = Way.fix
+    private var way: Way { s.byText ? .cut : .fix }
     @State private var now: UUID?
     @State private var finding = false
     @State private var again = false
@@ -66,7 +66,7 @@ struct CaptionsPanel: View {
     private func list(_ c: Captions) -> some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Choice(pick: $way, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
+                Choice(pick: Binding { way } set: { s.byText = $0 == .cut }, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
                 if way == .fix { about(c) } else {
                     Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
@@ -426,10 +426,9 @@ extension Session {
     }
 
     /// The sounds between words nobody wants. Only those that are never a word.
-    private static let ums: Set<String> = ["ehm", "ehmm", "ehh", "eh", "hmm", "hm", "mhm", "ee", "eee", "éé", "ééé", "um", "umm", "uh", "uhh", "uhm", "erm", "äh", "ähm", "euh"]
     var fillers: [Int] {
         let w = spokenWords
-        return w.indices.filter { Self.ums.contains(w[$0].text.lowercased().trimmingCharacters(in: .punctuationCharacters)) }
+        return w.indices.filter { Cleaning.isUm(w[$0].text) }
     }
     func cutFillers() {
         let w = spokenWords

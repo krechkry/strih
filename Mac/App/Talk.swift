@@ -375,6 +375,7 @@ extension Session {
                 var q = was
                 q.id = UUID()
                 q.name = k.name
+                q.rig = nil   // a short clip is no podcast any more
                 q.created = Date()
                 q.modified = Date()
                 do {
