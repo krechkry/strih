@@ -283,6 +283,20 @@ final class TimelineView: NSView {
         let h = x(s.stage.time).rounded()
         playhead.frame = CGRect(x: h - 0.75, y: 4, width: 1.5, height: bounds.height - 4)
         playhead.isHidden = h < -8 || h > wide + 8
+        // (while it plays none of them is the one that would be changed)
+        for b in keyed { b.light(s.stage.playing ? nil : x(s.stage.time) - b.frame.minX, near: CGFloat(0.025 * px)) }
+    }
+    /// The boxes that show keyframes.
+    private var keyed: [Box] = []
+    /// Where the keyframes of a selected thing are, from its start.
+    private func marks(_ i: Item, from: Double) -> [CGFloat] {
+        guard s.picked.contains(i.id) else { return [] }
+        switch i.thing {
+        case .clip(let c) where !c.keyframes.isEmpty: break
+        case .layer(let o) where !o.keys.isEmpty: break
+        default: return []
+        }
+        return s.p.keyMarks(i.id).map { CGFloat(($0.at - from) * px) }
     }
 
     private func place() {
@@ -310,6 +324,7 @@ final class TimelineView: NSView {
         }
         // what is on them
         var seen = Set<UUID>()
+        keyed = []
         for (n, i) in items.enumerated() {
             let h = held[i.id]
             if h == nil || copying { box(i.id, i, i.start, i.end, nil, nil, CGFloat(n) / CGFloat(items.count + 1), false, scale, &seen) }
@@ -359,6 +374,10 @@ final class TimelineView: NSView {
         if lifted, box.zPosition != z { stuff.addSublayer(box) }   // over all the others
         box.zPosition = z
         box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, scale: scale)
+        // moved along they go with it, an edge that is pulled leaves them where they are
+        let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9
+        box.keys(marks(i, from: along ? i.start : a))
+        if box.hasKeys { keyed.append(box) }
         if r.locked { box.opacity *= 0.6 }
         if lifted, copying { box.opacity *= 0.85 }
     }
@@ -996,6 +1015,9 @@ final class Box: CALayer {
     static let still: [String: CAAction] = ["bounds": NSNull(), "position": NSNull(), "contents": NSNull(), "sublayers": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(),
                                             "borderColor": NSNull(), "borderWidth": NSNull(), "opacity": NSNull(), "frame": NSNull(), "path": NSNull(), "zPosition": NSNull(), "string": NSNull(), "foregroundColor": NSNull()]
     private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), beats = CAShapeLayer(), plate = CALayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
+    /// Diamonds of the keyframes at the bottom, the one under the playhead in the color of what is selected.
+    private let diamonds = CAShapeLayer(), lit = CAShapeLayer()
+    private var spots: [CGFloat] = []
     /// The sound under the pictures of a clip.
     static let wave: CGFloat = 20
     private var waveKey = "", textKey = "", textWidth: CGFloat = 0
@@ -1015,6 +1037,36 @@ final class Box: CALayer {
         plate.backgroundColor = NSColor.black.withAlphaComponent(0.5).cgColor
         label.truncationMode = .end
         for g in [grip, grip2] { g.cornerRadius = 4; g.zPosition = 6; g.bounds.size = CGSize(width: 8, height: 8) }
+        for (l, color) in [(diamonds, NSColor.white), (lit, NSColor(srgbRed: 0.894, green: 1, blue: 0.353, alpha: 1))] {
+            l.actions = Self.still
+            l.zPosition = 7
+            l.fillColor = color.cgColor
+            l.strokeColor = NSColor.black.withAlphaComponent(0.75).cgColor
+            l.lineWidth = 1
+            l.isHidden = true
+            addSublayer(l)
+        }
+    }
+
+    var hasKeys: Bool { !spots.isEmpty }
+    func keys(_ x: [CGFloat]) {
+        spots = x.filter { $0 > -1 && $0 < bounds.width + 1 }
+        light(nil, near: 0)
+    }
+    func light(_ x: CGFloat?, near: CGFloat) {
+        let here = spots.filter { s in x.map { abs(s - $0) < near } ?? false }
+        for (l, some) in [(diamonds, spots.filter { !here.contains($0) }), (lit, here)] {
+            l.isHidden = some.isEmpty
+            guard !some.isEmpty else { continue }
+            let p = CGMutablePath(), y = bounds.height - 8, d: CGFloat = 4.5
+            for s in some {
+                // (one at the very edge stays whole)
+                let c = min(max(s, d + 2), max(d + 2, bounds.width - d - 2))
+                p.addLines(between: [CGPoint(x: c, y: y - d), CGPoint(x: c + d, y: y), CGPoint(x: c, y: y + d), CGPoint(x: c - d, y: y)])
+                p.closeSubpath()
+            }
+            l.path = p
+        }
     }
     override init(layer: Any) { super.init(layer: layer) }
     required init?(coder: NSCoder) { fatalError() }
