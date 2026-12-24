@@ -2,6 +2,156 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "The sound “%@” is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk „%@“ je poškozený, video hraje bez něj. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "The video layer at %@ is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstva s videem v čase %@ je poškozená, video hraje bez ní. Přidej ji znovu."
+          }
+        }
+      }
+    },
+    "The sound of the video layer at %@ is damaged, so it plays silent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk vrstvy s videem v čase %@ je poškozený, vrstva hraje potichu."
+          }
+        }
+      }
+    },
+    "The sound of clip %lld is damaged, so it plays silent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk klipu %lld je poškozený, klip hraje potichu."
+          }
+        }
+      }
+    },
+    "Clip %lld is damaged at %@. Cut that spot out, or add the clip again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip %lld je v čase %@ poškozený. Vystřihni to místo, nebo klip přidej znovu."
+          }
+        }
+      }
+    },
+    "The video of clip %lld can't be opened. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video klipu %lld nejde otevřít. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "Looking for what stopped it…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám, co to zastavilo…"
+          }
+        }
+      }
+    },
+    "The preview couldn't play. Tap Play to try again. If it doesn't help, turn off or delete a few video layers, or restart the device.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náhled nejde přehrát. Zkus znovu Play. Když to nepomůže, vypni nebo smaž pár vrstev s videem, nebo restartuj zařízení."
+          }
+        }
+      }
+    },
+    "This video is too much for the device at once, so the preview is simpler now. The export doesn't change.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle video je na zařízení moc najednou, náhled je teď jednodušší. Export se nemění."
+          }
+        }
+      }
+    },
+    "Some video layers aren't shown in it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některé vrstvy s videem v něm nejsou vidět."
+          }
+        }
+      }
+    },
+    "Left out because the file is damaged: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve videu chybí, protože je soubor poškozený: %@"
+          }
+        }
+      }
+    },
+    "the video of clip %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "video klipu %lld"
+          }
+        }
+      }
+    },
+    "the sound of clip %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zvuk klipu %lld"
+          }
+        }
+      }
+    },
+    "the video layer at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vrstva s videem v čase %@"
+          }
+        }
+      }
+    },
+    "Then export again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pak exportuj znovu."
+          }
+        }
+      }
+    },
     "H.264 plays everywhere. HEVC is about 40% smaller at the same quality.": {
       "localizations": {
         "cs": {
@@ -13168,16 +13318,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alfa maska je hotová"
-          }
-        }
-      }
-    },
-    "The preview couldn't play.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Náhled nejde přehrát."
           }
         }
       }

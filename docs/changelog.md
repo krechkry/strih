@@ -51,6 +51,10 @@ NEW IN 1.5.2
 - The Area tool on adjustment layers sits next to Track.
 - Bombo's Transitions and Tracking guides no longer jump back a few steps.
 - A project with a missing clip opens even when its stand-in picture was left unfinished.
+- One damaged file no longer stops the preview for good. BOMBOCUT finds the bad sound, video layer or clip, plays on without it and tells you which one to add again. When an export fails on such a file, it names it too.
+- Projects with many video layers and sounds need far less memory: layers and sounds that never play at the same time now share it. When a video is still too much for your iPhone, the preview turns simpler by itself and says so. The export doesn't change.
+- When the preview can't play, it says what to do, and Play tries again. No need to restart the app.
+- Send feedback adds the kind of your iPhone and, if the preview stopped by itself in the last week, its error number, at the end of the mail where you can see it and delete it.
 - Projects from Android: their moving stickers and GIFs move on the iPhone too.
 - Safer iCloud sync: when you edit the same project on two devices without internet, both versions stay. The other one shows up next to yours with the device and time in its name.
 - A project made in a newer version of BOMBOCUT opens here to watch, with a short explanation, and you can edit a copy. The original stays untouched, and nothing the newer version added gets lost.
@@ -109,6 +113,10 @@ NOVĚ V 1.5.2
 - Nástroj Oblast na vrstvě úprav sedí vedle Tracku.
 - Bombovi průvodci Přechody a Tracking už neskáčou o pár kroků zpátky.
 - Projekt s chybějícím klipem se otevře, i když jeho náhradní obrázek zůstal nedodělaný.
+- Jeden poškozený soubor už náhled nezastaví napořád. BOMBOCUT najde vadný zvuk, vrstvu s videem nebo klip, hraje dál bez něj a řekne, co přidat znovu. Když na takovém souboru spadne export, taky ho pojmenuje.
+- Projekty s hodně vrstvami s videem a zvuky potřebují mnohem míň paměti: co nehraje ve stejnou chvíli, si ji teď dělí. Když je video na iPhone i tak moc, náhled se sám zjednoduší a řekne to. Export se nemění.
+- Když náhled nejde přehrát, řekne, co s tím, a Play to zkusí znovu. Appku není potřeba restartovat.
+- Napsat zpětnou vazbu přidá na konec mailu typ iPhonu, a když se náhled v posledním týdnu sám zastavil, i číslo chyby. Vidíš to tam a můžeš to smazat.
 - Projekty z Androidu: jejich hýbající se samolepky a GIFy se hýbou i na iPhonu.
 - Bezpečnější synchronizace přes iCloud: když stejný projekt upravíš na dvou zařízeních bez internetu, zůstanou obě verze. Ta druhá se objeví vedle tvojí a v názvu má zařízení a čas.
 - Projekt z novějšího BOMBOCUTu si tu pustíš s krátkým vysvětlením a upravit můžeš jeho kopii. Originál zůstane, jak je, a nic, co do něj novější verze přidala, se neztratí.

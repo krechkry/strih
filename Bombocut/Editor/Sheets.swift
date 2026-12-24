@@ -773,12 +773,14 @@ struct ExportSheet: View {
                 doneMeme = EditEffort.doneMeme(for: project)
                 let raw = await SpeechCleanup.shared.leftOut(in: project)
                     ? loc("Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.") : nil
+                let without = DamagedMedia.leftOut(in: project)
+                let note = [raw, without].compactMap { $0 }.joined(separator: "\n\n")
                 do {
                     try await Exporter.saveToPhotos(url)
                     w.done(3)
-                    phase = .done(url, saved: true, note: raw)
+                    phase = .done(url, saved: true, note: note.isEmpty ? nil : note)
                 } catch {
-                    phase = .done(url, saved: false, note: [error.localizedDescription, raw].compactMap { $0 }.joined(separator: "\n\n"))
+                    phase = .done(url, saved: false, note: [error.localizedDescription, note].filter { !$0.isEmpty }.joined(separator: "\n\n"))
                 }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 // whatever changed goes to the other devices now (Settings > iCloud > Sync projects)
@@ -797,6 +799,17 @@ struct ExportSheet: View {
             } catch {
                 // a cancel can surface as a writer / reader error: the screen already went back
                 if Task.isCancelled || exp.cancelled { return }
+                // a damaged file in the project: found, put out of the way and named, so the next try goes through
+                if DamagedMedia.isDamage(error) {
+                    w.working(2, loc("Looking for what stopped it…"))
+                    let found = await DamagedMedia.find(in: project, near: nil, seconds: 30)
+                    if Task.isCancelled || exp.cancelled { return }
+                    DamagedMedia.handle(found)
+                    if let said = DamagedMedia.text(found) {
+                        phase = .failed(said + "\n\n" + loc("Then export again."))
+                        return
+                    }
+                }
                 phase = .failed(error.localizedDescription)
             }
         }

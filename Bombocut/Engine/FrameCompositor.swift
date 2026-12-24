@@ -196,7 +196,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let size = request.renderContext.size
             let frame = CGRect(origin: .zero, size: size)
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
-                guard let ot = instr.overlayTracks[id], let pb = self.sourceFrame(request, ot.trackID) else { return nil }
+                guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
                 let img = CIImage(video: pb)
                 return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,

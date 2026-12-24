@@ -11,8 +11,13 @@ Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
 - Zavři okno Applu, pak ho potvrď. Zkus i v letadle.
 
+NÁHLED, KTERÝ NEŠEL PŘEHRÁT (hlavní oprava)
+- Projekt s 20 a víc videi jako vrstvami, za sebou i přes sebe, k tomu GIFy a zvuky. Play od začátku i zprostředka, odejdi z appky a zpět. Hraje pořád.
+- Exportuj ho: stejné jako náhled.
+- Když se zastaví, pošli screenshot.
+
 OPRAVY Z AUDITU
-- Spusť titulky na delším videu, zavři projekt, otevři ho a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
+- Spusť titulky na delším videu, zavři projekt, otevři a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
 - Exportuj, zatímco běží titulky. Video je celé stejné.
 - Vrstva úprav se Stop motion a s Dlouhou závěrkou: barvy pod ní se nezmění, i v exportu.
 - Napiš text a s otevřenou klávesnicí appku zavři. Text zůstane.
@@ -32,12 +37,12 @@ NOVÉ: TEXTURA PAPÍRU
 - Export, i HDR: stejné skvrny jako v náhledu. Na černé papír vidět není, to je správně.
 
 NOVÉ: BARVY FOTEK A GIFŮ (jen nově přidané)
-- Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách porovnej s originálem. Mají vypadat stejně. Totéž GIF.
+- Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách porovnej s originálem. Totéž GIF.
 - Zmrazit uprostřed klipu: obraz na střihu nesmí zesvětlat ani ztmavnout.
 - Stejná fotka jako vrstva je zatím světlejší, to víme.
 
 KNIHOVNA ZVUKŮ
-- Ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách. Dej zvuk do videa a exportuj.
+- Ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách.
 
 TITULKY A STŘIH
 - Uřízni začátek řádku titulků nebo kousek uprostřed: zůstanou slova, která jsou pořád slyšet.
@@ -58,5 +63,5 @@ ICLOUD (DVĚ ZAŘÍZENÍ SE STEJNÝM BUILDEM)
 - Chybí projekt nebo klip, nebo se kopie množí? Pošli screenshot Domů z obou.
 
 SONY S-LOG3 (JEŠTĚ NEVYZKOUŠENÉ)
-- Přidej ze Souborů původní záběr z A7 V. Přehraje ho iPhone? Když ne, má přijít zpráva, ne černý klip. Napiš, co se stalo, a jaký máš iPhone.
+- Přidej ze Souborů původní záběr z A7 V. Přehraje ho iPhone? Když ne, má přijít zpráva, ne černý klip. Napiš, co se stalo.
 - Appka má poznat S-Log3 a nabídnout převod. Po něm přirozená pleť, obloha bez pruhů.

@@ -219,14 +219,20 @@ struct OverlayTrack {
     /// `shown`: the composition track with the layer's picture already in it. Its time is where that picture really is,
     /// not the layer's own length: a layer may last past the last clip, or its file may end sooner. The end card
     /// asked for the frames of such a layer, which are never there.
-    init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, pixelAspect: CGFloat = 1) {
+    /// `from`: where this layer was put in (layers that never meet share a track; it is the last one on it so far).
+    init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, from: CMTime = .zero,
+         pixelAspect: CGFloat = 1) {
         self.trackID = trackID
         self.prefTransform = prefTransform
         self.pixelAspect = pixelAspect
-        let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target)
+        let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target).filter { $0.start >= from }
         start = there.first?.start.seconds ?? 0
         end = there.last?.end.seconds ?? 0
     }
+
+    /// Is what the track shows at `t` this layer's picture? Another layer can be on the same track, always further away
+    /// than this (a layer dragged somewhere else shows nothing until the preview is built again, never the other one).
+    func shows(_ t: Double) -> Bool { t > start - 0.1 && t < end + 0.1 }
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.

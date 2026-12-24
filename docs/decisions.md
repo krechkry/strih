@@ -2,6 +2,24 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení od uživatele 1.5.1)
+- **Co víme:** pokusem se povedlo náhled zastavit napořád, i po restartu appky, dvěma způsoby. Poškozený soubor v projektu (zvuk, který jde otevřít, ale má uvnitř vadná data, nebo klip, který nejde otevřít vůbec) a vadná lehká kopie klipu. Každé další Play skončilo stejně.
+- **Co je jen podezření:** přesný text "Náhled nejde přehrát" se v simulátoru vyvolat nepovedl. Appka ho píše, když iOS třikrát za sebou restartuje přehrávací služby. Nejpravděpodobnější cesta k tomu je paměť: 60 krátkých vrstev s videem za sebou drželo 1,2 GB. Kolik snese iPhone, změřené není.
+- **Vrstvy a zvuky, které se nepotkají, sdílí stopu** (`SharedTracks`). Stejných 60 vrstev bere 96 MB. Sdílí jen věci stejného formátu s mezerou aspoň čtvrt sekundy. Zrychlené a zpomalené zvuky mají dál vlastní stopu, protože sdílená mění jejich zvuk. Obraz i zvuk jsou na snímek a na vzorek stejné jako dřív, v náhledu i v exportu (`SharedTracksTests`). Projekt se nemění.
+- **Poškozený soubor se hledá, až když se náhled zastaví** (`DamagedMedia`), ne při každém otevření: čtení všech souborů by u velkých projektů trvalo minuty. Za vadný se bere, jen když selže dvakrát po sobě.
+- **Vynechaný soubor si appka pamatuje jen do zavření** a do projektu nic nezapisuje. Stejný soubor přidaný znovu hraje.
+- **Z telefonu se maže jen lehká kopie nebo vyčištěná řeč, které si appka vyrobila sama.** Soubory od uživatele nikdy.
+- **Klip s vadným místem uprostřed se nevynechává**, zbytek je v pořádku: appka řekne číslo klipu a čas.
+- **Lehčí náhled** (menší obraz, nejvýš 4 vrstvy s videem naráz, bez plynulého zpomalení) přijde, až když plný umírá dokola. Do zavření projektu, export je vždycky celý.
+- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají, na webu ta věta zatím není: potřebuje Krystofovo schválení a spolu s vydáním 1.5.2 na `main`.
+
+## 2026-12-24: Podpisový klíč pro Android
+- Krystof schválil vytvoření. Hlavní klíč bude držet Google (Play App Signing), my máme jen nahrávací klíč na Mac Studiu mimo repo, druhá kopie patří do Krystofova správce hesel. CI klíč nedostane.
+
+## 2026-12-24: Obrázky pro Google Play
+- Krystof schválil úvodní grafiku a screenshoty. V grafice je uprostřed větší týpek z ikony, ostatní postavičky se kolem něj překrývají s lehkým stínem, vedle nápisu nikdo.
+- Zelená všude přesně `#E4FF5A`. Kresby v `art/memes/svg` jsou uložené světlejší (`#E8FD6E`), při použití v obrázcích je přebarvit.
+
 ## 2026-12-24: Zásady soukromí i pro Android
 - Krystof schválil text a nahrání na web. Jedna stránka pro iPhone i Android, oddíl Android popisuje systémový výběr videí, mikrofon, stahování, Google Play a zálohu do Google účtu.
 

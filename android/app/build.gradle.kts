@@ -32,8 +32,23 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
+    // Google Play upload key: only on the Mac that has it, never in git (docs/google-play.md, Podpis). Without it (CI)
+    // the release build stays unsigned
+    val keys = File(System.getProperty("user.home"), ".android-keys/bombocut")
+    val uploadKey = File(keys, "upload.jks")
+    val uploadPassword = File(keys, "heslo.txt")
+    if (uploadKey.exists() && uploadPassword.exists()) signingConfigs {
+        create("upload") {
+            storeFile = uploadKey
+            storePassword = uploadPassword.readText().trim()
+            keyAlias = "upload"
+            keyPassword = storePassword
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = false
         }
     }
