@@ -155,8 +155,7 @@ final class Assistant {
                                            "folder": Self.prop("string", "Instead of a project: the folder's path, or the name of a folder with a brief from the phone. When you may not look into it yet, the person gets a question in the Bombocut window and lets you in with one click."),
                                            "language": Self.prop("string", "What is spoken in the folder (cs, en...).")]), readOnly: true) { [self] args in
                 if args["project"] != nil { return .text(try await footage(args)) }
-                let u = try await folder(args), (found, note) = try await look(u, args["language"] as? String, progress: files), o = Footage.others(in: u)
-                return .text(((note.map { ["NOTE: " + $0] } ?? []) + found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
+                return .text(try await listed(folder(args), args["language"] as? String))
         })
         all.append(BomboTool(name: "storyboard", title: "See footage at a glance",
                       description: "Footage as pictures with text: the app takes a frame wherever the picture changes and puts beside it the time, what is said there, sounds (laughter, a shout) and what it measures about the voice against the rest of the file (louder, faster, a long pause; what that means is for you to judge from the words and the picture), and what is written in the frame. Under a file it says where a face is first seen well while someone speaks (a good place for lower_third) and where a name may be said; whether it is the same person as in another file you see from the pictures, the app doesn't know faces. Start with this. Only project: all its footage, 24 pictures a page. With src: one file in more pictures. With src, from and to: a part of it from near, every half a second. timeline: the edited video, a frame of every clip. save: also a file (PDF) with everything that is said, for the person or for another model. Frames are kept, a second look is quick.",
@@ -299,6 +298,18 @@ final class Assistant {
                 .text(try await versions(args))
         })
         return all
+    }
+
+    /// What lies in a folder of footage, a line for each thing.
+    private func listed(_ u: URL, _ language: String?) async throws -> String {
+        let (found, note) = try await look(u, language, progress: files), o = Footage.others(in: u)
+        var out: [String] = []
+        if let note { out.append("NOTE: " + note) }
+        for f in found { out.append(f.file.text()) }
+        for n in o.notes { out.append("note \(n.name):\n\(n.text)") }
+        for l in o.luts { out.append("also here: \(l.lastPathComponent)") }
+        for l in o.presets { out.append("also here: \(l.lastPathComponent)") }
+        return out.joined(separator: "\n")
     }
 
     func export(_ doc: ProjectDoc, _ size: Delivery.Size, to folder: URL? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
