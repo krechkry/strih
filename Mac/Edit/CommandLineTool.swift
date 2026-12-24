@@ -38,6 +38,9 @@ public enum BombocutTool {
       footage FOLDER [--language cs]        what is in a folder of footage: when, how long, what is said, sounds, picture
                                             (each file is measured once, --again measures anew, --json for programs)
       footage PROJECT [A1 A5...]            the same about the footage of a project, wherever it came from
+      storyboard PROJECT FILE.jpg [A1...]   footage at a glance: frames where the picture changes and what is said there
+                                            [--from 3 --to 9 [--every 0.5]: a part of one file from near] [--page 2]
+                                            [--timeline: the edited video] [--save: a PDF next to the finished videos]
       start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
                                             [--link: footage stays on its disk, isn't copied] [--to FOLDER: for the results]
       library                               caption presets, LUTs, filters, effects and transitions by name
@@ -139,6 +142,25 @@ public enum BombocutTool {
                 return String(decoding: try e.encode(found.map(\.file)), as: UTF8.self)
             }
             return found.isEmpty ? "no video, photo or sound in this folder" : found.map { $0.file.text() }.joined(separator: "\n")
+
+        case "storyboard":
+            var ask: [String: Any] = [:]
+            for k in ["from", "to", "every"] { if let v = option(k) { ask[k] = try seconds(v) } }
+            if let v = option("page").flatMap(Int.init) { ask["page"] = v }
+            if flag("timeline") { ask["timeline"] = true }
+            if flag("save") { ask["save"] = true }
+            let saves = ask["save"] != nil
+            try need(saves ? 1 : 2)
+            ask["project"] = try store.find(rest[0]).id.uuidString
+            let names = Array(rest.dropFirst(saves ? 1 : 2))
+            if !names.isEmpty { ask["src"] = names }
+            switch try await model.storyboard(ask) {
+            case .image(let d, _, let note):
+                try d.write(to: URL(fileURLWithPath: rest[1]), options: .atomic)
+                return note
+            case .text(let t): return t
+            case .json: return ""
+            }
 
         case "library": return EditInput.library()
         case "take":

@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 enum Footage {
     /// Goes up when the measuring changes, older results are measured again.
     nonisolated static let version = 8
-    nonisolated private static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
+    nonisolated static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
 
     /// Where briefs from the phone wait: a folder in iCloud Drive.
     nonisolated static let briefs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs/Bombocut zadání", isDirectory: true)
@@ -196,7 +196,8 @@ enum Footage {
     static func known(_ s: Spoken) -> FootageFile? {
         guard let k = key(s), var f = known(k) else { return nil }
         if s.still == true { (f.kind, f.dated, f.good, f.passes) = (.photo, s.taken != nil, [], []) }
-        if s.path == nil, let t = s.title { f.name = t }
+        // (the same bytes may have been measured under another name)
+        if let p = s.path { f.name = (p as NSString).lastPathComponent } else if let t = s.title { f.name = t }
         // (a file made into another one lost its date, the window kept it)
         if let t = s.taken, s.still == true || !f.dated { f.shot = t }
         return f

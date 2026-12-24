@@ -142,6 +142,18 @@ final class Assistant {
                 let u = try folder(args), found = try await Footage.look(at: u, language: args["language"] as? String, progress: files), o = Footage.others(in: u)
                 return .text((found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
             },
+            BomboTool(name: "storyboard", title: "See footage at a glance",
+                      description: "Footage as pictures with text: the app takes a frame wherever the picture changes and puts beside it the time, what is said there, sounds (laughter, a shout) and what it measures about the voice against the rest of the file (louder, faster, a long pause; what that means is for you to judge from the words and the picture). Start with this. Only project: all its footage, 24 pictures a page. With src: one file in more pictures. With src, from and to: a part of it from near, every half a second. timeline: the edited video, a frame of every clip. save: also a file (PDF) with everything that is said, for the person or for another model. Frames are kept, a second look is quick.",
+                      schema: Self.object(["project": Self.prop("string", "Project id or name, from projects."),
+                                           "folder": Self.prop("string", "Instead of a project: a folder of footage, its path or name."),
+                                           "src": ["type": "array", "items": ["type": "string"], "description": "Only these files (A1; in a folder their names)."],
+                                           "from": Self.prop("number", "With one src: from this second of it."), "to": Self.prop("number", "To this second."),
+                                           "every": Self.prop("number", "A picture every so many seconds (default 0.5, or as often as 24 pictures allow)."),
+                                           "page": Self.prop("integer", "Which page, when there are more than 24 files."),
+                                           "timeline": Self.prop("boolean", "true: the edited video instead of the footage."),
+                                           "save": Self.prop("boolean", "true: save it as a file next to the finished videos and say where.")]), readOnly: false) { [self] args in
+                try await storyboard(args)
+            },
             BomboTool(name: "start", title: "Start projects from a folder",
                       description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
@@ -347,6 +359,56 @@ final class Assistant {
         let now = files.map { f in doc.spoken.first { $0.media == f.media } ?? f }
         return ([left.map { "NOTE: \($0)" }, Ready.shared.missing(now).map { "NOTE: \($0)" }].compactMap { $0 }
             + now.map { s in Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40) } ?? "\(s.name) \(s.title ?? "")  not measured yet" }).joined(separator: "\n")
+    }
+
+    /// Footage as pictures with text. Somebody allowed to read only the text gets it without the pictures.
+    func storyboard(_ args: [String: Any]) async throws -> ToolOutput {
+        var list: [Overview.Shown] = [], title = "", notes: [String] = [], see = Access.See.frames, to: URL?
+        let src = args["src"] as? [String] ?? (args["src"] as? String).map { [$0] }
+        if args["project"] != nil {
+            var doc = try await copy(args)
+            see = try find(args, see: .text).1.see
+            if args["timeline"] as? Bool == true { return try await timeline(doc, see) }
+            let files = try src?.map { try doc.file($0) } ?? Self.offered(doc)
+            guard !files.isEmpty else { throw EditError("there is no footage in this project yet. The person drops it into the window") }
+            let left = await Ready.shared.wait(files, Patience.limit * 0.7)
+            doc = try await copy(args)
+            for f in files { if let s = doc.spoken.first(where: { $0.media == f.media }), let x = await Overview.shown(s) { list.append(x) } }
+            notes = [left, Ready.shared.missing(files)].compactMap { $0 }
+            (title, to) = (doc.project.name, Delivery.folder(of: doc))
+        } else {
+            let u = try folder(args)
+            for x in try await Footage.look(at: u, progress: files) where src?.contains(x.file.name) ?? true { list.append(await Overview.shown(x)) }
+            (title, to) = (u.lastPathComponent, u.appendingPathComponent(Delivery.folderName, isDirectory: true))
+        }
+        let meter = Patience.meter, tell: (Double, String) -> Void = { meter?.tell($0, $1) }
+        guard !list.isEmpty else { throw EditError(notes.first ?? "there is no such footage, see look or footage") }
+        if args["save"] as? Bool == true, let to {
+            guard see == .frames else { throw EditError("the person has not let \(client) see pictures of this project. Only they can change that, in BOMBOCUT") }
+            let u = try await Overview.save(list, title, to: to, tell: tell)
+            return .text((notes.map { "NOTE: \($0)" } + [u.path]).joined(separator: "\n"))
+        }
+        let from = (args["from"] as? NSNumber)?.doubleValue, end = (args["to"] as? NSNumber)?.doubleValue
+        let r: (image: Data?, text: String)
+        if from != nil || end != nil || args["every"] != nil {
+            guard list.count == 1 else { throw EditError("with from and to it needs one \"src\"") }
+            r = try await Overview.near(list[0], from: from ?? 0, to: end ?? list[0].file.length, every: (args["every"] as? NSNumber)?.doubleValue, pictures: see == .frames)
+        } else {
+            r = try await Overview.whole(list, page: args["page"] as? Int ?? 1, pictures: see == .frames, tell: tell)
+        }
+        let text = (notes.map { "NOTE: \($0)" } + [r.text]).joined(separator: "\n")
+        return r.image.map { .image($0, mime: "image/jpeg", note: text) } ?? .text(text)
+    }
+
+    /// The edited video at a glance: a frame of every clip, or as many as there is room for.
+    private func timeline(_ doc: ProjectDoc, _ see: Access.See) async throws -> ToolOutput {
+        let p = doc.project, text = DocText(doc: doc).timeline(p, captions: true)
+        guard !p.clips.isEmpty else { throw EditError("the timeline is empty") }
+        guard see == .frames else { return .text(text) }
+        let middles = zip(p.clips, p.clipStarts).filter { !$0.0.isGap }.map { $0.1 + $0.0.duration / 2 }
+        let n = min(20, middles.count), step = Double(middles.count - 1) / Double(max(1, n - 1))
+        let at = (0..<n).map { middles[Int((Double($0) * step).rounded())] }
+        return .image(try await FrameMaker.sheet(p, at: at, longSide: 400), mime: "image/jpeg", note: text)
     }
 
     /// How many words each file had when the model read them: their numbers move when the rest of a transcript comes.

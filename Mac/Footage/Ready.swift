@@ -32,6 +32,13 @@ final class Ready {
             places[s.media] = FileManager.default.fileExists(atPath: inside.path) ? inside : s.path.map { URL(fileURLWithPath: $0) } ?? inside
             new.append(s.media)
         }
+        // (measured by an older version, or the app was closed before its frames were chosen)
+        if !first { for s in files where Self.isDone(s) && !glances.contains(s.media) {
+            let inside = Paths.mediaURL(s.media)
+            guard let f = Footage.known(s), !Storyboard.isReady(f), s.still != true, FileManager.default.fileExists(atPath: inside.path) else { continue }
+            places[s.media] = inside
+            glances.append(s.media)
+        } }
         if first { line = new + line.filter { !new.contains($0) } } else { line += new.filter { !line.contains($0) } }
         go()
     }
@@ -47,8 +54,25 @@ final class Ready {
                 } catch { trouble[m] = (error as? EditError)?.text ?? error.localizedDescription }
                 jobs[m] = nil
                 done += 1
+                glances.append(m)
                 go()
             }
+        }
+        glance()
+    }
+
+    /// Frames for the storyboard, only when everything is measured: nobody waits for them, they make the first look quick.
+    @ObservationIgnored private var glances: [String] = []
+    @ObservationIgnored private var glancing: Task<Void, Never>?
+    private func glance() {
+        guard glancing == nil, line.isEmpty, jobs.isEmpty, !glances.isEmpty else { return }
+        let m = glances.removeFirst(), url = places[m] ?? Paths.mediaURL(m)
+        glancing = Task {
+            if let f = Footage.known(Spoken(name: "", media: m, words: [])), !Storyboard.isReady(f) {
+                await Footage.$pace.withValue(.utility) { _ = try? await Storyboard.board(url, f) }
+            }
+            glancing = nil
+            glance()
         }
     }
 

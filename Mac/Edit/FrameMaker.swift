@@ -51,8 +51,8 @@ enum FrameMaker {
     }
 
     /// Pictures side by side as one JPEG, a line of text under each.
-    static func lay(_ pictures: [(image: CGImage, text: String)], _ size: CGSize) throws -> Data {
-        let columns = min(pictures.count, size.width > size.height ? 3 : 6), rows = (pictures.count + columns - 1) / columns
+    static func lay(_ pictures: [(image: CGImage, text: String)], _ size: CGSize, columns: Int? = nil, quality: Double = 0.75) throws -> Data {
+        let columns = columns ?? min(pictures.count, size.width > size.height ? 3 : 6), rows = (pictures.count + columns - 1) / columns
         let gap = 6, strip = 18, w = Int(size.width) + gap, h = Int(size.height) + strip + gap
         guard let ctx = CGContext(data: nil, width: columns * w - gap, height: rows * h - gap, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
@@ -69,7 +69,7 @@ enum FrameMaker {
             text.draw(at: CGPoint(x: x + 4, y: y - strip + 2), withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.white])
         }
         NSGraphicsContext.restoreGraphicsState()
-        guard let made = ctx.makeImage(), let jpg = NSBitmapImageRep(cgImage: made).representation(using: .jpeg, properties: [.compressionFactor: 0.75]) else {
+        guard let made = ctx.makeImage(), let jpg = NSBitmapImageRep(cgImage: made).representation(using: .jpeg, properties: [.compressionFactor: quality]) else {
             throw EditError("the picture can't be made")
         }
         return jpg
