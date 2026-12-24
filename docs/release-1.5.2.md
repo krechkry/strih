@@ -7,7 +7,7 @@ Stav (2026-12-24):
 - [x] Vydání po schválení je ruční (jako u 1.5), aby se web podpory změnil ve stejnou chvíli
 - [ ] Krystof: vyzkoušet build na iPhonu
 - [ ] Krystof: Add for Review, Submit
-- [ ] Po schválení: Krystof klikne Release, Claude ve stejnou chvíli dá na `main` nový web podpory (stačí `docs/index.html` z `v1.5`)
+- [ ] Po schválení: Krystof klikne Release, Claude ve stejnou chvíli dá na `main` nový web podpory a zásady soukromí (stačí `docs/index.html` a `docs/privacy.html` z `v1.5`, v zásadách nastavit datum vydání)
 - Celé sloučení `v1.5` do `main` vydání nebrzdí. Zkouška 2026-12-24: kolize v `Speech.swift`, `CaptionSoundTests.swift` (stejná oprava titulků udělaná v obou větvích), `tf-what-to-test.py` a v dokumentaci, potřebuje vlastní práci
 
 Screenshoty, klíčová slova a adresy zůstávají z 1.5.1. Názvy nákupů se nemění.

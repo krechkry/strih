@@ -25,9 +25,13 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 
 **1.5.2, vydání** (2026-12-24, [release-1.5.2.md](release-1.5.2.md)):
 - [x] Verze 1.5.2 v App Store Connect: build 2612232116, texty EN + CS, poznámka pro App Review, ruční vydání po schválení
-- [ ] Zkouška buildu na iPhonu (Krystof)
-- [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli nový web podpory na `main`, stačí `docs/index.html` (Claude)
+- [x] Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení z 1.5.1): sdílené stopy, hledání poškozeného souboru, lehčí náhled, srozumitelná hláška, číslo chyby do mailu (`SharedTracksTests`, `DamagedMediaTests`). Není v buildu 2612232116, potřebuje nový
+- [ ] Nový build do TestFlightu a do App Store Connect místo 2612232116
+- [ ] Zkouška buildu na iPhonu (Krystof), hlavně projekt s 20 a víc vrstvami s videem
+- [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli nový web podpory a zásady soukromí na `main`, stačí `docs/index.html` a `docs/privacy.html` s datem vydání (Claude)
 - [ ] Po vydání: `v1.5` do `v1.6` a první TestFlight 1.6
+- [ ] Hlasitost klipů pomalu ujíždí k hlasitosti dalšího klipu (našla iOS 1.5.2 47, stará chyba, náhled i export): klip se zvukem před tichým klipem na konci zeslábne asi na 60 %. V `CompositionBuilder` chybí hlasitost na konci klipu
+- [ ] Android a Mac (parita s iOS 1.5.2 47): Android po třech pokusech ukáže technickou chybu a vadný soubor nehledá. Mac větve mají stejný `CompositionBuilder` a stejnou hlášku jako iPhone před opravou
 
 **1.6** (větev `v1.6`, stav 2026-12-24): Audio FX se staví (iOS 1.6 02), křížky a fajfky a ikony u Stacku (iOS 1.6 03), Úpravy z původních LOG dat (iOS 1.6 04, sloučí se až po schválení obrázků Krystofem).
 
