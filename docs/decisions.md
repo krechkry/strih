@@ -6,9 +6,9 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 Krystof: "nedává smysl, že gify jsou v kategorii look ... je to typ médií a zároveň tam můžeš mít nějaký svoje assets", "nehledal bych gify v kategorii úprav".
 - Záložka Záběry se jmenuje Média. Stálé složky jsou pod záběry projektu, oddělené čarou a nadpisem, protože patří všem projektům.
 - Moje věci jsou skutečné kopie. Odkaz by přestal fungovat po smazání originálu nebo odpojení disku.
-- Mazání z Mých věcí se ptá a není krok zpět projektu, protože se týká všech projektů. Soubor zůstane, dokud ho nějaký projekt nebo jeho krok zpět zná.
+- Mazání z Mých věcí se ptá, protože se týká všech projektů. Dokud člověk neudělá něco jiného, krok zpět ho vrátí. Jinak by Cmd+Z vzalo zpět něco jiného, než co udělal naposled. Soubor zůstane, dokud ho nějaký projekt nebo jeho krok zpět zná.
 - Logo s průhledností jde vždycky přes video a v poloviční velikosti. Vložené do spodní stopy by místo průhledných míst mělo černou.
-- Neprůhledný GIF jde dvojklikem přes video, přetažením tam, kam ukazuje ruka. Fotka se chová jako každý záběr.
+- Každý GIF jde vždycky přes video, jako logo, jen "Na konec" ho dá za poslední záběr. Fotka se chová jako každý záběr.
 - iPhone má svoje GIFy v `MyGifs` jen jako soubory `.gif` v telefonu. Na Macu je složka širší (i loga, zvuky a videa), proto má vlastní seznam. Převod GIFu na video a tance jsou společné.
 
 ## 2026-12-24: Mac 2.0, jména stop, výšky a náhledy (Mac / 2.0 / 06)
