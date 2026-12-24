@@ -1412,7 +1412,8 @@ final class Box: CALayer {
         func path(_ some: [Mark], _ more: CGFloat, _ whole: [Mark] = []) -> CGPath? {
             guard !some.isEmpty || !whole.isEmpty else { return nil }
             let p = CGMutablePath()
-            for (s, d) in some.map({ ($0, $0.r + more) }) + whole.map({ ($0, $0.r) }) {
+            for (n, s) in (some + whole).enumerated() {
+                let d: CGFloat = n < some.count ? s.r + more : s.r
                 p.addLines(between: [CGPoint(x: s.x, y: y - d), CGPoint(x: s.x + d, y: y), CGPoint(x: s.x, y: y + d), CGPoint(x: s.x - d, y: y)])
                 p.closeSubpath()
             }
