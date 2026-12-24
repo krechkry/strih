@@ -16,6 +16,18 @@ Krystof: "určitě přidej podcast, nejenom klipy z podcastu, ale aby si v tom �
 - Vlog drží řeč do kamery. Záběry přes ni appka jen nabízí, první věta zůstává na tváři.
 - Žádné kopie záběrů, žádný server, nic se kvůli tomu nestahuje.
 
+## 2026-12-24: Mac 2.0, jména stop, výšky a náhledy (Mac / 2.0 / 06)
+Krystof: "nechci, aby to vypadalo hrozně technicky", "nedá se pohnout tou linkou, která dělí audio a video tracky", "já náhledy v DaVinci nepoužívám a mám to jenom v barvičkách".
+- Stopa se jmenuje podle toho, co v ní převažuje (podle délky). Pravidlo je jedno pro jména, barvy i Uklidit: `Mac/Edit/Kinds.swift`. V1 a A1 zůstaly uvnitř a pro Clauda, který vidí obojí.
+- Ruční jméno je součást projektu a krok zpět. Appka ho nepřepíše, úklid ho odnese i se stopou. Prázdné jméno vrátí to automatické.
+- Během tažení se jména nemění, až po puštění.
+- Hlavička je v klidu jen jméno. Přepínače jsou pod myší, zapnutý zůstává vidět.
+- Shift a kolečko mění výšku, Option a kolečko přibližuje, Cmd a kolečko posouvá v čase. Tak to má i DaVinci (podle jeho uživatelů na fóru, oficiální tabulka kolečka není).
+- Obrazová stopa se zvětšuje za horní okraj hlavičky, zvuková za spodní. Obrazové stopy rostou od předělu nahoru, takže okraj jde s myší. Krystof psal o spodním okraji, u obrazu by se ale pod myší nehnul.
+- Dokud si člověk výšky nenastaví, stopy se vejdou samy. Když si je nastaví, drží je a každá strana se posouvá zvlášť. Předěl a výška jedné stopy patří projektu, náhledy a společné výšky celé appce. Nic z toho není krok zpět, video se tím nemění.
+- Na nízké stopě zůstane jen barva a jméno. Klíčové snímky, křivka, hlasitost i přechody se schovají, aby se nepřekrývaly.
+- Bez náhledů se obrázky ze záběrů vůbec nečtou.
+
 ## 2026-12-24: Mac 2.0, složky a roztřídění záběrů (Mac / 2.0 / 07)
 Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi to automaticky roztřídilo a pojmenovalo třeba sound effects, protože ty často jsou stažený a jsou debilně pojmenovaný".
 - Složky a jména jsou uložené vedle projektu, ne v něm a ne na disku. Formát projektu se nemění, starší projekt se otevře stejný a soubor se nikdy nepřejmenuje ani nepřesune. Původní název je v bublině a hledání ho najde.

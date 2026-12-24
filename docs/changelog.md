@@ -15,7 +15,10 @@ NEW IN MAC 2.0
 - Clips from a long talk, with SRT, VTT, plain text and a transcript.
 - One job is one undo step, and there is always a version to go back to.
 - A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
-- A timeline like in a cutting room: V1, V2, V3 and A1, A2. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
+- A timeline like in a cutting room, without the technical names: tracks are called by what is on them, Video, B-roll, Texts, Voice, Music, and a double click gives a track your own name. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
+- Room where you need it: drag the line between picture and sound, hold Shift and turn the wheel to make all picture tracks or all sound tracks higher or lower, or pull the edge of a single one. The project remembers it.
+- Clips with thumbnails, or only in colors: video, B-roll, text, voice, music and sounds each have their own. A new icon at the left over the timeline has this and the heights together.
+- A clip without its own sound has no empty strip for it, the picture takes the whole height.
 - Tidy up the tracks: one click sorts texts, B-roll, voice, music and sounds into their own tracks. The picture and the sound stay exactly the same, and one step back returns everything.
 - Parts of the video: a colored strip over the timeline with your intro, interview or end. Click one to jump there, and paste them on YouTube as chapters.
 - Mark a part with In and Out and everything works only there: captions, cutting pauses, filters and effects, transitions, Auto mix, music, texts, GIFs, export, and Claude too. The app always says so, and the marks stay with the project.
@@ -65,7 +68,10 @@ NOVÉ V MACU 2.0
 - Klipy z dlouhého rozhovoru, k tomu SRT, VTT, čistý text a přepis.
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
 - Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
-- Timeline jako ve střižně: V1, V2, V3 a A1, A2. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.
+- Timeline jako ve střižně, ale bez technických jmen: stopa se jmenuje podle toho, co v ní je, Video, Ilustrační, Texty, Komentář, Hudba, a dvojklikem jí dáš vlastní jméno. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.
+- Místo tam, kde ho potřebuješ: předěl mezi obrazem a zvukem se dá chytit a posunout, Shift a kolečko zvětší nebo zmenší všechny obrazové nebo všechny zvukové stopy, a jedna stopa se změní tažením za okraj. Projekt si to pamatuje.
+- Klipy s náhledy, nebo jen v barvách: video, ilustrační záběry, texty, komentář, hudba a zvuky mají každý svoji. Nová ikona vlevo nad timeline má tohle i výšky stop pohromadě.
+- Klip bez vlastního zvuku nemá prázdný zvukový pruh, obraz zabere celou výšku.
 - Uklidit stopy: jedním kliknutím se texty, ilustrační záběry, komentář, hudba a zvuky srovnají na vlastní stopy. Obraz i zvuk zůstanou úplně stejné a jeden krok zpět všechno vrátí.
 - Části videa: barevný proužek nad timeline s úvodem, rozhovorem nebo závěrem. Kliknutím na část skočíš a na YouTube je vložíš jako kapitoly.
 - Označ kus videa pomocí In a Out a všechno pracuje jen v něm: titulky, stříhání pauz, filtry a efekty, přechody, Auto mix, hudba, texty, GIFy, export i Claude. Appka to vždycky napíše a označení si projekt pamatuje.

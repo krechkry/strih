@@ -190,9 +190,9 @@ extension Session {
             }
             if d.pictures.isEmpty {
                 Desk.shared.say(L("Only this microphone is silent there, the talk goes on.", "Ztichl tu jen tenhle mikrofon, povídání běží dál."))
-            } else { Desk.shared.say(L("Another camera is seen there now. To take out the talk too, delete it in the text or on V1.", "Je tu teď vidět jiná kamera. Když má zmizet i řeč, smaž ji v textu nebo na V1.")) }
+            } else { Desk.shared.say(L("Another camera is seen there now. To take out the talk too, delete it in the text or on the track Camera 1.", "Je tu teď vidět jiná kamera. Když má zmizet i řeč, smaž ji v textu nebo na stopě Kamera 1.")) }
         } else if d.hidden > 0 {
-            Desk.shared.say(L("This camera isn't seen here, so there is nothing to delete. To take out the talk, delete it in the text or on V1.", "Tahle kamera tu není vidět, není co smazat. Řeč smažeš v textu nebo na V1."))
+            Desk.shared.say(L("This camera isn't seen here, so there is nothing to delete. To take out the talk, delete it in the text or on the track Camera 1.", "Tahle kamera tu není vidět, není co smazat. Řeč smažeš v textu nebo na stopě Kamera 1."))
         }
         picked = d.rest
         return d.rest
@@ -201,8 +201,9 @@ extension Session {
     /// A track of the podcast that is locked would stay where it is while the others move.
     func rigLocked() -> Bool {
         guard p.isRigged, let t = p.tracks, !t.locked.isEmpty else { return false }
-        Desk.shared.say(L("\(t.locked.joined(separator: ", ")) is locked. A cut goes through all cameras and microphones, so unlock it first.",
-                          "Zamčená stopa: \(t.locked.joined(separator: ", ")). Střih jde přes všechny kamery i mikrofony, tak ji nejdřív odemkni."), bad: true)
+        let names = p.sorts().names, some = t.locked.map { names[$0] ?? $0 }.joined(separator: ", ")
+        Desk.shared.say(L("\(some) is locked. A cut goes through all cameras and microphones, so unlock it first.",
+                          "Zamčená stopa: \(some). Střih jde přes všechny kamery i mikrofony, tak ji nejdřív odemkni."), bad: true)
         return true
     }
 }

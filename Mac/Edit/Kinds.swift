@@ -53,18 +53,21 @@ extension Overlay {
 /// What everything on the timeline is, and what the tracks are called by it.
 struct Sorts: Equatable {
     var of: [UUID: TrackKind] = [:]
+    /// GIFs, arrows and logos among the texts, photos among the illustrations.
+    var gifs: Set<UUID> = [], photos: Set<UUID> = []
     /// Tracks with only one kind of things on them, by their number.
     var pictures: [Int: TrackKind] = [1: .video]
     var sounds: [Int: TrackKind] = [:]
+    /// What takes the most of a track, also of one with different things.
+    var most: [String: TrackKind] = ["V1": .video]
+    /// What stands at the heads of the tracks. By what is on them, or as the person wrote it.
+    var names: [String: String] = [:]
 
     func kind(_ lane: Int, sound: Bool = false) -> TrackKind? { (sound ? sounds : pictures)[lane] }
 
-    /// "B-roll", the next one up "B-roll 2" (sounds: the next one down). Different things on it: "V3".
+    /// "B-roll", the next one up "B-roll 2" (sounds: the next one down). An empty one has no kind to be called by.
     func name(_ lane: Int, sound: Bool = false) -> String {
-        let all = sound ? sounds : pictures
-        guard let k = all[lane] else { return Project.name(lane, sound: sound) }
-        let n = all.count { $0.value == k && $0.key <= lane }
-        return n > 1 ? k.name + " \(n)" : k.name
+        names[Project.name(lane, sound: sound)] ?? (sound ? L("Sound", "Zvuk") : lane == 1 ? TrackKind.video.name : L("Empty", "Prázdná"))
     }
 }
 
@@ -87,8 +90,57 @@ extension Project {
             let k = Set(some.map { heard[$0.id]! })
             if k.count == 1 { s.sounds[l] = k.first }
         }
+        for o in overlays {
+            switch o.kind {
+            case .text, .adjustment: break
+            // (a photo put in here is a held picture in a video file)
+            case .image where s.of[o.id] == .pictures, .video where s.of[o.id] == .pictures && o.clip?.clip.still == true: s.photos.insert(o.id)
+            default: if s.of[o.id] == .texts { s.gifs.insert(o.id) }
+            }
+        }
+        name(&s, lane, ear)
         return s
     }
+
+    /// What takes the most time on a track gives it its name (only a move to another track or a real change of what is
+    /// there changes it, not a move along). Two the same are numbered from the line between pictures and sounds.
+    private func name(_ s: inout Sorts, _ lane: [UUID: Int], _ ear: [UUID: Int]) {
+        var on: [String: [(id: UUID, long: Double)]] = [:], order = ["V1"]
+        for o in overlays { on[Self.name(lane[o.id] ?? 2), default: []].append((o.id, o.duration)) }
+        for a in audio { on[Self.name(ear[a.id] ?? 1, sound: true), default: []].append((a.id, a.duration)) }
+        order += Set(lane.values).subtracting([1]).sorted().map { Self.name($0) } + Set(ear.values).sorted().map { Self.name($0, sound: true) }
+        let own = tracks?.names ?? [:], talk = rigTracks
+        var used: [String: Int] = [:]
+        for n in own.values { used[n, default: 0] += 1 }
+        for t in order {
+            let some = on[t] ?? []
+            var sum: [TrackKind: Double] = [:]
+            for x in some { sum[s.of[x.id] ?? .video, default: 0] += x.long }
+            let k = t == "V1" ? TrackKind.video : sum.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? .video
+            s.most[t] = k
+            if let n = own[t] ?? talk[t] { s.names[t] = n; continue }
+            let mine = some.filter { s.of[$0.id] == k }.map(\.id), few = Set(mine)
+            var n = k.name
+            if k == .texts, few.isSubset(of: s.gifs) { n = L("GIFs", "GIFy") } else if k == .texts, few.isDisjoint(with: s.gifs) { n = L("Texts", "Texty") }
+            if k == .pictures, few.isSubset(of: s.photos) { n = L("Photos", "Fotky") }
+            used[n, default: 0] += 1
+            s.names[t] = used[n]! > 1 ? n + " \(used[n]!)" : n
+        }
+        for (t, n) in own where s.names[t] == nil { s.names[t] = n }
+    }
+
+    /// The cameras and microphones of a podcast are called what they are in its steps.
+    private var rigTracks: [String: String] {
+        guard isRigged, let rig else { return [:] }
+        var out: [String: String] = [:]
+        if rig.cameras.count > 1 { for (n, l) in rigLanes { out[Self.name(l)] = L("Camera \(n)", "Kamera \(n)") } }
+        let mics = Dictionary(rig.parts.filter(\.isMic).map { ($0.file, $0.number) }, uniquingKeysWith: { a, _ in a }), more = Set(mics.values).count > 1
+        for a in audio { if let l = a.lane, let n = mics[a.file] { out[Self.name(l, sound: true)] = more ? L("Microphone \(n)", "Mikrofon \(n)") : L("Microphone", "Mikrofon") } }
+        return out
+    }
+
+    /// What the person sees at the head of a track.
+    func trackName(_ lane: Int, sound: Bool = false) -> String { sorts().name(lane, sound: sound) }
 
     /// Titles, stickers, GIFs and small pictures are one kind, adjustment layers another. A shot over the video is an
     /// illustration. It is the video itself when nothing plays under it and somebody talks in it, when the first track is

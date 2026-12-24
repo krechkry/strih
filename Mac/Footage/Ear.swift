@@ -122,11 +122,19 @@ struct Ear: Codable, Equatable, Sendable {
         guard let loudest = level.max(), let first = level.firstIndex(where: { $0 > loudest - 30 }), let last = level.lastIndex(where: { $0 > loudest - 30 }) else { return }
         let step = Double(hop) / Self.rate, core = level[first...last]
         heard = parts.count > 1 ? length : Double(core.count) * step
-        peak = Double((level.firstIndex(of: loudest) ?? first) - first) / Double(max(1, core.count - 1))
-        let middle = core.reduce(0, +) / Float(core.count)
-        sway = Double(sqrt(core.reduce(0) { $0 + ($1 - middle) * ($1 - middle) } / Float(core.count)))
+        // (in small steps: the older compiler of the build machine gives up on long ones)
+        let top: Int = (level.firstIndex(of: loudest) ?? first) - first
+        peak = Double(top) / Double(max(1, core.count - 1))
+        let count = Float(core.count)
+        let middle: Float = core.reduce(0, +) / count
+        var off: Float = 0
+        for v in core { let d: Float = v - middle; off += d * d }
+        sway = Double((off / count).squareRoot())
         var strike = -100
-        for k in level.indices.dropFirst(3) where level[k] > loudest - 22 && k - strike > 7 && level[k] - level[(k - 4 < 0 ? 0 : k - 4)..<k].min()! > 8 { hits += 1; strike = k }
+        for k in level.indices.dropFirst(3) where level[k] > loudest - 22 && k - strike > 7 {
+            let before: Float = level[max(0, k - 4)..<k].min() ?? 0
+            if level[k] - before > 8 { hits += 1; strike = k }
+        }
 
         let size = 2048, half = size / 2
         guard let fft = vDSP_create_fftsetup(11, FFTRadix(kFFTRadix2)) else { return }
@@ -158,16 +166,23 @@ struct Ear: Codable, Equatable, Sendable {
                 if k >= from, k < to { logs += log(p + 1e-9); band += p + 1e-9 }
             }
             guard sum > 1e-7 else { continue }
-            let n = Double(to - from)
-            frames.append((sum, middle / sum, under / sum, 10 * log10(exp(logs / n) / (band / n))))
+            let n = Double(to - from), even: Double = exp(logs / n), usual: Double = band / n
+            let noise: Double = 10 * log10(even / usual)
+            frames.append((power: sum, pitch: middle / sum, low: under / sum, hiss: noise))
         }
         guard let most = frames.map(\.power).max() else { return }
-        let sum = frames.reduce(0) { $0 + $1.power }
-        pitch = frames.reduce(0) { $0 + $1.pitch * $1.power } / sum
-        low = frames.reduce(0) { $0 + $1.low * $1.power } / sum
-        hiss = frames.reduce(0) { $0 + $1.hiss * $1.power } / sum
+        var sum = 0.0, high = 0.0, under = 0.0, noise = 0.0
+        for f in frames {
+            sum += f.power
+            high += f.pitch * f.power
+            under += f.low * f.power
+            noise += f.hiss * f.power
+        }
+        (pitch, low, hiss) = (high / sum, under / sum, noise / sum)
         let loud = frames.filter { $0.power > most / 316 }, third = max(1, loud.count / 3)
-        let a = loud.prefix(third).reduce(0) { $0 + $1.pitch }, b = loud.suffix(third).reduce(0) { $0 + $1.pitch }
+        var a = 0.0, b = 0.0
+        for f in loud.prefix(third) { a += f.pitch }
+        for f in loud.suffix(third) { b += f.pitch }
         bend = b / max(1, a)
     }
 

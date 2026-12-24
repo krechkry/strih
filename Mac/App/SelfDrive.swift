@@ -229,8 +229,8 @@ enum SelfDrive {
         case "wheel":   // "wheel PLACE -> 12 [cmd] [x 5]": the wheel over something
             let parts = rest.components(separatedBy: " -> "), p = try at(parts[0]), more = parts[1].split(separator: " ").map(String.init)
             guard let v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)),
-                  let c = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(more[0])!, wheel2: Int32(more.last!) ?? 0, wheel3: 0) else { throw EditError("nothing there") }
-            if more.contains("cmd") { c.flags = .maskCommand }
+                  let c = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(more[0])!, wheel2: more.count > 1 ? Int32(more.last!) ?? 0 : 0, wheel3: 0) else { throw EditError("nothing there") }
+            for (k, f) in [("cmd", CGEventFlags.maskCommand), ("alt", .maskAlternate), ("shift", .maskShift)] where more.contains(k) { c.flags = f }
             let at = w.convertPoint(toScreen: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y))
             c.location = CGPoint(x: at.x, y: (NSScreen.screens.first?.frame.height ?? 0) - at.y)
             guard let e = NSEvent(cgEvent: c) else { throw EditError("no wheel") }
@@ -339,13 +339,14 @@ enum SelfDrive {
         }
         guard let s = Desk.shared.session, let v = s.zoom.view else { throw EditError("no timeline") }
         let o = v.convert(CGPoint.zero, to: w.contentView), top = CGPoint(x: o.x, y: w.contentView!.isFlipped ? o.y : w.contentView!.bounds.height - o.y)
-        func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y - (y > TimelineView.ruler ? v.oy : 0)) }
+        func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y) }
         let video = v.rows.first { $0.kind == .pic(1) }!, highest = v.rows.first { $0.kind.isPic }!, lowest = v.rows.last!
+        let mid = v.top(video) + min(30, video.h * 0.6)
         let clips = v.items.filter { $0.kind == .pic(1) }.sorted { $0.start < $1.start }
         switch first {
-        case "clip": let i = clips[Int(n[0]) - 1]; return spot(i.start + (i.end - i.start) * (n.count > 1 ? n[1] : 0.5), video.y + 30)
-        case "edge": let i = clips[Int(n[0]) - 1]; return w0[2] == "start" ? spot(i.start, video.y + 30, 5) : spot(i.end, video.y + 30, -5)
-        case "cut": return spot(clips[Int(n[0]) - 1].end, video.y + 30)
+        case "clip": let i = clips[Int(n[0]) - 1]; return spot(i.start + (i.end - i.start) * (n.count > 1 ? n[1] : 0.5), mid)
+        case "edge": let i = clips[Int(n[0]) - 1]; return w0[2] == "start" ? spot(i.start, mid, 5) : spot(i.end, mid, -5)
+        case "cut": return spot(clips[Int(n[0]) - 1].end, mid)
         case "time": return spot(n[0], 12)
         case "join", "diamond", "bend", "plus", "slipoff":   // "join 1 start", "diamond 2", "bend 3 2" (clip, point), "plus all"
             guard let q = v.place(of: "\(first)", n.map { Int($0) }, "\(w0.last ?? "")") else { throw EditError("not on the timeline: \(t)") }
@@ -354,15 +355,21 @@ enum SelfDrive {
             guard let q = v.strip.place(Int(n[0]), edge: w0.last == "start") else { throw EditError("no such part: \(t)") }
             return CGPoint(x: top.x + q.x, y: top.y + TimelineView.ruler + q.y)
         case "track":
-            let y: CGFloat = switch w0.last { case "over": highest.y - 20; case "under": lowest.y + lowest.h + 14; default: video.y + 30 }
+            let y: CGFloat = switch w0.last { case "over": v.top(highest) - 20; case "under": v.top(lowest) + lowest.h + 14; default: mid }
             return spot(n[0], y)
+        case "line": return CGPoint(x: top.x + (n.first ?? 300), y: top.y + v.split)   // between pictures and sounds, "line 40": in the heads
+        case "head", "headedge":   // "head V2": the name of a track, "headedge V2": what changes its height
+            guard w0.count > 1, let r = v.rows.first(where: { $0.kind.key == w0[1] }) else { throw EditError("no such track: \(t)") }
+            return CGPoint(x: top.x + 30, y: top.y + v.top(r) + (first == "head" ? r.h / 2 : r.kind.isSound ? r.h : 0))
         case "V", "A":   // "V 2 3.5": the track V2 at 3.5 s
             let kind: TimelineView.Kind = first == "V" ? .pic(Int(n[0])) : .sound(Int(n[0]))
             guard let r = v.rows.first(where: { $0.kind == kind }) else { throw EditError("no such track: \(t)") }
-            return spot(n[1], r.y + r.h * 0.6)
+            return spot(n[1], v.top(r) + r.h * 0.6)
         case "item":   // the n-th thing on the k-th row
-            let row = v.items.filter { $0.row == Int(n[0]) - 1 && !$0.isGap }.sorted { $0.start < $1.start }, i = row[Int(n[1]) - 1]
-            return spot(i.start + (i.end - i.start) * (n.count > 2 ? n[2] : 0.5), v.rows[i.row].y + v.rows[i.row].h / 2, w0.contains("start") ? 4 : w0.contains("end") ? -4 : 0)
+            let row = v.items.filter { $0.row == Int(n[0]) - 1 && !$0.isGap }.sorted { $0.start < $1.start }
+            guard row.indices.contains(Int(n[1]) - 1) else { throw EditError("nothing there: \(t)") }
+            let i = row[Int(n[1]) - 1]
+            return spot(i.start + (i.end - i.start) * (n.count > 2 ? n[2] : 0.5), v.top(v.rows[i.row]) + v.rows[i.row].h / 2, w0.contains("start") ? 4 : w0.contains("end") ? -4 : 0)
         default: throw EditError("no such place: \(t)")
         }
     }
