@@ -11,6 +11,7 @@ Krystof chce na Macu stejné možnosti, rozsahy a výchozí hodnoty jako v 1.5.2
 - Vypnutí Auto mixu vrátí hlasitosti, jaké byly před prvním vyrovnáním, jako na iPhonu. Dřív na Macu zůstaly.
 - Audio FX jde na Macu slyšet už při najetí myší, bez zásahu do projektu. Na iPhonu to nejde, prst nenajíždí.
 - Průběh hlasitosti s body v čase není ani na iPhonu, takže se nestavěl.
+
 ## 2026-12-25: Mac 2.0, titulky, texty a GIFy (Mac / 2.0 / 16)
 - Titulky na jeden řádek nespojují konec věty se začátkem další, i když je řádek pak kratší. Výjimka: slovo, které by jen probliklo (pod 0,3 s), zůstane u věty za ním. Platí pro iPhone, Mac i Android, titulky na dva řádky se nemění.
 - Překlad je stejný motor jako na iPhonu (modely Mozilly na Macu), žádný server. Stahuje se jen po kliknutí na tlačítko s velikostí. Claude jazyk stáhnout nesmí, řekne si o to člověku.
