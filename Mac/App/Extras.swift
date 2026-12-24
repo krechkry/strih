@@ -24,6 +24,7 @@ extension ShapeMenu {
         [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")),
          Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Cinema 21:9", "Kino 21:9"))]
     }
+    static func name(_ c: Canvas) -> String { all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? c.label }
 }
 
 extension Session {
@@ -78,6 +79,14 @@ extension Session {
             out.append(SmallTool(id: "shape.\(n)", group: .frame, title: Tool.shape.name + ": " + o.name, words: "aspect ratio format pomer stran \(Int(o.w)):\(Int(o.h)) reels", icon: Tool.shape.icon, under: L("Shape of the video", "Formát videa"), short: o.name,
                              isOn: abs(o.w / o.h - p.canvas.aspect) < 0.005, apart: true) { [self] in shape(o.w, o.h) })
         }
+
+        let timelines = L("Timelines", "Timeliny"), alone = tabs.count < 2 ? L("There is only one timeline", "Timeline je jen jedna") : nil
+        out.append(SmallTool(id: "line.new", group: .frame, title: L("New timeline…", "Nová timeline…"), words: "timeline sequence sekvence short reels kopie copy pomer stran varianta verze", icon: "plus.rectangle.on.rectangle", under: timelines, short: L("New…", "Nová…"), apart: true) { [self] in adding = true })
+        out.append(SmallTool(id: "line.copy", group: .frame, title: L("Duplicate this timeline", "Duplikovat tuhle timeline"), words: "timeline sequence sekvence duplikovat kopie copy", icon: "plus.square.on.square", under: timelines, short: L("Duplicate", "Duplikovat")) { [self] in copyTimeline(again: true) })
+        out.append(SmallTool(id: "line.next", group: .frame, title: L("Next timeline", "Další timeline"), words: "timeline sequence sekvence prepnout switch dalsi", icon: "arrow.right.square", under: timelines, short: L("Next", "Další"), why: alone) { [self] in
+            if let k = tabs.firstIndex(where: { $0.id == timeline }) { see(tabs[(k + 1) % tabs.count].id) }
+        })
+        out.append(SmallTool(id: "line.drop", group: .frame, title: L("Delete this timeline", "Smazat tuhle timeline"), words: "timeline sequence sekvence smazat delete odstranit", icon: "trash", under: timelines, short: L("Delete", "Smazat"), why: alone) { [self] in delete(timeline: timeline) })
 
         // (the look is taken from one clip, the picked one or the one that is seen, and goes on all or on those in the marked part)
         let here = p.looks(atHand), every = part.map { Set(pictures(in: $0).map(\.id)) } ?? Set(p.footage.map(\.clip.id)).subtracting(p.locked)

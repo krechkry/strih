@@ -135,7 +135,8 @@ final class Stage {
     static func size(_ c: Canvas) -> CGSize { c.size(shortSide: 1080) }
 
     /// The project as it is now. `at`: where the playhead goes with it.
-    func show(_ p: Project, at: Double? = nil) {
+    func show(_ all: Project, at: Double? = nil) {
+        let p = all.alone
         shown = p
         if held { heldAt = at ?? heldAt; return }
         Self.put(p)

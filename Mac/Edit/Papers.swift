@@ -11,22 +11,22 @@ enum Papers {
             return k
         }
         guard !kinds.isEmpty else { throw EditError("\"what\" is a list of \(Kind.allCases.map(\.rawValue).joined(separator: ", "))") }
-        let p = doc.project, tracks = p.captionTracks.filter { !$0.isOff }, to = folder ?? Delivery.folder(of: doc)
+        let p = doc.project, called = Delivery.name(of: doc), tracks = p.captionTracks.filter { !$0.isOff }, to = folder ?? Delivery.folder(of: doc)
         var made: [(name: String, ext: String, text: String)] = []
         for k in kinds {
             if k == .description {
                 guard let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { throw EditError("\"text\" is missing, write the description") }
-                made.append((p.name + " popis", "txt", t + "\n"))
+                made.append((called + " popis", "txt", t + "\n"))
                 continue
             }
             if k == .chapters {
                 guard let c = Chapters(p) else { throw EditError("the video has no parts yet, make them with edit: parts") }
-                made.append((p.name + " kapitoly", "txt", c.text + "\n"))
+                made.append((called + " kapitoly", "txt", c.text + "\n"))
                 continue
             }
             guard !tracks.isEmpty else { throw EditError("there are no captions yet, add them with captions first") }
             for t in tracks {
-                let name = p.name + (tracks.count > 1 ? " (\(t.language))" : "")
+                let name = called + (tracks.count > 1 ? " (\(t.language))" : "")
                 switch k {
                 case .srt: made.append((name, "srt", CaptionExport.srt(t, duration: p.duration)))
                 case .vtt: made.append((name, "vtt", vtt(CaptionExport.srt(t, duration: p.duration))))

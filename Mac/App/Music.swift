@@ -208,7 +208,7 @@ enum PanelDrag: String, CaseIterable {
 extension Session {
     func add(_ item: LibraryItem, at: Double? = nil, lane: Int? = nil) {
         Listen.shared.stop()
-        Task {
+        job {
             do { try await addSound(try await SoundLibrary.shared.whole(item), name: item.displayTitle, music: item.isMusic, at: at, lane: lane) }
             catch { Desk.shared.say(inWords(error), bad: true) }
         }
@@ -219,7 +219,7 @@ extension Session {
         o.allowedContentTypes = [.audio, .movie]
         o.prompt = L("Add", "Přidat")
         guard o.runModal() == .OK, let u = o.url else { return }
-        Task { do { try await addSound(u, name: u.deletingPathExtension().lastPathComponent, music: nil) } catch { Desk.shared.say(inWords(error), bad: true) } }
+        job { do { try await addSound(u, name: u.deletingPathExtension().lastPathComponent, music: nil) } catch { Desk.shared.say(inWords(error), bad: true) } }
     }
 
     /// Music goes under the whole video or the marked part, a sound to the playhead. `music` nil: by its length. `at`: where the hand let
@@ -256,7 +256,7 @@ extension Session {
         if off { return levelOff() }
         leveling = true
         let p = p, r = how == nil ? part : nil, spoken = doc.spoken
-        Task {
+        job {
             defer { leveling = false }
             do {
                 let m: AutoMixState = if let how, !whole, let old = p.autoMix { try await Mixing.again(p, old, how, spoken: spoken) }
@@ -287,7 +287,7 @@ extension Session {
         var q = p
         q.autoMix = m
         leveling = true
-        Task { [q] in
+        job { [q] in
             defer { leveling = false }
             let d = await Self.ducks(q, doc.spoken)
             guard p.autoMix == old, change(L("Leveling off in the marked part", "Vypnout vyrovnání v označeném úseku"), { $0.autoMix = m; $0.autoMix?.ducks = d ?? [] }) else { return }

@@ -38,7 +38,7 @@ struct EditorView: View {
                 Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 206...700)
                 ToolBar(s: s)
                 ZStack {
-                    TimelineHost(s: s)
+                    TimelineHost(s: s).id(s.timeline)
                     if s.p.clips.isEmpty && s.p.overlays.isEmpty && !s.waitsForCameras {
                         Text(L("Drop footage here, or press \"+\" on a shot", "Přetáhni sem záběry, nebo na záběru klikni na plus"))
                             .font(.system(size: 14)).foregroundStyle(Ink.faint).allowsHitTesting(false)
@@ -103,7 +103,7 @@ struct TopBar: View {
                     Text(s.saved ? L("Saved", "Uloženo") : L("Saving…", "Ukládám…")).font(.system(size: 10.5)).foregroundStyle(Ink.faint)
                 }.padding(.trailing, 4)
                 ShapeMenu(s: s)
-                Spacer(minLength: 20).allowsHitTesting(false)
+                TimelineTabs(s: s).layoutPriority(-1)
                 if !s.picks.isEmpty || !s.aside.isEmpty {
                     Button(L("Clips from the interview", "Klipy z rozhovoru")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).help(L("Back to the text with what is marked", "Zpátky k textu s označenými místy"))
                 }

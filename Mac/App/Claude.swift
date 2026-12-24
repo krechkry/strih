@@ -98,7 +98,7 @@ final class ClaudeLink {
             return
         }
         guard !s.stage.playing else { return }
-        var h = InHand(project: s.id, playhead: (s.stage.time * 1000).rounded() / 1000, selected: s.picked.sorted { $0.uuidString < $1.uuidString }, range: s.range.map { [$0.lowerBound, $0.upperBound] })
+        var h = InHand(project: s.id, playhead: (s.stage.time * 1000).rounded() / 1000, selected: s.picked.sorted { $0.uuidString < $1.uuidString }, range: s.range.map { [$0.lowerBound, $0.upperBound] }, timeline: s.timeline)
         if let was = inHand { h.at = was.at }
         guard h != inHand else { return }
         h.at = Date()
@@ -317,13 +317,12 @@ extension Session {
             if l.what.hasPrefix("back to "), let v = doc.versions.first(where: { l.what.hasPrefix("back to \($0.id),") }) { log.removeAll { $0.rev > v.rev } }
             log.append(l)
         }
-        let last = doc.undoStack.last.flatMap { u in doc.log.last { $0.rev == u.rev } }?.job
         return doc.jobs.reversed().compactMap { j in
             let l = log.filter { $0.job == j.id }
             guard let at = l.last?.at else { return nil }
             var parts: [String] = []
             for x in l where x.what != j.title && !parts.contains(x.what) { parts.append(x.what) }
-            return Done(id: j.id, title: j.title, parts: parts, at: at, version: doc.versions.first { $0.id == j.version }, isLast: j.id == last)
+            return Done(id: j.id, title: j.title, parts: parts, at: at, version: doc.versions.first { $0.id == j.version }, isLast: doc.canUndo(job: j.id))
         }
     }
 
@@ -462,7 +461,7 @@ struct ClaudePanel: View {
                     if !done.isEmpty { title(L("Done", "Hotovo")) }
                     ForEach(done) { d in
                         row(d.title, d.parts, d.at) {
-                            if d.isLast { Button(L("Undo", "Vrátit")) { s.undo() }.buttonStyle(Plain()) } else if let v = d.version {
+                            if d.isLast { Button(L("Undo", "Vrátit")) { s.step { try $0.undo(job: d.id) } }.buttonStyle(Plain()) } else if let v = d.version {
                                 Button(L("Undo up to here", "Vrátit až sem")) { s.goBack(to: v) }.buttonStyle(Plain()).help(L("The project as it was before this. What came later goes too.", "Projekt, jaký byl předtím. Zmizí i to, co přišlo potom."))
                             }
                         }

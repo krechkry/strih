@@ -242,10 +242,14 @@ struct ProjectDoc: Codable {
     /// The timeline everything here works on: `project` holds it. Another one is held by `look(at:)`, that is no change.
     var timeline: UUID { project.timelineID }
     /// Something done, locked or proposed belongs to the timeline that is held now.
-    private func isHere(_ on: UUID?) -> Bool { (on ?? project.id) == timeline }
+    func isHere(_ on: UUID?) -> Bool { (on ?? project.id) == timeline }
 
     @discardableResult
     mutating func look(at id: UUID) -> Bool { project.hold(id) }
+    /// This project once for every timeline with something on it, each held in turn.
+    var whole: [ProjectDoc] {
+        project.timelineIDs.compactMap { id in var d = self; d.look(at: id); return d.project.clips.contains { !$0.isOff } ? d : nil }
+    }
     /// The first one, as the project lies in its file.
     mutating func lookAtFirst() { project.holdFirst() }
 
@@ -599,6 +603,14 @@ struct ProjectDoc: Codable {
         d.look(at: here)
         self = d
     }
+    /// Nothing was done since on any timeline it touched.
+    func canUndo(job j: String) -> Bool {
+        let mine = undoStack.filter { job(at: $0.rev) == j }
+        return !mine.isEmpty && mine.allSatisfy { s in
+            let on = s.mark.about == nil ? s.mark.on : s.mark.drops == true ? s.mark.about! : timeline
+            return lastJob(on: on) == j
+        }
+    }
     /// The job of the last step on a timeline.
     func lastJob(on id: UUID) -> String? { undoStack.last { $0.shows(on: id) }.flatMap { job(at: $0.rev) } }
 
@@ -909,6 +921,8 @@ struct ProjectDoc: Codable {
     /// The thing with this short name.
     func id(_ name: String) throws -> UUID {
         guard let id = names.first(where: { $0.value == name })?.key else { throw EditError("there is no \(name)") }
+        func has(_ p: Project) -> Bool { p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } || p.audio.contains { $0.id == id } || p.captionTracks.contains { $0.cues.contains { $0.id == id } } }
+        if project.hasMoreTimelines, !has(project), let other = project.timelines?.others.first(where: { has($0.video) }) { throw EditError("\(name) is on another timeline, \"\(other.tab.name)\"") }
         return id
     }
 

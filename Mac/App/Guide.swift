@@ -434,7 +434,7 @@ extension Session {
     func waitForTalk() {
         waitsForTalk = true
         let files = Preparing.files(shots.filter { $0.kind == .video }), key = p.timingKey
-        talkTask = Task {
+        talkTask = job {
             while waitsForTalk, !files.allSatisfy({ (Ready.isHeard($0) && !Footage.isMute($0)) || Ready.shared.trouble[$0.media] != nil }) {
                 do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
             }

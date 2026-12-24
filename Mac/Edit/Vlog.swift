@@ -56,7 +56,7 @@ enum Vlog {
 
     /// Shots without speech that aren't in the video.
     static func free(_ films: [Film], in p: Project) -> [Film] {
-        let used = p.mediaFiles
+        let used = p.ownFiles
         return films.filter { !used.contains($0.media) && !talks($0) && ($0.still || $0.length > 1) }
     }
 

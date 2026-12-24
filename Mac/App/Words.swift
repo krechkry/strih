@@ -45,7 +45,7 @@ final class WordsJob {
         // (what is only read, for cutting by it, isn't shown in the picture)
         let hidden = s.p.rig != nil && s.captions?.disabled != false, talk = s.start == .talk || hidden
         state = .runs(L("Getting ready…", "Připravuju…"), nil)
-        task = Task { [weak s] in
+        task = s.job { [weak s] in
             do {
                 let words = try await Self.hear(was, scope, language: language, names: names) { [weak self] p in
                     guard let self, !Task.isCancelled else { return }

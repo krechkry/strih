@@ -13,6 +13,8 @@ struct InHand: Codable, Equatable {
     var selected: [UUID] = []
     /// A marked stretch of the timeline, from and to.
     var range: [Double]?
+    /// The timeline that is open there.
+    var timeline: UUID?
     var at = Date()
     /// The program with the window.
     var pid = getpid()
@@ -30,12 +32,16 @@ struct InHand: Codable, Equatable {
     /// For a model. Names of things that are gone are left out.
     func text(_ doc: ProjectDoc) -> String {
         let names = selected.compactMap { doc.names[$0] }
-        var out = "The person has this project open, playhead at \(playhead.short) s"
+        let there = timeline.flatMap { doc.project.tab($0) }, open = doc.project.hasMoreTimelines ? there.map { " on the timeline \"\($0.name)\"" } ?? "" : ""
+        var out = "The person has this project open\(open), playhead at \(playhead.short) s"
         if let r = range, r.count == 2 { out += ", marked \(r[0].short)-\(r[1].short) s" }
         return out + ", selected: " + (names.isEmpty ? "nothing" : names.joined(separator: ", "))
     }
     /// The marked stretch.
-    var marked: ClosedRange<Double>? { range.flatMap { $0.count == 2 && $0[0] < $0[1] ? $0[0]...$0[1] : nil } }
+    var marked: ClosedRange<Double>? { stretch }
+    /// The same, when it is a stretch of the timeline `doc` holds.
+    func marked(on doc: ProjectDoc) -> ClosedRange<Double>? { timeline == nil || timeline == doc.timeline ? stretch : nil }
+    private var stretch: ClosedRange<Double>? { range.flatMap { $0.count == 2 && $0[0] < $0[1] ? $0[0]...$0[1] : nil } }
 }
 
 /// What a connected model is doing, for the window. One file for a model and project, the newest thing it did.

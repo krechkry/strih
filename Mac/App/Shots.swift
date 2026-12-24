@@ -93,6 +93,9 @@ struct ShotList: Codable {
     var marked: [Double]?
     /// How high single tracks are, and where the line between pictures and sounds is.
     var heights: [String: Double]?, line: Double?
+    /// The timeline that was open, all of the above belongs to it, and how the others were left.
+    var on: UUID?, rest: [UUID: Left]?
+    struct Left: Codable { var marked: [Double]?, heights: [String: Double]?, line: Double?, picks: [Pick]? }
 
     static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }

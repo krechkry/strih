@@ -33,7 +33,7 @@ final class RigJob {
         let hear = L("Listening to what every camera and microphone hears…", "Poslouchám, co slyší každá kamera a každý mikrofon…"), lay = L("Lining them up by the sound…", "Srovnávám je podle zvuku…")
         state = .runs(hear, 0)
         s.stage.pause()
-        task = Task { [weak s] in
+        task = s.job { [weak s] in
             do {
                 let parts = try await RigAlign.align(files, known: base, url: { Paths.mediaURL($0) }) { step in
                     Task { @MainActor [weak self] in
@@ -90,7 +90,7 @@ extension Session {
     /// Footage in the project that isn't in the podcast and nobody said it shouldn't be.
     var moreForPodcast: [Shot] {
         guard p.isPodcast, !waitsForCameras else { return [] }
-        let used = Set(p.rig?.parts.map(\.file) ?? []).union(p.mediaFiles)
+        let used = Set(p.rig?.parts.map(\.file) ?? []).union(p.ownFiles)
         return shots.filter { $0.kind != .photo && !used.contains($0.file) }
     }
     /// The person doesn't want this recording in the podcast. It stays in the footage.
@@ -110,7 +110,7 @@ extension Session {
         guard o.runModal() == .OK else { return }
         let files = Bringing.files(o.urls).filter { Bringing.kind($0) != .photo }
         guard !files.isEmpty else { return }
-        Task {
+        job {
             let new = await Desk.shared.bring(files).filter { x in p.rig?.parts.contains { $0.file == x.file } != true }
             guard !new.isEmpty else { return }
             add(new)
@@ -133,7 +133,7 @@ extension Session {
     func settle(_ part: Rig.Part) {
         guard let at = p.triedOut(part.file), let g = p.rig?.parts.filter({ $0.at != nil }).max(by: { ($0.heard ? 1 : 0, $0.length) < ($1.heard ? 1 : 0, $1.length) }) else { return }
         let made = shots.first { $0.file == part.file }?.whole
-        Task {
+        job {
             let near = await RigAlign.nudge(part, at: at, to: g) { Paths.mediaURL($0) }
             change(L("Line up by hand", "Srovnat ručně"), settled: true) { $0.settle(part.file, at: near?.at ?? at, rate: near?.rate ?? 1, rests: near?.rests, made: made) }
         }
@@ -236,7 +236,7 @@ final class SwitchJob {
         if isKnown(rig), let talk { if apply { s.switchBy(talk, pace) }; return }
         let who = L("Finding out who speaks when…", "Zjišťuju, kdo kdy mluví…"), eyes = L("Looking who is on which camera…", "Dívám se, kdo je na které kameře…")
         state = .runs(who, 0)
-        task = Task { [weak s] in
+        task = s.job { [weak s] in
             do {
                 var t = try await RigTalk.byMics(rig, url: { Paths.mediaURL($0) }) { f in Task { @MainActor [weak self] in if let self, runs { state = .runs(who, f * 0.5) } } }
                 if t == nil {

@@ -107,6 +107,9 @@ enum Delivery {
         return movies.appendingPathComponent(folderName, isDirectory: true)
     }
 
+    /// What a file of it is called: like the project, and like the timeline when there are more.
+    static func name(of doc: ProjectDoc) -> String { doc.project.name + (doc.project.hasMoreTimelines ? " " + doc.project.timelineName : "") }
+
     /// A name nothing has yet: "Klub.mp4", "Klub 2.mp4".
     static func free(_ name: String, _ ext: String, in folder: URL) -> URL {
         var clean = name.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.newlines).union(.controlCharacters)).joined(separator: " ").trimmingCharacters(in: .whitespaces)
@@ -150,7 +153,7 @@ enum Delivery {
 
     /// `note`: what it waits for or does again, "" when there is nothing to say.
     static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, note: (String) -> Void = { _ in }, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
-        var p = doc.project
+        var p = doc.project.alone
         guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
         // (a video with a hole in it is worse than none)
         if let why = Reading.note(await Reading.check(p), doc) { throw EditError("the video was not made, some footage can't be read. " + why) }
@@ -165,7 +168,7 @@ enum Delivery {
         s.bitrateMbps = small?.mbps ?? Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
         let to = folder ?? Self.folder(of: doc)
         try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
-        let out = try await Drawing.alone(.init(video: p.name, claude: true), waits: { note($0 ?? "") }) {
+        let out = try await Drawing.alone(.init(video: name(of: doc), claude: true), waits: { note($0 ?? "") }) {
             func film() async throws -> URL { try await Self.film(p, s, stuck: { note(Self.again) }, progress: progress) }
             var made = try await film()
             // (the rate is only a wish to the encoder: grain and trees can take more)
@@ -176,7 +179,7 @@ enum Delivery {
                 s.bitrateMbps *= mobileBytes / bytes * 0.92
                 made = try await film()
             }
-            let out = free(p.name + size.suffix, "mp4", in: to)
+            let out = free(name(of: doc) + size.suffix, "mp4", in: to)
             try FileManager.default.moveItem(at: made, to: out)
             return out
         }

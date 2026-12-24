@@ -159,9 +159,30 @@ struct DocText {
         return "in the list of footage: " + (list.isEmpty ? "folders" : list.prefix(20).joined(separator: ", ") + (list.count > 20 ? " and \(list.count - 20) more" : ""))
     }
 
+    /// Which timeline this is, when there are more: "timeline "Short" (others: "Horizontal"), ".
+    var row: String {
+        guard doc.project.hasMoreTimelines else { return "" }
+        return "timeline \"\(doc.project.timelineName)\" (the others: \(doc.project.tabs.filter { $0.id != doc.timeline }.map { "\"\($0.name)\"" }.joined(separator: ", "))), "
+    }
+    /// "on the timeline "Short", ".
+    var place: String { doc.project.hasMoreTimelines ? "on the timeline \"\(doc.project.timelineName)\", " : "" }
+
+    /// All of them, a line for each.
+    func timelines(open: UUID? = nil) -> String {
+        doc.project.tabs.enumerated().map { k, t in
+            let v = doc.project.holding(t.id) ?? doc.project
+            var l = "\(k + 1). \"\(t.name)\" \(v.canvas.label), \(v.duration.short) s, \(v.clips.filter { !$0.isGap }.count) clips"
+            if t.id == doc.timeline { l += ", you work on this one" }
+            if t.id == open { l += ", the person has it open" }
+            if k == 0 { l += ", the one a phone shows" }
+            return l
+        }.joined(separator: "\n")
+    }
+
     func log(since: Int) -> String {
         let l = doc.log.filter { $0.rev > since }
-        return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who)): \($0.what)\($0.undone ? " (taken back)" : "") [\([touched($0.touches), $0.tidied.map(tidied) ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))]" }.joined(separator: "\n")
+        func place(_ x: ProjectDoc.LogLine) -> String { doc.project.hasMoreTimelines ? doc.project.tab(x.on ?? doc.project.id).map { " on \"\($0.name)\"" } ?? " on a timeline that is gone" : "" }
+        return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who))\(place($0)): \($0.what)\($0.undone ? " (taken back)" : "") [\([touched($0.touches), $0.tidied.map(tidied) ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))]" }.joined(separator: "\n")
     }
 
     var versions: String {

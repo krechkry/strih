@@ -411,4 +411,96 @@ final class TimelineRowTests: XCTestCase {
         XCTAssertEqual(a.video.duration, 7, accuracy: 0.02)
         do { _ = try await NewTimeline.copy(of: d, part: 50...60); XCTFail("nothing is there") } catch {}
     }
+
+    // MARK: A model
+
+    private func model() -> Assistant { Assistant(store: store, client: "tester") }
+
+    func testAModelMakesAShort() async throws {
+        let m = model(), d = EditTests.doc(), id = d.project.id, name = id.uuidString
+        try store.add(d)
+        let alone = try await m.timelines(["project": name])
+        XCTAssertEqual(alone, "1. \"Na výšku\" 9:16, 30.00 s, 3 clips, you work on this one, the one a phone shows")
+        var said = try await m.timelines(["project": name, "new": "part", "from": 5, "to": 12, "name": "Nejlepší moment", "job": "Shorty"])
+        XCTAssertTrue(said.contains("\"Nejlepší moment\" 9:16, 7.00 s, 2 clips, you work on this one"), said)
+        // it goes on with the new one
+        said = try await m.edit(["project": name, "job": "Shorty", "title": "tišší", "edits": [["do": "volume", "clip": "all", "to": 0.5]]])
+        XCTAssertTrue(said.contains("on the timeline \"Nejlepší moment\", 7.00 s"), said)
+        var now = try await store.copy(id)
+        XCTAssertEqual(now.project.clips.map(\.volume), [1, 1, 1], "the long cut is as it was")
+        XCTAssertEqual(now.project.timelines?.others[0].video.clips.map(\.volume), [0.5, 0.5])
+        // a clip of the other one by its name: it hears where it is
+        do { _ = try await m.edit(["project": name, "job": "Shorty", "title": "x", "edits": [["do": "volume", "clip": "c1", "to": 0]]]); XCTFail("on another one") } catch {
+            XCTAssertTrue((error as? EditError)?.text.contains("c1 is on another timeline, \"Na výšku\"") == true, "\(error)")
+        }
+        said = try await m.edit(["project": name, "timeline": "Na výšku", "job": "Shorty", "title": "x", "edits": [["do": "volume", "clip": "c1", "to": 0]]])
+        XCTAssertTrue(said.contains("on the timeline \"Na výšku\""), said)
+        let logged = try await store.copy(id)
+        XCTAssertTrue(DocText(doc: logged).log(since: 0).contains("tester on \"Nejlepší moment\": tišší"))
+        // another program begins where the person is
+        try InHand(project: id, playhead: 0, range: [0, 2], timeline: now.project.timelines?.others[0].id).write(store)
+        let other = Assistant(store: store, client: "other"), look = try await other.copy(["project": name])
+        XCTAssertEqual(look.project.timelineName, "Nejlepší moment")
+        XCTAssertTrue(DocText(doc: look).row.hasPrefix("timeline \"Nejlepší moment\" (the others: \"Na výšku\")"))
+        XCTAssertNotNil(InHand.now(id, store)?.marked(on: look))
+        now.look(at: id)
+        XCTAssertNil(InHand.now(id, store)?.marked(on: now), "marked on another one")
+        try? FileManager.default.removeItem(at: InHand.url(store))
+        // the person takes the whole task back
+        try await store.session(id) { d in
+            let j = try XCTUnwrap(d.jobs.last?.id)
+            XCTAssertTrue(d.canUndo(job: j))
+            try d.undo(job: j)
+            XCTAssertNil(d.project.timelines)
+            XCTAssertEqual(d.project.clips[0].volume, 1)
+        }
+        // where everything waits for the person it can't make any
+        try store.allow(id, "tester", Access(see: .frames, trust: .ask))
+        do { _ = try await m.timelines(["project": name, "new": "empty"]); XCTFail("it waits") } catch { XCTAssertTrue((error as? EditError)?.text.contains("waits for the person") == true) }
+        XCTAssertTrue(m.tools.contains { $0.name == "timelines" })
+    }
+
+    func testCommands() async throws {
+        let d = EditTests.doc(), id = d.project.id.uuidString
+        try store.add(d)
+        func run(_ a: String...) async throws -> String { try await BombocutTool.run(a, store: store, person: true) }
+        var said = try await run("timelines", id, "new", "part", "--from", "0", "--to", "10", "--canvas", "1:1", "--name", "Kostka")
+        XCTAssertTrue(said.contains("2. \"Kostka\" 1:1, 10.00 s"), said)
+        said = try await run("timelines", id, "rename", "Kostka", "--name", "Krátká")
+        XCTAssertTrue(said.contains("\"Krátká\""), said)
+        said = try await run("look", id, "--timeline", "Krátká")
+        XCTAssertTrue(said.contains("timeline \"Krátká\"") && said.contains("1:1, 10.00 s"), said)
+        said = try await run("edit", id, "[{\"do\":\"volume\",\"clip\":\"all\",\"to\":0.1}]", "--timeline", "2")
+        let now = try await store.copy(d.project.id)
+        XCTAssertEqual(now.project.clips[0].volume, 1)
+        XCTAssertEqual(now.project.timelines?.others[0].video.clips[0].volume, 0.1)
+        said = try await run("timelines", id, "delete", "Krátká")
+        XCTAssertFalse(said.contains("Krátká"), said)
+    }
+
+    /// Every timeline into a file of its own, in its shape and length, one after another.
+    func testAllOfThemAreMade() async throws {
+        let to = FileManager.default.temporaryDirectory.appendingPathComponent("all-" + UUID().uuidString, isDirectory: true), was = Drawing.lock
+        Drawing.lock = to.appendingPathExtension("lock")
+        defer { try? FileManager.default.removeItem(at: to); try? FileManager.default.removeItem(at: Drawing.lock); Drawing.lock = was }
+        var p = Project(name: "Reka")
+        var c = Clip(mediaFile: try await AssistantTests.movie(), sourceDuration: 8)
+        (c.outPoint, c.aspect) = (2, 9.0 / 16)
+        p.clips = [c]
+        var d = ProjectDoc(p)
+        let t = try await NewTimeline.copy(of: d, part: 0...1, shape: Canvas(ratioW: 16, ratioH: 9))
+        try d.turn(.put(t, at: 1, hold: false), what: "nová")
+        try d.turn(.put(NewTimeline.empty(in: d), at: 2, hold: false), what: "prázdná")
+        let whole = d.whole
+        XCTAssertEqual(whole.map { Delivery.name(of: $0) }, ["Reka Na výšku", "Reka Úsek"], "an empty one isn't made")
+        var out: [URL] = []
+        for x in whole { out.append(try await Delivery.export(x, .preview, to: to).url) }
+        XCTAssertEqual(out.map(\.lastPathComponent), ["Reka Na výšku náhled.mp4", "Reka Úsek náhled.mp4"])
+        var seen: [String] = []
+        for u in out {
+            let a = AVURLAsset(url: u), track = try await a.loadTracks(withMediaType: .video)[0], z = try await track.load(.naturalSize), long = try await a.load(.duration).seconds
+            seen.append("\(Int(z.width))x\(Int(z.height)) \(Int(long.rounded())) s")
+        }
+        XCTAssertEqual(seen, ["720x1280 2 s", "1280x720 1 s"])
+    }
 }

@@ -15,7 +15,8 @@ final class Session {
     let stage = Stage()
     private(set) var doc: ProjectDoc {
         didSet {
-            if oldValue.project.timingKey != doc.project.timingKey { movePicks() }
+            // (marks of another timeline are its own, see `settle(from:)`)
+            if oldValue.timeline == doc.timeline, oldValue.project.timingKey != doc.project.timingKey { movePicks() }
             if oldValue.shelf.names != doc.shelf.names { nameShots() }
             if oldValue.shelf.gone != doc.shelf.gone || !doc.shelf.gone.isEmpty && oldValue.rev != doc.rev { showShots() }
         }
@@ -25,6 +26,10 @@ final class Session {
     private(set) var shots: [Shot]
     /// With what was taken out of the project too: a step back returns it where it was.
     @ObservationIgnored private var every: [Shot]
+    /// How the other timelines were left (see Timelines.swift in this folder).
+    @ObservationIgnored var spots: [UUID: Spot] = [:]
+    /// The timeline a job was started on: what it does when it is done belongs there, wherever the person is by then.
+    @TaskLocal nonisolated static var home: UUID?
 
     /// LUT files came in: the panel lists them again.
     var lutsAdded = 0
@@ -155,6 +160,8 @@ final class Session {
     var aim: Aim?
     /// The list of shapes of the video is open.
     var shaping = false
+    /// The list of new timelines is open.
+    var adding = false
     /// Safe zones of the networks over the picture.
     var guides = false
     /// The caption track in the panel.
@@ -198,7 +205,10 @@ final class Session {
     @ObservationIgnored private(set) var start: Start?
 
     /// The project as it shows now.
-    var p: Project { draft ?? doc.project }
+    var p: Project {
+        if let h = Self.home, h != doc.timeline { return doc.project.holding(h) ?? doc.project }
+        return draft ?? doc.project
+    }
 
     init(_ doc: ProjectDoc, store: DocStore) {
         self.doc = doc
@@ -206,7 +216,7 @@ final class Session {
         id = doc.project.id
         Files.learn(doc)
         var l = ShotList.load(doc.project.id)
-        l.add(missing: doc.project)
+        for v in doc.project.videos { l.add(missing: v) }
         every = l.shots
         shots = l.shots
         picks = (l.picks ?? []).map { k in
@@ -219,6 +229,7 @@ final class Session {
         talk = l.talk == true && !doc.project.isPodcast || !ClipIdea.waiting(doc.project.id, store).isEmpty
         if let m = l.marked, m.count == 2, m[0] < m[1] { range = doc.project.marked(m[0]...m[1]) }
         (heights, line) = (l.heights ?? [:], l.line)
+        spots = (l.rest ?? [:]).mapValues(Spot.init)
         // (the video may have changed without the window, and marks cut out of it are kept too)
         placePicks()
         // (these save the list as they change, so only once all of it is here)
@@ -252,7 +263,9 @@ final class Session {
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {
-        let doc = try await store.copy(id)
+        var doc = try await store.copy(id)
+        // (the timeline the person was on)
+        if let on = ShotList.load(id).on { doc.look(at: on) }
         let s = Session(doc, store: store)
         Files.reach(doc.project.mediaFiles.union(s.shots.map(\.file)))
         Reading.learn(doc)
@@ -309,13 +322,13 @@ final class Session {
     // MARK: Changing
 
     typealias Change = @MainActor (inout ProjectDoc) throws -> Void
-    @ObservationIgnored private var waiting: [Change] = []
+    @ObservationIgnored private var waiting: [(on: UUID, go: Change)] = []
     @ObservationIgnored private var saving = false
     private(set) var saved = true
 
     /// Shows a change without writing it.
     func preview(still: Bool = false, settled: Bool = false, _ body: (inout Project) throws -> Void) {
-        guard export?.running != true else { return }
+        guard export?.running != true, Self.home == nil || Self.home == timeline else { return }
         var q = doc.project
         guard (try? q.edit(still: still, settled: settled, body)) != nil else { return }
         q.musicToEnd(from: doc.project)
@@ -344,7 +357,8 @@ final class Session {
     @discardableResult
     func change(_ what: String, at: Double? = nil, still: Bool = false, settled: Bool = false, _ body: @escaping (inout Project) throws -> Void) -> Bool {
         guard export?.running != true else { return false }
-        draft = nil
+        let there = Self.home.flatMap { $0 == timeline ? nil : $0 }
+        if there == nil { draft = nil }
         let body: (inout Project) throws -> Void = { q in
             let was = q
             try body(&q)
@@ -353,14 +367,15 @@ final class Session {
             if q.tracks != nil { q.applySwitches() }
             if q.isRigged, was.isRigged, !q.isInStep, was.isInStep { throw EditError(Self.together) }
         }
-        let was = p
+        if let there { return change(there, what, still: still, settled: settled, body) }
+        let was = p, here = timeline
         do { try doc.change(what, still: still, settled: settled, body) } catch {
             stage.show(played(p))
             Desk.shared.say(inWords(error), bad: true)
             return false
         }
         if Desk.shared.says?.bad == true { Desk.shared.says = nil }   // it worked now, the old complaint is over
-        after(at) { try $0.change(what, still: still, settled: settled, body) }
+        after(at, on: here) { try $0.change(what, still: still, settled: settled, body) }
         sayGone(was)
         return true
     }
@@ -378,17 +393,55 @@ final class Session {
         let was = doc.rev
         do { try go(&doc) } catch { Desk.shared.say(inWords(error), bad: true); return false }
         guard doc.rev != was else { return false }
-        waiting.append(go)
+        waiting.append((timeline, go))
         save()
         return true
     }
 
-    private func after(_ at: Double? = nil, _ again: @escaping Change) {
-        picked = p.still(picked, cut: cutAt)
-        stage.show(played(p), at: at)
+    /// `on`: the timeline that was seen when it was done.
+    private func after(_ at: Double? = nil, on here: UUID, _ again: @escaping Change) {
+        if timeline != here { settle(from: here) } else {
+            picked = p.still(picked, cut: cutAt)
+            stage.show(played(p), at: at)
+        }
         wantCopies()
-        waiting.append(again)
+        waiting.append((here, again))
         save()
+    }
+
+    /// A change of a timeline the person isn't on now.
+    private func change(_ there: UUID, _ what: String, still: Bool, settled: Bool, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+        var d = doc
+        do {
+            guard d.look(at: there) else { throw EditError(L("The timeline it was for isn't here any more.", "Timeline, pro kterou to bylo, už tu není.")) }
+            try d.change(what, still: still, settled: settled, body)
+        } catch { Desk.shared.say(inWords(error), bad: true); return false }
+        d.look(at: timeline)
+        doc = d
+        waiting.append((there, { try $0.change(what, still: still, settled: settled, body) }))
+        save()
+        return true
+    }
+
+    /// A change of the row of timelines (see Timelines.swift in this folder).
+    @discardableResult
+    func turn(_ t: TimelineTurn, _ what: String) -> Bool {
+        guard export?.running != true else { return false }
+        draft = nil
+        let here = timeline
+        do { try doc.turn(t, what: what) } catch { Desk.shared.say(inWords(error), bad: true); return false }
+        if Desk.shared.says?.bad == true { Desk.shared.says = nil }
+        after(on: here) { try $0.turn(t, what: what) }
+        return true
+    }
+    /// Another timeline is seen. Nothing in the project changes.
+    func see(_ id: UUID) {
+        let here = timeline
+        guard id != here, export?.running != true else { return }
+        draft = nil
+        guard doc.look(at: id) else { return }
+        settle(from: here)
+        wantCopies()
     }
 
     private func save() {
@@ -401,7 +454,10 @@ final class Session {
                 waiting = []
                 do {
                     let d = try await store.session(id) { d in
-                        for c in now { do { try c(&d) } catch { Desk.shared.say(inWords(error), bad: true) } }
+                        for c in now { do {
+                            guard d.look(at: c.on) else { throw EditError(L("This timeline isn't here any more.", "Tahle timeline už tu není.")) }
+                            try c.go(&d)
+                        } catch { Desk.shared.say(inWords(error), bad: true) } }
                         return d
                     }
                     if waiting.isEmpty { take(d) }
@@ -421,7 +477,10 @@ final class Session {
     }
 
     /// What is on the disk, with what someone else did.
-    private func take(_ d: ProjectDoc) {
+    private func take(_ new: ProjectDoc) {
+        var d = new
+        let here = timeline, row = doc.project.timelineIDs, at = row.firstIndex(of: here) ?? 0
+        if !d.look(at: here), let near = (row[..<at].reversed() + row[at...]).first(where: { d.project.timelineIDs.contains($0) }) ?? d.project.timelineIDs.first { d.look(at: near) }
         var theirs = d.project
         theirs.modified = doc.project.modified
         let other = theirs != doc.project
@@ -430,9 +489,9 @@ final class Session {
         if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
         Files.learn(d)
         guard other else { return }
-        picked = p.still(picked, cut: cutAt)
+        if timeline != here { settle(from: here) } else { picked = p.still(picked, cut: cutAt) }
         var l = ShotList(shots: every)
-        l.add(missing: d.project)
+        for v in d.project.videos { l.add(missing: v) }
         every = l.shots
         nameShots()
         showShots()
@@ -441,8 +500,8 @@ final class Session {
         wantCopies()
     }
 
-    var canUndo: Bool { !doc.undoStack.isEmpty || work != nil || AtHand.shared.back(in: self) != nil }
-    var canRedo: Bool { !doc.redoStack.isEmpty }
+    var canUndo: Bool { doc.canUndo || work != nil || AtHand.shared.back(in: self) != nil }
+    var canRedo: Bool { doc.canRedo }
     var undoName: String? { AtHand.shared.back(in: self)?.name ?? doc.undoWhat }
     var redoName: String? { doc.redoWhat }
 
@@ -460,7 +519,9 @@ final class Session {
         guard !isCovered else { return }
         draft = nil
         if Desk.shared.says?.bad != true { Desk.shared.says = nil }   // what was said about the edit isn't true any more
-        do { try go(&doc); after(nil, go) } catch { Desk.shared.say(inWords(error), bad: true) }
+        let here = timeline
+        do { try go(&doc); after(on: here, go) } catch { Desk.shared.say(inWords(error), bad: true) }
+        guard timeline == here else { return }
         // (unless another part was marked since)
         if let was = spans[p.spanKey], range == nil || spans.values.contains(range) { range = was }
     }
@@ -497,7 +558,7 @@ final class Session {
     /// Claude can use everything that is in the list.
     private func tellShots() {
         let list = shots.map(\.listed)
-        waiting.append { $0.know(list) }
+        waiting.append((timeline, { $0.know(list) }))
         save()
         Preparing.take(Preparing.worth(shots, p))
     }
@@ -508,6 +569,11 @@ final class Session {
         var l = ShotList(shots: every, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
         l.marked = range.map { [$0.lowerBound, $0.upperBound] }
         (l.heights, l.line) = (heights.isEmpty ? nil : heights, line)
+        if doc.project.timelines != nil {
+            l.on = timeline
+            let rest = spots.filter { doc.project.timelineIDs.contains($0.key) && $0.key != timeline }.mapValues(\.kept)
+            l.rest = rest.isEmpty ? nil : rest
+        }
         l.save(id)
     }
     /// (an edge pulled over the ruler changes it many times a second)

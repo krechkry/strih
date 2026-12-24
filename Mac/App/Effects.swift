@@ -433,7 +433,7 @@ extension Session {
         let some = p.footage.map(\.clip).filter { ids.contains($0.id) }
         guard !some.isEmpty else { return }
         hunting = 0
-        Task {
+        job {
             defer { hunting = nil }
             var faces: [UUID: CensorFaceTrack] = [:], eyes: [UUID: CensorEyeTrack] = [:]
             for (n, c) in some.enumerated() {

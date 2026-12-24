@@ -73,6 +73,9 @@ public enum BombocutTool {
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
       organize PROJECT [A1...|@EDITS.json]  the footage in its folders and what is known about it, or changes of that list [--job "..."]
+      timelines PROJECT                     its timelines [new copy|part|empty [--of X] [--from 12 --to 40] [--canvas 9:16] [--name N]]
+                                            [rename X --name N] [delete X]. The other commands take --timeline X,
+                                            export also --timeline all
       undo PROJECT                          one step back (a whole job of a model is one step) [--whole]
       redo PROJECT                          does again what was taken back last
       versions PROJECT                      the versions kept, one before every job of a model
@@ -237,28 +240,34 @@ public enum BombocutTool {
             try await FrameMaker.film(URL(fileURLWithPath: rest[0]), at: try rest.dropFirst(2).map(seconds), longSide: 960).write(to: URL(fileURLWithPath: rest[1]))
             return rest[1]
         }
+        // (`--timeline Short`: another one than the first, "all" for export)
+        let line = option("timeline"), all = what == "export" && line?.lowercased() == "all"
         let p = try store.find(rest.removeFirst())
+        func aim(_ d: inout ProjectDoc) throws { if let line, !all { d.look(at: try d.project.timeline(called: line).id) } }
+        func work<T>(_ body: (inout ProjectDoc) async throws -> T) async throws -> T { try await store.session(p.id) { d in try aim(&d); return try await body(&d) } }
+        func copy() async throws -> ProjectDoc { var d = try await store.copy(p.id); try aim(&d); return d }
+        func ask(_ some: [String: Any]) -> [String: Any] { var x = some; x["project"] = p.id.uuidString; x["timeline"] = line; return x }
         switch what {
-        case "look": return try await store.session(p.id) { doc in
+        case "look": return try await work { doc in
             let t = DocText(doc: doc)
-            return (InHand.now(p.id, store).map { $0.text(doc) + "\n" } ?? "") + "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: true)
+            return (InHand.now(p.id, store).map { $0.text(doc) + "\n" } ?? "") + "\"\(doc.project.name)\" revision \(doc.rev), " + t.row + t.timeline(doc.project, captions: true)
                 + doc.locks.map { "\nlocked \($0.id): \($0.from.short)-\($0.to.short), \($0.why)" }.joined()
                 + doc.proposals.filter(\.open).map { "\nproposal " + t.proposal($0) }.joined()
         }
-        case "log": return try await store.session(p.id) { DocText(doc: $0).log(since: 0) }
+        case "log": return try await work { DocText(doc: $0).log(since: 0) }
         case "check":
-            let length = try option("length").map(seconds), doc = try await store.copy(p.id)
+            let length = try option("length").map(seconds), doc = try await copy()
             return Assistant.list(await Review.timeline(try proposal.map { try doc.result(of: $0).project } ?? doc.project, doc, length: length))
         case "words":
             try need(1)
-            let left = await Ready.shared.wait([try await store.copy(p.id).file(rest[0])], Patience.limit, words: true)
-            return try await store.session(p.id) { doc in
+            let left = await Ready.shared.wait([try await copy().file(rest[0])], Patience.limit, words: true)
+            return try await work { doc in
                 let s = try doc.file(rest[0])
                 if s.words.isEmpty, let n = left ?? Ready.shared.missing([s]) { throw EditError("\(s.name): \(n)") }
                 return s.words.enumerated().map { "\($0.offset + 1)  \($0.element.from.short)-\($0.element.to.short)  \($0.element.text)" }.joined(separator: "\n")
             }
         case "listen":
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 var said = 0
                 for m in Set(doc.project.clips.filter { !$0.still }.map(\.mediaFile)) {
                     guard let c = doc.project.clips.first(where: { $0.mediaFile == m }) else { continue }
@@ -275,14 +284,14 @@ public enum BombocutTool {
             }
         case "frames":
             try need(2)
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 let jpg = try await FrameMaker.sheet(try proposal.map { try doc.result(of: $0).project } ?? doc.project, at: try rest.dropFirst().map(seconds), longSide: 960)
                 try jpg.write(to: URL(fileURLWithPath: rest[0]))
                 return rest[0]
             }
         case "raw":
             try need(2)
-            let doc = try await store.copy(p.id)
+            let doc = try await copy()
             var list: [(url: URL, file: FootageFile, name: String, at: Double?)] = []
             for r in rest.dropFirst() {
                 let q = r.split(separator: "@").map(String.init), s = try doc.file(q[0])
@@ -294,17 +303,22 @@ public enum BombocutTool {
         case "export":
             let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
             guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is \(Delivery.Size.names)") }
-            let made = try await model.export(try await store.copy(p.id), s, to: to, note: { if !$0.isEmpty { tell($0) } })
-            return "\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))"
+            var out: [String] = []
+            let doc = try await copy()
+            for d in all ? doc.whole : [doc] {
+                let made = try await model.export(d, s, to: to, note: { if !$0.isEmpty { tell($0) } })
+                out.append("\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))")
+            }
+            return out.joined(separator: "\n\n")
         case "write":
             let to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
             try need(1)
             let own = rest[0] == "description"
             if own { try need(2) }
-            return try Papers.save(try await store.copy(p.id), own ? ["description"] : rest, text: own ? rest.dropFirst().joined(separator: " ") : nil, to: to).map(\.path).joined(separator: "\n")
+            return try Papers.save(try await copy(), own ? ["description"] : rest, text: own ? rest.dropFirst().joined(separator: " ") : nil, to: to).map(\.path).joined(separator: "\n")
         case "sentences":
             try need(1)
-            return try Papers.sentences(try await store.copy(p.id), rest[0], from: rest.count > 1 ? Int(rest[1]) : nil, to: rest.count > 2 ? Int(rest[2]) : nil)
+            return try Papers.sentences(try await copy(), rest[0], from: rest.count > 1 ? Int(rest[1]) : nil, to: rest.count > 2 ? Int(rest[2]) : nil)
         case "clips":
             try need(2)
             return try await model.clips(["project": p.id.uuidString, "src": rest[0], "clips": try objects(rest[1], "clips")])
@@ -317,7 +331,7 @@ public enum BombocutTool {
             return try await model.organize(rest.isEmpty ? ["project": p.id.uuidString] : ["project": p.id.uuidString, "src": rest])
         case "proposal":
             try need(1)
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 let t = DocText(doc: doc)
                 return t.proposal(try doc.proposal(rest[0])) + "\n" + t.timeline(try doc.result(of: rest[0]).project)
             }
@@ -326,21 +340,32 @@ public enum BombocutTool {
             if rest.isEmpty { throw EditError("the edits are missing: JSON or @FILE.json. help edit lists them all") }
             let list = try objects(rest[0], "edits")
             if !person {
-                var args: [String: Any] = ["project": p.id.uuidString, "edits": list, "title": title ?? "\(list.count) edits"]
+                var args = ask(["edits": list, "title": title ?? "\(list.count) edits"])
                 args["job"] = job
                 args["base"] = base
                 return try await model.edit(args)
             }
-            let input = try await EditInput.read(list, try await store.copy(p.id), marked: InHand.now(p.id, store)?.marked, why: false), steps = input.steps
+            let now = try await copy(), input = try await EditInput.read(list, now, marked: InHand.now(p.id, store)?.marked(on: now), why: false), steps = input.steps
             guard !steps.isEmpty else { return (["nothing was changed"] + input.notes).joined(separator: "\n") }
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 try doc.perform(steps.map(\.command), what: title ?? (steps.count == 1 ? DocText(doc: doc).describe(steps[0].command) : "\(steps.count) edits"), loose: Set(steps.indices.filter { steps[$0].loose }))
                 return "revision \(doc.rev), \(doc.project.duration.short) s" + input.notes.map { "\n\($0)" }.joined()
             }
+        case "timelines":
+            // timelines PROJECT [new copy|part|empty] [--of X] [--from 12 --to 40] [--canvas 9:16] [--name N] [rename X N] [delete X]
+            var x = ask([:])
+            for k in ["of", "canvas", "name", "job"] { if let v = option(k) { x[k] = v } }
+            for k in ["from", "to"] { if let v = option(k) { x[k] = try seconds(v) } }
+            if let verb = rest.first {
+                try need(2)
+                guard ["new", "rename", "delete"].contains(verb) else { throw EditError("timelines PROJECT [new copy|part|empty] [rename X --name N] [delete X]") }
+                x[verb] = rest[1]
+            }
+            return try await model.timelines(x, person: person)
         case "accept":
             try onlyPerson()
             try need(1)
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 let r = try doc.accept(rest[0], rest.count > 1 ? Set(rest.dropFirst()) : nil)
                 return "accepted \(r.done.isEmpty ? "nothing" : r.done.joined(separator: ", ")), revision \(doc.rev), \(doc.project.duration.short) s"
                     + r.problems.sorted { $0.key < $1.key }.map { "\n\($0.key) waits: \($0.value)" }.joined()
@@ -348,40 +373,40 @@ public enum BombocutTool {
         case "reject":
             try onlyPerson()
             try need(1)
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 try doc.reject(rest[0], rest.count > 1 ? Set(rest.dropFirst()) : nil)
                 return DocText(doc: doc).proposal(try doc.proposal(rest[0]))
             }
-        case "versions": return try await store.session(p.id) { DocText(doc: $0).versions }
+        case "versions": return try await work { DocText(doc: $0).versions }
         case "keep":
             try need(1)
             if !person { return try await model.versions(["project": p.id.uuidString, "keep": rest.joined(separator: " ")]) }
-            return try await store.session(p.id) { "kept as \($0.keep(rest.joined(separator: " ")).id)" }
+            return try await work { "kept as \($0.keep(rest.joined(separator: " ")).id)" }
         case "back":
             try need(1)
             if !person { return try await model.versions(["project": p.id.uuidString, "back": rest[0]]) }
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 let (v, old) = try store.saved(rest[0], of: doc)
                 try doc.goBack(to: v, old)
                 return "revision \(doc.rev), \(doc.project.duration.short) s"
             }
         case "undo":
             let whole = flag("whole")
-            if !person { return try await model.undo(["project": p.id.uuidString, "whole": whole]) }
-            return try await store.session(p.id) { doc in "taken back: \(try doc.undo()), revision \(doc.rev)" }
+            if !person { return try await model.undo(ask(["whole": whole])) }
+            return try await work { doc in "taken back: \(try doc.undo()), revision \(doc.rev)" }
         case "redo":
             try onlyPerson()
-            return try await store.session(p.id) { doc in "done again: \(try doc.redo()), revision \(doc.rev)" }
+            return try await work { doc in "done again: \(try doc.redo()), revision \(doc.rev)" }
         case "lock":
             try onlyPerson()
             try need(4)
-            return try await store.session(p.id) { doc in
+            return try await work { doc in
                 try doc.lock(try doc.file(rest[0]).media, try seconds(rest[1]), try seconds(rest[2]), why: rest.dropFirst(3).joined(separator: " ")).id
             }
         case "unlock":
             try onlyPerson()
             try need(1)
-            return try await store.session(p.id) { doc in try doc.unlock(rest[0]); return "unlocked" }
+            return try await work { doc in try doc.unlock(rest[0]); return "unlocked" }
         case "allow":
             try onlyPerson()
             try need(1)

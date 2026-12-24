@@ -182,7 +182,7 @@ extension EditInput {
             out.append(.over(.init(new: UUID(), media: o.media, from: o.from, to: o.to, length: try await whole(s), clip: c.id, at: at, like: try await like(s))))
             notes.append("\(s.name) at \(o.at.short) s of the timeline, over \"\(o.words)\"")
         }
-        let left = films.filter { f in !Vlog.talks(f) && !offers.contains { $0.media == f.media } && !now.mediaFiles.contains(f.media) }
+        let left = films.filter { f in !Vlog.talks(f) && !offers.contains { $0.media == f.media } && !now.ownFiles.contains(f.media) }
         if !left.isEmpty { notes.append("no free place next to the talk of their time for \(left.compactMap { f in some.first { $0.media == f.media }?.name }.joined(separator: ", "))") }
         return (out, notes)
     }

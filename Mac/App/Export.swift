@@ -14,6 +14,8 @@ final class ExportJob {
     var captions = true
     var srt = UserDefaults.standard.bool(forKey: "macExportSRT")
     var part = false
+    /// Every timeline of the project, each into a file of its own.
+    var all = false { didSet { if all != oldValue, let s = Desk.shared.session, name == Self.name(s, all: oldValue) { name = Self.name(s, all: all) } } }
     // its own settings
     var side = 1080
     var fps = 0.0
@@ -29,6 +31,8 @@ final class ExportJob {
     /// How long the marked part is, when only that was made.
     private(set) var partMade: Double?
     private(set) var problem: String?
+    /// Which of more videos is being made: "2 of 3, Short".
+    private(set) var which: String?
     /// What it waits for, or that it tries once more.
     private(set) var note: String?
     private(set) var stopping = false
@@ -37,6 +41,12 @@ final class ExportJob {
     @ObservationIgnored private var began = Date()
 
     init(_ name: String) { self.name = name }
+    /// What the file is called: like the project, and like the timeline when there are more.
+    static func name(_ s: Session, all: Bool) -> String { s.tabs.count > 1 && !all ? "\(s.p.name) \(s.doc.project.timelineName)" : s.p.name }
+    /// Timelines with something in them, in their order.
+    static func videos(_ s: Session) -> [(tab: TimelineTab, video: Project)] {
+        s.tabs.compactMap { t in s.doc.project.holding(t.id).map { (t, $0.alone) } }.filter { x in x.1.duration > 0.1 && (x.1.footage.contains { !$0.clip.isOff } || x.1.overlays.contains { !$0.isOff }) }
+    }
 
     func ready(_ s: Session) {
         part = s.part != nil
@@ -45,63 +55,79 @@ final class ExportJob {
     /// The same picture with or without captions.
     func look(_ s: Session) { Task { picture = await s.stage.picture(side: 1200) } }
 
-    func settings(_ c: Canvas, _ k: Kind? = nil) -> ExportSettings {
-        let k = k ?? kind
+    func settings(_ c: Canvas, _ k: Kind? = nil, short: Int? = nil, rate: Double? = nil) -> ExportSettings {
+        let k = k ?? kind, short = short ?? self.short, rate = rate ?? self.rate
         let side = switch k { case .social: 1080; case .small: 720; case .best: min(2160, max(1080, short)); case .own: self.side }
         let size = c.size(shortSide: side), f = k == .own && fps > 0 ? fps : rate
         var x = ExportSettings(width: Int(size.width), height: Int(size.height), fps: f, hevc: k == .own ? hevc : k == .best && side > 1080)
         x.bitrateMbps = k == .own && mbps > 0 ? mbps : Exporter.autoBitrate(width: x.width, height: x.height, fps: f, hevc: x.hevc) * (k == .small ? 1 : k == .best ? 3 : 2)
         return x
     }
-    func length(_ s: Session) -> Double { part ? s.part?.long ?? s.p.duration : s.p.duration }
-    func bytes(_ s: Session, _ k: Kind? = nil) -> Double { (settings(s.p.canvas, k).bitrateMbps * 1_000_000 + 192_000) * length(s) / 8 }
+    func length(_ s: Session) -> Double { all ? Self.videos(s).reduce(0) { $0 + $1.video.duration } : part ? s.part?.long ?? s.p.duration : s.p.duration }
+    func bytes(_ s: Session, _ k: Kind? = nil) -> Double {
+        func one(_ c: Canvas, _ long: Double) -> Double { (settings(c, k).bitrateMbps * 1_000_000 + 192_000) * long / 8 }
+        return all ? Self.videos(s).reduce(0) { $0 + one($1.video.canvas, $1.video.duration) } : one(s.p.canvas, length(s))
+    }
 
     func start(_ s: Session) {
         guard !running else { return }
-        let set = settings(s.p.canvas), range = part ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
+        let range = part && !all ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
         let clean = name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines), name = clean.isEmpty ? s.p.name : clean
+        let list: [(name: String, tab: String, video: Project)] = all ? Self.videos(s).map { ("\(name) \($0.tab.name)", $0.tab.name, $0.video) } : [(name, "", s.p)]
         (running, problem, note, done, left, files) = (true, nil, nil, 0, nil, [])
         partMade = range?.length
         s.stage.hold()
         // the Mac stays awake until it is done
         let awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Export")
         work = Task {
-            defer { ProcessInfo.processInfo.endActivity(awake); s.stage.release(); (running, stopping, note, work) = (false, false, nil, nil) }
-            do {
-                var q = await Session.leveled(s.p, spoken: s.doc.spoken)
-                let bad = await Reading.check(q)
-                if !bad.isEmpty { Grants.shared.look(); throw EditError(Grants.words(bad)) }
-                let track = s.captions
-                if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } } else if track?.disabled == true, let k = q.captionTracks.firstIndex(where: { $0 == track }) { q.captionTracks[k].disabled = nil }
-                let project = q
-                let url: URL = try await Drawing.alone(.init(video: name), waits: { note = $0 }) {
-                    began = Date()
-                    return try await Delivery.film(project, set, range: range, stuck: { (done, left, note, began) = (0, nil, Delivery.again, Date()) }) { f in
-                        Task { @MainActor in
-                            self.done = max(self.done, f)
-                            let t = Date().timeIntervalSince(self.began)
-                            if f > 0.04, t > 3 { self.left = t / f * (1 - f) }
-                        }
-                    }
+            defer { ProcessInfo.processInfo.endActivity(awake); s.stage.release(); (running, stopping, note, which, work) = (false, false, nil, nil, nil) }
+            let total = list.reduce(0) { $0 + $1.video.duration }
+            var before = 0.0, wrong: [String] = []
+            for (k, x) in list.enumerated() {
+                if list.count > 1 { which = L("\(k + 1) of \(list.count): \(x.tab)", "\(k + 1) z \(list.count): \(x.tab)") }
+                do { files += try await make(x.name, x.video, s, range, from: before / max(total, 0.01), share: x.video.duration / max(total, 0.01)) } catch {
+                    if Task.isCancelled { return }
+                    // (one that can't be made doesn't stop the others)
+                    wrong.append((list.count > 1 ? x.tab + ": " : "") + inWords(error))
                 }
-                // (stopped just as it was done)
-                if Task.isCancelled { try? FileManager.default.removeItem(at: url); return }
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let out = Delivery.free(name, "mp4", in: folder)
-                try FileManager.default.moveItem(at: url, to: out)
-                files = [out]
-                if srt, let track, !track.cues.isEmpty {
-                    let text = range.map { r in CaptionExport.srt(track.cut(r), duration: r.length) } ?? CaptionExport.srt(track, duration: project.duration)
-                    let to = out.deletingPathExtension().appendingPathExtension("srt")
-                    try Data(text.utf8).write(to: FileManager.default.fileExists(atPath: to.path) ? Delivery.free(name, "srt", in: folder) : to, options: .atomic)
-                    files.append(to)
+                if Task.isCancelled { return }
+                before += x.video.duration
+            }
+            problem = wrong.isEmpty ? nil : wrong.joined(separator: "\n")
+            guard !files.isEmpty else { return }
+            done = 1
+            if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
+        }
+    }
+    /// One video, with its captions as a file when they are wanted. `from`, `share`: its part of all that is being made.
+    private func make(_ name: String, _ video: Project, _ s: Session, _ range: ExportRange?, from: Double, share: Double) async throws -> [URL] {
+        var q = await Session.leveled(video, spoken: s.doc.spoken)
+        let bad = await Reading.check(q)
+        if !bad.isEmpty { Grants.shared.look(); throw EditError(Grants.words(bad)) }
+        let track = all ? q.captions : s.captions
+        if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } } else if !all, track?.disabled == true, let k = q.captionTracks.firstIndex(where: { $0 == track }) { q.captionTracks[k].disabled = nil }
+        let project = q, footage = all ? await Delivery.footage(of: q) : (short, rate), set = settings(q.canvas, short: footage.0, rate: footage.1)
+        (note, left, done) = (nil, nil, from)
+        let url: URL = try await Drawing.alone(.init(video: name), waits: { note = $0 }) {
+            began = Date()
+            return try await Delivery.film(project, set, range: range, stuck: { (done, left, note, began) = (from, nil, Delivery.again, Date()) }) { f in
+                Task { @MainActor in
+                    self.done = max(self.done, from + share * f)
+                    let t = Date().timeIntervalSince(self.began)
+                    if f > 0.04, t > 3 { self.left = t / (share * f) * (1 - from - share * f) }
                 }
-                done = 1
-                if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
-            } catch {
-                if !Task.isCancelled { problem = inWords(error) }
             }
         }
+        // (stopped just as it was done)
+        if Task.isCancelled { try? FileManager.default.removeItem(at: url); return [] }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let out = Delivery.free(name, "mp4", in: folder)
+        try FileManager.default.moveItem(at: url, to: out)
+        guard srt, let track, !track.cues.isEmpty else { return [out] }
+        let text = range.map { r in CaptionExport.srt(track.cut(r), duration: r.length) } ?? CaptionExport.srt(track, duration: project.duration)
+        let to = out.deletingPathExtension().appendingPathExtension("srt"), free = FileManager.default.fileExists(atPath: to.path) ? Delivery.free(name, "srt", in: folder) : to
+        try Data(text.utf8).write(to: free, options: .atomic)
+        return [out, free]
     }
     /// Never waits, not even for an encoder that hangs.
     func stop() { stopping = true; work?.cancel() }
@@ -178,7 +204,10 @@ struct ExportCard: View {
 
     private var choose: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(L("Export the video", "Uložit hotové video")).font(.system(size: 20, weight: .bold)).padding(.bottom, 16)
+            Text(e.all ? L("Export the videos", "Uložit hotová videa") : L("Export the video", "Uložit hotové video")).font(.system(size: 20, weight: .bold)).padding(.bottom, s.tabs.count > 1 ? 12 : 16)
+            if s.tabs.count > 1 {
+                Choice(pick: $e.all, all: [(false, L("This timeline", "Tahle timeline")), (true, L("All timelines (\(ExportJob.videos(s).count))", "Všechny timeliny (\(ExportJob.videos(s).count))"))], wide: true).padding(.bottom, 12)
+            }
             VStack(spacing: 8) {
                 row(.social, L("For social media", "Na sítě"), s.p.canvas.aspect > 1.02 ? L("YouTube, Facebook, the web", "YouTube, Facebook, web") : "Instagram, TikTok, YouTube")
                 row(.best, L("Best quality", "Nejvyšší kvalita"), L("To keep, for TV or a big screen", "Do archivu, na televizi nebo plátno"))
@@ -189,15 +218,20 @@ struct ExportCard: View {
             }.buttonStyle(.plain).padding(.top, 12)
             if open { own.padding(.top, 8) }
             VStack(alignment: .leading, spacing: 9) {
-                if s.captions?.cues.isEmpty == false {
+                if s.captions?.cues.isEmpty == false || e.all && ExportJob.videos(s).contains(where: { $0.video.captionTracks.contains { !$0.cues.isEmpty } }) {
                     Tick(title: L("Captions in the picture", "Titulky v obraze"), on: $e.captions)
                     Tick(title: L("Captions as a file too (SRT)", "Titulky i jako soubor (SRT)"), on: Binding { e.srt } set: { e.srt = $0; UserDefaults.standard.set($0, forKey: "macExportSRT") }, note: L("For YouTube and for another editor", "Pro YouTube nebo jinou střižnu"))
                 }
-                if let r = s.part { Tick(title: L("Only the marked part (\(r.long.length))", "Jen označený úsek (\(r.long.length))"), on: $e.part) }
+                if e.all { if s.part != nil { Text(L("Every timeline is made whole, the marked part doesn't count here.", "Každá timeline se uloží celá, označený úsek tady neplatí.")).font(.small).foregroundStyle(Ink.soft) } }
+                else if let r = s.part { Tick(title: L("Only the marked part (\(r.long.length))", "Jen označený úsek (\(r.long.length))"), on: $e.part) }
             }.padding(.top, 18)
             VStack(spacing: 8) {
                 line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
                 line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0); Text(L("Change…", "Změnit…")).foregroundStyle(Ink.soft) } }.buttonStyle(Plain()) }
+                if e.all {
+                    Text(L("Files: ", "Soubory: ") + ExportJob.videos(s).map { "\(e.name) \($0.tab.name).mp4" }.joined(separator: ", ")).font(.small).foregroundStyle(Ink.soft).lineLimit(4).truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 58)
+                }
             }.padding(.top, 18)
             if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
             else if let free = Exporter.freeSpace(), Double(free) < e.bytes(s) * 1.3 + 300_000_000 { Label(L("There is little free space on the disk for this.", "Na disku je na to málo místa."), systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12) }
@@ -205,7 +239,7 @@ struct ExportCard: View {
             HStack {
                 Button(L("Cancel", "Zrušit")) { s.export = nil }.buttonStyle(Plain(big: true))
                 Spacer()
-                Button(e.part && s.part != nil ? L("Export the marked part, \(e.length(s).length)", "Exportovat označený úsek, \(e.length(s).length)") : L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
+                Button(e.all ? L("Export all, \(e.length(s).length)", "Exportovat všechny, \(e.length(s).length)") : e.part && s.part != nil ? L("Export the marked part, \(e.length(s).length)", "Exportovat označený úsek, \(e.length(s).length)") : L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
             }
         }
     }
@@ -217,13 +251,13 @@ struct ExportCard: View {
                 Circle().stroke(on ? Ink.pick : Ink.faint, lineWidth: on ? 5 : 1.5).frame(width: on ? 12 : 15, height: on ? 12 : 15).frame(width: 17)
                 VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 13.5, weight: .semibold)); Text(note).font(.small).foregroundStyle(Ink.soft) }
                 Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: "\(x.width) × \(x.height), \(Self.rate(e.rate)) fps"); Text((x.hevc ? "HEVC" : "H.264") + ", ≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
+                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: (e.all ? "\(min(x.width, x.height))p" : "\(x.width) × \(x.height)") + ", \(Self.rate(e.rate)) fps"); Text((x.hevc ? "HEVC" : "H.264") + ", ≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
             }.padding(.horizontal, 12).frame(height: 54).background(RoundedRectangle(cornerRadius: 10).fill(on ? Ink.raised : Ink.control)).overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Ink.pick : Ink.line, lineWidth: on ? 1.5 : 1)).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
     private var own: some View {
         VStack(spacing: 4) {
-            PickRow(title: L("Size", "Velikost"), value: e.side, all: [720, 1080, 1440, 2160].map { n in let z = s.p.canvas.size(shortSide: n); return (n, "\(Int(z.width)) × \(Int(z.height))") }) { e.side = $0 }
+            PickRow(title: L("Size", "Velikost"), value: e.side, all: [720, 1080, 1440, 2160].map { n in let z = s.p.canvas.size(shortSide: n); return (n, e.all ? "\(n)p" : "\(Int(z.width)) × \(Int(z.height))") }) { e.side = $0 }
             PickRow(title: L("Frames", "Snímků za s"), value: e.fps, all: [(0, L("As shot (\(Self.rate(e.rate)))", "Jako záběry (\(Self.rate(e.rate)))"))] + [24, 25, 30, 50, 60].map { ($0, "\(Int($0))") }) { e.fps = $0 }
             PickRow(title: L("Format", "Formát"), value: e.hevc, all: [(false, L("H.264, plays everywhere", "H.264, přehraje se všude")), (true, L("HEVC, half the size", "HEVC, poloviční velikost"))]) { e.hevc = $0; e.mbps = 0 }
             Dial(title: L("Data", "Datový tok"), value: e.settings(s.p.canvas).bitrateMbps, range: 2...120, times: 1, unit: "Mb", live: { e.mbps = $0 }, done: {})
@@ -240,7 +274,8 @@ struct ExportCard: View {
 
     private var going: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("Making the video…", "Dělám video…")).font(.system(size: 20, weight: .bold))
+            Text(e.which == nil ? L("Making the video…", "Dělám video…") : L("Making the videos…", "Dělám videa…")).font(.system(size: 20, weight: .bold))
+            if let w = e.which { Text(w).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle) }
             Bar(part: e.done > 0.001 ? e.done : nil)
             HStack {
                 Text(e.done > 0.001 ? "\(Int(e.done * 100)) %" : e.note ?? L("Getting ready", "Připravuju")).monospacedDigit().fixedSize(horizontal: false, vertical: true)
@@ -254,13 +289,16 @@ struct ExportCard: View {
         }
     }
     private var finished: some View {
-        let u = e.files[0], b = Double((try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        let films = e.files.filter { $0.pathExtension == "mp4" }, b = films.reduce(0.0) { $0 + Double((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+        let many = L("\(films.count) videos are ready", Tongue.count(films.count, ("", ""), ("video je hotové", "videa jsou hotová", "videí je hotových")))
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 9) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.pick); Text(e.partMade.map { L("The marked part is ready, \($0.length)", "Označený úsek je hotový, \($0.length)") } ?? L("Your video is ready", "Video je hotové")) }.font(.system(size: 20, weight: .bold))
+            HStack(spacing: 9) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.pick); Text(films.count > 1 ? many : e.partMade.map { L("The marked part is ready, \($0.length)", "Označený úsek je hotový, \($0.length)") } ?? L("Your video is ready", "Video je hotové")) }.font(.system(size: 20, weight: .bold))
             VStack(alignment: .leading, spacing: 3) {
-                ForEach(e.files, id: \.self) { Text($0.lastPathComponent).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle) }
+                ForEach(e.files.prefix(8), id: \.self) { Text($0.lastPathComponent).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle) }
+                if e.files.count > 8 { Text(L("and \(e.files.count - 8) more", "a další: \(e.files.count - 8)")).font(.small).foregroundStyle(Ink.soft) }
                 Text(L("In \(FileManager.default.displayName(atPath: e.folder.path)), ", "Ve složce \(FileManager.default.displayName(atPath: e.folder.path)), ") + Self.size(b)).font(.small).foregroundStyle(Ink.soft)
             }
+            if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true) }
             VStack(spacing: 8) {
                 Button { NSSharingService(named: .sendViaAirDrop)?.perform(withItems: e.files) } label: { Label(L("Send to an iPhone (AirDrop)", "Poslat do iPhonu (AirDrop)"), systemImage: "iphone").frame(maxWidth: .infinity) }.buttonStyle(Plain(big: true))
                 Button { NSWorkspace.shared.activateFileViewerSelecting(e.files) } label: { Label(L("Show in Finder", "Ukázat ve Finderu"), systemImage: "folder").frame(maxWidth: .infinity) }.buttonStyle(Plain(big: true))
@@ -278,7 +316,7 @@ extension Session {
         stage.pause()
         App.delegate.window?.makeFirstResponder(nil)   // the keys belong to the card now
         fullPicture = false
-        let job = ExportJob(p.name)
+        let job = ExportJob(ExportJob.name(self, all: false))
         // (what is seen is what comes out, until the person says otherwise)
         job.captions = captions?.disabled != true
         export = job
