@@ -16,6 +16,7 @@ NEW IN MAC 2.0
 - One job is one undo step, and there is always a version to go back to.
 - More timelines in one project: keep the long cut and make shorts out of it. Mark a part, press + at the top, pick a shape, and you have a short that fills the screen and stays on the face. Every timeline has its own cut, captions and undo, the footage is shared.
 - Export this timeline or all of them at once, each into its own file. Claude can make the shorts for you, too.
+- Motion blur and Slow Shutter play every frame while you edit, and scrubbing answers at once. The paused picture and the export are drawn in full quality.
 - Every timeline has its own slot at the top with its name and what it is made in, like 1080p 16:9 25 fps. The arrow in it opens the shape, the resolution, the frame rate and the rest, and the export follows them.
 - A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
 - A timeline like in a cutting room, without the technical names: tracks are called by what is on them, Video, B-roll, Texts, Voice, Music, and a double click gives a track your own name. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
@@ -79,6 +80,7 @@ NOVÉ V MACU 2.0
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
 - Víc timelin v jednom projektu: dlouhý střih si necháš a uděláš z něj shorts. Označíš úsek, nahoře klikneš na plus, vybereš poměr stran a máš short, který vyplní obraz a drží na obličeji. Každá timeline má vlastní střih, titulky i Zpět, záběry jsou společné.
 - Export téhle timeline, nebo všech najednou, každá do svého souboru. Shorts ti může udělat i Claude.
+- Motion blur a Dlouhá závěrka se ve střihu přehrávají snímek po snímku a scrubování reaguje hned. Obraz v pauze a export jsou v plné kvalitě.
 - Každá timeline má nahoře vlastní slot se jménem a údaji, třeba 1080p 16:9 25 fps. Šipka v něm otevře poměr stran, rozlišení, snímky za sekundu a zbytek, a export se tím řídí.
 - Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
 - Timeline jako ve střižně, ale bez technických jmen: stopa se jmenuje podle toho, co v ní je, Video, Ilustrační, Texty, Komentář, Hudba, a dvojklikem jí dáš vlastní jméno. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.

@@ -70,6 +70,7 @@ final class Stage {
             }
         }
         for d in deck { d.player.volume = volume }
+        Self.newest = self
         SmoothFrames.shared.ready = { [weak self] in Task { @MainActor in if let self, !self.playing, !self.moves, !self.held { self.redraw() } } }
         Task.detached(priority: .utility) { _ = SmoothFrames.hasQuick }   // (its GPU programs are put together once)
     }
@@ -78,7 +79,8 @@ final class Stage {
         task?.cancel()
         pause()
         rest?.cancel()
-        SmoothFrames.shared.ready = nil
+        // (the next project may be open by now, what the drawing knows is about that one then)
+        if Self.newest === self { SmoothFrames.shared.ready = nil; HeavyFX.shared.setPlaying(false) }
         for d in deck { d.player.replaceCurrentItem(with: nil) }
         if let ends { NotificationCenter.default.removeObserver(ends) }
         files.close()
@@ -89,6 +91,8 @@ final class Stage {
     }
 
     // MARK: Light while it moves
+
+    private static weak var newest: Stage?
 
     /// Somebody scrubs, trims or turns a slider: pictures come one after another and have to be there at once.
     @ObservationIgnored private(set) var moves = false

@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: Mac 2.0, přehrávání s Motion blur a Dlouhou závěrkou (Mac / 2.0 / 17, build 6)
+- Krystof (build 5): "motion blur vůbec nešlape". Potvrzeno: vidět bylo 18 až 38 snímků ze 150. Engine je stejný jako na iPhonu (Apple, `VTMotionBlur`), ale okno Macu nehlásilo, že se přehrává, a zmenšování obrazu, které má iPhone pomoct, na Macu nezrychlí nic a pokaždé engine znovu rozjíždí (0,4 až 1,4 s).
+- Náhled v pohybu má vlastní rozmazání na grafice, pauza a export engine Applu. Zvolené místo přípravy na pozadí: nic se nečeká, nic nezabírá místo na disku a změna posuvníku je hned vidět.
+- Na skutečných 4K záběrech se rychlý obraz liší od enginu Applu průměrně o 0,2 až 0,8 z 255. Mezisnímky pro zpomalení mají stejnou chybu jako ty od Applu.
+- Engine Applu dává náhodně pár snímků pokaždé trochu jinak, i ve stejné verzi. Export se proto porovnává s tím, jak se liší dva běhy staré verze.
+- iPhone zůstal beze změny (`SmoothFrames.hasQuick`). Přenést ho dává smysl, až se změří na telefonu.
+
 ## 2026-12-24: Mac 2.0, každá timeline má vlastní slot (Mac / 2.0 / 11, build 6)
 Krystof: "nechci aby zůstávala modrá bublina vlevo a od ní vpravo se vytvářely timeline slots. chci aby každá timeline měla tenhle "modrý" slot a při zakliknutí se zobrazil Název a pod ním specifika (1080p 16:9 60fps) s dropdown menu v každém slotu."
 - Rozlišení a snímky za sekundu patří timeline, ne exportu. Export je bere jako výchozí. Bez volby slot říká, co opravdu vyjde, nic si nevymýšlí: prázdná timeline snímky za sekundu neukáže.
