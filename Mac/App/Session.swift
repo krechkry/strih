@@ -79,6 +79,7 @@ final class Session {
     let words = WordsJob()
     /// Cameras and microphones of a podcast being lined up.
     let cameras = RigJob()
+    let switching = SwitchJob()
     let zoom = Zoom()
     /// How close the player looks at the picture.
     let lens = Lens()
@@ -176,6 +177,7 @@ final class Session {
     func close() {
         words.cancel()
         cameras.cancel()
+        switching.cancel()
         if keeping != nil { keepShots() }
         talkTask?.cancel()
         (inPicture, matte) = (nil, nil)

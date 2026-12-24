@@ -177,6 +177,99 @@ extension Session {
     }
 }
 
+// MARK: By who speaks
+
+/// The cameras of a podcast changed by who speaks: first it finds out who speaks when and who is on which camera, then
+/// it switches. What it isn't sure about the person picks.
+@MainActor @Observable
+final class SwitchJob {
+    enum State: Equatable { case none, runs(String, Double?), model, failed(String) }
+    private(set) var state = State.none
+    private(set) var talk: RigTalk?
+    /// Cameras the app doesn't know who is on.
+    private(set) var unsure: Set<Int> = []
+    var pace = Switching.Pace.normal
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var known: [Rig.Part] = []
+    var runs: Bool { if case .runs = state { true } else { false } }
+
+    func cancel() { task?.cancel(); task = nil; state = .none }
+
+    /// What it depends on: the same recordings at the same places.
+    private static func base(_ r: Rig) -> [Rig.Part] { r.parts.map { p in var p = p; (p.voice, p.wide, p.rests) = (nil, false, nil); return p } }
+    func isKnown(_ r: Rig) -> Bool { talk != nil && known == Self.base(r) }
+
+    /// `apply`: switches at once when everything is clear.
+    func begin(_ s: Session, apply: Bool = true) {
+        guard !runs, let rig = s.p.rig, rig.cameras.count > 1 else { return }
+        if isKnown(rig), let talk { if apply { s.switchBy(talk, pace) }; return }
+        let who = L("Finding out who speaks when…", "Zjišťuju, kdo kdy mluví…"), eyes = L("Looking who is on which camera…", "Dívám se, kdo je na které kameře…")
+        state = .runs(who, 0)
+        task = Task { [weak s] in
+            do {
+                var t = try await RigTalk.byMics(rig, url: { Paths.mediaURL($0) }) { f in Task { @MainActor [weak self] in if let self, runs { state = .runs(who, f * 0.5) } } }
+                if t == nil {
+                    // (it may be listening to it right now)
+                    let files = rig.parts.filter { $0.heard && $0.at != nil }.map { Spoken(name: $0.name, media: $0.file, words: []) }
+                    if Footage.tells() {
+                        state = .runs(who, nil)
+                        Ready.shared.want(files, first: true, words: true)
+                        _ = await Ready.shared.wait(files, 3600, words: true)
+                    }
+                    t = try RigTalk.byVoices(rig, czech: Tongue.czech)
+                }
+                guard let t, let s, !Task.isCancelled else { return }
+                // what the person said about a camera stays
+                let told = rig.parts.contains { !$0.isMic && ($0.wide || $0.voice.map { v in t.voices.contains { $0.id == v } } == true) }
+                var guess = RigEyes.Guess()
+                if !told {
+                    state = .runs(eyes, 0.5)
+                    let cams = rig.cameras
+                    let looks = await withTaskGroup(of: (Int, RigEyes.Look).self) { g in
+                        for c in cams { let own = rig.camera(c); g.addTask(priority: .userInitiated) { (c, await RigEyes.look(own, t) { Paths.mediaURL($0) }) } }
+                        var out: [Int: RigEyes.Look] = [:]
+                        for await (c, l) in g { out[c] = l; state = .runs(eyes, 0.5 + 0.5 * Double(out.count) / Double(cams.count)) }
+                        return out
+                    }
+                    guard !Task.isCancelled else { return }
+                    guess = RigEyes.guess(looks, t.voices, names: Dictionary(cams.map { c in (c, rig.camera(c).map(\.name).joined(separator: " ")) }, uniquingKeysWith: { a, _ in a }))
+                }
+                (talk, known, unsure, state, task) = (t, Self.base(rig), guess.unsure, .none, nil)
+                if apply, guess.unsure.isEmpty { s.switchBy(t, pace, guess: told ? nil : guess) } else if !told { s.place(guess) }
+            } catch RigTalk.Need.model { (state, task) = (.model, nil) } catch RigTalk.Need.words, RigTalk.Need.sound {
+                (state, task) = (.failed(L("I can't hear who speaks in it. You can change the cameras yourself.", "Neslyším, kdo v tom mluví. Kamery můžeš přepínat ručně.")), nil)
+            } catch { if !Task.isCancelled { (state, task) = (.failed(inWords(error)), nil) } }
+        }
+    }
+    /// The person said who is on this camera.
+    func settled(_ camera: Int) { unsure.remove(camera) }
+}
+
+extension Session {
+    fileprivate func place(_ g: RigEyes.Guess) {
+        guard !g.who.isEmpty || !g.wide.isEmpty else { return }
+        change(L("Who is on which camera", "Kdo je na které kameře"), settled: true) { q in
+            for c in q.rig?.cameras ?? [] { q.rig?.put(g.who[c], wide: g.wide.contains(c), on: c) }
+        }
+    }
+    /// The person says who is on a camera: a voice, everybody, or nobody in particular (then it isn't used).
+    func put(_ voice: String?, wide: Bool, on camera: Int) {
+        change(L("Who is on camera \(camera)", "Kdo je na kameře \(camera)"), settled: true) { $0.rig?.put(voice, wide: wide, on: camera) }
+        switching.settled(camera)
+    }
+    fileprivate func switchBy(_ t: RigTalk, _ pace: Switching.Pace, guess: RigEyes.Guess? = nil) {
+        guard !rigLocked() else { return }
+        let ok = change(L("Change cameras by who speaks", "Přepnout podle toho, kdo mluví"), settled: true) { q in
+            if let g = guess { for c in q.rig?.cameras ?? [] { q.rig?.put(g.who[c], wide: g.wide.contains(c), on: c) } }
+            guard q.rig?.canSwitch(t.voices.map(\.id)) == true else { throw EditError(L("Say who is on which camera first.", "Nejdřív vyber, kdo je na které kameře.")) }
+            guard q.switchCameras(t.said, pace: pace) else { throw EditError(L("There is nobody to switch to.", "Není mezi kým přepínat.")) }
+        }
+        guard ok else { return }
+        let n = p.rigShots.count - 1
+        Desk.shared.say(n > 0 ? L("Cameras change \(n)×. Any of them can be moved or changed by hand.", "Kamery se střídají \(n)×. Každý střih můžeš posunout nebo změnit ručně.") : L("One camera fits all of it.", "Celé to sedí na jednu kameru."))
+    }
+}
+
 // MARK: The steps
 
 /// What was filmed and recorded, and how it lies on each other.
@@ -290,7 +383,10 @@ struct SwitchStep: View {
     var body: some View {
         let cams = s.p.rig?.cameras ?? []
         GuideStep(n: n, title: L("Change the cameras", "Přepínej kamery"), done: shots.count > 1,
-                  note: L("Click the camera that should be seen from the playhead on, also while it plays. Or press \(keys(cams.count)).", "Klikni na kameru, která má být vidět od playheadu dál, jde to i při přehrávání. Nebo stiskni \(keys(cams.count)).")) {
+                  note: L("The app shows whoever speaks, now and then everybody. A short yes doesn't change anything.", "Appka ukáže toho, kdo mluví, a občas všechny. Krátké jo obraz nepřepne.")) {
+            BySpeaker(s: s, cams: cams, again: shots.count > 1)
+            Text(L("Or by hand: click the camera that should be seen from the playhead on, also while it plays. Keys \(keys(cams.count)) do the same.", "Nebo ručně: klikni na kameru, která má být vidět od playheadu dál, jde to i při přehrávání. Stejně fungují klávesy \(keys(cams.count))."))
+                .font(.system(size: 12)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             SwiftUI.TimelineView(.periodic(from: .now, by: 0.4)) { _ in
                 let t = s.stage.now, on = shots.last { $0.from <= t + 0.001 }.flatMap { t < $0.to ? $0.camera : nil }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: cams.count > 4 ? 3 : 2), spacing: 8) {
@@ -316,6 +412,60 @@ struct SwitchStep: View {
         // (whole seconds: a new picture sixty times a second is nobody's business)
         return (p.file, max(0, p.own(clock)).rounded(.down))
     }
+}
+
+/// Who is on which camera and how lively it changes, with the button that does it.
+private struct BySpeaker: View {
+    let s: Session, cams: [Int], again: Bool
+    @ObservedObject private var model = VoicesModel.shared
+    private enum On: Hashable { case voice(String), all, none }
+    var body: some View {
+        let job = s.switching, voices = s.p.rig.map(job.isKnown) == true ? job.talk?.voices ?? [] : []
+        VStack(alignment: .leading, spacing: 9) {
+            switch job.state {
+            case .runs(let what, let part):
+                Text(what).font(.body13).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
+                if let part { Bar(part: part) } else { ProgressView().controlSize(.small) }
+                Button(L("Stop", "Zastavit")) { job.cancel() }.buttonStyle(Plain())
+            case .model where model.state != .ready:
+                Text(L("Everybody is in one sound, so the app has to tell the voices apart. It needs one download, \(VoicesModel.size), then it works without the internet.",
+                       "Všichni jsou v jednom zvuku, takže appka musí rozlišit hlasy. Potřebuje k tomu jedno stažení, \(VoicesModel.size), pak to jde i bez internetu."))
+                    .font(.system(size: 12.5)).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
+                if case .downloading(let f) = model.state { Bar(part: f) } else { Button(L("Download (\(VoicesModel.size))", "Stáhnout (\(VoicesModel.size))")) { model.download() }.buttonStyle(Main()) }
+            case .failed(let why):
+                Text(why).font(.body13).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
+                go(L("Try again", "Zkusit znovu"))
+            default:
+                if !voices.isEmpty {
+                    if !job.unsure.isEmpty {
+                        Text(L("I don't know who is on camera \(list(job.unsure)). Pick it, then switch.", "Nevím, kdo je na kameře \(list(job.unsure)). Vyber to a pak přepni.")).font(.system(size: 12.5)).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(cams, id: \.self) { c in
+                            PickRow(title: L("Camera \(c)", "Kamera \(c)"), value: on(c), all: voices.map { (.voice($0.id), $0.name) } + [(.all, L("Everybody", "Všichni")), (.none, L("Don't use", "Nepoužívat"))]) { x in
+                                switch x {
+                                case .voice(let v): s.put(v, wide: false, on: c)
+                                case .all: s.put(nil, wide: true, on: c)
+                                case .none: s.put(nil, wide: false, on: c)
+                                }
+                            }
+                        }
+                    }
+                }
+                Choice(pick: Binding { job.pace } set: { job.pace = $0 }, all: [(.calm, L("Calm", "Klidně")), (.normal, L("Normal", "Normálně")), (.lively, L("Lively", "Svižně"))])
+                go(again ? L("Change them again by who speaks", "Přepnout znovu podle mluvčích") : L("Change by who speaks", "Přepnout podle toho, kdo mluví"))
+                if again { Text(L("It replaces the changes made by hand. One step back returns them.", "Nahradí i ruční střihy. Krok zpět je vrátí.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+            }
+        }
+    }
+    @ViewBuilder private func go(_ name: String) -> some View {
+        if again { Button(name) { s.switching.begin(s) }.buttonStyle(Plain()) } else { Button(name) { s.switching.begin(s) }.buttonStyle(Main()) }
+    }
+    private func on(_ c: Int) -> On {
+        guard let x = s.p.rig?.camera(c).first else { return .none }
+        return x.wide ? .all : x.voice.map { .voice($0) } ?? .none
+    }
+    private func list(_ l: Set<Int>) -> String { l.sorted().map(String.init).joined(separator: ", ") }
 }
 
 private struct CameraTile: View {

@@ -1,0 +1,134 @@
+import XCTest
+@testable import Bombocut
+
+/// Which camera of a podcast is seen when: by who speaks, without jerking.
+final class SwitchingTests: XCTestCase {
+    /// The same numbers every time.
+    struct Dice: RandomNumberGenerator {
+        var s: UInt64
+        mutating func next() -> UInt64 { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s }
+    }
+    /// A talk of two (or three): long turns, quick exchanges, "yes" in between, sometimes both at once.
+    static func talk(_ long: Double, _ seed: UInt64, people: Int = 2) -> [Speaking] {
+        var d = Dice(s: seed), t = 0.8, who = 0, out: [Speaking] = []
+        while t < long {
+            let quick = Double.random(in: 0...1, using: &d) < 0.3
+            let l = quick ? Double.random(in: 0.4...3, using: &d) : Double.random(in: 5...90, using: &d), to = min(long, t + l)
+            out.append(Speaking(who: "m\(who)", from: t, to: to))
+            var x = t + 4
+            while x < to - 4 {
+                x += Double.random(in: 3...20, using: &d)
+                if x < to - 2 { out.append(Speaking(who: "m\((who + 1) % people)", from: x, to: x + Double.random(in: 0.3...1.1, using: &d))) }
+            }
+            t = to + Double.random(in: -0.6...1.2, using: &d)
+            who = (who + Int.random(in: 1...max(1, people - 1), using: &d)) % people
+        }
+        return out
+    }
+    private func whole(_ s: [Project.RigShot], _ long: Double, _ line: UInt = #line) {
+        XCTAssertEqual(s.first?.from ?? -1, 0, accuracy: 1e-9, line: line)
+        XCTAssertEqual(s.last?.to ?? -1, long, accuracy: 1e-9, line: line)
+        for (a, b) in zip(s, s.dropFirst()) {
+            XCTAssertEqual(a.to, b.from, accuracy: 1e-6, line: line)
+            XCTAssertNotEqual(a.camera, b.camera, line: line)
+        }
+    }
+
+    func testCalmWhateverTheySay() {
+        for seed in 1...40 as ClosedRange<UInt64> {
+            for pace in Switching.Pace.allCases {
+                let long = 1800.0, said = Self.talk(long, seed), s = Switching.shots(.init(said: said, cameras: ["m0": 1, "m1": 2], wide: [3], length: long, pace: pace))
+                whole(s, long)
+                let short = s.filter { $0.length < pace.shortest * 0.69 }
+                XCTAssertTrue(short.isEmpty, "\(pace) seed \(seed): \(short.prefix(3))")
+                XCTAssertTrue(s.contains { $0.camera == 3 })
+                XCTAssertLessThan(s.map(\.length).max()!, pace.breather * 1.5 + pace.breath + pace.shortest + 2)
+                // whoever talks for long is seen
+                let turns = Switching.main(said).filter { $0.length > 12 }
+                var right = 0.0, all = 0.0
+                for t in turns {
+                    for x in s { let l = min(x.to, t.to) - max(x.from, t.from); if l > 0 { all += l; if x.camera == (t.who == "m0" ? 1 : 2) || x.camera == 3 { right += l } } }
+                }
+                XCTAssertGreaterThan(right / all, 0.9, "\(pace) seed \(seed)")
+            }
+        }
+    }
+
+    func testNoLookAwayForAYes() {
+        let said = [Speaking(who: "a", from: 0.5, to: 12), .init(who: "b", from: 5, to: 5.8), .init(who: "b", from: 12.2, to: 13), .init(who: "a", from: 13.2, to: 25)]
+        let s = Switching.shots(.init(said: said, cameras: ["a": 1, "b": 2], wide: [], length: 25))
+        XCTAssertEqual(s, [.init(from: 0, to: 25, camera: 1)])
+    }
+
+    func testAQuickExchangeIsOnePicture() {
+        var said = [Speaking(who: "a", from: 0, to: 20)], t = 20.2
+        for k in 0..<8 { said.append(.init(who: k % 2 == 0 ? "b" : "a", from: t, to: t + 1.6)); t += 1.8 }
+        said.append(.init(who: "b", from: t, to: t + 20))
+        let s = Switching.shots(.init(said: said, cameras: ["a": 1, "b": 2], wide: [3], length: t + 20))
+        XCTAssertLessThanOrEqual(s.count, 5, "\(s)")
+        XCTAssertEqual(s.first { $0.from < 28 && $0.to > 28 }?.camera, 3)
+        // the change comes with the first word, not after it
+        let last = s.first { $0.camera == 2 && $0.length > 5 }
+        XCTAssertEqual(last?.from ?? 0, t, accuracy: 1)
+    }
+
+    func testACameraThatDidNotRun() {
+        let said = [Speaking(who: "a", from: 0, to: 30), .init(who: "b", from: 30.3, to: 60)]
+        let s = Switching.shots(.init(said: said, cameras: ["a": 1, "b": 2], wide: [3], length: 60, runs: [1: [0...60], 2: [0...45], 3: [0...60]]))
+        whole(s, 60)
+        XCTAssertFalse(s.contains { $0.camera == 2 && $0.to > 45.01 })
+    }
+
+    func testOneCameraIsNoChoice() {
+        XCTAssertTrue(Switching.shots(.init(said: [.init(who: "a", from: 0, to: 9)], cameras: ["a": 1], wide: [], length: 30)).isEmpty)
+        XCTAssertTrue(Switching.shots(.init(said: [], cameras: ["a": 1, "b": 2], wide: [], length: 30)).isEmpty)
+    }
+
+    /// Everybody is loudest in their own microphone, though it hears the other one too and one is set louder.
+    func testWhoSpeaksByTheMicrophones() throws {
+        var d = Dice(s: 7)
+        let long = 1200.0, said = Self.talk(long, 3)
+        func levels(_ me: String, _ gain: Float) -> [Float] {
+            (0..<Int(long * 10)).map { k in
+                let t = (Double(k) + 0.5) / 10
+                var v: Float = -62
+                for s in said where t >= s.from && t < s.to { v = max(v, (s.who == me ? -22 : -36) + Float.random(in: -7...4, using: &d)) }
+                return v + gain + Float.random(in: -2...2, using: &d)
+            }
+        }
+        let mics = [Switching.Mic(id: "m0", bits: [.init(levels: levels("m0", 0), at: 0, rate: 1)]), .init(id: "m1", bits: [.init(levels: levels("m1", 9), at: 0, rate: 1)])]
+        let heard = try XCTUnwrap(Switching.speaking(mics))
+        var right = 0, all = 0
+        for k in 0..<Int(long * 10) {
+            let t = (Double(k) + 0.5) / 10, true_ = Set(said.filter { t >= $0.from && t < $0.to }.map(\.who))
+            guard true_.count == 1 else { continue }
+            all += 1
+            if heard.contains(where: { t >= $0.from && t < $0.to && $0.who == true_.first! }) { right += 1 }
+        }
+        XCTAssertGreaterThan(Double(right) / Double(all), 0.93)
+        // two microphones that hear the same say nothing about who speaks
+        XCTAssertNil(Switching.speaking([mics[0], .init(id: "m1", bits: [.init(levels: mics[0].bits[0].levels.map { $0 + 6 }, at: 0, rate: 1)])]))
+    }
+
+    /// On the timeline of a podcast that was cut already.
+    func testOnTheTimeline() {
+        var p = RigTests.project()
+        for k in p.rig!.parts.indices { p.rig!.parts[k].voice = ["c1": "m1", "c2": "m2"][p.rig!.parts[k].file]; p.rig!.parts[k].wide = p.rig!.parts[k].number == 3 && !p.rig!.parts[k].isMic }
+        p.cutThrough([100...160])
+        let said = Self.talk(600, 5).map { Speaking(who: $0.who == "m0" ? "m1" : "m2", from: $0.from, to: $0.to) }
+        XCTAssertTrue(p.onTimeline(said).allSatisfy { $0.to <= p.duration + 0.01 })
+        XCTAssertTrue(p.switchCameras(said, pace: .normal))
+        XCTAssertGreaterThan(p.rigShots.count, 8)
+        XCTAssertEqual(p.duration, 540, accuracy: 0.01)
+        let once = p.rigShots
+        XCTAssertTrue(p.switchCameras(said, pace: .normal))
+        XCTAssertEqual(once, p.rigShots)
+    }
+
+    func testLongTalkIsQuick() {
+        let said = Self.talk(3 * 3600, 9, people: 3), from = Date()
+        let s = Switching.shots(.init(said: said, cameras: ["m0": 1, "m1": 2, "m2": 3], wide: [4], length: 3 * 3600))
+        XCTAssertGreaterThan(s.count, 200)
+        XCTAssertLessThan(Date().timeIntervalSince(from), 2)
+    }
+}
