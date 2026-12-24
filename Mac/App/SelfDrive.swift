@@ -93,7 +93,9 @@ enum SelfDrive {
         case "carry":   // "carry bombocut-add:cut:fade -> clip 2 0.1": a thing from a panel held over the timeline and let go
             let parts = rest.components(separatedBy: " -> ")
             guard let t = desk.session?.zoom.view else { throw EditError("no timeline") }
-            let f = Carried(parts[0], try at(parts[1]), w)
+            // "carry shot Reka -> V 2 5": footage from the panel by its name
+            let shots = parts[0].hasPrefix("shot ") ? parts[0].dropFirst(5).components(separatedBy: "|") : []
+            let f = Carried(shots.isEmpty ? parts[0] : ShelfDrag.text(shots.compactMap { n in desk.session?.shots.first { $0.name == n }?.file }), try at(parts[1]), w)
             guard t.draggingEntered(f) != [] else { throw EditError("nothing takes it there") }
             if parts.count > 2 { try await run("shot " + parts[2]) }
             guard t.performDragOperation(f) else { throw EditError("it was not taken") }
