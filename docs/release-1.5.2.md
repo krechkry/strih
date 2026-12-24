@@ -2,6 +2,7 @@
 
 Stav (2026-12-24):
 - [x] Build 2612232116 v TestFlightu (z `v1.5` na 91c2c4eb). Po něm do `v1.5` přišla jen dokumentace a kontrolní data, appka je stejná
+- [ ] Pozor, od té doby jsou ve `v1.5` i opravy appky: náhled, který nejde přehrát (47), a čtyři chyby z živé zkoušky prvního spuštění (46). V buildu 2612232116 nejsou, chce to nový build a v App Store Connect ho vyměnit (rozhodne Krystof)
 - [x] CI zelené na stejném kódu appky (89b8572b): iPhone, Tests, Android. Parity po doplnění kontrolních dat (19e34ae8) taky
 - [x] Verze 1.5.2 založená v App Store Connect: build 2612232116, promo text, What's New a popis pro cs, en-US, en-GB, en-AU, poznámka pro App Review. Zpětně přečteno a sedí. Neodesláno
 - [x] Vydání po schválení je ruční (jako u 1.5), aby se web podpory změnil ve stejnou chvíli

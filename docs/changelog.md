@@ -140,6 +140,8 @@ EN
 - Caption languages and the speech model come when you open captions for the first time.
 - iCloud sync starts off on a new install. You find it in Settings. If you already use it, nothing changes.
 - Settings > Your BOMBOCUT: buy it, or restore your purchase, any time.
+- Opening the app without internet no longer brings up "Can't reach the App Store" over the export page.
+- The price on the home screen is always whole, also on a small iPhone.
 
 CS
 - První spuštění tě přivítá, Bombo Jr. za pár vteřin naskáče na malé časové ose celé video, a potom ukáže, jak se platí: tři zastávky, nic víc. Pak už stříháš. Nic se nenastavuje a nic se nepotvrzuje.
@@ -149,6 +151,8 @@ CS
 - Jazyky titulků a hlasový model přijdou, až poprvé otevřeš titulky.
 - Synchronizace přes iCloud je u nové instalace vypnutá. Najdeš ji v Nastavení. Komu už běží, tomu se nic nemění.
 - Nastavení > Tvůj BOMBOCUT: koupit nebo obnovit nákup jde kdykoli.
+- Když appku otevřeš bez internetu, už na stránce Export nevyskočí "Nedá se spojit s App Storem".
+- Cena na úvodní obrazovce je vždycky celá, i na malém iPhonu.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 

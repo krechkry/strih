@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Nové první spuštění projité živě v simulátoru (iOS 1.5.2 46)
+- **Proč v simulátoru:** Krystofův Apple účet už 7 dní měl, na jeho iPhonu se nový začátek neukáže. Zkoušelo se Release sestavení, nákupy přes `Bombocut.storekit`.
+- **Bez internetu se appka na ceny ptá potichu.** Nedostupný App Store se hlásí, jen když někdo opravdu kupuje, obnovuje nákup nebo otevře stránku s koupí. Dřív hláška počkala a vyskočila na stránce Export.
+- **Cena na Domů se nikdy neuřízne**, radši se na dva řádky zalomí počet dní. "Koupit za 24..." místo 249 Kč byla lež.
+- **Závěrečná karta na stránce Export je jedno pole** (vypínač, čára, tlačítko koupě), jak bylo zamýšlené od začátku. Prázdný proužek mezi nimi byla chyba, ne vzhled.
+- **Výpadek spojení při koupi se říká slovy**, ne číslem chyby.
+- Texty se neměnily. Co by stálo za úpravu, je v roadmapě.
+
 ## 2026-12-24: Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení od uživatele 1.5.1)
 - **Co víme:** pokusem se povedlo náhled zastavit napořád, i po restartu appky, dvěma způsoby. Poškozený soubor v projektu (zvuk, který jde otevřít, ale má uvnitř vadná data, nebo klip, který nejde otevřít vůbec) a vadná lehká kopie klipu. Každé další Play skončilo stejně.
 - **Co je jen podezření:** přesný text "Náhled nejde přehrát" se v simulátoru vyvolat nepovedl. Appka ho píše, když iOS třikrát za sebou restartuje přehrávací služby. Nejpravděpodobnější cesta k tomu je paměť: 60 krátkých vrstev s videem za sebou drželo 1,2 GB. Kolik snese iPhone, změřené není.
