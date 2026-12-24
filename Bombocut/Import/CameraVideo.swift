@@ -11,12 +11,15 @@ struct CameraVideo: Equatable {
     var chroma = 1
     /// No color tags, or plain Rec.709: nothing converts the picture on the way in.
     var plainColor = true
+    /// Tagged Apple Log (HEVC or ProRes from an iPhone, always 10-bit): its numbers come in as they were recorded too.
+    var appleLog = false
 
-    init(codec: String? = nil, bits: Int = 8, chroma: Int = 1, plainColor: Bool = true) {
+    init(codec: String? = nil, bits: Int = 8, chroma: Int = 1, plainColor: Bool = true, appleLog: Bool = false) {
         self.codec = codec
         self.bits = bits
         self.chroma = chroma
         self.plainColor = plainColor
+        self.appleLog = appleLog
     }
 
     init(_ f: CMFormatDescription) {
@@ -30,6 +33,8 @@ struct CameraVideo: Equatable {
         plainColor = (primaries == nil || primaries == kCMFormatDescriptionColorPrimaries_ITU_R_709_2 as String)
             && (transfer == nil || transfer == kCMFormatDescriptionTransferFunction_ITU_R_709_2 as String)
             && ext(kCMFormatDescriptionExtension_LogTransferFunction) == nil
+        appleLog = (ext(kCMFormatDescriptionExtension_LogTransferFunction) as? String)
+            == kCMFormatDescriptionLogTransferFunction_AppleLog as String
     }
 
     /// The H.264 settings (avcC): the profile, and for the High ones the chroma and bit depth after the
@@ -66,10 +71,10 @@ struct CameraVideo: Equatable {
         bits = Int(b[17] & 7) + 8
     }
 
-    /// More than 8 bits in plain colors (Sony S-Log3 and the like): worth reading in full precision, as a conversion
-    /// from log stretches the picture so far that 8 bits show steps in skies and skin. Tagged pictures (iPhone HDR,
-    /// Apple Log) keep their own way in.
-    var deep: Bool { bits > 8 && plainColor }
+    /// More than 8 bits in plain colors (Sony S-Log3 and the like) or in Apple Log: worth reading in full precision, as
+    /// a conversion from log stretches the picture so far that 8 bits show steps in skies and skin. iPhone HDR keeps its
+    /// own way in. ProRes doesn't always say its depth (`codec` nil), it has 10 bits at least.
+    var deep: Bool { appleLog ? bits > 8 || codec == nil : bits > 8 && plainColor }
 
     /// The kind of video some iPhones have no decoder for.
     var unusual: Bool { chroma > 1 || (codec == "H.264" && bits > 8) }

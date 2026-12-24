@@ -22,6 +22,14 @@ enum LogFootage {
         }
 
         var isSony: Bool { self != .appleLog }
+
+        /// What the project keeps on the clip.
+        var curve: LogCurve {
+            switch self {
+            case .appleLog: return .appleLog
+            case .sLog3(let gamut): return LogCurve(gamut)
+            }
+        }
     }
 
     enum Choice: String, CaseIterable, Identifiable {
@@ -58,8 +66,9 @@ enum LogFootage {
 
     /// The log a video was shot in (nil: none, or one the app has no conversion for).
     static func kind(_ url: URL) async -> Kind? {
-        if await isAppleLog(url) { return .appleLog }
-        return SonyLog.gamut(url).map(Kind.sLog3)
+        let found: Kind? = await isAppleLog(url) ? .appleLog : SonyLog.gamut(url).map(Kind.sLog3)
+        LogFiles.remember(url.lastPathComponent, found?.curve)
+        return found
     }
 
     /// The new clips shot in LOG and which one (videos without a filter yet; a reused file is read once).
@@ -80,6 +89,85 @@ enum LogFootage {
     }
 }
 
+/// Which log each media file was shot in, looked up once per run of the app (any thread).
+enum LogFiles {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var seen: [String: LogCurve?] = [:]
+    nonisolated(unsafe) private static var looking: Set<String> = []
+
+    static func remember(_ file: String, _ log: LogCurve?) {
+        lock.lock()
+        seen[file] = .some(log)
+        lock.unlock()
+    }
+
+    static func log(_ file: String) -> LogCurve? {
+        lock.lock()
+        defer { lock.unlock() }
+        return seen[file] ?? nil
+    }
+
+    /// Reads the files nobody has looked at yet.
+    static func look(_ files: Set<String>) async {
+        for f in claim(files) {
+            _ = await LogFootage.kind(Paths.mediaURL(f))
+            done(f)
+        }
+    }
+
+    private static func claim(_ files: Set<String>) -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        let new = files.filter { seen[$0] == nil && !looking.contains($0) }
+        looking.formUnion(new)
+        return new.sorted()
+    }
+
+    private static func done(_ f: String) {
+        lock.lock()
+        looking.remove(f)
+        lock.unlock()
+    }
+}
+
+extension Project {
+    /// The videos whose log isn't on their clip or layer: from a project made before iOS 1.6, or not a log at all.
+    /// (A held picture is made by the app: a freeze frame has its clip's log from the start.)
+    var filesWithoutLog: Set<String> {
+        let clips = clips.filter { $0.log == nil && !$0.still }.map(\.shotFile)
+        return Set(clips + overlays.compactMap { $0.log == nil ? $0.shotFile : nil })
+    }
+
+    /// Puts what `LogFiles` knows on the clips and layers that don't say it. Whether anything changed.
+    @discardableResult
+    mutating func fillLogs() -> Bool {
+        var changed = false
+        for i in clips.indices where clips[i].log == nil && !clips[i].still {
+            guard let log = LogFiles.log(clips[i].shotFile) else { continue }
+            clips[i].log = log
+            changed = true
+        }
+        for i in overlays.indices where overlays[i].log == nil {
+            guard let file = overlays[i].shotFile, let log = LogFiles.log(file) else { continue }
+            overlays[i].log = log
+            changed = true
+        }
+        return changed
+    }
+}
+
+private extension Clip {
+    /// The camera's file (a reversed copy is made by the app and doesn't say what it was shot in).
+    var shotFile: String { reversed?.mediaFile ?? mediaFile }
+}
+
+private extension Overlay {
+    var shotFile: String? {
+        if case .video(let file, _, _) = kind { return file }
+        return nil
+    }
+}
+
 /// Asks about LOG clips on import and waits for the answer (one per view that imports: Home and the editor).
 @MainActor
 final class LogAsk: ObservableObject {
@@ -95,9 +183,16 @@ final class LogAsk: ObservableObject {
     func treat(_ clips: [Clip], beforeAsking: () -> Void = {},
                detect: ([Clip]) async -> [UUID: LogFootage.Kind] = LogFootage.logClips) async -> [Clip] {
         let choice = LogFootage.choice
-        guard choice != .keep, !clips.isEmpty else { return clips }
+        guard !clips.isEmpty else { return clips }
         let logs = await detect(clips)
         guard !logs.isEmpty else { return clips }
+        // whatever the answer: Adjust counts in the scene's light on a clip that says which log it is
+        let clips = clips.map { c in
+            var c = c
+            if let log = logs[c.id] { c.log = log.curve }
+            return c
+        }
+        guard choice != .keep else { return clips }
         var convert = true
         if choice == .ask {
             beforeAsking()

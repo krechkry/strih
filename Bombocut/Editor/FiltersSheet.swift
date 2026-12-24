@@ -387,7 +387,7 @@ struct FiltersSheet: View {
     private func loadSource() async {
         guard let cg = await model.filterSourceFrame() else { source = nil; thumbs = [:]; return }
         // square, from the middle, so every tile shows the same crop
-        let img = CIImage(cgImage: cg)
+        let img = model.filterTileLook.isLog ? LogGrade.frame(cg) : CIImage(cgImage: cg)
         let e = img.extent
         let side = min(e.width, e.height)
         let sq = img.cropped(to: CGRect(x: e.midX - side / 2, y: e.midY - side / 2, width: side, height: side))
@@ -399,8 +399,9 @@ struct FiltersSheet: View {
         guard let src = source else { return }
         let ids = (FilterLibrary.builtIn + FilterLibrary.log).map(\.id) + LUTLibrary.files().map(FilterLibrary.lutID)
         let filters = ids.map { LookFilter(id: $0) } + MyFilterStore.load().map { LookFilter(id: $0.id, own: $0) }
+        let look = model.filterTileLook
         let made: [String: UIImage] = await Task.detached(priority: .userInitiated) {
-            FilterThumbs.render(src, filters)
+            FilterThumbs.render(src, filters, look.effects, log: look.log, isLog: look.isLog)
         }.value
         thumbs = made
     }
@@ -493,15 +494,18 @@ struct FiltersSheet: View {
 enum FilterThumbs {
     private static let context = CIContext(options: [.cacheIntermediates: false])
 
-    static func render(_ src: CIImage, _ filters: [LookFilter]) -> [String: UIImage] {
+    /// `effects`, `log`, `isLog`: Adjust of a log clip, so its tiles show what each filter really gives (`filterTileLook`).
+    static func render(_ src: CIImage, _ filters: [LookFilter], _ effects: Effects = Effects(),
+                       log: LogCurve? = nil, isLog: Bool = false) -> [String: UIImage] {
         var out: [String: UIImage] = [:]
         let size = src.extent.size
         for f in filters {
             let id = f.id
-            var img = FilterRenderer.apply(src, f)
+            var img = LogGrade.apply(src, effects, f, log: log)
             img = EffectsRenderer.canvas(img, FilterRenderer.effects(Effects(), f), size: size, frame: 0)
                 .cropped(to: src.extent)
-            if let cg = context.createCGImage(img, from: src.extent) { out[id] = UIImage(cgImage: cg) }
+            let cg = isLog ? LogGrade.shown(img) : context.createCGImage(img, from: src.extent)
+            if let cg { out[id] = UIImage(cgImage: cg) }
         }
         return out
     }

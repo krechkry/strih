@@ -130,6 +130,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         extra = try c.decode(Extra.self, forKey: .extra)
+        Effects.settle(&effects, &keyframes)
     }
 
     /// Like the built-in encoding, but `layerIDs` only when there are some (older files and Android stay as they were).

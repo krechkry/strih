@@ -110,6 +110,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     var tracking: Tracking?            // video copied from a clip: its subject tracking, baked into its own picture
     var crop: CropRect?                // its own picture cropped (soft edge, rounded corners)
     var filter: LookFilter?            // pictures and videos: a look from the Filters gallery, after Adjust
+    var log: LogCurve?                 // videos: the log the footage was shot in (Adjust counts in the scene's light)
     var key: ChromaKey?                // pictures and videos: chroma key (a green / blue screen made see-through)
     var spinTrigger: SpinTrigger?      // Spin-That-Shit trigger (seconds from its start)
     var desqueeze: Double?             // pictures and videos: anamorphic de-squeeze (`aspect` already includes it)
@@ -214,7 +215,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, log
     }
 
     var isOff: Bool { disabled == true }
@@ -263,6 +264,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
+        log = try? c.decodeIfPresent(LogCurve.self, forKey: .log)
         extra = try c.decode(Extra.self, forKey: .extra)
         // what a newer version put into the kind itself (an enum can't hold it)
         if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {

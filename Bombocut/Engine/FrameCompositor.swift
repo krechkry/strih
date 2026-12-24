@@ -24,7 +24,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),
     ]
 
-    var sourcePixelBufferAttributes: [String: any Sendable]? { Self.hdr || Self.deep ? Self.hdrPixelAttrs : Self.pixelAttrs }
+    private static let deepPixelAttrs: [String: any Sendable] = [
+        kCVPixelBufferPixelFormatTypeKey as String: [kCVPixelFormatType_32BGRA, kCVPixelFormatType_64RGBAHalf],
+        kCVPixelBufferMetalCompatibilityKey as String: true,
+        kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),
+    ]
+
+    var sourcePixelBufferAttributes: [String: any Sendable]? {
+        Self.hdr ? Self.hdrPixelAttrs : Self.deep ? Self.deepPixelAttrs : Self.pixelAttrs
+    }
     var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] { Self.hdr ? Self.hdrPixelAttrs : Self.pixelAttrs }
     var supportsHDRSourceFrames: Bool { Self.hdr }
     var supportsWideColorSourceFrames: Bool { Self.hdr }
@@ -66,10 +74,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         return pb
     }
 
-    /// The color space a source frame is in.
+    /// The color space a source frame is in. Apple Log comes with its numbers as they were recorded, in an HDR export
+    /// too: they aren't HLG there, a LOG filter reads them as Rec. 709's.
     static func space(of pb: CVPixelBuffer) -> CGColorSpace {
         CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_64RGBAHalf
-            && CVBufferCopyAttachment(pb, deepKey, nil) == nil ? hlgSpace : videoSpace
+            && CVBufferCopyAttachment(pb, deepKey, nil) == nil
+            && CVBufferCopyAttachment(pb, kCVImageBufferLogTransferFunctionKey, nil) == nil ? hlgSpace : videoSpace
     }
 
     /// One clip's frame, ready to be drawn: the (maybe motion-blurred) source and how it should look.
@@ -507,7 +517,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(state.key, preview: info.preview)
         let showMatte = info.preview && key != nil && LookStore.shared.keyMatte == info.clipID
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
-        var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
+        var colored = showMatte ? source : LogGrade.apply(source, look.effects, filter, log: state.log)
         // Censor Blur: on the upright source (its areas live there), before the picture is placed
         for c in fxs.compactMap(\.censorRendered) where !showMatte {
             colored = Self.censorSource(colored, c, prefTransform: info.transform, at: srcT,
@@ -672,7 +682,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(s.key, preview: preview)
         let showMatte = preview && key != nil && LookStore.shared.keyMatte == l.id
         let keyed = KeyRenderer.apply(img, key, showMatte: showMatte)
-        let colored = showMatte ? keyed : FilterRenderer.apply(EffectsRenderer.color(keyed, look.effects), filter)
+        let colored = showMatte ? keyed : LogGrade.apply(keyed, look.effects, filter, log: l.log)
         var image: CIImage
         if let sh = shake, sh.shutter > 1, !editingCrop {
             // Camera Shake's own motion blur: the picture placed at moments across the shutter and averaged
