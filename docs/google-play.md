@@ -108,9 +108,9 @@ V pořádku:
 - Velikost: balík AAB 136 MB pro všechny telefony dohromady, do běžného telefonu (arm64) odhadem 111 MB. Limit je 500 MB. Model titulků (650 MB) se stahuje zvlášť.
 - Nativní knihovny jsou zarovnané na 16 KB (povinné).
 
-Chybí nebo vadí (bod 1 je opravený, zbytek čeká na domluvu):
+Chybí nebo vadí (body 1 a 2 jsou hotové, zbytek čeká na domluvu):
 1. ~~Ostrý build neprojde~~ **Opraveno 2026-12-24** (novější knihovna Fragment). `gradle bundleRelease` projde i s kontrolou, 909 testů v pořádku, CI zelené. CI pořád staví jen debug, takže před každým nahráním pustit `gradle bundleRelease` tady.
-2. **Podpis.** V projektu není nastavený. Plán níže.
+2. ~~Podpis~~ **Hotovo 2026-12-24.** Ostrý build se na Mac Studiu podepíše sám, viz Podpis.
 3. **Zmenšení kódu (R8) je vypnuté.** Appka má 58 MB kódu DEX. Od 15. 2. 2027 musí appky nad 10 MB splnit aspoň 25 % zmenšení, jinak to může omezit vydávání. Zapnutí potřebuje pořádné otestování (modely, ukládání projektů).
 4. **Zkušebních 7 dní je kratší než 14denní test.** Testerům se osmý den zavře střih. Řešení bez zásahu do kódu: přidat je do License testing, koupí pak zadarmo. Napsat jim to do pozvánky.
 5. **Záloha zkušební doby nejspíš nefunguje.** Kód počítá s tím, že začátek týdne obnoví Android Backup. Ten má limit 25 MB a při překročení nezálohuje nic, a projekty s videi leží ve stejné složce. Přeinstalace tak u většiny lidí dá nový týden. Menší projekty se naopak zálohují do Google účtu uživatele, což text "nikdy neopustí telefon" neříká. Zálohovat jen záznam o nákupu.
@@ -121,10 +121,12 @@ Chybí nebo vadí (bod 1 je opravený, zbytek čeká na domluvu):
 10. **Stavový řádek ve světlém režimu telefonu.** Hodiny a baterie jsou tmavé na tmavém pozadí appky, skoro nejsou vidět (emulátor, Android 16). V tmavém režimu v pořádku. Malá oprava.
 11. **Drobnosti v editoru** viděné při focení: dlaždice přechodů nemají obrázky jako na iPhonu, v titulcích je v angličtině uříznutý okraj tlačítka Presets a popisek Stacked emphasis.
 
-### Podpis: plán
+### Podpis
 - Play App Signing: hlavní klíč vytvoří a drží Google.
 - My máme jen nahrávací klíč (upload key). Když se ztratí, Google ho umí vyměnit.
-- Klíč vznikne na Mac Studiu mimo repo ve vlastní složce, heslo v souboru vedle něj, druhá kopie v Krystofově správci hesel. Build si ho načte jen tehdy, když ho najde. Claude ho vytvoří, až Krystof řekne ano.
+- Klíč je od 2026-12-24 na Mac Studiu mimo repo ve složce `~/.android-keys/bombocut/` (skrytá, čte ji jen Krystofův účet): `upload.jks`, `heslo.txt`, `CTI-ME.txt`. Build ho použije, když ho tam najde. Na CI není, tam zůstává ostrý build nepodepsaný. Heslo nikdy nevypisovat do chatu, logu ani gitu.
+- [ ] Krystof: druhá kopie klíče a hesla ve správci hesel.
+- Build k nahrání: ve složce `android/` spustit `gradle bundleRelease`, výsledek je `app/build/outputs/bundle/release/app-release.aab`.
 
 ### Otevřené: zkušební doba jako na iPhonu
 iPhone od 1.5.2 spouští 7 dní až po prvním hotovém videu. Android to zatím nemá, týden začíná v úvodu. Zkušební dobu drží telefon, protože Google Play má trial jen u předplatného. Nestavět, dokud o to Krystof nepožádá. Popis v obchodě níže odpovídá dnešnímu Androidu.

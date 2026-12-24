@@ -26,7 +26,8 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 **Google Play** (Android 1.5.2 02, 2026-12-24, [google-play.md](google-play.md)):
 - [x] Pravidla Googlu ověřená z oficiálních stránek, checklist k prvnímu testu, texty EN + CS, pozvánka testerům, technická kontrola
 - [ ] Firemní účet: nejdřív číslo D-U-N-S, pak založení a ověření (Krystof)
-- [x] Ostrý Android build projde kontrolou (2026-12-24). Podpis zatím není
+- [x] Ostrý Android build projde kontrolou a je podepsaný nahrávacím klíčem (2026-12-24)
+- [ ] Kopie podpisového klíče a hesla do správce hesel (Krystof)
 - [x] Ikona, úvodní grafika a 6 screenshotů EN a CS (`assets/google-play/`), schválené 2026-12-24
 - [x] Zásady soukromí pro Android schválené a na webu (2026-12-24)
 - [ ] Ostrý build Androidu neprojde kontrolou lint, chybí podpis, zmenšení kódu (R8) povinné od 2027-02-15. Seznam je v google-play.md, opravy čekají na domluvu
