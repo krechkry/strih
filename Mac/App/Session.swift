@@ -169,6 +169,8 @@ final class Session {
     var adding = false
     /// Safe zones of the networks over the picture.
     var guides = false
+    /// Lines to compose by were changed (Guides.swift).
+    var gridsSeen = 0
     /// The caption track in the panel.
     var track = 0
     /// The captions show as a text, what is deleted there leaves the video.

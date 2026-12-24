@@ -333,17 +333,6 @@ private struct LoudMenu: View {
     }
 }
 
-/// Where Instagram, TikTok and YouTube put their buttons and texts over a vertical video.
-private struct GuideButton: View {
-    let s: Session
-    var body: some View {
-        if s.p.canvas.aspect < 0.8 {
-            Button { s.guides.toggle() } label: { Image(systemName: "rectangle.portrait.inset.filled").foregroundStyle(s.guides ? Ink.pick : Ink.soft) }.buttonStyle(Plain(bare: true))
-                .help(L("Show what the buttons on Instagram and TikTok cover", "Ukázat, co na Instagramu a TikToku zakryjí tlačítka")).accessibilityLabel(L("Safe zones", "Bezpečná zóna"))
-        }
-    }
-}
-
 struct FullPicture: View {
     let s: Session
     var body: some View {
