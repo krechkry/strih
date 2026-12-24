@@ -238,6 +238,7 @@ struct DocText {
         case let .adjust(id, _): return "adjust \(n(id))"
         case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
         case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
+        case let .moves(id, a): return "\(n(id)) comes \(a.inAnim.rawValue) and goes \(a.outAnim.rawValue)"
         case let .stack(_, of): return "holds \(of.map(n).joined(separator: ", ")) together as a Stack"
         case let .unstack(id): return "takes the Stack \(n(id)) apart"
         case let .stackLook(id, _): return "changes the look or the speed of the whole Stack \(n(id))"

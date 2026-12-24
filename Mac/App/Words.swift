@@ -134,13 +134,15 @@ final class WordsJob {
     }
 
     private func keep(_ words: [CaptionWord], _ s: Session, _ was: Project, _ language: String, _ scope: Scope, on row: Int?, off: Bool) {
-        let t = row == nil ? Self.other(than: s.p) : Styles.last, k = row == nil ? Int.max : s.isAway ? row! : s.track, seed = UUID(), whole = scope == .all
-        var made: [UUID] = [], others = false
+        let t = row == nil ? Self.other(than: s.p) : Styles.last, seed = UUID(), whole = scope == .all
+        var made: [UUID] = [], others = false, k = Int.max
         let ok = s.change(L("Captions", "Titulky")) { p in
+            // (the track it was started for, wherever it is by now)
+            k = row.flatMap { p.track($0, of: was) } ?? (was.captionTracks.isEmpty && row != nil ? 0 : Int.max)
             let old = p.captionTracks.indices.contains(k) ? p.captionTracks[k] : nil
             var style = old?.style ?? CaptionPrefs.forNewTrack(t.style, canvas: p.canvas)
             // (two tracks at once: the new one stands a line above, not over the other)
-            if old == nil, let a = p.captionTracks.last?.style, abs(a.y - style.y) < 0.12 { style.y = Translating.above(a) }
+            if old == nil { style.y = p.freeHeight(style.y) }
             var c = Captions(language: language, words: words, cues: [], style: style, templateID: old?.templateID ?? t.id)
             if whole {
                 c.recut()
@@ -192,6 +194,7 @@ extension WordsJob {
         s.work(L("Listening to the line again", "Poslouchám titulek znovu")) { w in
             let heard = try await Self.hear(was, .part(r), language: c.language, names: names) { x in if case .listening(let f) = x { w.part = f } }
             try Task.checkCancellation()
+            guard let k = s.p.track(k, of: was) else { throw EditError(L("The line is gone.", "Titulek už tu není.")) }
             guard s.p.timingKey == was.timingKey else { throw EditError(L("The video changed meanwhile. Try it once more.", "Video se mezitím změnilo. Zkus to ještě jednou.")) }
             var found = true
             s.change(L("Listen to a line again", "Poslechnout titulek znovu"), still: true) { p in
@@ -273,10 +276,7 @@ extension Session {
     }
     func dropCaptions() {
         let k = min(track, p.captionTracks.count - 1)
-        guard let r = part else {
-            change(L("Delete captions", "Smazat titulky"), still: true) { if $0.captionTracks.indices.contains(k) { $0.captionTracks.remove(at: k) } }
-            return
-        }
+        guard let r = part else { return dropTrack(max(0, k)) }
         let gone = linesIn(r), ids = Set(gone.map(\.id)), n = gone.count
         guard n > 0 else { return Desk.shared.say(L("There are no captions in the marked part.", "V označeném úseku žádné titulky nejsou.")) }
         words(L("Delete captions of the marked part", "Smazat titulky v označeném úseku")) { c in

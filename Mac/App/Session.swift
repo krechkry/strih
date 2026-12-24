@@ -61,6 +61,8 @@ final class Session {
             if let m = matte, picked != [m] { matte = nil }
             if !pickedKeys.isEmpty { pickedKeys = [] }
             if !picked.isEmpty { opened = nil }
+            // (a line of the other language was picked: the panel and the style are about that one)
+            if let id = picked.first, p.captionTracks.count > 1, let k = p.captionTracks.firstIndex(where: { $0.cues.contains { $0.id == id } }), k != track { track = k }
         }
     }
     /// What is being pasted from one thing on others, while it is only shown.
@@ -206,6 +208,8 @@ final class Session {
     var export: ExportJob? { didSet { if export != nil { leaveVoice() } } }
     /// The overview of what would go into which folder.
     var sorter: Sorter? { didSet { if sorter != nil { leaveVoice() } } }
+    /// A GIF of the person's own being made.
+    var gif: GifMaking? { didSet { if gif != nil { leaveVoice() } } }
     /// Something covers the window: the microphone doesn't listen where nobody sees it.
     private func leaveVoice() { if opened == .voice { opened = nil }; Voice.shared.close() }
     var showsClaude = false

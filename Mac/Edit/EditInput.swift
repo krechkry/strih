@@ -174,6 +174,7 @@ struct EditInput {
     {"do":"stack","things":["c1","c2","l1"],"as":"intro"} holds clips (with all between them) and layers over them together as one clip, it is called g1; {"do":"unstack","stack":"g1"}; \
     {"do":"stack_look","stack":"g1","opacity":0.8,"zoom":1.1,"x":0,"y":0,"volume":0.5,"speed":2,"filter":"none","adjust":{"exposure":0.1},"effect":"vhs","fade_in":0.5,"fade_out":1} over the whole of it, name only what changes; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
+    {"do":"in_out","clip":"c1","in":"fade","in_length":0.8} how a clip, a picture or a text ("layer":"l2") comes and goes ("in" and "out": \(MotionAnim.animations.map(\.rawValue).joined(separator: ", "))): fade on the first clip is a start from black, "out":"fade" on the last one an end in black; \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
     {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto", the usual one, mostly 1080p; "fps":"auto" as it was shot); \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
@@ -185,6 +186,7 @@ struct EditInput {
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
     {"do":"gif","name":"arrow","clip":"c3","at":7.4,"length":2,"x":0.6,"y":0.4,"size":0.3,"turn":90,"color":"#e4ff5a"} an arrow, a circle or the app's green guy over the picture, or one of the person's own \
     things (T1: a logo, a GIF, a picture), names are in library; x and y say where its middle is (0.5 the middle), arrows point to the right and "turn" is in degrees clockwise. Look at the frame before you point at something and after. To change one, delete the layer and put it in again. \
+    {"do":"gif","src":"A3","from":2,"to":4.5,"cut":"person","clip":"c3","at":7.4,"size":0.4} makes one of footage: up to 5 s that go round, with the person cut out ("subject": the main thing, "none": the whole picture). \
     The person's own videos and sounds go in with insert and music, "src":"T2"; \
     {"do":"lower_third","name":"Jana Nová","title":"ředitelka","clip":"c3","at":7.4,"length":4.5,"as":"jana"} somebody's name and under it who they are, at the first moment they are well seen and speak \
     ("title", "at" and "length" may be missing, "side":"right" when somebody else's name is on the left; with "layer":"jana" instead of "clip" it changes the words of one that is there). \
@@ -538,6 +540,19 @@ struct EditInput {
                 let had = now.overlays.first { $0.id == id }?.blend ?? now.clips.first { $0.id == id }?.blend ?? .normal
                 return .composite(of: id, opacity: see, (mode ?? nil) ?? had)
             }
+        case "in_out":
+            func way(_ k: String) throws -> MotionAnim? {
+                guard let v = x[k] else { return nil }
+                guard let a = (v as? String).flatMap(MotionAnim.init), MotionAnim.animations.contains(a) else { throw EditError("\"\(k)\" is \(MotionAnim.animations.map(\.rawValue).joined(separator: ", "))") }
+                return a
+            }
+            let a = try way("in"), b = try way("out"), (la, lb) = (try maybe("in_length"), try maybe("out_length"))
+            guard a != nil || b != nil || la != nil || lb != nil else { throw EditError("say \"in\", \"out\" or both") }
+            return try (x["layer"] == nil ? await clips(x) : [thing("layer")]).map { id in
+                var n = now.overlays.first { $0.id == id }?.anim ?? now.clips.first { $0.id == id }?.anim ?? AnimPair()
+                (n.inAnim, n.outAnim, n.inDur, n.outDur) = (a ?? n.inAnim, b ?? n.outAnim, la ?? n.inDur, lb ?? n.outDur)
+                return .moves(of: id, n)
+            }
         case "transition":
             let kind = try text("kind"), long = try maybe("length") ?? 0.4
             var cut: CutTransition?
@@ -674,7 +689,8 @@ struct EditInput {
 
     /// A GIF of the app or one of the person's own things over the picture.
     private mutating func gif(_ x: [String: Any], at m: (clip: UUID, at: Double), long: Double?, place: (x: Double?, y: Double?), size: Double?, turn: Double?) async throws -> EditCommand {
-        guard let name = x["name"] as? String else { throw EditError("\"name\" is missing: \(GifItem.app.map(\.call).joined(separator: ", ")), or one of the person's own things like T1 (see library)") }
+        let made = x["src"] as? String
+        guard let name = made ?? x["name"] as? String else { throw EditError("\"name\" is missing: \(GifItem.app.map(\.call).joined(separator: ", ")), or one of the person's own things like T1 (see library)") }
         for v in [place.x, place.y].compactMap({ $0 }) where !(0...1).contains(v) { throw EditError("\"x\" and \"y\" are parts of the picture from the left top, 0.5 is the middle") }
         if let size, !(0.02...4).contains(size) { throw EditError("\"size\" is a part of the picture, 0.02 to 4") }
         let color = try (x["color"] as? String).map { try Self.color($0) }, id = try newID(x)
@@ -686,7 +702,14 @@ struct EditInput {
             if let turn { t.rotation = turn * .pi / 180 }
         }
         var o: Overlay
-        if let g = GifItem.app.first(where: { $0.call.lowercased() == name.lowercased() }) {
+        if let made {
+            var c = try await ownGif(made, x).asMark(on: now.canvas.aspect)
+            // (it goes round as long as it is there)
+            c.outPoint = min(c.sourceDuration, c.inPoint + (long ?? GifLoop.startLength(loop: c.loop ?? 1, atLeast: min(Defaults.layerLength, room), most: room)))
+            if let size { c.transform.scale = size }
+            pose(&c.transform)
+            o = Overlay.of(c, at: 0, canvas: now.canvas.aspect)
+        } else if let g = GifItem.app.first(where: { $0.call.lowercased() == name.lowercased() }) {
             if case .dance(let d) = g { o = try await d.danced(long, room: room, tempo: now.tempo) } else { o = g.drawn(long ?? Defaults.layerLength, color: color ?? .lime)! }
             if let size { o.transform.scale = size / Overlay.fresh }
             pose(&o.transform)

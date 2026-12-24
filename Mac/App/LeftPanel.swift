@@ -205,6 +205,7 @@ private struct ShotMenu: View {
         Button(n > 1 ? L("New folder with the selected (\(n))", "Nová složka z vybraných (\(n))") : L("New folder with it", "Nová složka s ním")) { s.newFolder(with: files) }
         MoveMenu(s: s, now: places.count == 1 ? places.first! : nil, files: files) { s.move(all.map(\.file), to: $0) }
         Button(n > 1 ? L("Add to My things (\(n))", "Přidat do Mých věcí (\(n))") : L("Add to My things", "Přidat do Mých věcí")) { s.toMine(all) }
+        if all.contains(where: { $0.kind != .sound && $0.clip?.loop == nil }) { Button(all.contains { $0.kind == .video } ? L("Make a GIF of it…", "Udělat z toho GIF…") : n > 1 ? L("Make a GIF of \(n) pictures…", "Udělat GIF z obrázků (\(n))…") : L("Make a sticker of it…", "Udělat z toho samolepku…")) { s.makeGif(of: all) } }
         if n > 1 { Button(L("Sort the selected (\(n))…", "Roztřídit vybrané (\(n))…")) { s.sort(files) } }
         Divider()
         if let r = Grants.shared.bad[shot.file] {

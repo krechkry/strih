@@ -177,7 +177,7 @@ extension Session {
         sorter = Sorter(self, files: files, root: root)
     }
     /// A card lies over the window: keys belong to it.
-    var isCovered: Bool { export != nil || sorter != nil }
+    var isCovered: Bool { export != nil || sorter != nil || gif != nil }
 }
 
 struct SortCard: View {

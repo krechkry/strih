@@ -255,16 +255,21 @@ struct ColorRow: View {
     let done: () -> Void
     @State private var wait: Task<Void, Never>?
     private static let some: [RGBA] = [.white, .black, .lime, .subtitleYellow, .vibrantRed]
+    /// The person's own colors, once they chose some (see `InkCard`).
+    @AppStorage(FavoriteColors.key) private var own = ""
+    @State private var card = false
     var body: some View {
         HStack(spacing: 5) {
             Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.85).frame(minWidth: 58, maxWidth: 84, alignment: .leading).layoutPriority(-1)
-            ForEach(Self.some, id: \.self) { c in
+            ForEach(own.isEmpty || own == LikedInks.start ? Self.some : Array(LikedInks.decode(own).prefix(5)), id: \.self) { c in
                 Button { live(c); done() } label: {
                     Circle().fill(c.color).frame(width: 17, height: 17).overlay(Circle().stroke(Ink.line, lineWidth: 1))
                         .padding(2).overlay(Circle().stroke(c.near(color) ? Ink.pick : .clear, lineWidth: 1.5))
                 }.buttonStyle(.plain).accessibilityLabel(title)
             }
             Spacer(minLength: 0).layoutPriority(-2)
+            Button { card = true } label: { Image(systemName: "heart").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(card ? Ink.pick : Ink.soft).frame(width: 18, height: 22).contentShape(Rectangle()) }.buttonStyle(.plain)
+                .help(L("My colors", "Moje barvy")).accessibilityLabel(L("My colors", "Moje barvy")).popover(isPresented: $card, arrowEdge: .leading) { InkCard(color: color) { c in live(c); done() } }
             ColorPicker("", selection: Binding { color.color } set: { c in
                 live(RGBA(c))
                 wait?.cancel()

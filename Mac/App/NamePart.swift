@@ -14,12 +14,15 @@ struct NameRows: View {
         guard let at = s.p.name(of: o.id) else { return ["", ""] }
         return [s.p.overlays[at.name].words, at.title.map { s.p.overlays[$0].words } ?? ""]
     }
+    private static func plain(_ t: String) -> String { t.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func write() {
         wait?.cancel()
         let (n, t, id) = (name, title, o.id)
         guard let at = s.doc.project.name(of: id) else { return }
         let was = [s.doc.project.overlays[at.name].words, at.title.map { s.doc.project.overlays[$0].words } ?? ""]
         guard was != [n, t], !n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return s.dropPreview() }
+        // (a title that goes away hands over to its name, so this panel stays)
+        if o.tag?.title == true, t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { s.picked = [s.doc.project.overlays[at.name].id] }
         s.change(L("Name", "Jmenovka"), still: true) { $0.retell(id, name: n, title: t) }
     }
 
@@ -52,11 +55,11 @@ struct NameRows: View {
                 NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
             }
         }
-        .onChange(of: typing) { _, on in if on != nil { Keys.writing = .init(id: o.id, leaves: false) { write() } } else { write(); Keys.wrote(o.id) } }
+        .onChange(of: typing) { _, on in if on != nil { Keys.writing = .init(id: o.id, leaves: false) { write() } } else { write(); Keys.wrote(o.id); if Self.plain(name).isEmpty { name = there[0] } } }
         .onChange(of: s.aim) { _, a in if a?.tool == .words { typing = 0 } }
         .onDisappear { wait?.cancel(); Keys.wrote(o.id) }
         // (a step back or Claude: the boxes say what the picture says)
-        .onChange(of: there) { _, t in if t != [name, title], typing == nil || t != sent { wait?.cancel(); (sent, name, title) = ([], t[0], t[1]) } }
+        .onChange(of: there) { _, t in if t != [name, title].map(Self.plain), typing == nil || t != sent.map(Self.plain) { wait?.cancel(); (sent, name, title) = ([], t[0], t[1]) } }
     }
     private func field(_ t: String, _ v: Binding<String>, _ n: Int) -> some View {
         TextField(t, text: v).textFieldStyle(.plain).font(.system(size: 14, weight: n == 0 ? .semibold : .regular)).focused($typing, equals: n)
@@ -66,7 +69,7 @@ struct NameRows: View {
                 guard typing == n, there != [name, title] else { return }
                 sent = [name, title]
                 let (a, b, id) = (name, title, o.id)
-                if !a.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { s.preview(still: true) { $0.retell(id, name: a, title: b) } }
+                if !a.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { s.preview(still: true) { $0.retell(id, name: a, title: b, keep: true) } }
                 wait?.cancel()
                 wait = Task { try? await Task.sleep(for: .milliseconds(900)); if !Task.isCancelled { write() } }
             }
