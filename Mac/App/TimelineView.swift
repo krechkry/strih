@@ -49,6 +49,8 @@ final class TimelineView: NSView {
     private(set) var ox: CGFloat = -TimelineView.pad
     private var oy: CGFloat = 0
     private var fitted = false
+    /// How wide it was the last time.
+    private var laid = 0.0
     /// The person hasn't zoomed: the whole video stays in sight as it grows or gets short.
     private var whole = true
 
@@ -257,7 +259,9 @@ final class TimelineView: NSView {
             // a lower window: V1 doesn't go out of sight
             if let v = rows.first(where: { $0.kind == .pic(1) }), v.y + v.h - oy > bounds.height { toV1() }
         }
-        if !fitted, bounds.width > 200, !items.isEmpty { toV1(); fitted = true; fit() } else { clampScroll(); place() }
+        // (all of it was seen: in a window of another size it is again)
+        if bounds.width > 200, !items.isEmpty, !fitted || whole && abs(bounds.width - laid) > 0.5 { if !fitted { toV1(); fitted = true }; fit() } else { clampScroll(); place() }
+        laid = bounds.width
     }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); boxes.values.forEach { $0.forget() }; place() }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); boxes.values.forEach { $0.forget() }; place() }

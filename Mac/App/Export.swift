@@ -268,6 +268,7 @@ extension Session {
     func openExport() {
         guard export == nil, p.footage.contains(where: { !$0.clip.isOff }) || p.overlays.contains(where: { !$0.isOff }) else { return }
         stage.pause()
+        App.delegate.window?.makeFirstResponder(nil)   // the keys belong to the card now
         fullPicture = false
         export = ExportJob(p.name)
     }

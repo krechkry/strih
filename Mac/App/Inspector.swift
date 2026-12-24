@@ -66,8 +66,8 @@ private struct LooksPart: View {
     private var one: Looks { all[0] }
     private var clips: [Clip] { s.pickedClips }
 
-    private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids, t = s.keyTime; s.preview(still: true) { $0.eachLook(i, at: t, body) } }
-    private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids, t = s.keyTime; s.change(what, still: true) { $0.eachLook(i, at: t, body) } }
+    private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids; s.show(i); let t = s.keyTime; s.preview(still: true) { $0.eachLook(i, at: t, body) } }
+    private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids; s.show(i); let t = s.keyTime; s.change(what, still: true) { $0.eachLook(i, at: t, body) } }
     private func keep(_ what: String) -> () -> Void { { s.keepPreview(what, still: true) } }
 
     var body: some View {
@@ -177,7 +177,7 @@ private struct LooksPart: View {
 
     private var colors: some View {
         let every = Session.light + Session.film
-        return Fold(tool: .adjust, changed: every.contains { !one.effects.isPlain($0) }, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
+        return Fold(tool: .adjust, changed: every.contains { !one.effects.isPlain($0) }, open: false, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
             ForEach(Session.light) { dial($0) }
             Text("Film").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.faint).padding(.top, 6)
             ForEach(Session.film) { dial($0) }
@@ -317,7 +317,7 @@ private struct TextPart: View {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField(L("Your text", "Tvůj text"), text: $text, axis: .vertical).textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...6).focused($typing)
                         .padding(9).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(typing ? Ink.pick : Ink.line))
-                        .accessibilityLabel(L("Your text", "Tvůj text"))
+                        .accessibilityLabel(L("Your text", "Tvůj text")).onExitCommand { typing = false }
                         .onChange(of: text) { _, t in
                             guard typing else { return }
                             s.preview(still: true) { q in edit(&q) { $0.kind = .text(t) } }
@@ -334,6 +334,7 @@ private struct TextPart: View {
                     }
                 }.padding(14).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }.place(.style, round: 0)
                 KeysPart(s: s, id: o.id)
+                StyleEditor(style: o.style, text: true, live: { n in s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
                 Fold(title: L("In and out", "Příchod a odchod")) {
                     PickRow(title: L("Comes in", "Přijde"), value: o.anim.inAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.inAnim = v } } }
                     PickRow(title: L("Goes out", "Odejde"), value: o.anim.outAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.outAnim = v } } }
@@ -344,7 +345,6 @@ private struct TextPart: View {
                     PickRow(title: Tool.blend.name, value: o.blend, all: Blend.words) { v in s.change(Tool.blend.name, still: true) { q in edit(&q) { $0.blend = v } } }
                     SwitchRow(title: L("Behind the person", "Za postavou"), on: o.behindSubject, note: L("The person in the shot covers the text.", "Člověk v záběru text zakryje.")) { v in s.change(L("Text behind the person", "Text za postavou"), still: true) { q in q.behind(o.id, v) } }
                 }
-                StyleEditor(style: o.style, text: true, live: { n in s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
             }
         }
         .onAppear { if case .text(let t) = o.kind { text = t }; if s.newText == o.id { s.newText = nil

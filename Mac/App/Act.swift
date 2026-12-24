@@ -142,7 +142,8 @@ enum Act: String, CaseIterable {
 
     var isPossible: Bool {
         switch self {
-        case .new, .open, .keys, .settings, .find: true
+        case .new, .open: true
+        case .keys, .settings, .find: Desk.shared.session?.export == nil
         case .projects, .undo, .redo, .play, .export, .full:
             switch self {
             case .undo: Desk.shared.session.map { $0.canUndo && $0.export == nil } ?? false
@@ -262,11 +263,11 @@ enum Keys {
             if desk.session?.zoom.view?.putBack() == true { return true }
             if desk.settings != nil { desk.settings = nil; return true }
             if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
-            if typing { return false }
+            if let s = desk.session, let x = s.export, !s.fullPicture { if !x.running { s.export = nil }; return true }
+            if typing { return false }   // (every field knows by itself what Esc means there)
             if desk.asked != nil || desk.reel != nil { desk.asked = nil; desk.reel = nil; return true }
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
-                if s.export != nil { if s.export?.running != true { s.export = nil }; return true }
                 if s.inPicture != nil { s.inPicture = nil; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
                 if s.range != nil { s.range = nil; return true }

@@ -10,6 +10,17 @@ extension Session {
     /// The moment that changes of the picture belong to: the playhead, once something selected moves by keyframes.
     var keyTime: Double? { picked.contains { p.hasKeys($0) } ? stage.time : nil }
 
+    /// What is being changed comes to the playhead: elsewhere the change couldn't be seen.
+    func show(_ ids: Set<UUID>) {
+        guard !stage.playing else { return }
+        let t = stage.time, all: [(from: Double, to: Double, cut: Double)] = ids.compactMap { id in
+            guard let a = p.clipStart(id), let d = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else { return nil }
+            return (a, a + d, p.clipAnywhere(id)?.cut?.duration ?? 0)
+        }
+        guard let first = all.min(by: { $0.from < $1.from }), !all.contains(where: { t > $0.from - 0.001 && t < $0.to - 0.001 }) else { return }
+        stage.seek(stage.grid(first.from + min(first.cut, first.to - first.from) / 2))
+    }
+
     func toggleKey() {
         guard let id = keyed ?? aimed.first, let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else {
             return Desk.shared.say(L("Click a clip first.", "Nejdřív klikni na klip."), bad: true)

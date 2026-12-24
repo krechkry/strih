@@ -283,7 +283,6 @@ extension Session {
         return switch t {
         case .speed: pickedClips.contains { $0.hasCurve || abs($0.speed - 1) > 0.001 }
         case .reverse: pickedClips.contains { $0.reversed != nil }
-        case .captions: p.captions?.cues.isEmpty == false && p.captions?.disabled != true
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
         case .filters: looks.contains { $0.filter != nil }
