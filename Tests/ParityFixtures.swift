@@ -123,6 +123,8 @@ final class ParityFixtures: XCTestCase {
                        Keyframe(id: u(12), t: 5, look: Look(transform: ClipTransform(x: 0.1, y: -0.2, scale: 1.5, rotation: 0.3), opacity: 0.7, effects: Effects()), ease: .bezier, easeDir: .out)]
         a.fadeIn = 0.5
         a.speech = { var f = SpeechFX(); f.denoise = 0.7; f.restore = 0.5; return f }()
+        // Audio FX (iOS 1.6), one of them from a newer app: Android keeps them
+        a.audioFX = [AudioFXItem(.echo, amount: 0.6, second: 0.3), FullProject.laterEffect]
         var b = Clip(mediaFile: "b.mov", sourceDuration: 20)
         b.id = u(20); b.inPoint = 3; b.outPoint = 9; b.speed = 2
         b.cut = CutTransition(kind: .slideLeft, duration: 0.8, handles: true)
@@ -149,11 +151,14 @@ final class ParityFixtures: XCTestCase {
         img.id = u(70); img.track = 1; img.blend = .screen; img.aspect = 1.5
         var vid = Overlay(kind: .video(file: "v.mov", sourceDuration: 10, inPoint: 2), start: 2, duration: 4)
         vid.id = u(80); vid.track = 1; vid.speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 1, v: 3)]; vid.curveIn = 1; vid.curveSpan = 8
+        vid.speech = { var f = SpeechFX(); f.autotune = AutotuneFX(); return f }()
+        vid.audioFX = [AudioFXItem(.phone)]
         var adj = Overlay(kind: .adjustment, start: 0, duration: 5)
         adj.id = u(90); adj.track = 2; adj.effects.saturation = -1; adj.effects.math = 1
         p.overlays = [t, img, vid, adj]
         var song = AudioItem(file: "song.m4a", name: "Song", sourceDuration: 180, start: 0, duration: 9)
         song.id = u(100); song.inPoint = 30; song.fadeOut = 2; song.beatsOn = true
+        song.audioFX = [AudioFXItem(.reverb), AudioFXItem(.pitch, amount: 0.25)]
         p.audio = [song]
         let words = [CaptionWord(text: "Ahoj", start: 0.2, end: 0.6, confidence: 0.9), CaptionWord(text: "lidi", start: 0.7, end: 1.1)]
         p.captionTracks = [Captions(language: "cs", words: words,

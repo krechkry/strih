@@ -2374,6 +2374,7 @@ struct AudioLane: View {
             Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "waveform").font(.system(size: 10, weight: .bold))
             if a.reverse != nil { Image(systemName: "backward.fill").font(.system(size: 8, weight: .bold)) }
             if a.speech != nil { Image(systemName: "person.wave.2.fill").font(.system(size: 8, weight: .bold)) }
+            if a.audioFX?.known.isEmpty == false { Image(systemName: "waveform.path.ecg").font(.system(size: 8, weight: .bold)) }
             Text(a.name).font(.system(size: 9, weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(.black)
@@ -2717,9 +2718,9 @@ extension TimelineView {
     func stackQuickItems(_ st: ClipStack) -> [QuickMenu.Item] {
         func run(_ f: @escaping () -> Void) -> () -> Void { { model.quickMenuStackID = nil; f() } }
         return [
-            .init(icon: "square.stack.3d.up", label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
+            .init(icon: ToolLabel.openStack, label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
             .init(icon: "scissors", label: "Split", action: run { model.splitStack() }),
-            .init(icon: "square.3.layers.3d", label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
+            .init(icon: ToolLabel.stackLayers, label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
                   action: run { model.startStackLayersPick() }),
             .init(icon: "plus.square.on.square", label: "Duplicate", action: run { model.duplicateStack() }),
             .init(icon: "square.stack.3d.up.slash", label: "Unstack", action: run { model.unstackSelected() }),
@@ -2788,7 +2789,16 @@ struct QuickMenu: View {
     private func button(_ icon: String, _ label: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                Group {
+                    // the same drawn icons as in the tool bar
+                    if icon == ToolLabel.openStack {
+                        OpenStackIcon(size: 17, weight: .semibold)
+                    } else if icon == ToolLabel.stackLayers {
+                        LayersPlusIcon(size: 17, weight: .semibold)
+                    } else {
+                        Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                    }
+                }
                 Text(loc(label)).font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(tint)

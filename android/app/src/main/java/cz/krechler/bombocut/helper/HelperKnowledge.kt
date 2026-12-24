@@ -69,7 +69,20 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX)
+    }
+
+    /** Audio FX (iPhone 1.6) isn't on Android yet, its button here is still Autotune: Bombo knows that one and none of
+     *  the other effects. Goes away with the port (docs/android.md, Audio FX). */
+    internal fun beforeAudioFX(all: List<HelperEntry>): List<HelperEntry> {
+        val panel = all.firstOrNull { it.id == "tool.Audio FX" } ?: return all
+        return all.mapNotNull { e ->
+            when {
+                e.id == "effect.autotune" -> e.copy(id = "tool.Autotune", kind = "tool", where = panel.where, anchor = "tool.Autotune")
+                e.anchor == panel.anchor -> null
+                else -> e
+            }
+        }
     }
 
     private val order = mapOf("tool" to 0, "switch" to 1, "tip" to 2)

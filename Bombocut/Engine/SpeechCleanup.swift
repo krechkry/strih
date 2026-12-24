@@ -33,6 +33,13 @@ struct SpeechFX: Codable, Hashable {
         return out.isActive ? out : nil
     }
 
+    /// Only the Autotune of `src` put onto `dst` (Apply to from Audio FX): the rest of `dst` stays.
+    static func tuneCopy(_ src: SpeechFX?, onto dst: SpeechFX?) -> SpeechFX? {
+        var out = dst ?? SpeechFX()
+        out.autotune = src?.autotune
+        return out.isActive ? out : nil
+    }
+
     /// `enhance` is the old voice enhancer (EQ and compression, removed 2026-11-21): read as Restore voice.
     enum CodingKeys: String, CodingKey { case extra, denoise, restore, enhance, mix, mixIntensity, autotune }
 
@@ -66,6 +73,8 @@ struct SpeechSource: Hashable, Sendable {
     var fx: SpeechFX
     /// The result is turned round (a sound item playing backwards; the tools always hear it forwards).
     var reversed = false
+    /// Audio FX on top, for one stretch of it (see AudioFXSound).
+    var effects: SoundEffects?
 }
 
 extension Clip {
@@ -138,6 +147,7 @@ final class SpeechCleanup: ObservableObject {
 
     nonisolated static func key(_ src: SpeechSource?) -> String? {
         guard let src else { return nil }
+        if let e = src.effects { return src.family.map { SoundShelf.name($0, e.covers) } }
         let fx = src.fx
         let restore = fx.restoreRuns ? fx.restore : 0
         var s = String(format: "%@|%.2f|%@|%.2f|%.2f|%@|v4", src.file, fx.denoise, fx.mix?.rawValue ?? "-",
@@ -161,6 +171,11 @@ final class SpeechCleanup: ObservableObject {
     nonisolated static func readyURL(_ a: AudioItem) -> URL? { readyURL(a.speechSource) }
 
     nonisolated static func readyURL(_ src: SpeechSource?) -> URL? {
+        if let src, let e = src.effects {
+            // (effects: also one made for a longer stretch)
+            guard let family = src.family, let r = SoundShelf.find(family, e.from..<e.to, want: e.covers), !e.placed || r == e.covers else { return nil }
+            return url(forKey: SoundShelf.name(family, r))
+        }
         guard let k = key(src) else { return nil }
         let u = url(forKey: k)
         return FileManager.default.fileExists(atPath: u.path) ? u : nil
@@ -177,9 +192,10 @@ final class SpeechCleanup: ObservableObject {
     func isWorking(_ c: Clip) -> Double? { Self.key(c).flatMap { progress[$0] } }
     func isWorking(_ a: AudioItem) -> Double? { Self.key(a).flatMap { progress[$0] } }
 
-    /// Everything in the project that still has to be made: clips and sound items.
+    /// Everything in the project that still has to be made: clips, sound items and video layers, cleaned voices
+    /// before the effects that go on them.
     func missing(in p: Project) -> [SpeechSource] {
-        (p.clips.map(\.speechSource) + p.audio.map(\.speechSource)).compactMap { $0 }.filter { needsWork($0) }
+        p.soundSources.compactMap { $0 }.flatMap(\.steps).filter { needsWork($0) }
     }
 
     // MARK: Work
@@ -225,6 +241,13 @@ final class SpeechCleanup: ObservableObject {
             let c = queue.removeFirst()
             guard let k = Self.key(c) else { continue }
             if let wanted, !wanted().contains(k) { progress[k] = nil; continue }
+            // effects go on the cleaned voice: that one first (its work can have been stopped and put off)
+            if c.effects != nil, let voice = c.cleaned, needsWork(voice), let v = Self.key(voice) {
+                queue.removeAll { Self.key($0) == v }
+                queue.insert(contentsOf: [voice, c], at: 0)
+                progress[v] = 0
+                continue
+            }
             runID &+= 1
             let run = runID
             var stopped = false
@@ -233,12 +256,19 @@ final class SpeechCleanup: ObservableObject {
                 let fx = c.fx
                 let rev = c.reversed
                 let file = Paths.mediaURL(c.file)
+                let keep = wanted?().union([k])
                 let job = Task.detached(priority: .userInitiated) {
-                    try await Self.render(file: file, fx: fx, reversed: rev, to: out) { p in
+                    let report: @Sendable (Double) -> Void = { p in
                         Task { @MainActor in
                             let me = SpeechCleanup.shared
                             if me.runID == run, me.currentKey == k, me.progress[k] != nil { me.progress[k] = p }
                         }
+                    }
+                    if c.effects != nil {
+                        try await Self.renderEffects(c, to: out, progress: report)
+                        if let keep { SoundShelf.tidy(keep: keep) }
+                    } else {
+                        try await Self.render(file: file, fx: fx, reversed: rev, to: out, progress: report)
                     }
                 }
                 current = job
@@ -351,11 +381,9 @@ final class SpeechCleanup: ObservableObject {
         return out
     }
 
-    /// The whole sound track as 48 kHz stereo floats, padded at the start so index 0 is source time 0.
-    nonisolated static func decode(_ asset: AVURLAsset, tracks: [AVAssetTrack], mix: AVAudioMix?) async throws -> ([Float], [Float]) {
-        guard !tracks.isEmpty else { return ([], []) }
-        let reader = try AVAssetReader(asset: asset)
-        let settings: [String: Any] = [
+    /// How sound is read: 48 kHz stereo floats, left and right in turn.
+    nonisolated static var pcm: [String: Any] {
+        [
             AVFormatIDKey: kAudioFormatLinearPCM,
             AVSampleRateKey: sampleRate,
             AVNumberOfChannelsKey: 2,
@@ -364,7 +392,13 @@ final class SpeechCleanup: ObservableObject {
             AVLinearPCMIsBigEndianKey: false,
             AVLinearPCMIsNonInterleaved: false,
         ]
-        let output = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: settings)
+    }
+
+    /// The whole sound track as 48 kHz stereo floats, padded at the start so index 0 is source time 0.
+    nonisolated static func decode(_ asset: AVURLAsset, tracks: [AVAssetTrack], mix: AVAudioMix?) async throws -> ([Float], [Float]) {
+        guard !tracks.isEmpty else { return ([], []) }
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: pcm)
         output.audioMix = mix
         output.alwaysCopiesSampleData = false
         reader.add(output)
@@ -421,6 +455,11 @@ final class SpeechCleanup: ObservableObject {
         var l = l, r = r
         softEnds(&l, rate: sampleRate)
         softEnds(&r, rate: sampleRate)
+        try write(count: l.count, to: out) { (Array(l[$0]), Array(r[$0])) }
+    }
+
+    /// The same for a sound that is handed over second by second.
+    nonisolated static func write(count: Int, to out: URL, _ piece: (Range<Int>) throws -> ([Float], [Float])) throws {
         let tmp = out.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".wav")
         let settings: [String: Any] = [
             AVFormatIDKey: kAudioFormatLinearPCM,
@@ -430,18 +469,23 @@ final class SpeechCleanup: ObservableObject {
             AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false,
         ]
-        let file = try AVAudioFile(forWriting: tmp, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
-        let chunk = Int(sampleRate)
-        var pos = 0
-        while pos < l.count {
-            let n = min(chunk, l.count - pos)
-            guard let buf = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(n)),
-                  let ch = buf.floatChannelData else { break }
-            buf.frameLength = AVAudioFrameCount(n)
-            l.withUnsafeBufferPointer { ch[0].update(from: $0.baseAddress! + pos, count: n) }
-            r.withUnsafeBufferPointer { ch[1].update(from: $0.baseAddress! + pos, count: n) }
-            try file.write(from: buf)
-            pos += n
+        // (a file left half written, stopped or out of space, goes again)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        do {
+            let file = try AVAudioFile(forWriting: tmp, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+            let chunk = Int(sampleRate)
+            var pos = 0
+            while pos < count {
+                let n = min(chunk, count - pos)
+                guard let buf = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(n)),
+                      let ch = buf.floatChannelData else { break }
+                buf.frameLength = AVAudioFrameCount(n)
+                let (l, r) = try piece(pos..<(pos + n))
+                l.withUnsafeBufferPointer { ch[0].update(from: $0.baseAddress!, count: n) }
+                r.withUnsafeBufferPointer { ch[1].update(from: $0.baseAddress!, count: n) }
+                try file.write(from: buf)
+                pos += n
+            }
         }
         try? FileManager.default.removeItem(at: out)
         try FileManager.default.moveItem(at: tmp, to: out)

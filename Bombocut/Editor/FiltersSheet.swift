@@ -550,12 +550,12 @@ struct FilterAdjustMenu: View {
             Button { model.resetFilterSettings() } label: {
                 Image(systemName: "arrow.counterclockwise").font(.subheadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 32, height: 32)
+                    .frame(width: EndButton.panel, height: EndButton.panel)
                     .background(Theme.panel2, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(loc("Reset"))
-            DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { close() }
+            EndButton(end: .done) { close() }
         }
     }
 

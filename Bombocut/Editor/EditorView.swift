@@ -96,13 +96,18 @@ struct EditorView: View {
             let h = windowHeight > 0 ? windowHeight : Device.window.height
             return min(naturalHeight(s), (h * 0.6).rounded())
         }
+        // Audio FX is about what you hear: the sliders and a few rows of effects fit under a smaller video
+        if s == .audioFX {
+            let h = windowHeight > 0 ? windowHeight : Device.window.height
+            return min(naturalHeight(s), (h * 0.6).rounded())
+        }
         return min(naturalHeight(s), maxPanel)
     }
 
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .audioFX, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -127,7 +132,7 @@ struct EditorView: View {
         case .guides: return 420
         case .audio: return 450
         case .speech: return 470
-        case .autotune: return 470
+        case .audioFX: return 640
         case .easing: return 330
         case .autoZoom: return 470
         case .crop: return 500
@@ -176,7 +181,7 @@ struct EditorView: View {
     @ViewBuilder
     private var panelLayer: some View {
         if let s = sheet, s != .export {
-            Panel(height: shownPanelHeight(s), check: !typing,
+            Panel(height: shownPanelHeight(s), end: s.end(model), button: !typing,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
                   close: { sheet = nil }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
                 if cropKeysShown {
@@ -284,7 +289,7 @@ struct EditorView: View {
         case .guides: GuidesSheet()
         case .audio: AudioSheet(model: model)
         case .speech: SpeechSheet(model: model)
-        case .autotune: AutotuneSheet(model: model)
+        case .audioFX: AudioFXSheet(model: model)
         case .easing: EasingSheet(model: model)
         case .autoZoom: AutoZoomSheet(model: model)
         case .crop: CropSheet(model: model)
@@ -394,7 +399,7 @@ struct EditorView: View {
             if open { model.openAudioPanel = false; sheet = .audio }
         }
         .onChange(of: model.selectedAudioID) { old, id in
-            if id == nil && (sheet == .audio || (sheet == .speech && old != nil)) { sheet = nil }
+            if id == nil && (sheet == .audio || ((sheet == .speech || sheet == .audioFX) && old != nil)) { sheet = nil }
         }
         .fileImporter(isPresented: $showAudioFiles, allowedContentTypes: importTypes,
                       allowsMultipleSelection: filesForClips || filesForLUTs) { result in
@@ -485,7 +490,7 @@ struct EditorView: View {
     /// The Stack's panels close with it (a clip selected instead keeps its own).
     private func stackDeselected(_ id: UUID?) {
         guard id == nil, model.selectedIndex == nil, model.selectedOverlayIndex == nil, let s = sheet else { return }
-        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume, .fx].contains(s) { sheet = nil }
+        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume, .fx, .audioFX].contains(s) { sheet = nil }
     }
 
     /// A panel opened, closed or changed: what the model needs to know about it.
@@ -498,6 +503,7 @@ struct EditorView: View {
         model.maskPanelOpen = s == .mask
         model.keyPanelOpen = s == .chromaKey
         model.autoZoomPanelOpen = s == .autoZoom
+        model.audioFXPanelOpen = s == .audioFX
         model.transformPanelOpen = s == .crop
         // the picking panel swiped away: picking ends
         if s != .trackPick && model.trackPick { model.cancelTrackPick() }
@@ -1064,6 +1070,9 @@ struct EditorView: View {
                         ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
                             model.pause(); sheet = .volume
                         }
+                        if o.hasSound {
+                            audioFXButton
+                        }
                         ToolButton(icon: "speedometer", label: "Speed") { openOverlay(.speed) }
                         if model.canSlip {
                             ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") {
@@ -1199,7 +1208,7 @@ struct EditorView: View {
                     }
                     if !clip.still {
                         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
-                        autotuneButton
+                        audioFXButton
                         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
                         ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
                     }
@@ -1268,7 +1277,7 @@ struct EditorView: View {
                    tint: (a.fadeIn ?? 0) > 0 || (a.fadeOut ?? 0) > 0 ? Theme.accent : .white) { model.pause(); sheet = .audio }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .audio }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
-        autotuneButton
+        audioFXButton
         ToolButton(icon: "metronome", label: "Beats", tint: a.beatsOn == true ? Theme.accent : .white) {
             model.pause(); model.setBeats(true); sheet = .beats
         }
@@ -1316,11 +1325,11 @@ struct EditorView: View {
         disableButton
     }
 
-    /// Autotune (AUD-01): its own icon right after Speech, in the sound group; lime while it is on.
+    /// Audio FX (iOS 1.6): Autotune and the other effects on a sound, right after Speech; lime while anything is on.
     @ViewBuilder
-    private var autotuneButton: some View {
-        ToolButton(icon: "music.mic", label: "Autotune",
-                   tint: model.editedAutotune != nil ? Theme.accent : .white) { model.pause(); sheet = .autotune }
+    private var audioFXButton: some View {
+        ToolButton(icon: "waveform.path.ecg", label: "Audio FX",
+                   tint: model.audioFXOn ? Theme.accent : .white) { model.pause(); sheet = .audioFX }
     }
 
     /// Disable / Enable what's selected: it keeps its place on the timeline but shows nothing and plays nothing.
@@ -1356,8 +1365,8 @@ struct EditorView: View {
     /// tools that need clips (split, speed, freeze, captions, sound).
     @ViewBuilder
     private func layerStackTools(_ st: ClipStack) -> some View {
-        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
-        ToolButton(icon: "square.3.layers.3d", label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
+        ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: ToolLabel.stackLayers, label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
@@ -1375,10 +1384,10 @@ struct EditorView: View {
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
-        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
         ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
-        ToolButton(icon: "square.3.layers.3d", label: "Layers",
+        ToolButton(icon: ToolLabel.stackLayers, label: "Layers",
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
@@ -1418,7 +1427,7 @@ struct EditorView: View {
             }
         }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
-        autotuneButton
+        audioFXButton
         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
         disableButton
@@ -2128,7 +2137,7 @@ extension EditorView {
 
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
-    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
+    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, audioFX
     case adjustArea
     var id: String { rawValue }
 }
@@ -2163,6 +2172,10 @@ struct ToolLabel: View {
     static let addSound = "bombo.addSound"
     /// Not an SF Symbol: a note in a folder (Sound library, the Bombo Library).
     static let soundLibrary = "bombo.soundLibrary"
+    /// Not an SF Symbol: a stack with its top layer ajar (Open stack).
+    static let openStack = "bombo.openStack"
+    /// Not an SF Symbol: three layers with a plus (a Stack's Layers).
+    static let stackLayers = "bombo.stackLayers"
 
     var body: some View {
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
@@ -2185,6 +2198,10 @@ struct ToolLabel: View {
                         .overlay {
                             Image(systemName: "music.note").font(.system(size: 9, weight: .bold)).offset(y: 1.5)
                         }
+                } else if icon == Self.openStack {
+                    OpenStackIcon()
+                } else if icon == Self.stackLayers {
+                    LayersPlusIcon()
                 } else {
                     Image(systemName: icon).font(.system(size: 20, weight: .medium))
                 }
@@ -2217,7 +2234,7 @@ struct AdjustmentLayerIcon: View {
     }
 }
 
-/// Lime check: finish editing (closes a panel, or ends the selection on the timeline).
+/// Lime check: ends the selection on the timeline (and the red bin beside it). Panels and menus close with `EndButton`.
 struct DoneCheck: View {
     var size: CGFloat = 44
     var icon = "checkmark"
@@ -2245,12 +2262,14 @@ struct DoneCheck: View {
 /// Editing panel: full width from edge to edge, fixed height, no dimming; the editor above stays usable.
 /// Drag the handle down (or pick another tool) to close.
 private struct Panel<Content: View>: View {
-    /// Handle row with the check on the right (14 pt taller than the old handle row; panels add that).
+    /// Handle row with the closing button on the right (14 pt taller than the old handle row; panels add that).
     static var header: CGFloat { 44 }
     static var extra: CGFloat { 14 }
     let height: CGFloat
+    /// A cross or a check on the button (`EditorSheet.end`).
+    let end: PanelEnd
     /// Off while typing: the panel's own check (stop typing) takes that spot.
-    var check = true
+    var button = true
     /// The extra grab strip just above the panel's edge. Off while handles on the preview sit right there
     /// (Crop, AutoZoom, Mask painting): the strip would take their touches.
     var grabAbove = true
@@ -2264,15 +2283,17 @@ private struct Panel<Content: View>: View {
         VStack(spacing: 0) {
             // a generous grab zone: the handle row, plus a strip just above the panel's edge
             Capsule().fill(.white.opacity(0.3)).frame(width: 38, height: 5)
-                .frame(maxWidth: .infinity, minHeight: check ? Self.header : 30)
+                .frame(maxWidth: .infinity, minHeight: button ? Self.header : 30)
                 .contentShape(Rectangle())
                 .gesture(grab)
-                // finish editing: the check closes the panel (changes are already applied)
+                // the button closes the panel: a check when the changes already hold, a cross when nothing happened yet
                 .overlay(alignment: .topTrailing) {
-                    if check {
-                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
+                    if button {
+                        EndButton(end: end, action: close)
                             .helperAnchor(HelperAnchor.editorPanelDone)
-                            .padding(.top, 8)
+                            .helperAnchor(HelperAnchor.editorPanelCross, if: end == .close)
+                            // in the middle of the handle row
+                            .padding(.top, (Self.header - EndButton.panel) / 2)
                             .padding(.trailing, 16)
                     }
                 }
@@ -2297,7 +2318,7 @@ private struct Panel<Content: View>: View {
                 .shadow(color: .black.opacity(0.45), radius: 16, y: -2)
         )
         .offset(y: drag)
-        // the Helper knows a panel covers the tools: it shows the check first. Marked inside the safe area
+        // the Helper knows a panel covers the tools: it shows the closing button first. Marked inside the safe area
         // stretch, so the outline sits on the panel as drawn (outside it, it read 34 pt too high on Face ID phones)
         .helperAnchor(HelperAnchor.editorPanel)
         .ignoresSafeArea(.container, edges: .bottom)

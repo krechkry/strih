@@ -435,6 +435,7 @@ extension EditorModel {
                 let (file, d, speech) = try await AudioExtract.clipSound(c)
                 var a = AudioItem(file: file, name: loc("Clip sound"), sourceDuration: d, start: starts[i], duration: c.duration)
                 a.speech = speech
+                a.audioFX = c.audioFX
                 a.speed = c.hasCurve ? 1 : c.rate
                 a.duration = c.hasCurve ? min(d, c.duration) : c.duration
                 a.volume = c.volume * st.volume
