@@ -39,7 +39,7 @@ struct EditorView: View {
                 ToolBar(s: s)
                 ZStack {
                     TimelineHost(s: s)
-                    if s.p.clips.isEmpty && s.p.overlays.isEmpty {
+                    if s.p.clips.isEmpty && s.p.overlays.isEmpty && !s.waitsForCameras {
                         Text(L("Drop footage here, or press \"+\" on a shot", "Přetáhni sem záběry, nebo na záběru klikni na plus"))
                             .font(.system(size: 14)).foregroundStyle(Ink.faint).allowsHitTesting(false)
                     }
@@ -190,7 +190,9 @@ struct Picture: View {
                 Rectangle().fill(.black).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
                 if !s.fullPicture { StageHost(s: s, picture: r, lens: s.lens) }
                 if let k = s.peek { PeekPicture(s: s, peek: k).frame(width: g.size.width, height: g.size.height) }
-                if s.p.clips.isEmpty && s.p.overlays.isEmpty {
+                if s.waitsForCameras {
+                    if !s.cameras.runs { Button(L("Line up by the sound", "Srovnat podle zvuku")) { s.cameras.begin(s) }.buttonStyle(Main(big: true)).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
+                } else if s.p.clips.isEmpty && s.p.overlays.isEmpty {
                     let ready = s.sorted.filter { $0.kind != .sound }
                     VStack(spacing: 14) {
                         if ready.isEmpty {

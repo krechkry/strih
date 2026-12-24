@@ -183,7 +183,7 @@ extension Project {
         var st = state
         // only a part: what was mixed before stays, the new levels fit in among it
         if let only = st.only {
-            let there = Set(clips.map(\.id) + audio.map(\.id))
+            let there = Set(clips.map(\.id) + audio.map(\.id) + ears.map(\.id))
             if let old = autoMix { st.sources = old.sources.filter { !only.contains($0.id) && there.contains($0.id) } + st.sources }
             st.only = nil
         }
@@ -202,6 +202,7 @@ extension Project {
             if let i = clips.firstIndex(where: { $0.id == id }), clips[i].volume > 0.001 { clips[i].volume = v }
             if let i = audio.firstIndex(where: { $0.id == id }), audio[i].volume > 0.001 { audio[i].volume = v }
         }
+        level(ears: volumes)
         st.ducks = AutoMixPlan.ducks(st.sources, st.settings)
         autoMix = st
     }
@@ -209,7 +210,8 @@ extension Project {
     /// A mix of a part has no loudness of the whole video to reach: its voices get even around the loudness they had, so
     /// the part doesn't come out quieter than what is next to it.
     private func asLoud(_ new: [UUID: Double], _ sources: [AutoMixSource]) -> [UUID: Double] {
-        func now(_ id: UUID) -> Double { clips.first { $0.id == id }?.volume ?? audio.first { $0.id == id }?.volume ?? 1 }
+        let mics = Dictionary(ears.map { ($0.id, $0.pieces[0].volume) }, uniquingKeysWith: { a, _ in a })
+        func now(_ id: UUID) -> Double { clips.first { $0.id == id }?.volume ?? audio.first { $0.id == id }?.volume ?? mics[id] ?? 1 }
         let mine = sources.filter { new[$0.id] != nil && now($0.id) > 0.001 }, voices = mine.filter { $0.category == .dialogue }
         var long = 0.0, off = 0.0
         for s in voices.isEmpty ? mine : voices {
@@ -225,9 +227,11 @@ extension Project {
     /// The mix was measured on other sounds than those that play now.
     var mixIsOld: Bool {
         guard let m = autoMix else { return false }
-        let now = mixed(by: m)
-        return now.count != m.sources.count || !now.allSatisfy { i in
-            m.sources.contains { $0.id == i.id && abs($0.span.start - i.timelineStart) < 0.01 && abs($0.span.end - i.timelineEnd) < 0.01 }
+        // (cutting doesn't change how loud a microphone is)
+        let now = mixed(by: m), was = Dictionary(m.sources.map { ($0.id, $0.span) }, uniquingKeysWith: { a, _ in a })
+        let mine = m.part == nil ? ears : ears.filter { was[$0.id] != nil }
+        return now.count + mine.count != m.sources.count || !mine.allSatisfy { was[$0.id] != nil } || !now.allSatisfy { i in
+            was[i.id].map { abs($0.start - i.timelineStart) < 0.01 && abs($0.end - i.timelineEnd) < 0.01 } ?? false
         }
     }
 }
@@ -235,42 +239,7 @@ extension Project {
 extension EditCommand.CaptionPlan {
     /// The words where they are heard on the timeline, cut into lines.
     func track(for p: Project) -> Captions {
-        var said: [CaptionWord] = [], cuts: [Double] = []
-        // what was mixed as a sound in the background is not captioned, unless these very clips were asked for
-        let behind = clips != nil ? [] : Set((p.autoMix?.sources ?? []).filter { $0.isClip && $0.category != .dialogue }.map(\.id))
-        for (k, (c, start)) in zip(p.clips, p.clipStarts).enumerated() {
-            // a line never runs over a cut to other footage
-            if k > 0, p.clips[k - 1].mediaFile != c.mediaFile || abs(p.clips[k - 1].outPoint - c.inPoint) > 1 { cuts.append(start) }
-            guard !c.isOff, c.volume > 0.001, !c.still, c.reversed == nil, c.stack == nil, clips?.contains(c.id) ?? !behind.contains(c.id), let w = words[c.mediaFile] else { continue }
-            let r = c.retime
-            for x in w {
-                let a = max(x.from, c.inPoint), b = min(x.to, c.outPoint)
-                guard b - a > (x.to - x.from) * 0.5 else { continue }
-                said.append(CaptionWord(text: x.text, start: start + r.local(atSource: a), end: start + r.local(atSource: b)))
-            }
-        }
-        // a voice on a track of its own, and clips over the first track
-        let A = p.canvas.aspect, muted = Set(p.audio.filter { $0.isOff || $0.volume <= 0.001 || $0.reverse != nil }.map(\.id))
-        for o in p.overlays where o.kind.isVideo && !o.isOff && o.volume > 0.001 && clips?.contains(o.id) ?? true {
-            guard let c = o.asClip(canvas: A), c.reversed == nil, let w = words[c.mediaFile] else { continue }
-            let r = c.retime
-            hear(w, c.inPoint, c.outPoint) { o.start + r.local(atSource: $0) }
-        }
-        for a in p.audio where !muted.contains(a.id) && clips?.contains(a.id) ?? true {
-            guard let w = words[a.file] else { continue }
-            hear(w, a.inPoint, a.inPoint + a.duration * a.speed) { a.start + ($0 - a.inPoint) / a.speed }
-        }
-        /// (the same thing heard twice at once is one voice)
-        func hear(_ w: [Spoken.Word], _ from: Double, _ to: Double, _ at: (Double) -> Double) {
-            let there = said
-            for x in w {
-                let a = max(x.from, from), b = min(x.to, to)
-                guard b - a > (x.to - x.from) * 0.5 else { continue }
-                let n = CaptionWord(text: x.text, start: at(a), end: at(b))
-                if !there.contains(where: { abs($0.start - n.start) < 0.1 && $0.text == n.text }) { said.append(n) }
-            }
-        }
-        said.sort { $0.start < $1.start }
+        let (said, cuts) = p.said(words, only: clips)
         var t = Captions(language: language, words: said, cues: CaptionCutter.cues(from: said, style: style, cuts: cuts), style: style, templateID: template, cuts: cuts)
         for k in t.cues.indices {
             t.cues[k].id = UUID.made(from: seed.uuidString, "line", String(k))

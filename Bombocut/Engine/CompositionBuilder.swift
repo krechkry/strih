@@ -730,7 +730,10 @@ enum CompositionBuilder {
         }
 
         // Sound on the audio lane: one track each (own volume), cut at the end of the video.
-        for a in project.audio where !a.isOff && a.start < contentEnd.seconds - 0.02 && a.volume > 0.001 {
+        // (the microphones of a podcast with more of them, in hundreds of pieces: one track for a microphone)
+        let rigged = await RigSound.put(project, into: comp, until: contentEnd.seconds, opened: opened)
+        overlayAudio += rigged.params
+        for a in project.audio where !a.isOff && a.start < contentEnd.seconds - 0.02 && a.volume > 0.001 && !rigged.done.contains(a.id) {
             // cleaned speech (same timing as the file) when the sound has it and it's made
             let asset = opened(SpeechCleanup.readyURL(a) ?? Paths.mediaURL(a.file))
             guard let src = await AudioPick.track(asset),

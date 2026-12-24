@@ -125,6 +125,9 @@ final class Session {
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
+    /// Cameras and microphones of a podcast being lined up.
+    let cameras = RigJob()
+    let switching = SwitchJob()
     let zoom = Zoom()
     /// How close the player looks at the picture.
     let lens = Lens()
@@ -247,15 +250,17 @@ final class Session {
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
-        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(shots) }
+        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(Preparing.worth(shots, p)) }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
         if p.rig != nil { tab = .guide; byText = true }
         if p.isVlog { Preparing.take(shots) }   // its steps stand on what is said in every shot
-        if start == .captions || start == .talk || start == .podcast { words.begin(self) }
+        if start == .podcast, waitsForCameras { cameras.begin(self) } else if start == .captions || start == .talk || start == .podcast { words.begin(self) }
     }
 
     func close() {
         words.cancel()
+        cameras.cancel()
+        switching.cancel()
         if keeping != nil { keepShots() }
         talkTask?.cancel()
         (inPicture, matte) = (nil, nil)
@@ -272,7 +277,10 @@ final class Session {
     }
 
     func wantCopies() {
-        Proxies.shared.want(p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } })
+        // (light copies of three cameras over three hours would take tens of gigabytes: a podcast plays from its own files)
+        let long = p.isPodcast ? Set(p.footage.map(\.clip).filter { $0.sourceDuration > 1200 }.map(\.mediaFile)) : []
+        let files = p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } }
+        Proxies.shared.want(files.filter { !long.contains($0) })
         let speech = SpeechCleanup.shared.missing(in: p)
         if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
     }
@@ -461,7 +469,7 @@ final class Session {
         let list = shots.map(\.listed)
         waiting.append { $0.know(list) }
         save()
-        Preparing.take(shots)
+        Preparing.take(Preparing.worth(shots, p))
     }
 
     func keepShots() {

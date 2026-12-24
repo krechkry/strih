@@ -351,6 +351,11 @@ enum Keys {
             c.run()
             return true
         }
+        // (the number keys by their place: on a Czech keyboard they write letters)
+        if mods.isEmpty, let s = desk.session, s.p.isRigged, let n = [18, 19, 20, 21, 23, 22, 26, 28, 25].firstIndex(of: Int(e.keyCode)) {
+            s.look(n + 1)
+            return true
+        }
         return false
     }
 

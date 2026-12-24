@@ -222,7 +222,7 @@ extension Project {
     }
     /// The sounds a mix is about.
     func mixed(by m: AutoMixState) -> [AutoMixAnalyzer.Input] {
-        let all = AutoMixAnalyzer.inputs(self)
+        let all = mixInputs
         guard let parts = m.part else { return all }
         return all.filter { !heard($0.id, parts).isEmpty }
     }
