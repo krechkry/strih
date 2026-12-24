@@ -21,11 +21,13 @@ final class WordsJob {
 
     /// What the captions are made of: everything, the marked stretch, or the picked clips and sounds.
     private(set) var scope = Scope.all
+    /// They come on a track of their own, next to the captions that are there.
+    private(set) var fresh = false
 
-    func begin(_ s: Session, _ what: Scope = .all) {
+    func begin(_ s: Session, _ what: Scope = .all, fresh: Bool = false) {
         guard !runs else { return }
         guard s.p.footage.contains(where: { !$0.clip.isOff }) || !s.p.audio.isEmpty else { state = .none; return }
-        scope = what
+        (scope, self.fresh) = (what, fresh && !s.p.captionTracks.isEmpty)
         guard Self.isReady else { state = .asks; return }
         listen(s)
     }
@@ -41,10 +43,10 @@ final class WordsJob {
     func listen(_ s: Session) {
         task?.cancel()
         s.stage.pause()
-        let was = s.p, language = language, names = names, scope = s.whole(scope)
+        let was = s.p, language = language, names = names, scope = fresh ? scope : s.whole(scope)
         // (what is only read, for cutting by it, isn't shown in the picture)
-        let hidden = s.p.rig != nil && s.captions?.disabled != false, talk = s.start == .talk || hidden
-        let row = s.track
+        let hidden = s.p.rig != nil && s.captions?.disabled != false && !fresh, talk = s.start == .talk || hidden
+        let row = fresh ? nil : s.track
         state = .runs(L("Getting ready…", "Připravuju…"), nil)
         task = s.job { [weak s] in
             do {
@@ -77,41 +79,68 @@ final class WordsJob {
         }
     }
 
-    /// Only what is needed is listened to, so a short stretch of a long video is done soon. A second around a marked
-    /// stretch is heard too: a word on its edge is understood whole.
+    /// Only what is needed is listened to, so a short stretch of a long video is done soon. Some seconds around a marked
+    /// stretch are heard too, twice from different places (`TwoListens`): a word on its edge is understood whole and
+    /// nothing is left out. In a whole video the places where nothing was heard are listened to once more.
     static func hear(_ p: Project, _ scope: Scope, language: String, names: String, phase: @escaping @MainActor (Transcriber.Phase) -> Void) async throws -> [CaptionWord] {
-        let heard: Project, some: [ClosedRange<Double>], places = p.stretches(scope)
+        func listen(_ q: Project, _ r: ClosedRange<Double>, _ how: @escaping @MainActor (Transcriber.Phase) -> Void = { _ in }) async throws -> [CaptionWord] {
+            try await Transcriber.run(project: Transcriber.heard(q.near(r)), language: language, names: names, range: r, phase: how)
+        }
         switch scope {
-        case .all: return try await Transcriber.run(project: Transcriber.heard(p), language: language, names: names, phase: phase)
-        case .part(let r): (heard, some) = (p, [max(0, r.lowerBound - 1)...min(p.duration, r.upperBound + 1)])
-        case .picked(let ids):
-            heard = p.hearing(only: ids)
-            // (what is close together is listened to at once, there is silence between)
-            some = places.reduce(into: []) { out, r in if let l = out.last, r.lowerBound - l.upperBound < 3 { out[out.count - 1] = l.lowerBound...max(l.upperBound, r.upperBound) } else { out.append(r) } }
-        }
-        let all = max(0.1, some.reduce(0) { $0 + $1.long })
-        var words: [CaptionWord] = [], done = 0.0
-        for r in some {
-            let before = done / all, own = r.long / all, first = done == 0
-            words += try await Transcriber.run(project: Transcriber.heard(heard.near(r)), language: language, names: names, range: r) { x in
-                switch x {
-                case .listening(let f): phase(.listening(before + own * f))
-                case .downloading: phase(x)
-                default: if first { phase(x) }
-                }
+        case .all:
+            var words = try await Transcriber.run(project: Transcriber.heard(p), language: language, names: names) { x in if case .listening(let f) = x { phase(.listening(f * 0.9)) } else { phase(x) } }
+            let holes = TwoListens.holes(words, of: p.duration).filter { p.sounds(in: $0) }
+            for (k, h) in holes.enumerated() {
+                try Task.checkCancellation()
+                phase(.listening(0.9 + 0.1 * Double(k) / Double(holes.count)))
+                // (a place that can't be read again is no reason to lose the rest)
+                let more = ((try? await listen(p, max(0, h.lowerBound - 0.4)...min(p.duration, h.upperBound + 0.4))) ?? []).filter { let m = ($0.start + $0.end) / 2; return m > h.lowerBound && m < h.upperBound }
+                if TwoListens.isSpeech(more) { words = TwoListens.merged(words, more) }
             }
-            done += r.long
+            try Task.checkCancellation()
+            return words
+        case .part(let r):
+            var words: [CaptionWord] = []
+            let some = TwoListens.windows(r, of: p.duration)
+            for (k, w) in some.enumerated() {
+                let n = Double(some.count)
+                words = TwoListens.merged(words, try await listen(p, w) { x in
+                    switch x {
+                    case .listening(let f): phase(.listening((Double(k) + f) / n))
+                    default: if k == 0 { phase(x) }
+                    }
+                })
+            }
+            return words
+        case .picked(let ids):
+            let places = p.stretches(scope), heard = p.hearing(only: ids)
+            // (what is close together is listened to at once, there is silence between)
+            let some: [ClosedRange<Double>] = places.reduce(into: []) { out, r in if let l = out.last, r.lowerBound - l.upperBound < 3 { out[out.count - 1] = l.lowerBound...max(l.upperBound, r.upperBound) } else { out.append(r) } }
+            let all = max(0.1, some.reduce(0) { $0 + $1.long })
+            var words: [CaptionWord] = [], done = 0.0
+            for r in some {
+                let before = done / all, own = r.long / all, first = done == 0
+                words += try await listen(heard, r) { x in
+                    switch x {
+                    case .listening(let f): phase(.listening(before + own * f))
+                    case .downloading: phase(x)
+                    default: if first { phase(x) }
+                    }
+                }
+                done += r.long
+            }
+            return CaptionFit.words(words, into: places)
         }
-        if case .picked = scope { words = CaptionFit.words(words, into: places) }
-        return words
     }
 
-    private func keep(_ words: [CaptionWord], _ s: Session, _ was: Project, _ language: String, _ scope: Scope, on row: Int, off: Bool) {
-        let t = Styles.last, k = s.isAway ? row : s.track, seed = UUID(), whole = scope == .all
+    private func keep(_ words: [CaptionWord], _ s: Session, _ was: Project, _ language: String, _ scope: Scope, on row: Int?, off: Bool) {
+        let t = row == nil ? Self.other(than: s.p) : Styles.last, k = row == nil ? Int.max : s.isAway ? row! : s.track, seed = UUID(), whole = scope == .all
         var made: [UUID] = [], others = false
         let ok = s.change(L("Captions", "Titulky")) { p in
             let old = p.captionTracks.indices.contains(k) ? p.captionTracks[k] : nil
-            let style = old?.style ?? CaptionPrefs.forNewTrack(t.style, canvas: p.canvas)
+            var style = old?.style ?? CaptionPrefs.forNewTrack(t.style, canvas: p.canvas)
+            // (two tracks at once: the new one stands a line above, not over the other)
+            if old == nil, let a = p.captionTracks.last?.style, abs(a.y - style.y) < 0.12 { style.y = Translating.above(a) }
             var c = Captions(language: language, words: words, cues: [], style: style, templateID: old?.templateID ?? t.id)
             if whole {
                 c.recut()
@@ -145,6 +174,32 @@ final class WordsJob {
         guard let q = s.captions?.cues.first(where: { $0.id == made.first }) else { return }
         // the first line is seen right away
         if !off, !s.stage.playing, whole ? s.stage.time < q.start + 0.3 : !(q.start...q.end).contains(s.stage.time) { s.stage.seek(min(q.start + 0.6, (q.start + q.end) / 2)) }
+    }
+}
+
+extension WordsJob {
+    /// The look a second track starts with: the last one used, unless a track wears it already (then the two read apart).
+    static func other(than p: Project) -> CaptionTemplate {
+        let used = Set(p.captionTracks.compactMap(\.templateID))
+        return used.contains(Styles.last.id) ? CaptionTemplate.builtIns.first { !used.contains($0.id) } ?? Styles.last : Styles.last
+    }
+
+    /// One line heard once more, with a few seconds around it for the sense. Only its words change.
+    func again(_ s: Session, _ q: CaptionCue) {
+        guard !runs, Self.isReady, let c = s.captions else { return }
+        s.stage.pause()
+        let was = s.p, k = min(s.track, max(0, s.p.captionTracks.count - 1)), names = names, r = q.start...max(q.start + 0.2, q.end)
+        s.work(L("Listening to the line again", "Poslouchám titulek znovu")) { w in
+            let heard = try await Self.hear(was, .part(r), language: c.language, names: names) { x in if case .listening(let f) = x { w.part = f } }
+            try Task.checkCancellation()
+            guard s.p.timingKey == was.timingKey else { throw EditError(L("The video changed meanwhile. Try it once more.", "Video se mezitím změnilo. Zkus to ještě jednou.")) }
+            var found = true
+            s.change(L("Listen to a line again", "Poslechnout titulek znovu"), still: true) { p in
+                guard p.captionTracks.indices.contains(k) else { return }
+                p.captionTracks[k].keepingIDs { found = $0.replaceWords(ofCue: q.id, with: heard) }
+            }
+            if !found { Desk.shared.say(L("I can't hear any words there. The line stayed as it was.", "Žádná slova tam neslyším. Titulek zůstal, jak byl.")) }
+        }
     }
 }
 

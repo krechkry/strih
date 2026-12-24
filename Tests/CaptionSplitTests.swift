@@ -109,4 +109,28 @@ final class CaptionSplitTests: XCTestCase {
         let wide = CaptionPrefs.forNewTrack(CaptionStyle(), canvas: canvas)
         XCTAssertEqual(wide.lines, CaptionStyle().lines)
     }
+
+    // MARK: Sentences in short one-row captions (Mac 2.0 16)
+
+    /// "Krištof Dneska": the last word of a sentence and the first of the next one on one row, with the full stop hidden.
+    func testShortRowsKeepSentencesApart() {
+        var s = style(lines: 1, chars: 18)
+        s.punctuation = false
+        let c = captions("Ahoj, já jsem Krištof. Dneska jdeme ven. Bude to dobrý. Uvidíš sám.", s)
+        let rows = c.cues.map(\.text)
+        XCTAssertFalse(rows.contains { $0.contains("Krištof Dneska") || $0.contains("ven Bude") || $0.contains("dobrý Uvidíš") }, "\(rows)")
+        XCTAssertTrue(rows.contains { $0.hasSuffix("Krištof") }, "\(rows)")
+        XCTAssertTrue(rows.contains { $0.hasPrefix("Dneska") }, "\(rows)")
+        XCTAssertEqual(rows.joined(separator: " "), "Ahoj já jsem Krištof Dneska jdeme ven Bude to dobrý Uvidíš sám")
+    }
+
+    /// A word that would only blink stays with the sentence after it, and rows for two lines are cut as before.
+    func testAVeryShortSentenceDoesNotBlink() {
+        var s = style(lines: 1, chars: 22)
+        s.punctuation = false
+        let quick = [CaptionWord(text: "Jo.", start: 0, end: 0.14), CaptionWord(text: "Dneska", start: 0.16, end: 0.5), CaptionWord(text: "jdeme", start: 0.52, end: 0.9), CaptionWord(text: "ven.", start: 0.92, end: 1.3)]
+        XCTAssertEqual(CaptionCutter.cues(from: quick, style: s).map(\.text), ["Jo Dneska jdeme ven"])
+        let two = captions("Já jsem Krištof. Dneska jdeme ven.", style(lines: 2, chars: 34))
+        XCTAssertEqual(two.cues.count, 1)
+    }
 }

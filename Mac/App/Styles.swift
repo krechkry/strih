@@ -81,6 +81,8 @@ struct StyleTile: View {
     var picture: CGImage?
     var picked = false
     var height: CGFloat = 88
+    /// How big the letters are, a part of the height.
+    var letters: CGFloat = 0.24
     @State private var from: Date?
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -93,9 +95,9 @@ struct StyleTile: View {
                     if let from {
                         SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30)) { t in
                             let at = (t.date.timeIntervalSince(from) * 30).rounded() / 30
-                            if let i = StyleShot.image(template.style, words, at: at.truncatingRemainder(dividingBy: 2.1), size: px) { Image(decorative: i, scale: 2) }
+                            if let i = StyleShot.image(template.style, words, at: at.truncatingRemainder(dividingBy: 2.1), size: px, letters: letters) { Image(decorative: i, scale: 2) }
                         }
-                    } else if px.width > 4, let i = StyleShot.image(template.style, words, size: px) { Image(decorative: i, scale: 2) }
+                    } else if px.width > 4, let i = StyleShot.image(template.style, words, size: px, letters: letters) { Image(decorative: i, scale: 2) }
                 }.frame(width: g.size.width, height: g.size.height)
             }
             .frame(height: height).clipShape(RoundedRectangle(cornerRadius: 9))
@@ -126,7 +128,8 @@ struct StylesPanel: View {
     var body: some View {
         if editing, let c = s.captions {
             StyleEditor(style: c.style, template: styles.named(c.templateID), live: { n in s.preview(still: true) { p in p.captionTracks[index].keepingIDs { $0.setStyle(n) } } }, done: { keep() },
-                        save: { save($0) }, update: { t in styles.update(t.id) { $0.style = c.style }; Desk.shared.say(L("Style \(t.name) is saved.", "Styl \(t.name) je uložený.")) }, close: { editing = false })
+                        save: { save($0) }, update: { t in styles.update(t.id) { $0.style = c.style }; Desk.shared.say(L("Style \(t.name) is saved.", "Styl \(t.name) je uložený.")) }, close: { editing = false }, moved: { playLine() },
+                        behind: { v in s.change(L("Captions behind the person", "Titulky za postavou"), still: true) { [k = index] in $0.wordsBehind(k, v) } })
         } else {
             VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -163,6 +166,12 @@ struct StylesPanel: View {
     /// What people change most, without opening the whole editor of the style.
     private func quick(_ title: String, _ now: CaptionStyle, _ k: WritableKeyPath<CaptionStyle, Double>, _ range: ClosedRange<Double>, _ times: Double, _ unit: String) -> some View {
         Dial(title: title, value: now[keyPath: k], range: range, times: times, unit: unit, live: { v in s.preview(still: true) { p in p.captionTracks[index].keepingIDs { var n = $0.style; n[keyPath: k] = v; $0.setStyle(n) } } }, done: { keep() })
+    }
+    /// The line under the playhead (or the first one) once, so the movement is seen in the video.
+    private func playLine() {
+        guard let c = s.captions, let q = c.cue(at: s.stage.time) ?? c.cues.first(where: { $0.start >= s.stage.time }) ?? c.cues.first else { return }
+        let back = min(q.end - 0.02, (q.start + q.end) / 2)
+        s.playOnce(max(0, q.start - 0.05), q.end, back: back)
     }
     private var index: Int { min(s.track, max(0, s.p.captionTracks.count - 1)) }
     private func group(_ title: String, _ list: [CaptionTemplate]) -> some View {
@@ -216,7 +225,12 @@ struct StyleEditor: View {
     var save: ((String) -> Void)?
     var update: ((CaptionTemplate) -> Void)?
     var close: (() -> Void)?
+    /// A movement was picked: the video shows it once.
+    var moved: (() -> Void)?
+    /// Behind the person in the shot: it changes the clips too, so it isn't only a part of the style.
+    var behind: ((Bool) -> Void)?
     @State private var fonts = false
+    @State private var fonts2 = false
     @State private var naming = false
     @State private var name = ""
 
@@ -283,27 +297,90 @@ struct StyleEditor: View {
                     }, done: done)
                 }
             }
-            dial(L("Size", "Velikost"), \.size, 0.02...0.2, times: 1000, unit: "")
-            dial(L("Spacing", "Mezery"), \.tracking, -0.1...0.4, zero: 0)
-            dial(L("Line height", "Řádkování"), \.lineSpacing, 0.7...1.6, zero: 1)
+            dial(L("Size", "Velikost"), \.size, text ? 0.02...0.4 : 0.02...0.28, times: 1000, unit: "")
+            dial(L("Spacing", "Mezery"), \.tracking, -0.2...1, zero: 0)
+            dial(L("Line height", "Řádkování"), \.lineSpacing, 0.2...4, zero: 1)
+            if !text { second }
         }
     }
+    /// The longest word of each caption in another font.
+    @ViewBuilder private var second: some View {
+        SwitchRow(title: L("Two fonts", "Dvě písma"), on: style.mixFontName != nil, note: L("The longest word of each caption in another one.", "Nejdelší slovo každého titulku jiným písmem.")) { v in
+            set { s in (s.mixFontName, s.mixFontWeight) = v ? Self.mixed : (nil, nil) }
+        }
+        if let mix = style.mixFontName {
+            let now = FontCatalog.lookup(mix, weight: style.mixFontWeight)
+            HStack(spacing: 8) {
+                Button { fonts2 = true } label: {
+                    HStack { Text(now?.family.title ?? mix); Spacer(); Image(systemName: "chevron.up.chevron.down").font(.system(size: 9)) }
+                }.buttonStyle(Plain()).accessibilityLabel(L("The other font", "Druhé písmo")).popover(isPresented: $fonts2, arrowEdge: .leading) { FontList(picked: now?.family.id) { f in set { s in let r = f.resolve(weight: f.defaultWeight, italic: false); (s.mixFontName, s.mixFontWeight) = (r.face.ps, r.weight) } } }
+                if let now, now.family.hasItalic {
+                    Button { set { s in let r = now.family.resolve(weight: now.weight, italic: !now.italic); (s.mixFontName, s.mixFontWeight) = (r.face.ps, r.weight) } } label: { Image(systemName: "italic") }.buttonStyle(Plain(on: now.italic)).help(L("Italic", "Kurzíva")).accessibilityLabel(L("Italic", "Kurzíva"))
+                }
+            }
+            if let now {
+                let w = now.family.weights(italic: now.italic)
+                if w.count > 1 {
+                    Dial(title: L("Weight", "Tučnost"), value: now.weight, range: w.first!...w.last!, times: 1, live: { v in
+                        var n = style
+                        let r = now.family.resolve(weight: w.min { abs($0 - v) < abs($1 - v) } ?? v, italic: now.italic)
+                        (n.mixFontName, n.mixFontWeight) = (r.face.ps, r.weight)
+                        live(n)
+                    }, done: done)
+                }
+            }
+        }
+    }
+    private static let mixed: (String?, Double?) = {
+        let m = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }?.style
+        return (m?.mixFontName ?? "InstrumentSerif-Italic", m?.mixFontWeight)
+    }()
     private var colors: some View {
         Fold(title: L("Colors", "Barvy")) {
-            color(L("Text", "Text"), { $0.text }) { $0.text = $1; $0.wordColors = nil }
-            if !text, style.anim == .highlight || style.wordBox == true { color(L("Spoken word", "Řečené slovo"), { $0.highlight }) { $0.highlight = $1 } }
-            if !text, style.anim == .highlight { SwitchRow(title: L("Box behind the spoken word", "Rámeček za řečeným slovem"), on: style.wordBox == true) { v in set { $0.wordBox = v ? true : nil; if v, $0.boxRadius == nil { $0.boxRadius = 0.25 } } } }
+            // (a set of colors without a place for the text's own one would hide it)
+            color(L("Text", "Text"), { $0.text }) { $0.text = $1; if $0.wordColors?.contains(nil) == false { $0.wordColors = nil } }
+            if !text {
+                if style.anim == .highlight || style.wordBox == true { color(L("Spoken word", "Řečené slovo"), { $0.highlight }) { $0.highlight = $1 } }
+                SwitchRow(title: L("Box behind the spoken word", "Rámeček za řečeným slovem"), on: style.wordBox == true) { v in set { $0.wordBox = v ? true : nil; if v { $0.anim = .highlight; if $0.boxRadius == nil { $0.boxRadius = 0.25 } } } }
+                if style.wordBox == true { SwitchRow(title: L("The box slides to the next word", "Rámeček přejíždí na další slovo"), on: style.wordBoxSlide == true) { v in set { $0.wordBoxSlide = v ? true : nil } } }
+                SwitchRow(title: L("Every other word in color", "Každé druhé slovo barevně"), on: style.wordColors != nil) { v in set { $0.wordColors = v ? CaptionStyle.brainrotColors : nil } }
+                SwitchRow(title: L("Spoken words in many colors", "Řečená slova různými barvami"), on: style.activeColors != nil) { v in set { $0.activeColors = v ? CaptionStyle.brainrotActive : nil } }
+                if let some = style.activeColors { many(some) }
+            }
+        }
+    }
+    private func many(_ some: [RGBA]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(some.indices, id: \.self) { i in
+                HStack(spacing: 2) {
+                    color(L("Color \(i + 1)", "Barva \(i + 1)"), { $0.activeColors.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? .white }) { s, c in if s.activeColors?.indices.contains(i) == true { s.activeColors?[i] = c } }
+                    if some.count > 1 {
+                        Button { set { s in if s.activeColors?.indices.contains(i) == true { s.activeColors?.remove(at: i) } } } label: { Image(systemName: "minus").font(.system(size: 10, weight: .bold)).frame(width: 12) }
+                            .buttonStyle(Plain(bare: true)).help(L("Remove the color", "Odebrat barvu")).accessibilityLabel(L("Remove the color", "Odebrat barvu"))
+                    }
+                }
+            }
+            if some.count < CaptionStyle.maxActiveColors {
+                Button(L("Add a color", "Přidat barvu")) { set { s in
+                    let next = (CaptionStyle.brainrotActive + [.pink, .cyan, .red]).first { c in !(s.activeColors ?? []).contains { $0.near(c) } } ?? .white
+                    s.activeColors = (s.activeColors ?? []) + [next]
+                } }.buttonStyle(Plain()).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+            }
         }
     }
     private var shade: some View {
         Fold(title: L("Outline and shadow", "Obrys a stín")) {
-            dial(L("Outline", "Obrys"), \.strokeWidth, 0...1, zero: 0)
-            if style.strokeWidth > 0 { color(L("Its color", "Barva obrysu"), { $0.stroke }) { $0.stroke = $1 } }
+            dial(L("Outline", "Obrys"), \.strokeWidth, 0...2, zero: 0)
+            if style.strokeWidth > 0 {
+                color(L("Its color", "Barva obrysu"), { $0.stroke }) { $0.stroke = $1 }
+                SwitchRow(title: L("Only outside the letters", "Jen vně písmen"), on: style.strokeOutside) { v in set { $0.strokeOutside = v } }
+            }
             SwitchRow(title: L("Shadow", "Stín"), on: style.shadow) { v in set { $0.shadow = v } }
             if style.shadow {
                 dial(L("Strength", "Síla"), \.shadowOpacity, 0...1)
-                dial(L("Blur", "Rozmazání"), \.shadowBlur, 0...0.6)
-                dial(L("Distance", "Vzdálenost"), \.shadowDistance, 0...0.25)
+                dial(L("Blur", "Rozmazání"), \.shadowBlur, 0...1.2)
+                dial(L("Distance", "Vzdálenost"), \.shadowDistance, 0...0.6)
+                dial(L("Direction", "Směr"), \.shadowAngle, 0...360, zero: 90, times: 1, unit: "°")
                 color(L("Its color", "Barva stínu"), { $0.shadowColor ?? .black }) { $0.shadowColor = $1 }
             }
         }
@@ -316,23 +393,27 @@ struct StyleEditor: View {
                 dial(L("Opacity", "Krytí"), \.boxOpacity, 0...1)
                 Dial(title: L("Corners", "Zaoblení"), value: style.boxRadius ?? 0.2, range: 0...0.5, live: { v in var n = style; n.boxRadius = v; live(n) }, done: done)
             }
+            if !text {
+                SwitchRow(title: L("Lines above and below", "Linky nad a pod"), on: style.rules != nil) { v in set { $0.rules = v ? .vhsRed : nil } }
+                if style.rules != nil { color(L("Their color", "Barva linek"), { $0.rules ?? .vhsRed }) { $0.rules = $1 } }
+            }
         }
     }
     private static var moves: [(CaptionAnim, String)] {
         [(.none, L("None", "Žádný")), (.fade, L("Fade", "Prolnutí")), (.pop, L("Pop", "Vyskočí")), (.bounce, L("Bounce", "Poskočí")), (.slide, L("Slide up", "Vyjede")), (.highlight, L("Highlight the word", "Zvýrazní slovo")),
-         (.words, L("Word by word", "Slovo po slovu")), (.popWords, L("Words pop in", "Slova vyskakují")), (.wordRise, L("Words rise", "Slova vyjíždějí")), (.typewriter, L("Typewriter", "Psací stroj"))]
+         (.words, L("Word by word", "Slovo po slovu")), (.popWords, L("Words pop in", "Slova vyskakují")), (.popRows, L("Rows pop in", "Řádky vyskakují")), (.wordRise, L("Words rise", "Slova vyjíždějí")), (.typewriter, L("Typewriter", "Psací stroj"))]
     }
     private var motion: some View {
         Fold(title: L("Movement", "Pohyb")) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                 ForEach(Self.moves, id: \.0) { a, n in
-                    Button { set { $0.anim = a } } label: { Text(n).font(.system(size: 12)).frame(maxWidth: .infinity).frame(height: 28).foregroundStyle(style.anim == a ? Ink.text : Ink.soft)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(style.anim == a ? Ink.raised : Ink.control)).overlay(RoundedRectangle(cornerRadius: 6).stroke(style.anim == a ? Ink.pick : .clear, lineWidth: 1.5)).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).accessibilityAddTraits(style.anim == a ? .isSelected : [])
+                    Button { set { $0.anim = a }; moved?() } label: { StyleTile(template: CaptionTemplate(name: n, style: tile(a)), words: StyleTile.sample(nil), picked: style.anim == a, height: 50, letters: 0.32) }.buttonStyle(.plain)
                 }
             }
+            SwitchRow(title: L("Old video tape", "Jako z VHS"), on: style.vhs == true, note: L("Color fringes, stripes and a little jitter.", "Barevné okraje, proužky a lehké cukání.")) { v in set { $0.vhs = v ? true : nil } }
         }
     }
+    private func tile(_ a: CaptionAnim) -> CaptionStyle { var s = style; s.anim = a; return s }
     private var lines: some View {
         Fold(title: L("Lines and place", "Řádky a místo")) {
             HStack {
@@ -344,6 +425,9 @@ struct StyleEditor: View {
             dial(L("Up and down", "Nahoru a dolů"), \.y, 0.05...0.95)
             dial(L("Sideways", "Do strany"), \.x, -0.4...0.4, zero: 0)
             SwitchRow(title: L("Commas and full stops", "Čárky a tečky"), on: style.punctuation) { v in set { $0.punctuation = v }; CaptionPrefs.remember(punctuation: v) }
+            SwitchRow(title: L("Natural line breaks", "Přirozené konce řádků"), on: style.naturalBreaks, note: L("Lines end where sentences and phrases do.", "Řádky končí tam, kde věty a jejich části.")) { v in set { $0.naturalBreaks = v }; CaptionPrefs.remember(natural: v) }
+            SwitchRow(title: L("Big and small words", "Velká a malá slova"), on: style.stacked == true, note: L("Key words big on rows of their own. Click a word in the text to change it.", "Důležitá slova velká na vlastním řádku. Změníš je kliknutím na slovo v textu.")) { v in set { $0.stacked = v ? true : nil } }
+            if let behind { SwitchRow(title: L("Behind the person", "Za postavou"), on: style.behindSubject, note: L("The person in the shot covers the captions.", "Člověk v záběru titulky zakryje.")) { behind($0) } }
         }
     }
 }

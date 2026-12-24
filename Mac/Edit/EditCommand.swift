@@ -74,6 +74,9 @@ enum EditCommand: Codable, Equatable {
     /// The captions made anew from what is said on the timeline. The first track is replaced.
     case captions(CaptionPlan)
     case captionStyle(track: Int, CaptionStyle, template: UUID?)
+    /// A whole track of captions made beforehand (a translation): instead of number `at`, nil: next to the others.
+    case captionTrack(Captions, at: Int?)
+    case deleteCaptionTrack(Int)
     case textStyle(layer: UUID, CaptionStyle)
     /// Where the middle of a text is, in parts of the picture from the left top.
     case placeText(layer: UUID, x: Double, y: Double)

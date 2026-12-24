@@ -119,10 +119,23 @@ extension Project {
             let old = captionTracks[track].style, ids = captionTracks[track].cues.map(\.id)
             captionTracks[track].style = style
             captionTracks[track].templateID = template
+            // (behind the person: the clips need to know where the person is)
+            if old.behindSubject != style.behindSubject { wordsBehind(track, style.behindSubject) }
             if (old.lines, old.maxChars, old.punctuation, old.naturalBreaks) != (style.lines, style.maxChars, style.punctuation, style.naturalBreaks), !captionTracks[track].words.isEmpty {
                 captionTracks[track].recut()
                 for k in captionTracks[track].cues.indices { captionTracks[track].cues[k].id = UUID.made(from: ids.first?.uuidString ?? "", "recut", String(k)) }
             }
+
+        case let .captionTrack(c, at):
+            guard !c.cues.isEmpty else { throw EditError("these captions have no lines") }
+            guard at == nil || captionTracks.indices.contains(at!) else { throw EditError("there are caption tracks 1 to \(captionTracks.count)") }
+            guard !captionTracks.contains(where: { $0.cues.first?.id == c.cues[0].id }) else { throw EditError("these captions are already there") }
+            lay(c, at: at)
+
+        case let .deleteCaptionTrack(k):
+            guard captionTracks.indices.contains(k) else { throw EditError(captionTracks.isEmpty ? "there are no captions" : "there are caption tracks 1 to \(captionTracks.count)") }
+            captionTracks.remove(at: k)
+            activeCaption = max(0, min(activeCaption, captionTracks.count - 1))
 
         case let .textStyle(id, style):
             guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
