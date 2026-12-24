@@ -81,7 +81,7 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 | Hlavní grafika 1024 x 500 bez průhlednosti | Claude | hotovo EN i CS, čeká na schválení: `assets/google-play/en` a `cs`, bez ceny a předplatného kvůli pravidlům Googlu |
 | Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | hotovo, 6 EN a 6 CS, 1080 x 1920, čeká na schválení: `assets/google-play/`. Zdroje a skripty v `_work` |
 | Kategorie Video Players & Editors, e-mail a web podpory | Krystof | web dnes mluví jen o iPhonu |
-| Zásady soukromí (adresa) | Claude text, Krystof schválí | návrh EN a CS níže, čeká na schválení |
+| Zásady soukromí (adresa) | Claude | hotovo, schválené a na webu: https://krechkry.github.io/strih/privacy.html |
 | Podmínky používání (odkaz pro obchodníka) | Claude návrh, Krystof schválí | chybí |
 | Reklamy: ne | Krystof | připraveno |
 | Přístup pro recenzenta: bez přihlášení, poznámka o 7 dnech | Claude text | návrh níže |
@@ -129,10 +129,10 @@ Chybí nebo vadí (bod 1 je opravený, zbytek čeká na domluvu):
 ### Otevřené: zkušební doba jako na iPhonu
 iPhone od 1.5.2 spouští 7 dní až po prvním hotovém videu. Android to zatím nemá, týden začíná v úvodu. Zkušební dobu drží telefon, protože Google Play má trial jen u předplatného. Nestavět, dokud o to Krystof nepožádá. Popis v obchodě níže odpovídá dnešnímu Androidu.
 
-## Zásady soukromí: návrh pro Android
-`docs/privacy.html` je psaný pro iPhone: nákupy jen přes Apple, vlastní galerie s přístupem k fotkám, iCloud, model řeči jen z Hugging Face, nic o mikrofonu.
+## Zásady soukromí pro Android
+Schválené Krystofem 2026-12-24 a venku na https://krechkry.github.io/strih/privacy.html (oddíl Android česky i anglicky, galerie a iCloud jsou označené jako iPhone a iPad). Adresa pro Play Console je tahle.
 
-Návrh (2026-12-24, čeká na schválení Krystofa): jedna stránka pro obě platformy, přibude oddíl Android níže. V dnešním textu se u galerie a iCloudu dopíše "on iPhone and iPad" a do krátké verze nahoře "The Android app has no iCloud sync, see Android below". Na veřejný web se nic nedává, dokud to Krystof neschválí. Text odpovídá kódu ve `v1.5` k tomuto dni, včetně zálohy (bod 5 výše). Když se záloha omezí jen na záznam o nákupu, odstavec o záloze přepsat.
+Text odpovídá kódu ve `v1.5` k tomuto dni, včetně zálohy (bod 5 výše). Když se záloha omezí jen na záznam o nákupu, odstavec o záloze přepsat.
 
 ```privacy-en
 Android

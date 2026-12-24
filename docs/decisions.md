@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Zásady soukromí i pro Android
+- Krystof schválil text a nahrání na web. Jedna stránka pro iPhone i Android, oddíl Android popisuje systémový výběr videí, mikrofon, stahování, Google Play a zálohu do Google účtu.
+
 ## 2026-12-24: Google Play přes firemní účet
 - Směr je firemní účet (Organization). Nemá povinný test s 12 lidmi na 14 dní ani ověření na skutečném Androidu a adresa je u placené appky vidět u obou typů. Když číslo D-U-N-S nepůjde získat, záloha je osobní účet.
 - Neplatí se nic, dokud není číslo D-U-N-S a nesedí zapsané jméno a adresa: Google poplatek nevrací a firemní účet na osobní převést nejde.
