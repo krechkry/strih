@@ -43,7 +43,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Vlog** (`vlog`, `over`, `clean`): řeč do kamery podle času natočení, záběry bez řeči přes ni.
 - **Pořádek na timeline** (`tidy`, `parts`): roztřídí všechno na stopy podle druhu beze změny obrazu a zvuku, udělá části videa a z nich kapitoly pro YouTube (`write` chapters).
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
-- **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody.
+- **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody, krytí a režim prolnutí na kterékoliv stopě (`composite`).
 - **Titulky a texty**: karta s titulkem na jednobarevné ploše (`card`), titulky z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
 - **Přehled záběrů** (`storyboard`): celý projekt, složka nebo jeden záběr v pár obrázcích, s časy, slovy a zvuky. `takes` najde stejnou větu řečenou víckrát.
 - **Kdo mluví** (`voices`): hlas 1, hlas 2 u každé věty, stejné číslo v celém projektu, hlasy jdou pojmenovat. Potřebuje jedno stažení (22 MB), v okně se nabídne samo, bez okna `Mac/edit.sh voices --download`. Čísla a licence: `docs/mac-native.md`, Kdo mluví.

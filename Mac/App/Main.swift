@@ -97,10 +97,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         return true
     }
 
-    @objc func act(_ i: NSMenuItem) { (i.representedObject as? String).flatMap(Act.init)?.run() }
+    @objc func act(_ i: NSMenuItem) {
+        guard let a = (i.representedObject as? String).flatMap(Act.init) else { return }
+        if Keys.isForField(a) { Keys.inField(a) } else { a.run() }
+    }
     func validateMenuItem(_ i: NSMenuItem) -> Bool {
         guard let a = (i.representedObject as? String).flatMap(Act.init) else { return i.action.flatMap { Self.clippings[$0] }?.isPossible ?? true }
         i.state = a.isOn ? .on : .off
+        if Keys.isForField(a) { i.title = a.title; return true }
         if a == .delete || a == .deleteClose || a.titleNow != a.title { i.title = a.titleNow }
         if a == .undo { i.title = [a.title, Desk.shared.session?.undoName].compactMap { $0 }.joined(separator: ": ") }
         // plain keys belong to the text that is being written
@@ -167,6 +171,7 @@ final class MainWindow: NSWindow {
 
     override func sendEvent(_ e: NSEvent) {
         if e.type == .keyDown, Keys.press(e) { return }
+        if e.type == .leftMouseDown || e.type == .rightMouseDown { Keys.clicked(e.locationInWindow, in: self) }
         super.sendEvent(e)
     }
 
@@ -231,7 +236,8 @@ private struct SayLine: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Image(systemName: say.bad ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").foregroundStyle(say.bad ? Ink.warn : Ink.pick)
-            Text(say.text).font(.body13).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
+            // (a number and its unit stay on one line)
+            Text(say.text.replacingOccurrences(of: "(\\d) (s|dB|%|MB|GB)(?=[ .,)]|$)", with: "$1\u{00A0}$2", options: .regularExpression)).font(.body13).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16).padding(.vertical, 11)
         .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 11).stroke(Ink.line)).onTop("says")

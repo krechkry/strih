@@ -248,7 +248,7 @@ final class TracksTests: XCTestCase {
         var p = d.project
         var pic = Overlay(kind: .image(file: "x.png"), start: 1, duration: 4), vid = Overlay(kind: .video(file: "v.mov", sourceDuration: 9, inPoint: 2), start: 21, duration: 3)
         (pic.track, vid.track) = (1, 2)
-        vid.blend = .screen
+        (vid.blend, vid.behindSubject) = (.screen, true)
         p.overlays[0].track = 0
         p.overlays += [pic, vid]
         p.normalizeOverlays()
@@ -263,6 +263,53 @@ final class TracksTests: XCTestCase {
         XCTAssertEqual(d.project.overlayLanes[vid.id], 1)
         XCTAssertEqual(d.project.overlays.first { $0.id == vid.id }?.blend, .screen)
         XCTAssertEqual(shape(d.project).components(separatedBy: " | ")[0], "V1 a0+10 b10+10 a20+1 i21+3 a24+4")
+    }
+
+    /// How a clip mixes with what is under it goes with it: up, down, cut in two, copied, taken back, saved.
+    func testTheModeGoesWithTheClip() throws {
+        var (d, c) = start()
+        try go(&d) { $0.eachLook([c[1]]) { $0.blend = .screen; $0.opacity = 0.4 } }
+        let was = d.project
+        XCTAssertEqual(was.clips[1].blend, .screen)
+        try go(&d) { $0.carry([c[1]], by: 0, up: 2) }
+        let up = try XCTUnwrap(d.project.overlays.first { $0.id == c[1] })
+        XCTAssertEqual(up.blend, .screen, "apps that only know layers see it too")
+        XCTAssertNil(up.clip?.clip.blend, "it is kept in one place")
+        XCTAssertEqual(d.project.looks([c[1]])[0].blend, .screen)
+        // changed up there
+        try go(&d) { $0.eachLook([c[1]]) { $0.blend = .darken } }
+        XCTAssertEqual(d.project.overlays.first { $0.id == c[1] }?.blend, .darken)
+        try go(&d) { $0.carry([c[1]], by: 0, up: -2) }
+        XCTAssertEqual(d.project.clips[1].blend, .darken)
+        XCTAssertEqual(d.project.clips[1].opacity, 0.4)
+        for _ in 0..<3 { try d.undo() }
+        XCTAssertEqual(d.project.clips, was.clips)
+        try go(&d) { try $0.split([c[1]], at: 14) }
+        XCTAssertEqual(d.project.clips.map(\.blend), [nil, .screen, .screen, nil])
+        let again = try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(d.project))
+        XCTAssertEqual(again.clips, d.project.clips)
+        // a video that an iPhone put over the picture mixes the same on the first track
+        var vid = Overlay(kind: .video(file: "v.mov", sourceDuration: 9, inPoint: 2), start: 1, duration: 3)
+        vid.blend = .multiply
+        var p = was
+        p.overlays.append(vid)
+        p.normalizeOverlays()
+        d = ProjectDoc(p)
+        try go(&d) { [vid] q in q.carry([vid.id], by: 0, up: 1 - q.overlayLanes[vid.id]!) }
+        XCTAssertEqual(d.project.clips.first { $0.id == vid.id }?.blend, .multiply)
+    }
+
+    /// Nothing of the mode is written into projects that don't use it, and an app that doesn't know it keeps it.
+    func testTheModeInTheFile() throws {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        func text(_ c: Clip) throws -> String { String(decoding: try ProjectCoder.encode(c), as: UTF8.self) }
+        XCTAssertFalse(try text(c).contains("blend"))
+        c.blend = .softLight
+        XCTAssertTrue(try text(c).contains("softLight"))
+        XCTAssertEqual(try ProjectCoder.decode(Clip.self, from: ProjectCoder.encode(c)), c)
+        // a mode from a newer app: the clip is there, mixed as usual
+        let odd = Data(try text(c).replacingOccurrences(of: "softLight", with: "vividLight").utf8)
+        XCTAssertNil(try ProjectCoder.decode(Clip.self, from: odd).blend)
     }
 
     func testTheSameEditMakesTheSameThings() throws {

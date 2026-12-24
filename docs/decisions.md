@@ -13,8 +13,24 @@ Krystof: "určitě přidej podcast, nejenom klipy z podcastu, ale aby si v tom �
 - Kamery nepřepíná krátké "jo" ani smích, střih padne do nádechu, dlouhý monolog občas ukáže celek. Která kamera je čí, appka odhadne a člověk to potvrdí nebo změní.
 - Opakované věty nejsou v čištění zaškrtnuté, protože v podcastu bývají schválně.
 - Kapitoly podle témat appka sama nehádá. Udělá je člověk, nebo je přečte Claude.
-- Vlog drží řeč do kamery. Záběry přes ni appka jen nabízí, první věta zůstává na tváři.
+- Vlog drží řeč do kamery. Záběry přes ni appka jen nabízí, první věta zůstává na tváři. Záběr, na který u řeči ze stejné doby není místo, čeká, jinak by ukazoval něco jiného, než o čem se mluví.
+- Čištění nikdy nesmaže záběr, ve kterém nikdo nemluví nebo jehož řeč ještě není přepsaná. Pauza je jen ticho v řeči.
+- Kdo mluví, píše se v podcastu do přepisu podle mikrofonů, hlasy se kvůli tomu nestahují. Když jsou všichni v jedné nahrávce, appka netvrdí, že jsou stejně nahlas.
+- Označený úsek se v podcastu maže vždycky ze všech kamer i mikrofonů a čas se zavře, díra by tam nedávala smysl.
 - Žádné kopie záběrů, žádný server, nic se kvůli tomu nestahuje.
+
+## 2026-12-24: Mac 2.0, okno po buildu 2 (Mac / 2.0 / 03, build 4)
+Krystof po vyzkoušení buildu 2: pravý panel ukazoval moc věcí najednou, dvě malé ikony u timeline byly nejasné, "Look" je zavádějící jméno.
+- Bez výběru je pravý panel prázdný, šířku drží. Pozadí a Auto mix jsou v liště, v menu a v hledání.
+- Klip má vpravo záložky (Transformace, Rychlost, Úpravy, Zvuk). Ukazuje se jen to, co na klipu je, plus pár věcí, které má každý. Přidává se klikem v liště, odebírá křížkem.
+- Přidání věc rovnou zapne s hodnotou, která je vidět (maska rozmaže pozadí, zoom o 12 %), jinak by člověk po kliknutí nic neviděl. Přidání i odebrání je jeden krok zpět.
+- Krytí a režim prolnutí jsou jeden oddíl Prolnutí pro každý klip, i na hlavní stopě. V projektu je to nepovinné pole, starší appky projekt otevřou a režim nechají být. Ověřeno na starším překladu: otevře, upraví, uloží a režim v souboru zůstane.
+- "Look" se jmenuje Adjustments, česky Úpravy, levá záložka Effects, česky Efekty. Kvůli tomu se české menu Úpravy (kopírovat, vložit) jmenuje Upravit.
+- Zpět a znovu jsou u Play jako na iPhonu, In a Out jako závorky. Play se nehýbe.
+- Slip z pravého panelu zmizel, je to režim myši na timeline.
+- Editor klíčových snímků s grafem se zatím nestaví, řekl "zatím to nech být".
+- Nezávislý kritik (pohled střihače) našel hlavně psaní do políček: Cmd A a Cmd Z mířily na timeline místo do políčka a rozepsané číslo se ztratilo. Opraveno, spolu s výběrem více věcí, vrácením rychlosti a hláškami.
+- Více klipů s různou hlasitostí: posuvník hýbe všemi o stejně, nesrovná je na jednu. Jinak by jeden pohyb zničil Auto mix.
 
 ## 2026-12-24: Mac 2.0, jména stop, výšky a náhledy (Mac / 2.0 / 06)
 Krystof: "nechci, aby to vypadalo hrozně technicky", "nedá se pohnout tou linkou, která dělí audio a video tracky", "já náhledy v DaVinci nepoužívám a mám to jenom v barvičkách".
@@ -119,6 +135,7 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Co je co, určuje jediné pravidlo v celé appce (`Mac/Edit/Kinds.swift`): používá ho Uklidit, jména stop v okně i Claude.
 - Zamčené stopy se nehnou. Skrytí, ztlumení a sólo platí po úklidu pro stejné klipy jako před ním.
 - Nová věc jde na stopu svého druhu, když tam má místo. Když ruka klip přesune, zůstane, kam ho dala, dokud člověk znovu nezmáčkne Uklidit.
+- Ruční jméno stopy jde při úklidu tam, kam šlo nejvíc věcí z té stopy. Když se spojí dvě pojmenované stopy, zůstane jméno té, která tam má věcí víc, a appka řekne, které jméno zmizelo.
 - Části videa jsou proužek nad stopami, klipy si nechávají barvu podle druhu. Hranice drží u svých záběrů: když se za ní nic neposunulo v čase, nehne se ani ona (smazaný klip s mezerou, klip přesunutý o stopu výš, přepsaný začátek). Když se čas zavře nebo otevře, jede s ním. Klip v ruce je ten, který odešel, celá část přesunutá jinam jde i se jménem. Část, které nezbyl žádný čas, zmizí a appka to řekne.
 - Co se vloží přesně na začátek části, patří do ní, protože na něj člověk klikl. Kopie předchozího klipu zůstane u něj. Claude vkládá za klip, takže tam patří nový klip k tomu před ním.
 - V nabídce je "Zrušit označení části (klipy zůstanou)", ne Smazat: slovo smazat u videa znamená záběry.
