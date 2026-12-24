@@ -69,7 +69,7 @@ final class Ready {
             let url = places[m] ?? Paths.mediaURL(m)
             jobs[m] = (words, Task {
                 do {
-                    guard FileManager.default.fileExists(atPath: url.path) else { throw EditError("its file isn't on this Mac now (is its disk connected?)") }
+                    if let why = Self.why(Reading.of(url)) { throw EditError(why) }
                     try await Footage.$pace.withValue(.utility) { _ = try await Footage.measure(media: m, at: url, words: words) }
                     trouble[m] = nil
                 } catch { trouble[m] = (error as? EditError)?.text ?? error.localizedDescription }
@@ -82,6 +82,20 @@ final class Ready {
             })
         }
         glance()
+    }
+
+    private static func why(_ r: Reading) -> String? {
+        switch r {
+        case .fine, .broken: nil
+        case .locked: "the app isn't allowed to read its file, the person allows its folder in the Bombocut window"
+        case .away(let disk): "its disk \"\(disk)\" isn't connected"
+        case .gone: "its file isn't on this Mac now, it isn't where it was"
+        }
+    }
+    /// These can be read again: what couldn't be measured is tried once more.
+    func again(_ files: [Spoken]) {
+        for s in files { trouble[s.media] = nil }
+        want(files)
     }
 
     /// Frames for the storyboard, only when everything is measured: nobody waits for them, they make the first look quick.

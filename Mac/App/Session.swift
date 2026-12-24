@@ -150,6 +150,8 @@ final class Session {
         let doc = try await store.copy(id)
         let s = Session(doc, store: store)
         Files.reach(doc.project.mediaFiles.union(s.shots.map(\.file)))
+        Reading.learn(doc)
+        await Grants.shared.looks(doc.project.neededFiles.union(s.shots.map(\.file)))
         return s
     }
 
@@ -179,15 +181,16 @@ final class Session {
         work?.task?.cancel()
         eyes?.cancel()
         eyes = nil
-        let id = id, stage = stage
+        // (a picture of what can't be read would stay on the home screen after it is back)
+        let id = id, stage = stage, whole = Grants.shared.isWhole(self)
         stage.pause()
         Task {
-            if let i = await stage.picture() { Posters.shared.put(id, i) }
+            if whole, let i = await stage.picture() { Posters.shared.put(id, i) }
             stage.close()
         }
     }
 
-    private func wantCopies() {
+    func wantCopies() {
         Proxies.shared.want(p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } })
         let speech = SpeechCleanup.shared.missing(in: p)
         if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
@@ -413,8 +416,7 @@ final class Session {
         o.allowedContentTypes = [.movie, .video, .image, .audio]
         guard o.runModal() == .OK, let u = o.url else { return }
         do { try Files.relink(file, to: u) } catch { return Desk.shared.say(inWords(error), bad: true) }
-        ThumbnailCache.shared.request(file)
-        stage.show(played(p))
+        Grants.shared.look([file])
     }
 
     func update(_ file: String, _ change: (inout Shot) -> Void) {
