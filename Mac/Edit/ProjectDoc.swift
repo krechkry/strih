@@ -482,9 +482,10 @@ struct ProjectDoc: Codable {
     }
     /// Steps of a timeline that is gone for good.
     private mutating func bury() {
-        let here = Set(project.timelineIDs), away = Set(undoStack.map(\.mark).filter { $0.on != project.id || $0.about != nil }.map(\.on) + redoStack.map(\.before.mark.on)).subtracting(here)
-        guard !away.isEmpty else { return }
-        let back = here.union((undoStack.map(\.mark) + redoStack.map(\.before.mark)).filter { $0.puts == true }.compactMap(\.about))
+        let here = Set(project.timelineIDs), marks: [Mark] = undoStack.map(\.mark) + redoStack.map(\.before.mark)
+        guard marks.contains(where: { !here.contains($0.on) }) else { return }
+        var back = here
+        for m in marks where m.puts == true { if let id = m.about { back.insert(id) } }
         func dead(_ m: Mark) -> Bool { m.about == nil && m.wide != true && !back.contains(m.on) }
         undoStack.removeAll { dead($0.mark) }
         redoStack.removeAll { dead($0.before.mark) }
@@ -521,7 +522,9 @@ struct ProjectDoc: Codable {
         // a run of edits of one timeline goes back at once, a change of the row by itself
         var runs: [[Snapshot]] = []
         for s in all {
-            if s.mark.about == nil, let r = runs.last?.last, r.mark.about == nil, r.mark.on == s.mark.on || job != nil { runs[runs.count - 1].append(s) } else { runs.append([s]) }
+            var goesOn = false
+            if s.mark.about == nil, let r = runs.last?.last, r.mark.about == nil { goesOn = job != nil || r.mark.on == s.mark.on }
+            if goesOn { runs[runs.count - 1].append(s) } else { runs.append([s]) }
         }
         var d = self
         for i in take { d.undoStack.remove(at: i) }
@@ -542,7 +545,10 @@ struct ProjectDoc: Codable {
         // (more than the steps when some of a long job's were dropped)
         let lines = log.indices.filter { i in
             let l = log[i]
-            return !l.undone && l.undoes == nil && (revs.contains(l.rev) || j != nil && l.job == j && l.rev > first.rev && l.rev < newest && (l.on ?? project.id) == first.mark.on && first.mark.about == nil)
+            guard !l.undone, l.undoes == nil else { return false }
+            if revs.contains(l.rev) { return true }
+            guard j != nil, l.job == j, first.mark.about == nil, l.rev > first.rev, l.rev < newest else { return false }
+            return (l.on ?? project.id) == first.mark.on
         }
         let own = log.last { $0.rev == newest }?.what ?? "", what = lines.count > 1 && j != nil ? jobs.first { $0.id == j }?.title ?? own : own
         let was = shelf

@@ -14,32 +14,41 @@ struct TimelineTabs: View {
 
     var body: some View {
         GeometryReader { g in
-            let all = s.tabs, room = Double(g.size.width) - Self.plus - Self.gap
-            let fit = all.count > 1 ? Self.fit(all.map { Self.wide($0.name) }, now: all.firstIndex { $0.id == s.timeline } ?? 0, room: room) : (shown: 0..<0, wide: [])
-            let rest = all.count > 1 ? all.count - fit.shown.count : 0
-            HStack(spacing: Self.gap) {
-                ForEach(Array(zip(fit.shown, fit.wide)), id: \.0) { k, w in
-                    let t = all[k]
-                    Tab(s: s, tab: t, wide: w, naming: $naming)
-                        .offset(x: held?.id == t.id ? held!.by : step(k, fit.shown, fit.wide)).zIndex(held?.id == t.id ? 2 : 0)
-                        .simultaneousGesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { d in
-                            guard naming == nil else { return }
-                            if held == nil { s.see(t.id) }
-                            held = (t.id, d.translation.width)
-                        }.onEnded { _ in
-                            let to = target(k, fit.shown, fit.wide)
-                            held = nil
-                            if to != k { s.move(timeline: t.id, to: to) }
-                        })
-                }
-                if rest > 0 { moreButton(all, rest) }
-                PlusButton(s: s)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .animation(.easeOut(duration: 0.14), value: held == nil ? -1 : target(all.firstIndex { $0.id == held!.id } ?? 0, fit.shown, fit.wide))
+            row(Double(g.size.width))
         }
         .frame(height: 30)
         .accessibilityElement(children: .contain).accessibilityLabel(L("Timelines", "Timeliny"))
+    }
+
+    /// (in small pieces: the older compiler of the build machine gives up on a long one)
+    private func row(_ room: Double) -> some View {
+        let all = s.tabs, fit = placed(all, room), rest = all.count > 1 ? all.count - fit.shown.count : 0
+        let goes: Int = held.flatMap { h in all.firstIndex { $0.id == h.id } }.map { target($0, fit.shown, fit.wide) } ?? -1
+        return HStack(spacing: Self.gap) {
+            ForEach(Array(fit.shown), id: \.self) { k in one(all[k], k, fit.shown, fit.wide) }
+            if rest > 0 { moreButton(all, rest) }
+            PlusButton(s: s)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .animation(.easeOut(duration: 0.14), value: goes)
+    }
+    private func placed(_ all: [TimelineTab], _ room: Double) -> (shown: Range<Int>, wide: [Double]) {
+        guard all.count > 1 else { return (0..<0, []) }
+        let left: Double = room - Self.plus - Self.gap, wide: [Double] = all.map { Self.wide($0.name) }
+        return Self.fit(wide, now: all.firstIndex { $0.id == s.timeline } ?? 0, room: left)
+    }
+    private func one(_ t: TimelineTab, _ k: Int, _ shown: Range<Int>, _ wide: [Double]) -> some View {
+        let inHand: Bool = held?.id == t.id, off: Double = inHand ? held!.by : step(k, shown, wide)
+        let drag = DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { d in
+            guard naming == nil else { return }
+            if held == nil { s.see(t.id) }
+            held = (t.id, d.translation.width)
+        }.onEnded { _ in
+            let to = target(k, shown, wide)
+            held = nil
+            if to != k { s.move(timeline: t.id, to: to) }
+        }
+        return Tab(s: s, tab: t, wide: wide[k - shown.lowerBound], naming: $naming).offset(x: off).zIndex(inHand ? 2 : 0).simultaneousGesture(drag)
     }
 
     // MARK: Room

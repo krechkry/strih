@@ -45,7 +45,12 @@ final class ExportJob {
     static func name(_ s: Session, all: Bool) -> String { s.tabs.count > 1 && !all ? "\(s.p.name) \(s.doc.project.timelineName)" : s.p.name }
     /// Timelines with something in them, in their order.
     static func videos(_ s: Session) -> [(tab: TimelineTab, video: Project)] {
-        s.tabs.compactMap { t in s.doc.project.holding(t.id).map { (t, $0.alone) } }.filter { x in x.1.duration > 0.1 && (x.1.footage.contains { !$0.clip.isOff } || x.1.overlays.contains { !$0.isOff }) }
+        var out: [(tab: TimelineTab, video: Project)] = []
+        for t in s.tabs {
+            guard let v = s.doc.project.holding(t.id)?.alone, v.duration > 0.1 else { continue }
+            if v.footage.contains(where: { !$0.clip.isOff }) || v.overlays.contains(where: { !$0.isOff }) { out.append((t, v)) }
+        }
+        return out
     }
 
     func ready(_ s: Session) {
@@ -206,7 +211,7 @@ struct ExportCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(e.all ? L("Export the videos", "Uložit hotová videa") : L("Export the video", "Uložit hotové video")).font(.system(size: 20, weight: .bold)).padding(.bottom, s.tabs.count > 1 ? 12 : 16)
             if s.tabs.count > 1 {
-                Choice(pick: $e.all, all: [(false, L("This timeline", "Tahle timeline")), (true, L("All timelines (\(ExportJob.videos(s).count))", "Všechny timeliny (\(ExportJob.videos(s).count))"))], wide: true).padding(.bottom, 12)
+                Choice(pick: $e.all, all: which, wide: true).padding(.bottom, 12)
             }
             VStack(spacing: 8) {
                 row(.social, L("For social media", "Na sítě"), s.p.canvas.aspect > 1.02 ? L("YouTube, Facebook, the web", "YouTube, Facebook, web") : "Instagram, TikTok, YouTube")
@@ -218,7 +223,7 @@ struct ExportCard: View {
             }.buttonStyle(.plain).padding(.top, 12)
             if open { own.padding(.top, 8) }
             VStack(alignment: .leading, spacing: 9) {
-                if s.captions?.cues.isEmpty == false || e.all && ExportJob.videos(s).contains(where: { $0.video.captionTracks.contains { !$0.cues.isEmpty } }) {
+                if hasCaptions {
                     Tick(title: L("Captions in the picture", "Titulky v obraze"), on: $e.captions)
                     Tick(title: L("Captions as a file too (SRT)", "Titulky i jako soubor (SRT)"), on: Binding { e.srt } set: { e.srt = $0; UserDefaults.standard.set($0, forKey: "macExportSRT") }, note: L("For YouTube and for another editor", "Pro YouTube nebo jinou střižnu"))
                 }
@@ -229,7 +234,7 @@ struct ExportCard: View {
                 line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
                 line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0); Text(L("Change…", "Změnit…")).foregroundStyle(Ink.soft) } }.buttonStyle(Plain()) }
                 if e.all {
-                    Text(L("Each file has the name of its timeline: ", "Každý soubor dostane i jméno timeliny: ") + (ExportJob.videos(s).first.map { "\(e.name) \($0.tab.name).mp4" } ?? "")).font(.small).foregroundStyle(Ink.soft)
+                    Text(filesNamed).font(.small).foregroundStyle(Ink.soft)
                         .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 58)
                 }
             }.padding(.top, 18)
@@ -244,6 +249,18 @@ struct ExportCard: View {
         }
     }
     private var open: Bool { more || e.kind == .own }
+    private var which: [(Bool, String)] {
+        let n = ExportJob.videos(s).count
+        return [(false, L("This timeline", "Tahle timeline")), (true, L("All timelines (\(n))", "Všechny timeliny (\(n))"))]
+    }
+    private var hasCaptions: Bool {
+        if s.captions?.cues.isEmpty == false { return true }
+        return e.all && ExportJob.videos(s).contains { x in x.video.captionTracks.contains { !$0.cues.isEmpty } }
+    }
+    private var filesNamed: String {
+        let first = ExportJob.videos(s).first?.tab.name ?? ""
+        return L("Each file has the name of its timeline: \(e.name) \(first).mp4", "Každý soubor dostane i jméno timeliny: \(e.name) \(first).mp4")
+    }
     private func row(_ k: ExportJob.Kind, _ title: String, _ note: String) -> some View {
         let on = e.kind == k, x = e.settings(s.p.canvas, k)
         return Button { e.kind = k; more = false } label: {

@@ -365,7 +365,8 @@ final class TimelineRowTests: XCTestCase {
         XCTAssertEqual(q.duration, p.duration, accuracy: 0.001)
         // what was in the middle of the zoomed clip still is: 0.3 of a picture 2 wide, now of one 6.3 wide
         XCTAssertEqual(q.clips[1].transform.scale, 2)
-        XCTAssertEqual(q.clips[1].transform.x / (256.0 / 81 * 2), 0.3 / 2, accuracy: 0.001)
+        let big: Double = 256.0 / 81 * 2, aside: Double = q.clips[1].transform.x / big
+        XCTAssertEqual(aside, 0.15, accuracy: 0.001)
         // the title is inside, and so are the lines
         XCTAssertEqual(Review.texts(q, ProjectDoc(q)), [])
         XCTAssertFalse(Review.captions(q, ProjectDoc(q)).contains { $0.contains("out of the picture") })
@@ -387,15 +388,16 @@ final class TimelineRowTests: XCTestCase {
     func testTheFaceStaysInThePicture() {
         var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
         c.aspect = 16.0 / 9
-        let r = Refit(from: 16.0 / 9, to: 9.0 / 16), wide = 256.0 / 81
+        let r = Refit(from: 16.0 / 9, to: 9.0 / 16), wide: Double = 256.0 / 81, edge: Double = (wide - 1) / 2
         XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.7, y: 0.4)).transform.x, -0.2 * wide, accuracy: 0.001)
-        XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.99, y: 0.4)).transform.x, -(wide - 1) / 2, accuracy: 0.001, "never past the edge")
+        XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.99, y: 0.4)).transform.x, -edge, accuracy: 0.001, "never past the edge")
         XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.7, y: 0.9)).transform.y, 0, accuracy: 0.001)
         XCTAssertEqual(r.clip(c, face: nil).transform.x, 0)
         // a tall picture in a wide video: the face goes a little above the middle
         c.aspect = 9.0 / 16
         let t = Refit(from: 9.0 / 16, to: 16.0 / 9).clip(c, face: CGPoint(x: 0.5, y: 0.3)).transform
-        XCTAssertEqual(0.5 + t.y + (0.3 - 0.5) * wide, 0.42, accuracy: 0.001)
+        let face: Double = 0.5 + t.y - 0.2 * wide
+        XCTAssertEqual(face, 0.42, accuracy: 0.001)
         // moves between keyframes stay moves
         c.aspect = 16.0 / 9
         c.keyframes = [Keyframe(t: 0, look: Look()), Keyframe(t: 5, look: { var l = Look(); l.transform.scale = 1.5; l.transform.x = 0.1; return l }())]

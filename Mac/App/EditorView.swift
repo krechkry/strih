@@ -21,8 +21,9 @@ struct EditorView: View {
             // and it always keeps the room Play and what is around it need.
             let l0: Double = left == 350 ? min(left, wide * 0.27) : left, r0: Double = right == 312 ? min(right, wide * 0.24) : right
             let l: Double = max(300, min(l0, wide * 0.4, wide - 272 - Self.player)), r: Double = max(270, min(r0, wide * 0.34, wide - l - 2 - Self.player))
+            let narrow: Bool = wide < 1240 && s.tabs.count > 1
             VStack(spacing: 0) {
-                TopBar(s: s, narrow: wide < 1240 && s.tabs.count > 1)
+                TopBar(s: s, narrow: narrow)
                 TroubleBar(s: s)
                 HStack(spacing: 0) {
                     LeftPanel(s: s).frame(width: l)

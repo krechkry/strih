@@ -27,12 +27,21 @@ enum Face {
         Task.detached(priority: .utility) { try? VNImageRequestHandler(ciImage: CIImage(color: .gray).cropped(to: CGRect(x: 0, y: 0, width: 64, height: 64))).perform([VNDetectFaceRectanglesRequest()]) }
     }
     nonisolated static func middle(_ p: [CGPoint]) -> CGPoint? {
-        p.isEmpty ? nil : CGPoint(x: p.map(\.x).sorted()[p.count / 2], y: p.map(\.y).sorted()[p.count / 2])
+        guard !p.isEmpty else { return nil }
+        let xs: [CGFloat] = p.map(\.x).sorted(), ys: [CGFloat] = p.map(\.y).sorted(), k = p.count / 2
+        return CGPoint(x: xs[k], y: ys[k])
     }
     /// A few moments of a stretch, one is enough for a very short one.
     nonisolated static func moments(_ from: Double, _ to: Double) -> [Double] {
-        let n = to - from < 0.6 ? 1 : to - from < 2 ? 3 : 5
-        return (0..<n).map { from + (to - from) * (Double($0) + 0.5) / Double(n) }
+        let long: Double = to - from
+        var n = 5
+        if long < 0.6 { n = 1 } else if long < 2 { n = 3 }
+        // (in small steps, here and below: the older compiler of the build machine gives up on long sums)
+        let step: Double = long / Double(n)
+        return (0..<n).map { (k: Int) -> Double in
+            let at: Double = Double(k) + 0.5
+            return from + step * at
+        }
     }
 
     /// A clip nobody has moved yet, filling a narrower picture with the face in the middle.
@@ -50,8 +59,9 @@ struct Refit {
     /// Whether a picture of this size covers the whole video, or is as big as fits into it: the main picture, not a small
     /// one in a corner.
     private static func isMain(_ size: CGSize, _ t: ClipTransform) -> Bool {
-        let (w, h) = (size.width * t.scale, size.height * t.scale)
-        return w >= 0.97 && h >= 0.97 || max(w, h) >= 0.97 && abs(t.x) < 0.02 && abs(t.y) < 0.02
+        let w: Double = Double(size.width) * t.scale, h: Double = Double(size.height) * t.scale
+        if w >= 0.97, h >= 0.97 { return true }
+        return max(w, h) >= 0.97 && abs(t.x) < 0.02 && abs(t.y) < 0.02
     }
 
     func clip(_ c: Clip, face: CGPoint?) -> Clip {
@@ -65,15 +75,20 @@ struct Refit {
         func fit(_ t: ClipTransform, _ face: CGPoint?) -> ClipTransform {
             var x = t
             x.scale = max(1, t.scale)
-            let (w0, h0) = (was.width * t.scale, was.height * t.scale), (w, h) = (now.width * x.scale, now.height * x.scale)
+            let w0: Double = max(Double(was.width) * t.scale, 0.01), h0: Double = max(Double(was.height) * t.scale, 0.01)
+            let w: Double = Double(now.width) * x.scale, h: Double = Double(now.height) * x.scale
             // what is in the middle stays there, or the face comes there (a little above the middle of the height)
-            (x.x, x.y) = (t.x * w / max(w0, 0.01), t.y * h / max(h0, 0.01))
+            x.x = t.x * (w / w0)
+            x.y = t.y * (h / h0)
             if let face {
-                if w > 1.01 { x.x = (0.5 - face.x) * w }
-                if h > 1.01 { x.y = 0.42 - 0.5 - (face.y - 0.5) * h }
+                let left: Double = 0.5 - Double(face.x), up: Double = 0.5 - Double(face.y)
+                if w > 1.01 { x.x = left * w }
+                if h > 1.01 { x.y = up * h - 0.08 }
             }
             if abs(t.rotation) < 0.001, !t.hasExtras {
-                (x.x, x.y) = (min(max(x.x, -(w - 1) / 2), (w - 1) / 2), min(max(x.y, -(h - 1) / 2), (h - 1) / 2))
+                let across: Double = max(0, (w - 1) / 2), down: Double = max(0, (h - 1) / 2)
+                x.x = min(max(x.x, -across), across)
+                x.y = min(max(x.y, -down), down)
             }
             return x
         }
@@ -87,11 +102,12 @@ struct Refit {
     func layer(_ o: Overlay) -> Overlay {
         var n = o
         let was = o.baseFraction(canvasAspect: from), now = o.baseFraction(canvasAspect: to)
-        let covers = was.width * o.transform.scale >= 0.97 && was.height * o.transform.scale >= 0.97
+        let w0: Double = Double(was.width) * o.transform.scale, h0: Double = Double(was.height) * o.transform.scale
+        let w: Double = Double(now.width), h: Double = Double(now.height), covers = w0 >= 0.97 && h0 >= 0.97
         func fit(_ t: ClipTransform) -> ClipTransform {
             var x = t
-            if covers { x.scale = max(t.scale, 1 / now.width, 1 / now.height) }
-            return x.inside(CGSize(width: now.width * x.scale, height: now.height * x.scale))
+            if covers { x.scale = max(t.scale, max(1 / w, 1 / h)) }
+            return x.inside(w * x.scale, h * x.scale)
         }
         n.transform = fit(o.transform)
         for k in n.keys.indices { n.keys[k].transform = fit(o.keys[k].transform) }
@@ -104,7 +120,8 @@ private extension Clip {
     func keepingIn(_ r: Refit) -> Clip {
         var n = self
         let b = baseFraction(canvasAspect: r.to)
-        func fit(_ t: ClipTransform) -> ClipTransform { t.inside(CGSize(width: b.width * t.scale, height: b.height * t.scale)) }
+        let w: Double = Double(b.width), h: Double = Double(b.height)
+        func fit(_ t: ClipTransform) -> ClipTransform { t.inside(w * t.scale, h * t.scale) }
         n.transform = fit(transform)
         for k in n.keyframes.indices { n.keyframes[k].look.transform = fit(keyframes[k].look.transform) }
         return n
@@ -113,11 +130,14 @@ private extension Clip {
 
 private extension ClipTransform {
     /// Moved so all of it is in the picture, when there is room for all of it.
-    func inside(_ size: CGSize, margin: Double = 0) -> ClipTransform {
+    func inside(_ w: Double, _ h: Double, margin: Double = 0) -> ClipTransform {
         var t = self
-        func side(_ v: Double, _ s: Double) -> Double { let room = max(0, (1 - s) / 2 - margin); return min(max(v, -room), room) }
-        if size.width < 1 { t.x = side(x, size.width) }
-        if size.height < 1 { t.y = side(y, size.height) }
+        func side(_ v: Double, _ s: Double) -> Double {
+            let half: Double = (1 - s) / 2, room: Double = max(0, half - margin)
+            return min(max(v, -room), room)
+        }
+        if w < 1 { t.x = side(x, w) }
+        if h < 1 { t.y = side(y, h) }
         return t
     }
 }
@@ -151,9 +171,14 @@ extension Project {
         q.tracks?.locked = []
         try q.edit(settled: true) { p in
             if p.isRigged { p.leaveRig(only: r); p.flattenRig(); return }
-            for x in [(r.upperBound, max(p.duration, p.overlays.map(\.end).max() ?? 0, p.audio.map(\.end).max() ?? 0) + 1), (0, r.lowerBound)] where x.1 - x.0 > Self.gapMin {
+            let layers: Double = p.overlays.map(\.end).max() ?? 0, sounds: Double = p.audio.map(\.end).max() ?? 0
+            let end: Double = max(p.duration, max(layers, sounds)) + 1
+            // (the end first, so the start still lies where it was)
+            var out: [ClosedRange<Double>] = [r.upperBound...max(end, r.upperBound)]
+            if r.lowerBound > Self.gapMin { out.append(0...r.lowerBound) }
+            for x in out {
                 let was = p
-                p.takeOut(x.0...x.1, close: true)
+                p.takeOut(x, close: true)
                 p.captionTracks = p.captions(p.captionTracks, since: was)
             }
             if let first = p.clips.first, first.cut != nil { p.clips[0].cut = nil }
@@ -171,7 +196,11 @@ extension Project {
     func reshaped(_ c: Canvas, spoken: [Spoken], how: (Double) -> Void = { _ in }) async throws -> Project {
         let was = canvas.aspect, to = c.aspect
         guard abs(was - to) > 0.005 else { return self }
-        let faces = try await Self.faces(in: footage.map(\.clip).filter { c in !c.isGap && c.keyframes.isEmpty && c.aspect.map { abs($0 / to - 1) > 0.02 } ?? false }, spoken: spoken, how: how)
+        let some = footage.map(\.clip).filter { (c: Clip) -> Bool in
+            guard !c.isGap, c.keyframes.isEmpty, let a = c.aspect else { return false }
+            return abs(a - to) > 0.02 * to
+        }
+        let faces = try await Self.faces(in: some, spoken: spoken, how: how)
         try Task.checkCancellation()
         let r = Refit(from: was, to: to)
         var q = self
@@ -204,8 +233,12 @@ extension Project {
             var blind: [Clip] = []
             for c in some {
                 guard c.reversed == nil, let s, let f = Footage.known(s), f.unseen != true, f.moments.contains(where: { $0.who != nil }) else { blind.append(c); continue }
-                let here = f.moments.filter { $0.at >= c.inPoint - 0.15 && $0.at <= c.outPoint + 0.15 }
-                let who = here.compactMap { m in m.who?.max { $0.size < $1.size }.map { CGPoint(x: $0.x, y: $0.y) } }
+                let a: Double = c.inPoint - 0.15, b: Double = c.outPoint + 0.15
+                let here = f.moments.filter { $0.at >= a && $0.at <= b }
+                let who = here.compactMap { (m: FootageFile.Moment) -> CGPoint? in
+                    guard let big = m.who?.max(by: { $0.size < $1.size }) else { return nil }
+                    return CGPoint(x: big.x, y: big.y)
+                }
                 // (someone passing by isn't who the clip is about)
                 if who.count * 4 >= here.count, var p = Face.middle(who) {
                     if let x = f.speaker(c.inPoint, c.outPoint) { p.x = x }
@@ -214,8 +247,10 @@ extension Project {
             }
             if blind.count > 6 {
                 // many pieces of one shot: a look at some of them is enough
-                looks.append(Look(clips: blind.map(\.id), media: media, at: stride(from: 0, to: blind.count, by: max(1, blind.count / 6)).map { (blind[$0].inPoint + blind[$0].outPoint) / 2 }))
-            } else { looks += blind.map { Look(clips: [$0.id], media: media, at: Face.moments($0.inPoint, $0.outPoint)) } }
+                var at: [Double] = []
+                for k in stride(from: 0, to: blind.count, by: blind.count / 6) { at.append((blind[k].inPoint + blind[k].outPoint) / 2) }
+                looks.append(Look(clips: blind.map(\.id), media: media, at: at))
+            } else { for c in blind { looks.append(Look(clips: [c.id], media: media, at: Face.moments(c.inPoint, c.outPoint))) } }
         }
         // (a few files at a time)
         try await withThrowingTaskGroup(of: (Look, CGPoint?).self) { g in
@@ -233,7 +268,9 @@ extension Project {
         var out: [UUID: CGPoint] = [:]
         for (_, some) in spots {
             // somebody who sits still: the picture must not jump a little at every cut
-            let xs = some.values.map(\.x).sorted(), still = xs.last! - xs.first! < 0.15 ? Face.middle(Array(some.values)) : nil
+            let xs: [CGFloat] = some.values.map(\.x)
+            guard let low = xs.min(), let high = xs.max() else { continue }
+            let still: CGPoint? = high - low < 0.15 ? Face.middle(Array(some.values)) : nil
             for (id, p) in some { out[id] = CGPoint(x: still?.x ?? p.x, y: p.y) }
         }
         return out
@@ -244,11 +281,11 @@ extension Project {
         let full = canvas.size(shortSide: 360), ctx = CIContext(options: [.cacheIntermediates: false])
         for k in overlays.indices where overlays[k].tag == nil {
             guard case let .text(t) = overlays[k].kind, let img = CaptionRenderer.shared.textImage(t, style: overlays[k].style, canvas: full), let box = Review.drawn(img, around: full, ctx) else { continue }
-            let w = box.width / full.width, h = box.height / full.height, most = 0.94
+            let w: Double = max(0.01, Double(box.width / full.width)), h: Double = max(0.01, Double(box.height / full.height)), most = min(0.94 / w, 0.94 / h)
             func fit(_ t: ClipTransform) -> ClipTransform {
                 var x = t
-                x.scale = min(t.scale, most / max(w, 0.01), most / max(h, 0.01))
-                return x.inside(CGSize(width: w * x.scale, height: h * x.scale), margin: 0.03)
+                x.scale = min(t.scale, most)
+                return x.inside(w * x.scale, h * x.scale, margin: 0.03)
             }
             overlays[k].transform = fit(overlays[k].transform)
             for i in overlays[k].keys.indices { overlays[k].keys[i].transform = fit(overlays[k].keys[i].transform) }

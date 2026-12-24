@@ -280,7 +280,7 @@ private struct ProjectCard: View {
                     Text(p.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(1)
                         .onTapGesture(count: 2) { rename() }
                 }
-                Text("\(p.duration.clock), \(p.hasMoreTimelines ? Tongue.count(p.tabs.count, ("timeline", "timelines"), ("timeline", "timeliny", "timelin")) + ", " : "")\(when)").font(.small).foregroundStyle(Ink.soft)
+                Text("\(p.duration.clock), \(more)\(when)").font(.small).foregroundStyle(Ink.soft)
             }.padding(.horizontal, 3)
         }
         .onChange(of: p.clips.isEmpty, initial: true) { Posters.shared.want(p) }
@@ -293,6 +293,7 @@ private struct ProjectCard: View {
         }
     }
     private func rename() { name = p.name; naming = true; typing = true }
+    private var more: String { p.hasMoreTimelines ? Tongue.count(p.tabs.count, ("timeline", "timelines"), ("timeline", "timeliny", "timelin")) + ", " : "" }
 }
 
 // MARK: Questions over the home screen
