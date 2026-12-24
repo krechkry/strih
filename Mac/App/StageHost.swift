@@ -388,7 +388,7 @@ final class StageView: NSView {
     private struct Held { var thing: Thing; var scales: Bool; var from: CGPoint; var was: Place; var mid: Place; var project: Project; var moved = false }
     private var held: Held?
     /// What lies in front of the picked thing where the mouse went down.
-    private var under: Thing?
+    private var inFront: Thing?
     private var snapX: Double?, snapY: Double?
 
     override func mouseDown(with e: NSEvent) {
@@ -399,7 +399,7 @@ final class StageView: NSView {
         if e.clickCount == 2, zooms, !lens.isWhole { change { lens.reset() }; return }
         s.stage.pause()
         s.dropPreview()
-        under = nil
+        inFront = nil
         if let t = chosen, let q = seen(t), let mid = place(t), grips(q).contains(where: { hypot($0.x - m.x, $0.y - m.y) < 9 }) {
             held = Held(thing: t, scales: true, from: m, was: q, mid: mid, project: s.p)
             return
@@ -415,7 +415,7 @@ final class StageView: NSView {
             default: keeps = true
             }
         }
-        under = keeps && front != before ? front : nil
+        inFront = keeps && front != before ? front : nil
         guard let t = keeps ? before : front else { s.picked = []; return }
         switch t {
         case .captions: if let q = s.captions?.cue(at: s.stage.time) { s.tab = .captions; s.picked = [q.id] }
@@ -450,8 +450,8 @@ final class StageView: NSView {
     override func mouseUp(with e: NSEvent) {
         if panning != nil { panning = nil; if space { NSCursor.openHand.set() }; return }
         if mode != nil { return modeUp() }
-        defer { held = nil; under = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
-        if held?.moved == false, let u = under {
+        defer { held = nil; inFront = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
+        if held?.moved == false, let u = inFront {
             switch u { case .captions: break; case .layer(let id), .clip(let id): s.picked = [id] }
         }
         guard let h = held, h.moved else { return }
