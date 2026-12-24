@@ -16,17 +16,19 @@ extension Session {
         case track(UUID)
         /// A crop is drawn by hand.
         case curve(UUID)
-        var id: UUID { switch self { case .crop(let i), .color(let i), .track(let i), .curve(let i): i } }
+        /// The first or the last frame of an AutoZoom is set.
+        case zoom(UUID, end: Bool)
+        var id: UUID { switch self { case .crop(let i), .color(let i), .track(let i), .curve(let i), .zoom(let i, _): i } }
     }
 
     /// The shared drawing shows the whole picture around a crop, and no key while its color is picked.
     func tellPicture() {
         let l = LookStore.shared
-        var crop: UUID?, bare = false
-        switch inPicture { case .crop(let id), .curve(let id): crop = id; case .color: bare = true; case .track, nil: break }
+        var crop: UUID?, bare = false, whole: UUID?
+        switch inPicture { case .crop(let id), .curve(let id): crop = id; case .color: bare = true; case .zoom(let id, _): whole = id; case .track, nil: break }
         if case .track = inPicture {} else { endFollow() }
         l.cropEditClip = crop
-        l.framingClip = crop
+        l.framingClip = crop ?? whole
         l.bypassKey = bare
         l.keyMatte = inPicture == nil ? matte : nil
         stage.show(played(p))
@@ -65,7 +67,7 @@ struct PictureLine: View {
     let s: Session
     var body: some View {
         switch s.inPicture {
-        case .crop, .curve: CropLine(s: s)
+        case .crop, .curve, .zoom: CropLine(s: s)
         case .track: if let f = s.follow { FollowLine(s: s, f: f) }
         default: EmptyView()
         }
@@ -76,6 +78,7 @@ struct PictureLine: View {
 struct CropLine: View {
     let s: Session
     private var hint: String {
+        if case .zoom(_, let end) = s.inPicture { return end ? L("This part shows at the end. Move it, a corner makes it closer.", "Tohle bude vidět na konci. Posuň to, rohem přiblížíš.") : L("This part shows at the start. Move it, a corner makes it closer.", "Tohle bude vidět na začátku. Posuň to, rohem přiblížíš.") }
         guard case .curve(let id) = s.inPicture else { return L("Drag the edges. Grab the middle to move the crop.", "Táhni za okraje. Chytni výřez uprostřed a posuň ho.") }
         let c = s.p.looks([id], at: s.keyTime).first?.crop, n = c?.points.count ?? 0
         if c?.closed == true, n >= 3 { return L("Drag a point, click the line to add one, double-click to remove it.", "Táhni za bod, klik na čáru ho přidá, dvojklik smaže.") }

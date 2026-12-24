@@ -58,10 +58,16 @@ struct QuietPart: View {
                     Spacer(minLength: 0)
                 }
                 Dial(title: L("Shortest", "Nejkratší"), value: o.minSilence, range: 0.2...2, zero: 0.5, times: 1, unit: "s", digits: 1, live: { o.minSilence = $0 }, done: {})
-                Dial(title: L("Quieter than", "Tišší než"), value: clips.first.map { q.line($0, o) } ?? -40, range: -60 ... -20, times: 1, unit: "dB", live: { o.threshold = $0 }, done: {})
+                HStack(spacing: 6) {
+                    Dial(title: L("Quieter than", "Tišší než"), value: clips.first.map { q.line($0, o) } ?? -40, range: -70 ... -10, times: 1, unit: "dB", live: { o.threshold = $0.rounded() }, done: {})
+                    // (every clip has its own line then, between its noise and its voice)
+                    Button("Auto") { o.threshold = o.threshold == nil ? (clips.first.map { q.line($0, o) } ?? -40).rounded() : nil }.buttonStyle(Plain(on: o.threshold == nil)).accessibilityAddTraits(o.threshold == nil ? .isSelected : [])
+                        .help(L("Finds the line by itself, between the noise and the voice of every clip", "Najde hranici sama, mezi šumem a hlasem každého klipu"))
+                }
                 Dial(title: L("Before speech", "Před řečí"), value: o.before, range: 0...0.5, zero: 0.1, times: 1, unit: "s", digits: 2, live: { o.before = $0 }, done: {})
                 Dial(title: L("After speech", "Za řečí"), value: o.after, range: 0...0.5, zero: 0.15, times: 1, unit: "s", digits: 2, live: { o.after = $0 }, done: {})
-                Button { s.cutQuiet(clips, o, in: part) } label: { Text(L("Cut the pauses out", "Vystřihnout pauzy") + (part.map { Scope.part($0).ending } ?? "")).frame(maxWidth: .infinity) }.buttonStyle(Main()).disabled(count == 0).padding(.top, 2)
+                Dial(title: L("Soft cuts", "Měkké střihy"), value: o.fade, range: 0...0.2, zero: 0.03, times: 1, unit: "s", digits: 2, live: { o.fade = $0 }, done: {})
+                Button { s.cutQuiet(clips, o, in: part) } label: { Text(L("Cut the pauses out", "Vystřihnout pauzy") + (part.map { Scope.part($0).ending } ?? "")).frame(maxWidth: .infinity) }.buttonStyle(Main()).disabled(count == 0 || !ready).padding(.top, 2)
             }
             .onAppear { q.read(clips) }
             .onChange(of: clips.map { Quiet.key($0) }) { q.read(clips) }

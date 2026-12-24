@@ -66,10 +66,20 @@ extension CutTransition {
 
 /// A saved set of effects: a click puts all of them on, instead of what is there.
 extension Session {
+    /// Texts and drawn things take effects too, only no filter.
+    var lettered: Set<UUID> { let all = pickedLayers; return all.isEmpty || all.count != picked.count || all.contains(where: \.takesFilter) ? [] : Set(all.map(\.id)).subtracting(p.locked) }
+    /// What an effect would be on now.
+    var wornFX: [ClipFX] { (lettered.isEmpty ? worn : p.looks(lettered)).first?.fxs ?? [] }
+    /// It does something on what is selected (a tape is a look of a whole picture, letters have none).
+    func fits(_ k: FXKind) -> Bool {
+        if coat != nil, lettered.isEmpty || picksLayer { return k.onAdjustment }
+        let some = pickedLayers.filter { $0.clip == nil }
+        return some.isEmpty || some.allSatisfy(k.fits)
+    }
     func effects(_ x: SavedFXStack) {
-        let r = coat, layer = r == nil ? nil : coatLayer, ids = layer.map { [$0.id] } ?? (r == nil ? aimed : [])
+        let text = lettered, r = text.isEmpty ? coat : nil, layer = r == nil ? nil : coatLayer, ids = layer.map { [$0.id] } ?? (r == nil ? text.isEmpty ? aimed : text : [])
         guard !ids.isEmpty || r != nil else { return }
-        let over = Set(p.overlays.filter(\.isAdjustment).map(\.id)), all = x.effects, put: (inout Looks) -> Void = { l in l.fxs = r != nil || over.contains(l.id) ? all.filter { $0.kind.onAdjustment } : all }
+        let over = Dictionary(p.overlays.filter { $0.clip == nil }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), all = x.effects, put: (inout Looks) -> Void = { l in let o = over[l.id]; l.fxs = all.filter { f in r != nil ? f.kind.onAdjustment : o.map(f.kind.fits) ?? true } }
         guard r == nil || all.contains(where: { $0.kind.onAdjustment }) else { return Desk.shared.say(L("Nothing of it works on an adjustment layer. Select a clip.", "Na vrstvě úprav nic z toho nefunguje. Vyber klip."), bad: true) }
         if let r { return dress(r, x.name, put) }
         change(x.name, still: true) { $0.eachLook(ids, put) }

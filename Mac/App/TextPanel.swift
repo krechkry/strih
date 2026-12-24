@@ -28,7 +28,11 @@ struct TextPart: View {
         PageTabs(s: s)
         Rows {
             Group {
-                if page == .transform { place } else if page == .adjust { CompositePart(s: s, all: s.p.looks([o.id], at: s.keyTime), live: live, set: set) } else {
+                if page == .transform { place } else if page == .adjust {
+                    let all = s.p.looks([o.id], at: s.keyTime)
+                    CompositePart(s: s, all: all, live: live, set: set)
+                    EffectsPart(s: s, all: all, live: live, set: set)
+                } else {
                 VStack(alignment: .leading, spacing: 8) {
                     if o.tag == nil { TextField(L("Your text", "Tvůj text"), text: $text, axis: .vertical).textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...6).focused($typing)
                         .padding(9).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(typing ? Ink.pick : Ink.line))
@@ -72,6 +76,7 @@ struct TextPart: View {
         Fold(tool: .transform, changed: t != ClipTransform(), reset: { set(what) { $0.transform = ClipTransform() } }) {
             PlaceDials(t: t, live: live) { name in { s.keepPreview(name, still: true) } }
         }
+        TransformMore(s: s, all: s.p.looks([o.id], at: s.keyTime), live: live, set: set)
         FollowPart(s: s, id: o.id)
         KeysPart(s: s, id: o.id)
     }

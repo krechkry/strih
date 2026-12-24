@@ -12,7 +12,7 @@ struct WholePart: View {
         Rows {
             Group {
                 switch tool {
-                case .mix: mix
+                case .mix: MixPart(s: s)
                 case .voice: VoicePart(s: s)
                 case .tempo: TempoPart(s: s)
                 case .silence: if !s.talking.isEmpty { QuietPart(s: s, clips: s.talking, part: s.part) }
@@ -26,23 +26,6 @@ struct WholePart: View {
             }
         }.environment(\.shut) { s.opened = nil }
     }
-    private var mix: some View {
-        let m = s.p.autoMix
-        return Fold(tool: .mix, changed: m != nil, reset: { s.level(off: true) }, fixed: true) {
-            if let m {
-                if !m.setsLoudness {
-                    // (a mix of a part leaves the loudness of the rest, so there is no target for the whole)
-                    Text(L("Only the part you leveled. The rest of the video stayed as it was.", "Jen ve vyrovnaném úseku. Zbytek videa zůstal, jak byl.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-                } else { PickRow(title: L("Made for", "Pro"), value: m.settings.target, all: [(.instagram, "Instagram, TikTok"), (.youtube, "YouTube"), (.podcast, "Podcast"), (.tv, "TV"), (.none, L("Only leveled", "Jen vyrovnat"))]) { v in level { $0.target = v } } }
-                SwitchRow(title: L("Music down under speech", "Hudba pod řečí tišeji"), on: m.settings.duckMusic) { v in level { $0.duckMusic = v } }
-                if m.settings.duckMusic { DuckDial(s: s, value: m.settings.duckDB) }
-            } else { Text(L("Voices equally loud, music quieter under them.", "Hlasy stejně nahlas, hudba se pod nimi ztiší.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
-            if s.leveling { HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(L("Listening to the sound…", "Poslouchám zvuk…")).font(.small).foregroundStyle(Ink.soft) } } else {
-                Button { s.level() } label: { Text((m == nil ? L("Even out the sound", "Vyrovnat zvuk") : L("Even out again", "Vyrovnat znovu")) + (s.part.map { Scope.part($0).ending } ?? "")) }.buttonStyle(Plain())
-            }
-        }
-    }
-    private func level(_ change: (inout AutoMixSettings) -> Void) { var n = s.p.autoMix?.settings ?? AutoMixSettings(); change(&n); s.level(n) }
 }
 struct DuckDial: View {
     let s: Session, value: Double
