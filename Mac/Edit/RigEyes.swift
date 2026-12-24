@@ -16,6 +16,19 @@ struct RigTalk: Equatable, Sendable {
     /// Everybody had a microphone of their own. Otherwise voices were told apart in one recording.
     var byMics: Bool
 
+    /// Who speaks at this second of the common clock, or spoke last right before it.
+    func who(at t: Double) -> String? {
+        var a = 0, b = said.count
+        while a < b { let m = (a + b) / 2; if said[m].from <= t { a = m + 1 } else { b = m } }
+        // (the last ones that began before it: one may still go on under another)
+        let near = said[max(0, a - 4)..<a]
+        if let now = near.last(where: { $0.to > t }) { return now.who }
+        let past = near.max { $0.to < $1.to }, next = a < said.count ? said[a] : nil
+        guard let past, t - past.to < 1 else { return next.flatMap { $0.from - t < 1 ? $0.who : nil } }
+        if let next, next.from - t < t - past.to { return next.who }
+        return past.who
+    }
+
     /// Why nobody knows who speaks.
     enum Need: Error { case model, words, sound }
 

@@ -68,6 +68,73 @@ final class VlogTests: XCTestCase {
         XCTAssertEqual(c.again.first?.goes.first?.lowerBound ?? 0, 1.45, accuracy: 0.06)
     }
 
+    /// The first try goes as a whole: neither the breath before its first word nor the silence between two tries stays.
+    func testNoCrumbsStay() {
+        let w = [10.3, 14.6, 19].flatMap { line(say("cesta na vrchol trvá asi dvě hodiny.", at: $0)) }
+        let c = Cleaning.find(w, end: 30, cuts: [0, 10])
+        XCTAssertEqual(c.again.first?.goes.count, 2)
+        for all in [c.all(), c.all(pauses: false)] {
+            XCTAssertEqual(all.first?.lowerBound ?? 0, 10, accuracy: 0.001, "the start of the clip goes with it")
+            XCTAssertEqual(all.count, 1, "nothing flashes between the tries")
+            XCTAssertLessThan(all.last?.upperBound ?? 99, 19, "and the one that stays is whole")
+        }
+        // in a marked part nothing goes outside of it
+        XCTAssertGreaterThanOrEqual(c.only(in: [10.1...17]).all().first?.lowerBound ?? 0, 10.1 - 0.001)
+        // a breath before a word that stays isn't a crumb
+        XCTAssertEqual(Cleaning.crumbless([5...6], kept: [4.8...4.9, 6.3...6.5], cuts: [4.6, 6.8]), [5...6])
+    }
+
+    /// A shot between two talks isn't a pause, whether nobody speaks in it or nobody has written it down yet.
+    func testAShotIsNoPause() {
+        let words = line(say("tak jsem tady a začínáme") + say("a zase zpátky doma u nás", at: 23))
+        let late = Vlog.Film(media: "late", length: 10, words: say("tohle ještě v textu není a přitom se tu mluví celou dobu", at: 1)), view = Vlog.Film(media: "view", length: 10)
+        let a = Vlog.Film(media: "a", length: 40, words: say("tak jsem tady a začínáme") + say("a zase zpátky doma u nás", at: 23))
+        func clip(_ m: String, _ from: Double, _ to: Double) -> Clip { var c = Clip(mediaFile: m, sourceDuration: 40); (c.inPoint, c.outPoint) = (from, to); return c }
+        var p = Project(name: "Vlog")
+        p.clips = [clip("a", 0, 3), clip("late", 0, 10), clip("view", 0, 10), clip("a", 23, 26)]
+        let film = { (m: String) in [a, late, view].first { $0.media == m } }, some = p.wordless(words, film: film)
+        XCTAssertEqual(some.map(\.at), [3...13, 13...23])
+        XCTAssertEqual(some.map(\.untold), [true, false])
+        XCTAssertEqual(Cleaning.find(words, end: 26, cuts: p.clipStarts).pauses.count, 1)
+        XCTAssertTrue(Cleaning.find(words, end: 26, cuts: p.clipStarts, shots: some.map(\.at)).pauses.isEmpty)
+        // a silent piece of a talk is a pause as before
+        p.clips = [clip("a", 0, 3), clip("a", 5, 15), clip("a", 23, 26)]
+        XCTAssertTrue(p.wordless(line(say("tak jsem tady a začínáme") + say("a zase zpátky doma u nás", at: 13)), film: film).isEmpty)
+    }
+
+    /// A shot whose time is full waits, it doesn't go to a talk about something else.
+    func testAShotWithoutRoomWaits() {
+        let day = Date(timeIntervalSince1970: 1_800_000_000), text = "první věta je tady. druhá věta je tady. třetí věta je tady. čtvrtá věta je tady."
+        let talks = (0..<3).map { Vlog.Film(media: "t\($0)", length: 8.5, taken: day + Double($0) * 3600, words: say(text)) }
+        let shots = (0..<5).map { Vlog.Film(media: "s\($0)", length: 10, taken: day + 60 + Double($0)) }
+        var p = Project(name: "Vlog")
+        p.clips = talks.map { Clip(mediaFile: $0.media, sourceDuration: 8.5) }
+        var words: [CaptionWord] = []
+        for (k, t) in talks.enumerated() {
+            let start: Double = Double(k) * 8.5
+            for w in t.words { words.append(CaptionWord(text: w.text, start: w.from + start, end: w.to + start)) }
+        }
+        let o = Vlog.offers(talks + shots, in: p, words: words)
+        XCTAssertFalse(o.isEmpty)
+        XCTAssertLessThan(o.count, 5)
+        XCTAssertTrue(o.allSatisfy { $0.at + $0.length < 17 && $0.near }, "not to the talk two hours later")
+        XCTAssertLessThan(o.first?.at ?? 99, 8.5)
+        // nobody knows when it was shot: anywhere, and it is said
+        var some = shots[0]
+        some.taken = nil
+        XCTAssertEqual(Vlog.offers(talks + [some], in: p, words: words).map(\.near), [false])
+    }
+
+    func testAShotGoesWithItsWords() {
+        var p = Project(name: "Vlog")
+        p.clips = [Clip(mediaFile: "a", sourceDuration: 30)]
+        func over(_ at: Double) -> Overlay { Overlay(kind: .video(file: "x\(at)", sourceDuration: 20, inPoint: 0), start: at, duration: 3) }
+        p.overlays = [over(5), over(12), over(20)]
+        XCTAssertEqual(p.leftAlone([4...7]), [p.overlays[0].id])
+        XCTAssertEqual(p.leftAlone([12...12.5, 14...14.4]), [], "most of it is still there")
+        XCTAssertEqual(p.leftAlone([12...13, 14...14.8]), [p.overlays[1].id])
+    }
+
     func testStretchesDontTouch() {
         XCTAssertEqual(Cleaning.merged([5...6, 1...2, 1.5...3, 3.05...4]), [1...4, 5...6])
     }

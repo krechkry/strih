@@ -3,19 +3,20 @@
 Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směru od Krystofa z 2026-12-23, nahrazuje starší návrh pro náročnější appku. Jak se to překládá a testuje, je v `Mac/README.md`.
 
 ## Co to je
-- Střižna na jednoduché věci: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Nesoupeří s DaVinci.
+- Střižna na jednoduché věci: titulky k videu, reelsko ze záběrů, vlog, podcast z víc kamer, klipy z rozhovoru. Nesoupeří s DaVinci.
 - Silné stránky: titulky a hodně vlastních stylů, přepis, export titulků a textu, klipy z podcastu, a Claude, který obyčejné video sestříhá sám podle zadání.
 - Klasická timeline, ale klidná. Kdo nikdy nestříhal, má mít za pár minut hotové video. Kdo stříhá v Resolve, najde svoje klávesy a věci tam, kde je čeká.
 - Jednorázová koupě v App Storu, sandbox od začátku, žádný účet, žádný server. Originály se nikdy nepřepíšou.
 
 ## Cesta člověka
-1. **Start.** Žádná registrace ani prohlídka. "Co dneska stříháme?" a tři začátky podle práce: Titulky k videu, Reelsko ze záběrů, Klipy z rozhovoru. Pod tím vybrat soubory a prázdný projekt. Video jde pustit kamkoliv do okna, appka se zeptá "Co s tím videem uděláme?".
+1. **Start.** Žádná registrace ani prohlídka. "Co dneska stříháme?" a šest začátků podle práce, nejčastější první: Titulky k videu, Reelsko ze záběrů, Vlog, Podcast, Klipy z rozhovoru, Prázdný projekt. Video jde pustit kamkoliv do okna, appka se zeptá "Co s nimi uděláme?" a nabídne jen to, co k puštěným souborům dává smysl (podcast s víc kamerami jen u víc souborů, titulky jen u jednoho videa).
 2. **Další spuštění.** Stejné začátky malé nahoře, pod nimi projekty s velkými náhledy. Na kartě je vidět, že na projektu dělá Claude, nebo že chybí disk se záběry. Druhá záložka jsou styly titulků.
 3. **Titulky k videu.** Tvar projektu podle videa, přepis se spustí sám. První přepis se zeptá na jedno stažení (650 MB), potom jde všechno bez internetu.
 4. **Reelsko.** Záběry podle času natočení, na výšku. Appka se zeptá na délku (15 s, 30 s, 60 s, nechat celé) a záběry rovnoměrně zkrátí.
 5. **Klipy z rozhovoru.** Přepis přes celé okno, věty se označují myší, u každého klipu jde doladit začátek a konec ve zvukové vlně. Z každého označení je vlastní projekt na výšku s titulky, rozhovor zůstane celý. Když je připojený Claude, umí místa navrhnout sám, i s důvodem.
-6. **Střih.** Vlevo záběry, titulky, vzhled, zvuk. Uprostřed video. Vpravo nastavení toho, co je označené. Mezi obrazem a timeline lišta s ikonami z iPhonu.
-7. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
+6. **Podcast a Vlog.** Vlevo je návod po krocích, viz kapitola Podcast a Vlog.
+7. **Střih.** Vlevo záběry, titulky, vzhled, zvuk. Uprostřed video. Vpravo nastavení toho, co je označené. Mezi obrazem a timeline lišta s ikonami z iPhonu.
+8. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
 
 ## Jak se chová střih
 - Nahoře jsou obrazové stopy, pod nimi zvukové, mezi nimi předěl. Uvnitř a pro Clauda jsou to V1, V2, V3 odspoda nahoru a A1, A2 odshora dolů, člověk vidí jen jména podle obsahu (část Jména a výšky stop). Titulky mají vlastní pás. Žádný klip není hlavní: na každé obrazové stopě vypadá stejně, chytá se stejně a má vpravo stejné nastavení. Zvuk záběru je součást záběru, hudba a další zvuky leží na A.
@@ -194,6 +195,34 @@ Změřeno 2026-12-24 přes celou cestu appky, tedy i s jejím přepisem. Slovo j
 - Nahrávky: čeština z VoxPopuli (Evropský parlament, CC0, 14 lidí, rozhovory z nich složené), angličtina z AMI Meeting Corpus (CC BY 4.0, skutečné porady). V gitu nejsou. Skutečný český rozhovor s kamerou změřený není.
 
 Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker voxceleb-resnet34-LM (jak hlas zní) a parametry PLDA z VUT v Brně (BUT Speech@FIT), všechno CC BY 4.0, převedené pro Core ML ve Fluid Inference (`FluidInference/speaker-diarization-coreml`, pevná verze, kontrola otiskem). Stahují se bez přihlášení a smí být v placené appce. Uvedení autorů je v appce v O aplikaci Bombocut (i přes Nastavení, Autoři a licence) a v `TRADEMARK.md`.
+
+## Podcast a Vlog (2026-12-24)
+Krystof: "přidej podcast, nejenom klipy z podcastu, ale aby si v tom člověk mohl sestříhat celý podcast. A potom vlog."
+
+**Návod po krocích** (`Mac/App/Guide.swift`). Oba druhy projektu mají vlevo jako první záložku kroky jdoucí po sobě. Nic se nestane samo: každý krok řekne, co by udělal a kolik se tím zkrátí, počká na kliknutí a jde vrátit. Hotový krok má fajfku. Kdo kroky nechce, stříhá na timeline jako jinde.
+
+**Podcast**
+1. *Kamery a zvuk.* Appka srovná kamery a mikrofony podle zvuku a u každého souboru napíše, co to je a jak je srovnaný. Co srovnat nejde, řekne a nabídne: srovnat ručně (tahem proti zvuku ostatních, s poslechem obou), nebo nepoužít. Kameru i zvuk jde přidat později.
+2. *Stříhej čtením.* Smazaná věta zmizí ze všech kamer a mikrofonů naráz.
+3. *Vyčisti řeč.* Pauzy, váhání, opakované pokusy, každé zvlášť zaškrtnout.
+4. *Střídej kamery.* Podle toho, kdo mluví, ve třech rychlostech, se začátkem v celku. Kamery jde přepnout i rukou, klikem na malý obraz nebo klávesou s číslem.
+5. *Srovnej hlasitost*, cíl Podcast. 6. *Kapitoly.* 7. *Krátké klipy z dílu* vedou do Klipů z rozhovoru bez dalšího vkládání.
+
+Jak to leží na timeline: kamera 1 je na V1 celá a pořád zapnutá, vyšší kamery nad ní v kusech, zapnutá je vždycky nejvýš jedna. Zvuk jde vždycky z A stop, kamery jsou ztlumené. Když není mikrofon, hraje zvuk té kamery, která slyší nejlíp. Který soubor kam v čase patří, si projekt pamatuje v nepovinném poli `rig` (posun a rychlost hodin), a každá úprava podle něj soubory drží u sebe. iPhone pole neukazuje, ale neztratí.
+
+*Srovnání* (`Aligning.swift`, `RigAlign.swift`). Zvuk se čte v původní rychlosti a zmenšuje vlastním filtrem. Čtečka od Applu se při převodu rychlosti na dlouhých `.mov` a WAV rozchází až o 0,4 s za tři hodiny. Nejdřív se najde hrubý posun podle obálky hlasitosti, potom přesný na mnoha místech přímo ze zvukové vlny, a z nich přímka: posun a rozdíl hodin. Soubor, který se neshodne na dost místech, se nesrovná.
+
+*Přepínání* (`Switching.swift`). Mluví ten, jehož mikrofon je proti jeho vlastnímu normálu nejhlasitější (přeslech z druhého mikrofonu se odečte). S jedním zvukem rozhodují hlasy z kapitoly Kdo mluví. Která kamera je čí, pozná appka podle jména souboru a podle pohybu úst na tvářích, a dá to na výběr. Krátké "jo" nepřepne, střih padne do nádechu, dlouhý monolog občas ukáže celek nebo posluchače, a kde kamera neběžela, nikdy není černo.
+
+**Vlog**
+1. *Co říkáš.* Záběry se seřadí podle času natočení a na timeline půjde jen řeč do kamery. 2. *Vyčisti řeč.* 3. *Záběry přes řeč.* Appka nabídne záběry bez řeči k větám, u kterých byly natočené, po jednom nebo všechny. Zvuk řeči hraje dál. 4. *Hudba a hlasitost*, hudba se pod řečí ztiší. 5. *Titulky.*
+Pravidla výběru jsou ve `Vlog.swift`: záběr trvá 2 až 5 s, začíná s větou, první věta zůstává na tváři a mezi dvěma ilustracemi je tvář zase vidět.
+
+**Claude** má na totéž příkazy `line_up`, `cameras`, `clean`, `vlog`, `over`, `mix` a `parts` a v popisu nástrojů krátká pravidla řemesla. Projekt založí `start` jako jindy, podcast nebo vlog z něj udělá první z těch příkazů.
+
+**Změřeno** (umělé hlasy, šum, různé začátky a hodiny rozjeté o 21 až 80 miliontin): podcast 3 h, tři kamery a dva mikrofony, srovnání 30 s, chyba na začátku i na konci do 1 ms. Skutečné nahrávky schůzek (39 a 34 min, mikrofon na hlavě proti mikrofonu na stole): 2,5 ms na začátku i na konci, což je cesta zvuku ke stolu. Dvě různé schůzky srovnat odmítne. Přepnutí kamer na třech hodinách (501 záběrů) 0,07 s, jeden střih přes všechny kamery 0,03 s, paměť do 620 MB, na disku žádná kopie navíc.
+
+**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem.
 
 ## Jmenovky
 - Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.

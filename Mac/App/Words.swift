@@ -258,28 +258,40 @@ extension Session {
     func cutWords(_ r: ClosedRange<Int>) {
         let w = spokenWords
         guard w.indices.contains(r.lowerBound), w.indices.contains(r.upperBound) else { return }
-        cutOut([Self.stretch(w, r, end: p.duration)], L("Cut words", "Vystřihnout slova"))
+        let list = [Self.stretch(w, r, end: p.duration)], shots = p.wordless(w, film: film).map(\.at)
+        let lost = cutOut(Cleaning.crumbless(list, kept: Cleaning.kept(w, shots), cuts: p.clipStarts + [p.duration]), L("Cut words", "Vystřihnout slova"))
+        if lost > 0 { Desk.shared.say(Self.alone(lost)) }
+    }
+    /// Shots that lay over what was cut out.
+    static func alone(_ n: Int) -> String {
+        L(n == 1 ? "The shot over the deleted words waits in Footage again." : "\(n) shots over the deleted words wait in Footage again.",
+          n == 1 ? "Záběr, který šel přes smazaná slova, čeká zase v Záběrech." : "Přes smazaná slova \(n < 5 ? "šly" : "šlo") \(Tongue.count(n, ("", ""), ("záběr", "záběry", "záběrů"))), \(n < 5 ? "čekají" : "čeká") zase v Záběrech.")
     }
     static func stretch(_ w: [CaptionWord], _ r: ClosedRange<Int>, end: Double) -> ClosedRange<Double> { Cleaning.stretch(w, r, end: end) }
-    /// Stretches of the timeline out, the rest closes up (always: it is about the talk, not about places).
-    func cutOut(_ list: [ClosedRange<Double>], _ what: String) {
-        guard let first = list.map(\.lowerBound).min(), !rigLocked() else { return }
+    /// Stretches of the timeline out, the rest closes up (always: it is about the talk, not about places). In a vlog a
+    /// shot that was shown to what went goes with it; returns how many did.
+    @discardableResult
+    func cutOut(_ list: [ClosedRange<Double>], _ what: String) -> Int {
+        guard let first = list.map(\.lowerBound).min(), !rigLocked() else { return 0 }
         // (the marked part stays around what is left of it)
-        let shut = p.locked
-        shortening(to: range.flatMap { $0.without(list) }) {
+        let shut = p.locked, alone = p.isVlog ? p.leftAlone(list) : []
+        let ok = shortening(to: range.flatMap { $0.without(list) }) {
             if p.isRigged { return change(what, at: first, settled: true) { $0.cutThrough(list) } }
             return change(what, at: first) { p in
                 let was = p
+                p.overlays.removeAll { alone.contains($0.id) }
                 p.cutOut(list)
                 p.keepLooks(since: was, settled: false, but: shut)
                 p.musicToEnd(from: was, all: true)
             }
         }
+        return ok ? alone.count : 0
     }
     /// Pauses in the talk longer than `long` and the "um"s, each without what stays of it: of the picked clips, of the marked
     /// part, or of everything.
     func loose(_ long: Double) -> Cleaning {
-        let all = Cleaning.find(spokenWords, end: p.duration, pause: long, repeats: false), x = talkScope
+        let w = spokenWords, shots = p.wordless(w, film: film).map(\.at)
+        let all = Cleaning.find(w, end: p.duration, cuts: p.clipStarts, shots: shots, pause: long, repeats: false), x = talkScope
         return x == .all ? all : all.only(in: p.stretches(x))
     }
 }

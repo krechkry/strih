@@ -109,16 +109,16 @@ extension Project {
         for o in overlays { on[Self.name(lane[o.id] ?? 2), default: []].append((o.id, o.duration)) }
         for a in audio { on[Self.name(ear[a.id] ?? 1, sound: true), default: []].append((a.id, a.duration)) }
         order += Set(lane.values).subtracting([1]).sorted().map { Self.name($0) } + Set(ear.values).sorted().map { Self.name($0, sound: true) }
-        let own = tracks?.names ?? [:]
-        // (names by hand are taken, whatever the others are: a number tells them apart. V1 is always the video)
-        var taken = Set(own.values.map { $0.lowercased() })
+        let own = tracks?.names ?? [:], talk = rigTracks
+        // (names by hand and of cameras are taken, whatever the others are: a number tells them apart. V1 is always the video)
+        var taken = Set((Array(own.values) + Array(talk.values)).map { $0.lowercased() })
         for t in order {
             let some = on[t] ?? []
             var sum: [TrackKind: Double] = [:]
             for x in some { sum[s.of[x.id] ?? .video, default: 0] += x.long }
             let k = t == "V1" ? TrackKind.video : sum.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? .video
             s.most[t] = k
-            if let n = own[t] { s.names[t] = n; continue }
+            if let n = own[t] ?? talk[t] { s.names[t] = n; continue }
             let mine = some.filter { s.of[$0.id] == k }.map(\.id), few = Set(mine)
             var n = k.name
             if k == .texts, few.isSubset(of: s.gifs) { n = L("GIFs", "GIFy") } else if k == .texts, few.isDisjoint(with: s.gifs) { n = L("Texts", "Texty") }
@@ -128,6 +128,16 @@ extension Project {
             s.names[t] = n
         }
         for (t, n) in own where s.names[t] == nil { s.names[t] = n }
+    }
+
+    /// The cameras and microphones of a podcast are called what they are in its steps.
+    private var rigTracks: [String: String] {
+        guard isRigged, let rig else { return [:] }
+        var out: [String: String] = [:]
+        if rig.cameras.count > 1 { for (n, l) in rigLanes { out[Self.name(l)] = L("Camera \(n)", "Kamera \(n)") } }
+        let mics = Dictionary(rig.parts.filter(\.isMic).map { ($0.file, $0.number) }, uniquingKeysWith: { a, _ in a }), more = Set(mics.values).count > 1
+        for a in audio { if let l = a.lane, let n = mics[a.file] { out[Self.name(l, sound: true)] = more ? L("Microphone \(n)", "Mikrofon \(n)") : L("Microphone", "Mikrofon") } }
+        return out
     }
 
     /// What the person sees at the head of a track.
