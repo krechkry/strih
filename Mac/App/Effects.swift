@@ -187,7 +187,7 @@ extension Session {
     /// Work for clips that are in no timeline any more.
     func dropWork() {
         guard !searches.stops.isEmpty || !steady.part.isEmpty else { return }
-        let there = Set(doc.project.videos.flatMap { v in v.clips.map(\.id) + v.overlays.map(\.id) })
+        let there = Set(doc.project.videos.flatMap { v in v.clips.map(\.id) + v.overlays.map(\.id) + v.stacks.map(\.id) })
         searches.stop { !there.contains($0) }
         steady.stop(Set(steady.part.keys).subtracting(there))
     }

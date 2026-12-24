@@ -340,7 +340,7 @@ extension Session {
     func stackTools(_ some: [ClipStack]) -> [Tool] {
         let own = Set(some.flatMap(\.clipIDs)), clips = p.clips.filter { own.contains($0.id) && !$0.isGap }, moves = clips.contains { !$0.still }
         guard !clips.isEmpty else { return [.split, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
-        return [.split, .speed, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .blur, .transition]
+        return [.split, .speed, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom] + (moves && some.count == 1 ? [.track] : []) + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.steady] : []) + [.blur, .transition]
             + (moves ? [.soundOut, .speech, .audioFX, .volume, .fades, .freeze] : []) + [.off, .trash]
     }
     private var ownTools: [Tool] {
@@ -400,7 +400,7 @@ extension Session {
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
         case .track: isFollowing
-        case .steady: steadyClips.contains { $0.stabilization != nil || Self.holds($0) && added[$0.id]?.contains(.steady) == true }
+        case .steady: steeredPicks.contains { $0.stabilization != nil || $0.holds && added[$0.id]?.contains(.steady) == true }
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } || l.effects.hasCurves || l.effects.hasHSL }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
@@ -460,7 +460,7 @@ extension Session {
         case .crop: point(t); if picked.count == 1, let id = picked.first { start(.crop(id)) }
         case .steady:
             // (the first press starts it, there is nothing to set before)
-            if !has(t) { let ids = Set(steadyClips.map(\.id)); for id in ids { added[id, default: []].insert(t) }; measureShake(ids) }
+            if !has(t) { let ids = Set(steeredPicks.map(\.id)); for id in ids { added[id, default: []].insert(t) }; measureShake(ids) }
             point(t)
         case .area: if !isOn(.area) { setArea(.rect) }; point(t)
         case .track: if isFollowing { point(t) } else { startFollow() }
