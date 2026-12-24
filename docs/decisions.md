@@ -10,7 +10,16 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Dva druhy výpočtu:** efekty bez dozvuku z celého souboru (střih bez švu, ořez bez čekání), efekty s dozvukem jen z kousku, který klip hraje, aby se do něj neozvalo vystřižené slovo.
 - **Komár a Bzučák:** ze tří pokusů Krystof nechal dva ("1 + 3 jsou super. Zachovej oba."). Komár (Mosquito) je pořád tvůj hlas, jen malý a vysoký. Bzučák (Buzzer) je stroj, který mluví místo tebe. Druhý pokus je z kódu pryč.
 - **Tři nápady navíc:** Větrák, Koktání, Výpadek proudu. Vybrané proto, že je člověk pozná hned.
-- **Návrh jména Audio FX** česky i anglicky (čeká na Krystofa): Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
+- **Jméno Audio FX** česky i anglicky, protože Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
+- **Krystof schválil slovem "Ano."** všechny efekty z ukázek, jméno i obrazovku podle kresby. Postaveno do appky tentýž den.
+- **Střih nic neblokuje.** Efekty i Autotune se v panelu Audio FX dělají na pozadí a panel ukazuje procenta, mezitím hraje zvuk z doby před změnou. Karta "Pracuju na hlasu" zůstala jen u Řeči.
+- **Dlouhé soubory po kouscích.** Efekty nikdy nedrží v paměti celý zvuk (kousky po 15 s, zbytek leží v dočasném souboru). Z dlouhého souboru se navíc počítají jen minuty kolem klipu.
+- **Dozvuk hraje na vlastní stopě** přes to, co následuje. Není, když je klip na konci ztlumený dozníváním nebo pod přechodem, a na konci videa se usekne.
+- **Hotové zvuky** leží v Caches vedle vyčištěné řeči, dohromady nejvýš asi 1 GB, nejstarší se mažou samy. Projekt je nepotřebuje, vyrobí se znovu.
+- **Panel je o kus vyšší než ostatní** (až 60 % okna místo 47 %): posuvníky zůstávají nahoře a pod nimi jsou vidět aspoň dvě řady efektů. Obraz u zvuku tolik nevadí.
+- **Proti kresbě přibylo srdíčko v rohu každé dlaždice**, stejné jako u Efektů na obraz. Bez něj by nebylo jak dát efekt do Oblíbených.
+- **Video ve vrstvě** umí Audio FX i Autotune, dřív neumělo ani Autotune. Vrstva bez zapnutého zvuku to napíše dole v panelu.
+- **Starší verze a Android:** pole `audioFX` neznají, ale uloží ho zpátky, jak bylo. Nové verzi proto nestačilo číslo formátu zvedat a projekt jde ve starší appce dál upravovat, jen v ní efekty nehrají.
 
 ## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
 - Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.

@@ -15,6 +15,11 @@ NEW IN 1.6
 - LOG footage is measured properly too.
 - The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
+- Audio FX: one new button instead of Autotune, with 17 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, and Autotune the way you know it.
+- Tap an effect and it plays right away, tap it again to take it off. Use as many as you like, the numbers show their order and Order changes it. The sliders of the last one are always on top, and favorites are one tap away.
+- An effect never makes the sound louder, only different. Echo and reverb ring on after the end of the clip.
+- Effects stay with the clip when you cut, copy or duplicate it, and Apply to puts them on other clips or sounds.
+- Autotune works on video layers too.
 
 CS
 NOVINKY V 1.6
@@ -25,6 +30,11 @@ NOVINKY V 1.6
 - Pořádně se měří i LOG záběry.
 - Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
+- Audio FX: jedno nové tlačítko místo Autotune a v něm 17 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu a Autotune, jak ho znáš.
+- Ťukni na efekt a hned ho slyšíš, dalším ťuknutím ho vypneš. Můžeš jich dát víc, čísla ukazují pořadí a tlačítko Pořadí ho změní. Posuvníky posledního efektu jsou vždycky nahoře a oblíbené máš po ruce.
+- Efekt zvuk nikdy nezesílí, jen změní. Echo a reverb doznějí i po konci klipu.
+- Efekty zůstanou u klipu, když ho rozdělíš, zkopíruješ nebo zduplikuješ, a přes Použít na je dáš na další klipy a zvuky.
+- Autotune jde i na video ve vrstvě.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

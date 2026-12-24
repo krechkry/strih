@@ -541,14 +541,14 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Před vydáním 1.6 nechat ověřit patenty (rozbor je v stabilizace.md)
   - [ ] Mac: panel s režimy a gyro (test gyra je hotový, Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
   - [ ] Android: přepsat motor podle `shared/parity/stabilizer.json`. Do té doby projekt z 1.6 stabilizuje postaru
-- [ ] Audio FX: nová sekce efektů na zvuk, Autotune v ní bude jen jeden z nich (Krystof 2026-12-24, starší plán AUD-00). Efekty, návrh obrazovky, zapojení a čísla: [audio-fx.md](audio-fx.md)
-  - [x] 16 efektů v kódu a testy (iOS 1.6 02, 2026-12-24, větev `ios-16-02-audiofx`, do `v1.6` zatím nesloučeno). V appce ještě nejsou. Ukázky k poslechu a kresba obrazovky jsou v `assets/nahledy/audio-fx-2026-12/` (mimo git)
+- [ ] Audio FX: nová sekce efektů na zvuk, Autotune je v ní jeden z nich (Krystof 2026-12-24, starší plán AUD-00). Efekty, zapojení a čísla: [audio-fx.md](audio-fx.md)
+  - [x] 16 efektů v kódu a testy (iOS 1.6 02, 2026-12-24). Ukázky a kresba obrazovky jsou v `assets/nahledy/audio-fx-2026-12/` (mimo git)
   - [x] Komár: ze tří pokusů zůstávají dva (Krystof 2026-12-24: "1 + 3 jsou super. Zachovej oba."), jmenují se Komár (Mosquito) a Bzučák (Buzzer)
-  - [ ] Krystof: říct, které z ostatních efektů chce a co změnit, schválit jméno Audio FX a obrazovku. Když pošle reelsko, Komár se podle něj ještě doladí
-  - [ ] Zapojit do projektu, náhledu a exportu, včetně dozvuku za koncem klipu a omezení u dlouhých souborů, kvůli paměti (postup je v audio-fx.md)
-  - [ ] Obrazovka: jedno tlačítko místo Autotune
-  - [ ] Změřit rychlost a paměť na iPhonu (zatím jen Mac Studio)
-  - [ ] Mac a Android, až budou efekty vybrané
+  - [x] V appce (iOS 1.6 02, 2026-12-24, na `v1.6`, Krystof schválil "Ano."): jedno tlačítko místo Autotune u klipu, Stacku, zvuku a videa ve vrstvě, pořadí, Oblíbené, Použít na, náhled i export, dozvuk za koncem klipu, dlouhé zvuky po kouscích, Bombo efekty najde
+  - [ ] Krystof: vyzkoušet na iPhonu, až bude build 1.6 (seznam je v audio-fx.md). Když pošle reelsko, Komár se podle něj ještě doladí
+  - [ ] Změřit rychlost a paměť na iPhonu (zatím jen Mac Studio: deset minut stereo zvuku nejvýš 149 MB)
+  - [ ] Mac: soubory z `Engine/AudioFX` si vezme, jak jsou, obrazovku má vlastní
+  - [ ] Android: přepsat efekty a obrazovku, seznam je v [android.md](android.md). Do té doby projekt otevře a efekty v něm nechá, jen nehrají
 - [ ] Barvy textů, podkladů, samolepek, Základních GIFů, obrázků jako vrstva a pozadí podle originálu (dnes 34 vyjde jako 52, 128 jako 146). Krystof 2026-12-23: "až v 1.6 a jen u nových projektů". Projekt si musí pamatovat, podle čeho se kreslí, starý vypadá pořád stejně, i zkopírovaný nebo otevřený na jiném zařízení. Stejně na Macu a Androidu (`OverlayRenderer.swift`, `Ink.kt`). Měření: decisions.md, iOS 1.5.2 43.
 - [ ] Upscaler (Krystof 2026-12-23, do 1.6, když bude na mobil moc těžký, tak aspoň Mac). Srovnání modelů na záběrech je hotové (Mac / 2.0 / 05, na `v1.6`): [upscaler.md](upscaler.md). **Krystof vybral 2026-12-23 jen PiperSR**, Real-ESRGAN ani model Applu se nepoužijí. Do appky se zatím nic nestaví
   - [ ] Změřit PiperSR ve skutečném iPhonu (čas, zahřívání, paměť). Podle toho se rozhodne, jestli bude i na iPhonu, nebo jen na Macu
