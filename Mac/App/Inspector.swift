@@ -194,7 +194,7 @@ private struct LooksPart: View {
                 }.frame(height: 30).place(.fill)
             }
             // a layer is a part of the picture to begin with; 100 % is the whole of it, as with a clip
-            let whole = over ? 1 / 0.7 : 1.0, usual = s.picksDrawn ? Gifs.size : whole
+            let whole = over ? 1 / 0.7 : 1.0, usual = s.picksDrawn ? Clip.markSize : whole
             if over, let a = s.p.overlays.first(where: { $0.id == one.id && $0.kind.mediaFile != nil })?.aspect {
                 let r = a / s.p.canvas.aspect, full = whole * max(r, 1 / r), still = abs(t.x) + abs(t.y) + abs(t.rotation) < 0.001
                 HStack {

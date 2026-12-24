@@ -685,6 +685,20 @@ extension Project {
         lay(pic)
     }
 
+    /// A layer on this track, or on the nearest free one above it.
+    mutating func bring(_ o: Overlay, lane: Int) {
+        var pic = picture
+        put([(freeLane(from: lane, o.start...max(o.start, o.end)), .layer(o))], nil, into: &pic)
+        lay(pic)
+    }
+    /// The nearest track from `n` up with nothing there. (Pictures over the video never go to V1.)
+    func freeLane(from n: Int, _ r: ClosedRange<Double>) -> Int {
+        let pic = picture
+        var l = max(2, n)
+        while lockedLane(l) || pic.lanes[l]?.contains(where: { $0.start < r.upperBound - Self.gapMin && $0.end > r.lowerBound + Self.gapMin }) == true { l += 1 }
+        return l
+    }
+
     /// The lowest track above V1 where nothing on it or higher is in the way.
     func freeLane(_ r: ClosedRange<Double>) -> Int {
         let pic = picture

@@ -100,7 +100,10 @@ extension Session {
     /// Footage onto the timeline: at the end, between (F9), over what is there (F10), on top of everything there (F12).
     /// `sound`: the track for sounds, nil the first free one.
     func put(_ new: [Shot], at t: Double, how: Put, sound: Int? = nil) {
-        var clips = new.filter { $0.kind != .sound }.map { $0.made() }
+        // (a logo in an empty video has nothing to lie over)
+        let first = p.placedClips.isEmpty && p.overlays.isEmpty, above = first ? [] : new.filter { $0.isMark(how) }
+        let marks = above.map { $0.made().asMark(on: p.canvas.aspect) }
+        var clips = new.filter { $0.kind != .sound && !above.contains($0) }.map { $0.made() }
         let length = clips.reduce(0) { $0 + $1.duration }
         let at = stage.grid(max(0, t))
         let sounds = new.filter { $0.kind == .sound }.map { s in
@@ -116,7 +119,7 @@ extension Session {
         var hushed = false
         if p.isVlog, lane > 1 { for k in clips.indices where film(clips[k].mediaFile).map(Vlog.talks) != true && clips[k].volume > 0 && !clips[k].still { (clips[k].volume, hushed) = (0, true) } }
         let brought = clips
-        let shape = p.placedClips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
+        let shape = first ? new.first { $0.kind != .sound && !$0.isWhole }?.size : nil
         let ok = arrange(L("Add footage", "Přidat záběr")) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
             switch how {
@@ -128,6 +131,12 @@ extension Session {
                 q.sortIn(Set(brought.map(\.id)))
             case .track(let n, let insert): q.bring(brought, at: at, lane: n, insert: insert)
             }
+            var next = at
+            for c in marks {
+                let here = next...(next + c.duration)
+                if case .track(let n, _) = how { q.bring([c], at: next, lane: q.freeLane(from: n, here), insert: false) } else { q.bring([c], at: next, lane: q.freeLane(here), insert: false); q.sortIn([c.id]) }
+                next += c.duration
+            }
             // music without a place given to it by the hand goes under the video, as from the Music panel
             let end = q.duration, by = if case .track = how { true } else { false }
             q.bringSounds(sounds.map { a in
@@ -137,7 +146,7 @@ extension Session {
             }, lane: sound)
         }
         // one is ready to be worked on; several aren't selected, or the first one that is dragged would take all along
-        if ok { picked = new.count == 1 ? Set(brought.map(\.id) + sounds.map(\.id)) : [] }
+        if ok { picked = new.count == 1 ? Set((brought + marks).map(\.id) + sounds.map(\.id)) : [] }
         if ok, hushed { Desk.shared.say(L("Over the talk it plays without its own sound. You can turn it up on the right.", "Přes řeč hraje bez vlastního zvuku. Zesílíš ho vpravo.")) }
     }
 

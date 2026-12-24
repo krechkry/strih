@@ -13,6 +13,8 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [x] Jména stop podle obsahu místo V1 a A1, předěl mezi obrazem a zvukem, výšky stop, náhledy nebo jen barvy, nastavení timeline (Mac 2.0 06, 2026-12-24), pro build 4
 - [ ] Výšky stop, předěl a kolečko se Shiftem vyzkoušet na MacBooku skutečnou myší i trackpadem
 - [x] Složky v panelu Záběry a tlačítko Roztřídit, které zvukům dá lidská jména, totéž umí Claude (Mac 2.0 07, 2026-12-24), pro build 4. Čísla: [docs/mac-native.md](mac-native.md), část Složky a roztřídění
+- [x] Záložka Média, stálé složky GIFy a šipky a Moje věci ve všech projektech, průhledná loga (Mac 2.0 07, 2026-12-24), pro build 4
+- [ ] Moje věci vyzkoušet na MacBooku: přetažení loga z Finderu, přidání záběru z připojeného disku
 - [ ] Složky vyzkoušet na MacBooku se skutečným projektem: tažení myší, jak sedí jména u Krystofových stažených zvuků
 - [x] Uklidit stopy a Části videa (Mac 2.0 09, 2026-12-24), pro build 4: úklid podle druhu beze změny obrazu a zvuku, proužek s částmi, kapitoly pro YouTube, oboje umí i Claude
 - [x] Označený úsek In a Out platí pro všechny nástroje i pro Clauda, titulky s volbou rozsahu (Mac 2.0 10, 2026-12-24), pro build 4. Tabulka: [docs/mac-native.md](mac-native.md), Označený úsek

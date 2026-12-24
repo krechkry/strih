@@ -160,7 +160,7 @@ enum Tool: String, CaseIterable {
     var act: Act? { switch self { case .split: .split; case .slip: .slip; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
     /// One of the filters, in the name of a step.
     static var oneFilter: String { L("Filter", "Filtr") }
-    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .library: .tabMusic; default: act } }
+    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .gifs: .tabShots; case .library: .tabMusic; default: act } }
     var note: String {
         switch self {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
@@ -317,8 +317,7 @@ extension Session {
     func can(_ t: Tool, _ some: [Clip]? = nil) -> Bool {
         let n = p.footage.count, clips = some ?? pickedClips
         return switch t {
-        case .addSound, .library, .shape, .back: true
-        case .gifs: n > 0
+        case .addSound, .library, .shape, .back, .gifs: true
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
@@ -359,7 +358,7 @@ extension Session {
         }
     }
     /// Where a picture is when nobody has moved it. (A drawn GIF comes smaller.)
-    func usual(_ id: UUID) -> ClipTransform { var t = ClipTransform(); if p.overlays.first(where: { $0.id == id })?.kind.isSticker == true { t.scale = Gifs.size }; return t }
+    func usual(_ id: UUID) -> ClipTransform { var t = ClipTransform(); if let o = p.overlays.first(where: { $0.id == id }) { t.scale = o.usualScale }; return t }
     static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .bloom, .halation, .vignette, .grain]
 
     /// Everything selected is switched off.

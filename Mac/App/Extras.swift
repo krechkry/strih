@@ -109,7 +109,7 @@ extension Session {
         return out
     }
     /// Where a picture is when nobody has moved it.
-    private var plainPicture: ClipTransform { var t = ClipTransform(); if picksDrawn { t.scale = Gifs.size }; return t }
+    private var plainPicture: ClipTransform { var t = ClipTransform(); if picksDrawn { t.scale = Clip.markSize }; return t }
 }
 
 /// The search field in the Help menu: it looks through the same things as Find, in both languages. (Names of the items in

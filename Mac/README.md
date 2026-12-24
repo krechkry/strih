@@ -87,6 +87,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Edit/Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
 | `Edit/Shelf.swift` | složky a jména záběrů projektu, bez okna |
 | `Edit/Organizing.swift` | nástroj `organize` pro model |
+| `Edit/Always.swift` | co je po ruce ve všech projektech: GIFy a šipky appky, seznam Moje věci, průhledná loga |
 | `Edit/EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov, podmínky) |
 | `Edit/DocText.swift` | projekt převedený na text |
 | `Edit/Checks.swift` | střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
@@ -151,6 +152,7 @@ Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, k
 - `press Text` klikne na tlačítko v okénku, které se otevřelo nad oknem, `over jméno` ho vyfotí.
 - `right MÍSTO` vypíše nabídku pravého tlačítka, `times` vypíše, jak dlouho trvá jeden pohyb myši a překreslení timeline.
 - `drag MÍSTO -> MÍSTO` táhne, `with alt` drží Option, `carry shot JMÉNO -> V 2 3.5` pustí záběr z panelu, `hold` a `letgo` nechají věc v ruce, aby šla vyfotit.
+- `into shot JMÉNO|JMÉNO -> @Moje věci` pustí záběry nebo soubory (celou cestou) na složku v panelu, `own` vypíše GIFy a Moje věci, `reply no` nebo `reply yes` předem odpoví na otázku systému.
 - `state` vypíše klipy, vrstvy a zvuky s časy, `expect` je porovná.
 - Když skript a složky leží mimo sandbox appky, postav ji s `CODE_SIGN_ENTITLEMENTS= ENABLE_APP_SANDBOX=NO`.
 

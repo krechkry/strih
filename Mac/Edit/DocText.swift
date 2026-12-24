@@ -76,11 +76,12 @@ struct DocText {
             switch o.kind {
             case let .text(t): what = "\(o.tag.map { $0.title ? "title under \(doc.name($0.group))" : "name" } ?? "text") \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
             case .image: what = "picture"
-            case .video: what = "video"
+            case .video: what = Self.what(o)
             case .adjustment: what = "adjustment"
-            case .sticker: what = "sticker"
+            case .sticker: what = Self.what(o)
             }
             var place = ""
+            if o.kind.isSticker || o.loop != nil || o.kind.mediaFile.map(Clip.isClear) == true { place = ", size \(o.markSize.short) at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" }
             if case .text = o.kind { place = ", size \(o.style.size.short3)" + (o.keys.isEmpty ? " at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" : ", moves") }
             out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)\(Self.mixing(o.keys.first?.opacity ?? o.opacity, moves: Set(o.keys.map(\.opacity)).count > 1, o.blend)) on \(Project.name(lane[o.id] ?? 2))")
         }
@@ -95,6 +96,17 @@ struct DocText {
             if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
         }
         return out
+    }
+
+    /// A GIF of the app or one of the person's own things by the name it is put in with.
+    static func what(_ o: Overlay) -> String {
+        switch o.kind {
+        case let .sticker(id, _): return "gif \(Sticker(id: id).map { GifItem.sticker($0).call } ?? id)"
+        case let .video(f, _, _):
+            if let d = BomboDance.of(f) { return "gif \(GifItem.dance(d).call)" }
+            return OwnThing.load().first { $0.file == f }.map { "\($0.call) \"\($0.name)\"" } ?? "video"
+        default: return "picture"
+        }
     }
 
     /// Only what isn't the usual: seen whole, over what is under it.
@@ -183,6 +195,7 @@ struct DocText {
         case let .caption(id, t): return "caption \(n(id)) to \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
         case let .deleteCaption(id): return "delete caption \(n(id))"
         case let .addText(new, t, id, at, l): return "text \(n(new)) \"\(t)\" at \(at.short) of \(n(id)) for \(l.short) s"
+        case let .addPicture(o, id, at): return "\(DocText.what(o)) \(n(o.id)) over the picture at \(at.short) of \(n(id)) for \(o.duration.short) s"
         case let .deleteLayer(id): return "delete layer \(n(id))"
         case let .lowerThird(t): return "name \(n(t.new)) \"\(t.name)\(t.title.isEmpty ? "" : " / \(t.title)")\" at \(t.at.short) of \(n(t.clip)) for \(t.length.short) s"
         case .nameStyle: return "the look of all names"
