@@ -120,9 +120,37 @@ final class MainWindow: NSWindow {
         backgroundColor = Ink.nsBack
         tabbingMode = .disallowed
         fill()
-        setContentSize(NSSize(width: 1440, height: 900))
+        let free = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.size ?? NSSize(width: 1600, height: 1000)
+        setContentSize(NSSize(width: min(1440, free.width * 0.94), height: min(900, free.height * 0.94)))
         center()
         if !SelfDrive.on { setFrameAutosaveName("main") }
+    }
+
+    // MARK: As large as the screen
+
+    /// Where it was before it grew.
+    private var small: NSRect?
+    private var grew = Date.distantPast
+    private var free: NSRect? { (screen ?? NSScreen.main)?.visibleFrame }
+    override var isZoomed: Bool { free.map { f in abs(frame.minX - f.minX) + abs(frame.minY - f.minY) + abs(frame.width - f.width) + abs(frame.height - f.height) < 8 } ?? false }
+
+    /// Fills everything the menu bar and the Dock leave free, the next time it goes back to what it was. A double click on
+    /// the top, the menu Window and the green button with Option all come here.
+    override func performZoom(_ sender: Any?) { zoom(sender) }
+    override func zoom(_ sender: Any?) {
+        // (one double click can come twice, from the system and from the strip)
+        guard let free, !styleMask.contains(.fullScreen), Date().timeIntervalSince(grew) > 0.5 else { return }
+        grew = Date()
+        if isZoomed {
+            let w = min(1440, free.width * 0.85), h = min(900, free.height * 0.85)
+            var to = small ?? NSRect(x: free.midX - w / 2, y: free.midY - h / 2, width: w, height: h)
+            if !free.insetBy(dx: -40, dy: -40).contains(to) { to = to.intersection(free) }   // another screen meanwhile
+            if to.width < minSize.width || to.height < minSize.height { to = NSRect(x: free.midX - w / 2, y: free.midY - h / 2, width: max(minSize.width, w), height: max(minSize.height, h)) }
+            setFrame(to, display: true, animate: true)
+        } else {
+            small = frame
+            setFrame(free, display: true, animate: true)
+        }
     }
 
     func fill() {

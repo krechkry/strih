@@ -186,15 +186,26 @@ struct Bar: View {
 }
 
 /// Moves the window when dragged, like a title bar. A double click does what the person set for title bars.
+///
+/// It takes the mouse itself. Left to the system as a place that moves the window, a double click was answered twice (by
+/// the system and by us) and the window ended up smaller than the screen.
 struct DragStrip: NSViewRepresentable {
     final class V: NSView {
-        override var mouseDownCanMoveWindow: Bool { true }
+        private var down: NSEvent?
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+        override func mouseDown(with e: NSEvent) { (window as? MainWindow)?.endTyping(); down = e }
+        override func mouseDragged(with e: NSEvent) {
+            guard let d = down, hypot(e.locationInWindow.x - d.locationInWindow.x, e.locationInWindow.y - d.locationInWindow.y) > 2 else { return }
+            down = nil
+            window?.performDrag(with: d)
+        }
         override func mouseUp(with e: NSEvent) {
-            guard e.clickCount == 2 else { return super.mouseUp(with: e) }
+            guard down != nil, e.clickCount == 2 else { return }
             switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
             case "Minimize": window?.performMiniaturize(nil)
             case "None": break
-            default: window?.performZoom(nil)
+            default: window?.performZoom(nil)   // "Zoom" and "Fill" are the same here: the whole free screen
             }
         }
     }

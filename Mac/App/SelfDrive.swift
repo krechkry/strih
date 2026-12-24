@@ -57,6 +57,7 @@ enum SelfDrive {
         switch word {
         case "wait": await wait(n.first ?? 0.5)
         case "size": w.setFrame(NSRect(x: 60, y: 60, width: n[0], height: n[1]), display: true); await wait(0.3)
+        case "zoom": NSApp.sendAction(#selector(NSWindow.performZoom), to: w, from: nil); await wait(0.6)   // as the menu does
         case "frame": print("window", w.frame, "zoomed", w.isZoomed, "screen", w.screen?.visibleFrame ?? .zero)
         case "look": Look.current = Look(rawValue: rest) ?? .system; await wait(0.3)
         case "tongue": App.delegate.speak(rest); w = App.delegate.window; await wait(0.3)
