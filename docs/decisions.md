@@ -33,6 +33,8 @@ Krystof v buildu 2 po novém spuštění viděl místo videa jen černou a "you 
 - Hlášení je proužek nahoře v okně, ne okno přes práci. Tlačítko otevře výběr rovnou v té složce a jeden výběr spraví všechno, co v ní je. Když jsou soubory jinde, najdou se v ní podle jména a obsahu.
 - Složky vybrané v okně mají vlastní seznam (`footage-folders.json`). Claude do nich nevidí, jeho seznam je zvlášť. Když člověk složku Claudovi v Nastavení odebere, hotová videa z ní hrají dál a Claude v ní už nic nenajde.
 - iPhone se nezměnil, chybějící klip tam vypadá stejně jako dřív.
+- V tomtéž buildu i pád z buildu 2 na nápovědě u ikon stop. Systém nedrží toho, kdo za bublinu odpovídá, a text předaný napřímo mezitím zmizel. Odpovídá za ně samo okénko s hlavičkami. Ostatní místa, kde systém drží něco jen slabě (nabídky, časovače, delegáti), jsou prošlá a v pořádku, jen prvky pro VoiceOver v hlavičkách teď appka drží taky.
+- Zkušební průchod umí bubliny opravdu ukázat (`tips`, `tip`), stejnou cestou jako systém.
 
 ## 2026-12-24: Mac 2.0, jak Claude vidí záběry (Mac / 2.0 / 02)
 Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nahrál prostě hromadu záběrů do projektu a on si s nima mohl pracovat".
