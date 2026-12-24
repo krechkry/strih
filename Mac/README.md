@@ -143,6 +143,7 @@ Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, k
 - `press Text` klikne na tlačítko v okénku, které se otevřelo nad oknem, `over jméno` ho vyfotí.
 - `right MÍSTO` vypíše nabídku pravého tlačítka, `times` vypíše, jak dlouho trvá jeden pohyb myši a překreslení timeline.
 - `drag MÍSTO -> MÍSTO` táhne, `with alt` drží Option, `carry shot JMÉNO -> V 2 3.5` pustí záběr z panelu, `hold` a `letgo` nechají věc v ruce, aby šla vyfotit.
+- `into shot JMÉNO|JMÉNO -> @Moje věci` pustí záběry nebo soubory (celou cestou) na složku v panelu, `own` vypíše GIFy a Moje věci, `reply no` nebo `reply yes` předem odpoví na otázku systému.
 - `state` vypíše klipy, vrstvy a zvuky s časy, `expect` je porovná.
 - Když skript a složky leží mimo sandbox appky, postav ji s `CODE_SIGN_ENTITLEMENTS= ENABLE_APP_SANDBOX=NO`.
 
