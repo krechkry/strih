@@ -88,7 +88,9 @@ struct ShotList: Codable {
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
 
     static func load(_ id: UUID) -> ShotList {
-        (try? JSONDecoder().decode(ShotList.self, from: Data(contentsOf: url(id)))) ?? ShotList()
+        var l = (try? JSONDecoder().decode(ShotList.self, from: Data(contentsOf: url(id)))) ?? ShotList()
+        l.shots.removeAll { $0.file == Clip.gapFile }   // the first builds took an empty place for a shot
+        return l
     }
     func save(_ id: UUID) {
         try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)

@@ -5,7 +5,9 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 ## Mac 2.0 (větev `mac-native`)
 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
-- [ ] Vyzkoušet na Macu rukou: myš na timeline, přetažení z Finderu, připojení Claude v Nastavení
+- [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): V1, V2, V3 a A1, A2, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
+- [ ] Vyzkoušet na Macu rukou: myš na timeline, přetažení z Finderu, připojení Claude v Nastavení, přiblížení obrazu dvěma prsty na trackpadu
+- [ ] Skupiny (Stack), které drží klipy z libovolné stopy: dnes efekty skupiny s klipem na vyšší stopu neodejdou (nápad pro 1.6, všechny platformy)
 - [ ] Zkušební doba a koupě, iCloud mezi iPhonem a Macem
 - [ ] Před iCloudem: iPhone musí poznat prázdné místo z timeline Macu (`Clip.isGap`), jinak ho ukáže jako chybějící soubor
 - [ ] Neúplné soubory z hudební knihovny: Mac je odmítne, iPhone a Android je zatím vezmou (návrh opravy má INBOX)

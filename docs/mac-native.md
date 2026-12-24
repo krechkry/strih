@@ -18,9 +18,11 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 7. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
 
 ## Jak se chová střih
-- Stopy se jmenují Titulky, Přes video, Video, Hudba. Zvuk záběru je součást záběru, hudba a další zvuky mají vlastní stopy.
-- **Zavírat mezery** (zapnuté): mazání a zkracování na hlavní stopě posune zbytek, díra nevznikne. Titulky a věci přes video jedou se svým záběrem, hudba stojí. Vypnuté: díry zůstávají, položený klip přepíše, co je pod ním.
-- Backspace se řídí přepínačem, Shift a Backspace (i Delete) díru zavře vždy.
+- Obrazové stopy jsou V1, V2, V3 odspoda nahoru, pod nimi zvukové A1, A2. Titulky mají vlastní pás. Žádný klip není hlavní: na každé obrazové stopě vypadá stejně, chytá se stejně a má vpravo stejné nastavení. Zvuk záběru je součást záběru, hudba a další zvuky leží na A.
+- Klip, fotka, text, GIF i samolepka smí na kteroukoliv obrazovou stopu a na libovolné místo. S Option vznikne kopie. Přetažení nad horní stopu založí novou, prázdná horní stopa zmizí. Stejně to jde i klávesou (Option a šipka nahoru nebo dolů).
+- Mezery jsou normální. Puštění na jiný klip přepíše, co je pod ním. Smazání nechá mezeru, Shift a Backspace ji zavře. Mezera se dá i označit a smazat.
+- **Zavírat mezery** (vypnuté): přepínač pro toho, kdo chce, aby se zbytek posouval sám. Chová se stejně na všech stopách: tažení vkládá mezi klipy, zkrácení a smazání posune zbytek. Titulky a věci nad V1 jedou se svým záběrem, hudba stojí.
+- Hlava stopy: skrýt, ztlumit, sólo, zamknout. Zamčená věc se nedá chytit na timeline ani v obraze. Všechno jde vzít zpět.
 - Na střihu jsou tři místa k chycení: konec levého, začátek pravého a uprostřed posun střihu beze změny délky. Při tažení ukazuje náhled dva snímky vedle sebe, nic jiného v okně se nehne.
 - Přichytávání je zapnuté, klávesa N ho vypíná.
 - Klávesy podle Resolve: mezerník, J K L, šipky (nahoru a dolů po střizích), I O, Cmd B rozdělit, Shift [ a Shift ] zkrátit k hlavě, čárka a tečka posun o snímek, F9 vložit, F10 přepsat, F12 nad, Shift Z celé video. K tomu Q a W zkrátit k hlavě.
@@ -39,15 +41,14 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Hraje systémový přehrávač. Zkracování a krokování kreslí vlastní čtečka snímků stejným kreslením jako přehrávač a export (`FrameRequest` ve `FrameCompositor`). Soubory zůstávají mezi úpravami otevřené (`OpenFiles` v `CompositionBuilder`).
 - Import ze stejného disku je klon (nezabere místo). Z jiného disku se nekopíruje, projekt si soubor pamatuje a řekne, když disk chybí.
 
-## Plán: timeline jako ve střižně a lupa v přehrávači (2026-12-24, noc)
-Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média. Timeline má fungovat jako normální timeline, ne jako ta z mobilu.
+## Stopy pod kapotou (2026-12-24)
+Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média.
 
-1. **Stopy.** Odspoda V1, V2, V3, pod nimi A1, A2, titulky mají vlastní pás. Klip vypadá a ovládá se všude stejně a smí kamkoliv.
-2. **Soubor zůstává.** V1 jsou dál `clips`, vyšší stopy `overlays`, aby se projekt otevřel na iPhonu i ze staré appky. Vrstva dostane dvě nová nepovinná pole: `clip` (celý klip, kterým je, se vším, co vrstva sama neumí) a `lane` (číslo stopy). Starší appka je přečte, nechá a ukáže vrstvu jako dřív. Když vrstvu někdo na iPhonu změní, platí jeho změna a ze zapsaného klipu se vezme jen zbytek.
-3. **Kreslení.** Klip na vyšší stopě kreslí a ozvučuje stejný kód jako klip na V1, jen na průhledném pozadí. Vrstvy z iPhonu bez pole `clip` se kreslí přesně jako dosud.
-4. **Jedna sada pravidel pro všechny stopy** (`Mac/App/Tracks.swift`): položit, přepsat, vložit, vzít pryč, zkrátit, posunout střih, rozdělit. Mezery jsou normální.
-5. **Lupa v přehrávači.** Přiblíží se jen pohled, video a export ne.
-6. Testy na cestu mezi stopami tam a zpátky, stejný snímek na V1 a V2, starý projekt. Průchod appkou snímky, nezávislý kritik.
+1. **Soubor zůstává.** V1 jsou dál `clips`, vyšší stopy `overlays`, aby se projekt otevřel na iPhonu i ze staré appky. Vrstva má dvě nepovinná pole: `clip` (celý klip, kterým je, se vším, co vrstva sama neumí) a `lane` (číslo stopy). Starší appka ukáže vrstvu jako dřív. Když vrstvu někdo na iPhonu změní, platí jeho změna a ze zapsaného klipu se vezme jen zbytek. Přepínače stop jsou v nepovinném `tracks`.
+2. **Kreslení.** Klip na vyšší stopě kreslí a ozvučuje stejný kód jako klip na V1, jen na průhledném pozadí, i s přechody. Vrstvy z iPhonu bez pole `clip` se kreslí přesně jako dosud.
+3. **Jedna sada pravidel pro všechny stopy** (`Mac/App/Tracks.swift`): položit, přepsat, vložit, vzít pryč, zkrátit, posunout střih, rozdělit. Co dělá ruka a klávesy, je v `Mac/App/Hands.swift`.
+4. **Lupa v přehrávači** přiblíží jen pohled, video a export ne.
+5. **Co nejde:** efekty celé skupiny (Stack) s klipem na vyšší stopu neodejdou, appka to řekne jednou větou. Chtělo by to skupiny, které drží klipy z libovolné stopy (nápad pro 1.6 na všech platformách).
 
 ## Pořadí
 1. [x] Návrh celé cesty, dva kritici
@@ -62,4 +63,4 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), ztlumení celé stopy, HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
