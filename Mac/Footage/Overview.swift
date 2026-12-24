@@ -21,6 +21,16 @@ enum Overview {
         }
     }
 
+    /// Footage called what the person or the sorting called it.
+    static func named(_ all: [Shown], in doc: ProjectDoc) -> [Shown] {
+        guard !doc.shelf.names.isEmpty else { return all }
+        return all.map { s in
+            var s = s
+            if let m = doc.spoken.first(where: { $0.name == s.name })?.media, let n = doc.shelf.names[m] { s.file.name = n }
+            return s
+        }
+    }
+
     /// As many pictures as can still be seen well in one answer.
     static let most = 24
     /// The answer as a whole has to fit into the app the model runs in.

@@ -42,6 +42,15 @@ final class StoryboardTests: XCTestCase {
     }
 
     /// A file whose disk is away, or a broken one, doesn't take the others with it.
+    /// Files in the window's folder have a code for a name, the overview calls them as the person knows them.
+    func testFootageIsCalledAsInTheWindow() {
+        var d = ProjectDoc(Project(name: "Jména"))
+        d.know([Listed(media: "9F1C.mov", title: "rozhovor", length: 5), Listed(media: "77AB.mov", title: "IMG_1", length: 5)])
+        d.arrange("jméno") { $0.call("77AB.mov", "Kuchyň", hand: true) }
+        let list = d.spoken.map { Overview.Shown(name: $0.name, url: Paths.mediaURL($0.media), file: FootageFile(key: "", name: $0.title ?? $0.media, kind: .video), words: [], signs: []) }
+        XCTAssertEqual(Overview.named(list, in: d).map(\.file.name), ["rozhovor", "Kuchyň"])
+    }
+
     func testOneBrokenFile() async throws {
         let m = try await AssistantTests.movie(), good = try await Footage.measure(Paths.mediaURL(m))
         var gone = good
