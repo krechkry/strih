@@ -31,8 +31,8 @@ enum Tool: String, CaseIterable {
     case text, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case transform, crop, fill, zoom, shape, keyframes
-    case adjust, filters, effects, transition, key, mask, opacity, blend, back
-    case volume, speech, fades, beats, soundOut, addSound, library, mix
+    case adjust, filters, effects, transition, key, mask, blur, opacity, blend, back
+    case volume, speech, silence, fades, beats, soundOut, addSound, library, mix
     case off
 
     /// The iPhone's English name: the catalog of the app has the Czech one.
@@ -40,6 +40,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "Split"
         case .merge: "Merge"
+        case .blur: "Motion blur"
+        case .silence: "Remove silence"
         case .keyframes: "Keyframes"
         case .speed: "Speed"
         case .duplicate: "Duplicate"
@@ -81,6 +83,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "scissors"
         case .merge: "arrow.triangle.merge"
+        case .blur: "wind"
+        case .silence: "waveform.path.badge.minus"
         case .keyframes: "diamond"
         case .speed: "speedometer"
         case .duplicate: "plus.square.on.square"
@@ -121,8 +125,8 @@ enum Tool: String, CaseIterable {
         case .split, .merge, .speed, .duplicate, .freeze, .reverse, .copyOver: .cut
         case .text, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
-        case .adjust, .filters, .effects, .transition, .key, .mask, .opacity, .blend, .back: .look
-        case .volume, .speech, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
+        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .back: .look
+        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off: .other
         }
     }
@@ -132,6 +136,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "\(Act.split.title) (B, \(Act.split.keyName))"
         case .merge: L("With the line before it", "S titulkem před ním")
+        case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
+        case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
         case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
         case .speed: L("Slower or faster", "Zpomalit nebo zrychlit")
         case .duplicate: L("The same once more, right after it", "To samé ještě jednou, hned za tím") + " (\(Act.duplicate.keyName))"
@@ -195,8 +201,8 @@ extension Session {
         case .clips:
             let some = pickedClips, moves = some.contains { !$0.still }
             return [.split] + (moves && some.contains { $0.gifLoop == nil } ? [.speed, .duplicate, .freeze, .reverse] : [.duplicate]) + [.copyOver, .text, .captions, .transform, .crop]
-                + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition, .key, .mask, .opacity] + (pickedLayers.isEmpty ? [] : [.blend])
-                + (moves ? [.volume, .speech, .fades, .soundOut] : []) + [.off]
+                + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition, .key, .mask] + (moves ? [.blur] : []) + [.opacity] + (pickedLayers.isEmpty ? [] : [.blend])
+                + (moves ? [.volume, .speech, .silence, .fades, .soundOut] : []) + [.off]
         case .layers:
             let moves = pickedLayers.contains { $0.kind.isVideo }
             return [.split, .duplicate, .text, .captions, .transform, .crop, .fill, .zoom, .adjust, .filters, .effects, .key, .mask, .opacity, .blend] + (moves ? [.volume] : []) + [.off]
@@ -238,6 +244,7 @@ extension Session {
         case .crop: looks.contains { $0.crop?.keepsAll == false }
         case .key: looks.contains { $0.key != nil }
         case .mask: looks.contains { $0.mask != nil }
+        case .blur: pickedClips.contains { $0.motionBlurOn }
         case .opacity: looks.contains { $0.opacity < 0.999 }
         case .blend: looks.contains { $0.blend ?? .normal != .normal }
         case .back: p.background != nil

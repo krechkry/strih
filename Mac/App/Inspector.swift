@@ -79,7 +79,8 @@ private struct LooksPart: View {
             if all.count == 1, let c, let cut = c.cut { transition(c, cut) }
             if one.filter != nil { filter }
             ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
-            if clips.contains(where: { !$0.still && $0.gifLoop == nil }) { speed }
+            let some = clips.filter { !$0.still && $0.gifLoop == nil }
+            if !some.isEmpty { SpeedPart(s: s, some: some) }
             if let id = s.keyed { KeysPart(s: s, id: id) }
             picture(layer != nil)
             CropPart(s: s, one: one, ids: ids, live: live, set: set)
@@ -87,6 +88,7 @@ private struct LooksPart: View {
             colors
             KeyPart(s: s, one: one, ids: ids, live: live, set: set)
             MaskPart(s: s, one: one, ids: ids, live: live, set: set, clip: c != nil, over: one.blend != nil)
+            if clips.contains(where: { !$0.still }) { motionBlur }
             opacity
             if one.blend != nil { blend }
             if sounds { sound }
@@ -194,6 +196,7 @@ private struct LooksPart: View {
                 CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { l in l.speech = v.map { d in var f = l.speech ?? SpeechFX(); f.denoise = d; return f } } },
                           live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
             }
+            QuietPart(s: s, clips: clips.filter { !$0.still })
             Fold(tool: .fades, changed: c.fades.in + c.fades.out > 0.001, open: false) {
                 fade(L("Fade in", "Nástup"), c.fades.in, \.fadeIn)
                 fade(L("Fade out", "Doznění"), c.fades.out, \.fadeOut)
@@ -205,13 +208,15 @@ private struct LooksPart: View {
         return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
     }
 
-    private var speed: some View {
-        let some = clips.filter { !$0.still && $0.gifLoop == nil }, c = some[0], i = some.map(\.id), name = Tool.speed.name
-        func set(_ v: Double) { s.change(name) { try $0.setSpeed(i, v) } }
-        return Fold(tool: .speed, changed: c.hasCurve || abs(c.speed - 1) > 0.001, reset: { set(1) }) {
-            if c.hasCurve { Text(L("The clip has a speed curve from the iPhone. Picking a speed takes it away.", "Klip má rychlostní křivku z iPhonu. Když vybereš rychlost, zmizí.")).font(.small).foregroundStyle(Ink.soft) }
-            Choice(pick: Binding { c.hasCurve ? -1 : c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
-            Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.preview { try $0.setSpeed(i, v) } }, done: { s.keepPreview(name) })
+    private var motionBlur: some View {
+        let c = clips[0], i = ids, name = Tool.blur.name
+        func set(_ body: @escaping (inout Clip) -> Void) { s.change(name, still: true) { $0.editClips(i, body) } }
+        return Fold(tool: .blur, changed: c.motionBlurOn, open: false, reset: { set { ($0.motionBlurOn, $0.motionBlur) = (false, 0.5) } }) {
+            SwitchRow(title: L("On", "Zapnuto"), on: c.motionBlurOn, note: L("What moves gets a soft trail, as with a slow shutter.", "Co se hýbe, nechá za sebou měkkou stopu jako při delší závěrce.")) { v in set { $0.motionBlurOn = v } }
+            if c.motionBlurOn {
+                Dial(title: L("How much", "Jak moc"), value: c.motionBlur, range: 0.01...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { $0.editClips(i) { $0.motionBlur = v } } }, done: keep(name))
+                PickRow(title: L("Which way", "Kam"), value: c.blurDirection, all: BlurDirection.allCases.map { ($0, loc($0.title)) }) { v in set { $0.blurDirection = v } }
+            }
         }
     }
 

@@ -453,3 +453,19 @@ extension Project {
         }
     }
 }
+
+extension Project {
+    /// A clip on any track falls apart into these pieces, one right after another, what comes after moves up.
+    mutating func fall(_ id: UUID, into parts: [Clip]) throws {
+        guard !parts.isEmpty else { return }
+        if let k = index(id) { clips.replaceSubrange(k...k, with: parts); return }
+        let was = picture
+        var pic = was
+        guard let (l, x) = was.find(id), l > 1 else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
+        let shorter = x.length - parts.reduce(0) { $0 + $1.duration }
+        var lane = was.lanes[l]!.filter { $0.id != id }.map { $0.start >= x.end - 0.001 ? $0.at($0.start - shorter) : $0 }, t = x.start
+        for c in parts { lane.append(.clip(c, at: t)); t += c.duration }
+        pic.lanes[l] = lane
+        lay(pic, was: was)
+    }
+}
