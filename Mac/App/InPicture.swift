@@ -137,7 +137,7 @@ struct CropPart: View {
 }
 
 struct KeyPart: View {
-    let s: Session, one: Looks, ids: Set<UUID>
+    let s: Session, one: Looks, ids: Set<UUID>, over: Bool
     let live: (@escaping (inout Looks) -> Void) -> Void, set: (String, @escaping (inout Looks) -> Void) -> Void
     var body: some View {
         let k = one.key, name = Tool.key.name, plain = ChromaKey(), picks = s.inPicture == .color(one.id)
@@ -145,17 +145,16 @@ struct KeyPart: View {
             Dial(title: t, value: k?[keyPath: at] ?? 0, range: r, zero: plain[keyPath: at], unit: "%", live: { v in live { $0.key?[keyPath: at] = v } }, done: { s.keepPreview(name, still: true) })
         }
         let screen = k.map { $0.screen == .green ? 1 : $0.screen == .blue ? 2 : 3 } ?? 0
-        return Fold(tool: .key, changed: k != nil, open: false) {
-            Choice(pick: Binding { screen } set: { v in s.key(v == 0 ? nil : v == 1 ? ChromaKey.green : ChromaKey.blue, on: ids) }, all: [(0, loc("Off")), (1, loc("Green")), (2, loc("Blue"))], wide: true)
+        return Fold(tool: .key, remove: { s.drop(.key) { [ids] in $0.eachLook(ids) { $0.key = nil } } }) {
+            Choice(pick: Binding { screen } set: { v in s.key(v == 1 ? ChromaKey.green : ChromaKey.blue, on: ids) }, all: [(1, loc("Green")), (2, loc("Blue"))], wide: true)
             if ids.count == 1 {
                 HStack(spacing: 8) {
                     Button { if picks { s.inPicture = nil } else { s.start(.color(one.id)) } } label: { Label(picks ? L("Click in the picture…", "Klikni v obraze…") : L("Pick from the picture", "Vybrat z obrazu"), systemImage: "eyedropper") }.buttonStyle(Plain())
                     if let k { Circle().fill(k.color.color).frame(width: 18, height: 18).overlay(Circle().stroke(Ink.line)).accessibilityHidden(true) }
                 }
             }
-            if k == nil {
-                Text(L("A green or blue screen goes away and what lies under it shows. Put the shot on the track above another one.", "Zelené nebo modré plátno zmizí a je vidět, co leží pod ním. Dej záběr na stopu nad jiný.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-            } else {
+            if k != nil {
+                if !over { Text(L("What lies under it shows instead. Put the shot on the track above another one.", "Místo plátna je vidět, co leží pod ním. Dej záběr na stopu nad jiný.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
                 dial(loc("Strength"), \.strength)
                 dial(loc("Softness"), \.softness)
                 dial(L("Spill", "Přesvit"), \.spill)
@@ -178,15 +177,14 @@ struct MaskPart: View {
         func dial(_ t: String, _ at: WritableKeyPath<SubjectMask, Double>, in r: ClosedRange<Double> = 0...1) -> some View {
             Dial(title: t, value: m?[keyPath: at] ?? 0, range: r, zero: 0, unit: "%", live: { v in live { $0.mask?[keyPath: at] = v } }, done: { s.keepPreview(name, still: true) })
         }
-        return Fold(tool: .mask, changed: m != nil, open: false) {
+        return Fold(tool: .mask, remove: { s.drop(.mask) { [ids] in $0.eachLook(ids) { $0.mask = nil } } }) {
             Choice(pick: Binding { painted ? 3 : m == nil ? 0 : m!.kind == .person ? 1 : 2 } set: { v in
                 set(name) { l in
-                    guard v > 0 else { l.mask = nil; return }
                     var n = l.mask ?? { var n = SubjectMask(blur: over ? 0 : 0.5); if clip, over { n.cutOut = true }; return n }()
                     (n.kind, n.picks, n.magic) = (v == 1 ? .person : .subject, nil, nil)
                     l.mask = n
                 }
-            }, all: [(0, loc("Off")), (1, loc("People")), (2, L("Main thing", "Hlavní věc"))], wide: true)
+            }, all: [(1, loc("People")), (2, L("Main thing", "Hlavní věc"))], wide: true)
             if let m {
                 if painted { Text(L("A mask painted on the iPhone. It stays as it is until you pick another one.", "Maska namalovaná na iPhonu. Zůstane, dokud nevybereš jinou.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
                 if clip {
@@ -200,8 +198,6 @@ struct MaskPart: View {
                 dial(L("Edge", "Okraj"), \.grow, in: -1...1)
                 dial(loc("Softness"), \.feather)
                 SwitchRow(title: loc("Invert"), on: m.invert, note: L("The other way round: the background stays, the person changes.", "Naopak: zůstane pozadí a změní se člověk.")) { v in set(name) { $0.mask?.invert = v } }
-            } else {
-                Text(clip ? L("Finds the person in every frame. Then the background can be blurred, darkened or gone.", "Najde člověka v každém obrázku. Pozadí pak jde rozmazat, ztmavit nebo schovat.") : L("Cuts the person or the thing out of the picture.", "Vystřihne z obrázku člověka nebo věc.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

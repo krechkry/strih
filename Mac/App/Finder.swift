@@ -168,9 +168,8 @@ extension Session {
         }
         let under = reached(t)
         if t == .adjust, kind == .none, coat != nil { return nil }
-        if !under.isEmpty, clipTools(under, over: under.contains { p.index($0.id) == nil }).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
+        if !under.isEmpty, clipTools(under).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
         return switch t {
-        case .blend where kind != .none || !under.isEmpty: L("On a higher track", "Jen na vyšší stopě")
         case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")
         case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || !under.isEmpty ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
         case .words, .style: L("Select a text", "Vyber text")

@@ -7,8 +7,8 @@ struct SpeedPart: View {
     var body: some View {
         let c = some[0], ids = Set(some.map(\.id)), name = Tool.speed.name
         func set(_ v: Double) { s.arrange(name) { [close = s.closeGaps] q in try q.setSpeed(Array(ids), v, close: close) } }
-        let slow = c.retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }
-        return Fold(tool: .speed, changed: c.isSpeedChanged, reset: { set(1) }) {
+        let slow = c.retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }, other = c.hasCurve || abs(c.speed - 1) > 0.001
+        return Fold(tool: .speed, changed: c.isSpeedChanged, reset: { set(1) }, fixed: true) {
             Choice(pick: Binding { c.hasCurve } set: { v in
                 if v != c.hasCurve { if v { s.change(name, still: true) { $0.editClips(ids) { $0.speedCurve = SpeedCurve.flat($0.speed) } } } else { set(1) } }
             }, all: [(false, loc("Constant")), (true, L("Curve", "Křivka"))], wide: true)
@@ -20,11 +20,10 @@ struct SpeedPart: View {
                 Choice(pick: Binding { c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
                 Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.peek { try $0.setSpeed(Array(ids), v, close: s.closeGaps) } }, done: { s.keepPreview(name, settled: true) })
             }
-            if slow {
-                SwitchRow(title: loc("Smooth slow motion"), on: c.smoothSlowMo, note: L("Makes up the frames in between.", "Domyslí snímky mezi těmi natočenými.")) { v in s.change(loc("Smooth slow motion"), still: true) { $0.editClips(ids) { $0.smoothSlowMo = v } } }
-            }
-            if c.hasCurve || abs(c.speed - 1) > 0.001 {
-                SwitchRow(title: loc("Keep pitch"), on: c.pitchCorrect, note: L("Voices don't sound higher or lower.", "Hlasy nebudou znít výš ani hloub.")) { v in s.change(loc("Keep pitch"), still: true) { $0.editClips(ids) { $0.pitchCorrect = v } } }
+            // (always there, so everybody knows that slow motion has them)
+            Group {
+                SwitchRow(title: loc("Smooth slow motion"), on: c.smoothSlowMo, note: L("Makes up the frames in between.", "Domyslí snímky mezi těmi natočenými."), why: slow ? nil : L("Works once the clip is slowed down.", "Půjde zapnout, až klip zpomalíš.")) { v in s.change(loc("Smooth slow motion"), still: true) { $0.editClips(ids) { $0.smoothSlowMo = v } } }
+                SwitchRow(title: loc("Keep pitch"), on: c.pitchCorrect, note: L("Voices don't sound higher or lower.", "Hlasy nebudou znít výš ani hloub."), why: other ? nil : L("Works once the speed is changed.", "Půjde zapnout, až změníš rychlost.")) { v in s.change(loc("Keep pitch"), still: true) { $0.editClips(ids) { $0.pitchCorrect = v } } }
             }
         }
     }

@@ -185,6 +185,7 @@ private struct LevelBar: View {
             }
             Spacer(minLength: 0)
             if s.leveling { ProgressView().controlSize(.small) } else {
+                if s.p.autoMix != nil { Button { s.openWhole(.mix) } label: { Image(systemName: "slider.horizontal.3") }.buttonStyle(Plain(bare: true)).help(L("Settings of the mix, on the right", "Nastavení mixu, vpravo")).accessibilityLabel(L("Settings of the mix, on the right", "Nastavení mixu, vpravo")) }
                 if s.p.autoMix != nil { Button(L("Off", "Vypnout")) { s.level(off: true) }.buttonStyle(Plain(bare: true)) }
                 Button(s.p.autoMix == nil ? L("Even out", "Vyrovnat") : L("Again", "Znovu")) { s.level() }.buttonStyle(Plain())
             }

@@ -53,21 +53,24 @@ struct Fold<Content: View>: View {
     var reset: (() -> Void)?
     /// It can go away as a whole (an effect, a transition).
     var remove: (() -> Void)?
+    /// The only section of its tab: always open.
+    var fixed = false
     @ViewBuilder let content: Content
     @Environment(\.aim) private var aim
     @Environment(\.reveal) private var reveal
+    @Environment(\.shut) private var shut
 
     private func flip(_ v: Bool) {
         withAnimation(.easeOut(duration: 0.12)) { open = v }
         if let tool { UserDefaults.standard.set(v, forKey: "macFold." + tool.rawValue) }
     }
     var body: some View {
-        let name = tool?.name ?? title
+        let name = tool?.name ?? title, open = open || fixed
         let all = VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Button { flip(!open); if open, let tool { reveal?(tool) } } label: {
+                Button { if !fixed { flip(!open); if !open, let tool { reveal?(tool) } } } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(Ink.faint)
+                        if !fixed { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(Ink.faint) }
                         if let tool { ToolIcon(tool: tool, size: 12).foregroundStyle(tool.group.tint).frame(width: 20) }
                         Text(name).font(.system(size: 13, weight: .semibold))
                         if changed { Circle().fill(Ink.pick).frame(width: 5, height: 5) }
@@ -75,7 +78,10 @@ struct Fold<Content: View>: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel(name)
                 if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Reset to the original", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + name) }
-                if let remove { Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(L("Remove", "Odebrat")).accessibilityLabel(L("Remove", "Odebrat") + " " + name) }
+                if let go = remove ?? shut {
+                    let what = remove == nil ? L("Close", "Zavřít") : L("Remove", "Odebrat")
+                    Button { go() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(what).accessibilityLabel(what + " " + name)
+                }
             }.frame(height: 26)
             if open { content.environment(\.picked) { if let tool { reveal?(tool) } } }
         }
@@ -83,14 +89,16 @@ struct Fold<Content: View>: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
         if let tool {
             all.place(tool, round: 0)
-                .onAppear { if let was = UserDefaults.standard.object(forKey: "macFold." + tool.rawValue) as? Bool { open = was } }
-                .onChange(of: aim, initial: true) { _, a in if a?.tool == tool, !open { flip(true) } }
+                .onAppear { if let was = UserDefaults.standard.object(forKey: "macFold." + tool.rawValue) as? Bool { self.open = was } }
+                .onChange(of: aim, initial: true) { _, a in if a?.tool == tool, !self.open { flip(true) } }
         } else { all }
     }
 }
 
 /// A section opened by its name comes into view with all that is in it.
 extension EnvironmentValues { @Entry var reveal: ((Tool) -> Void)? = nil
+    /// A section that was only opened, closes again by its cross.
+    @Entry var shut: (() -> Void)? = nil
     /// Somebody chose one of a few ways: a section can get longer by that and has to be seen whole again.
     @Entry var picked: (() -> Void)? = nil }
 
@@ -119,21 +127,26 @@ struct Rows<Content: View>: View {
     }
 }
 
+/// A button that draws itself the same way when it can't be pressed.
+struct Still: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label } }
+
 struct SwitchRow: View {
     let title: String, on: Bool
     var note: String?
+    /// Why it does nothing now: then it is grey and can't be pressed.
+    var why: String?
     let set: (Bool) -> Void
     var body: some View {
         Button { set(!on) } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.text)
-                    if let note { Text(note).font(.system(size: 11)).foregroundStyle(Ink.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                    Text(title).font(.system(size: 12.5)).foregroundStyle(why == nil ? Ink.text : Ink.faint)
+                    if let note = why ?? note { Text(note).font(.system(size: 11)).foregroundStyle(Ink.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 8)
-                Knob(on: on)
+                Knob(on: on, grey: why != nil)
             }.frame(minHeight: 26).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
+        }.buttonStyle(Still()).disabled(why != nil).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

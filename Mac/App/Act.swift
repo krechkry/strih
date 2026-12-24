@@ -299,6 +299,7 @@ enum Keys {
                 if !s.pickedKeys.isEmpty { s.pickedKeys = []; return true }
                 if s.slipping { s.slipping = false; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
+                if s.opened != nil { s.opened = nil; return true }
                 if s.range != nil { s.range = nil; return true }
             }
             return false

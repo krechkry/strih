@@ -438,9 +438,11 @@ struct Flip: ToggleStyle {
 /// What a switch looks like.
 struct Knob: View {
     let on: Bool
+    /// It does nothing now.
+    var grey = false
     var body: some View {
-        Capsule().fill(on ? Ink.lime : Ink.raised).frame(width: 30, height: 17)
-            .overlay(alignment: on ? .trailing : .leading) { Circle().fill(on ? Ink.onLime : Ink.text).padding(2.5) }
+        Capsule().fill(on && !grey ? Ink.lime : grey ? Ink.control : Ink.raised).frame(width: 30, height: 17)
+            .overlay(alignment: on ? .trailing : .leading) { Circle().fill(grey ? Ink.faint.opacity(0.6) : on ? Ink.onLime : Ink.text).padding(2.5) }
             .animation(.easeOut(duration: 0.12), value: on)
     }
 }
