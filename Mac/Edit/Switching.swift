@@ -192,7 +192,35 @@ enum Switching {
             }
             if s.to - at > 0.05 { ran.append(Shot(from: at, to: s.to, camera: other(p, s.camera, at, s.to))) }
         }
-        return tidy(ran)
+        return seen(tidy(ran), p)
+    }
+    /// Where a camera was started or stopped a moment from a change, only a flash of it would be left: a neighbour that
+    /// has a picture there stays instead, and what has to jump in for a camera is seen long enough.
+    private static func seen(_ l: [Project.RigShot], _ p: Plan) -> [Project.RigShot] {
+        var out = l, stays: Set<Double> = []
+        for k in out.indices.dropFirst() { out[k].from = out[k - 1].to }
+        if !out.isEmpty { out[0].from = 0; out[out.count - 1].to = p.length }
+        // (a look at everybody that ends in a breath may be a little shorter)
+        let shortest = p.pace.shortest, least = shortest * 0.7
+        while out.count > 1 {
+            // the shortest of them first
+            let short = out.indices.filter { out[$0].length < least - 1e-6 && !stays.contains(out[$0].from) }
+            guard let k = short.min(by: { out[$0].length < out[$1].length }) else { break }
+            let s = out[k], near = [k - 1, k + 1].filter { out.indices.contains($0) }
+            if let n = near.filter({ runs(p, out[$0].camera, s.from, s.to) }).max(by: { out[$0].length < out[$1].length }) {
+                if n < k { out[n].to = s.to } else { out[n].from = s.from }
+                out.remove(at: k)
+                out = tidy(out)
+                continue
+            }
+            let need = shortest - s.length
+            if k + 1 < out.count, out[k + 1].length - need >= shortest, runs(p, s.camera, s.from, s.to + need) {
+                (out[k].to, out[k + 1].from) = (s.to + need, s.to + need)
+            } else if k > 0, out[k - 1].length - need >= shortest, runs(p, s.camera, s.from - need, s.to) {
+                (out[k].from, out[k - 1].to) = (s.from - need, s.from - need)
+            } else { stays.insert(s.from) }
+        }
+        return out
     }
 
     private static func runs(_ p: Plan, _ c: Int, _ a: Double, _ b: Double) -> Bool { p.runs[c].map { $0.contains { $0.lowerBound <= a + 0.05 && $0.upperBound >= b - 0.05 } } ?? true }

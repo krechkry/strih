@@ -83,7 +83,10 @@ final class Assistant {
     You don't hear the sound: you read a transcript with numbered words, sounds the app heard, measured silence and \
     pictures of frames. With a project start with projects, then look, then storyboard: it shows and tells \
     everything the person put into the window, on the timeline or not, and needs no folder and no permission. \
-    With a folder of new footage start with storyboard or footage, then start. New footage is measured in the \
+    With a folder of new footage start with storyboard or footage, then start. A talk filmed by more cameras, or with \
+    microphones of its own, is a podcast: edit line_up lays all of it over each other by the sound, then clean, cameras, \
+    mix. Somebody who talks to the camera and shots of what they talk about are a vlog: edit vlog, clean, over, mix. Both \
+    are only a first version, then read it and cut what doesn't have to be there. New footage is measured in the \
     background: when an answer says the app is still at it, call the same thing again in a moment. Change things with \
     edit: it is done at once. Give all calls of one task the same job name: a version of the project is kept before it \
     and the person takes the whole job back in one step. The person can be editing at the same time: what they changed \
@@ -170,7 +173,7 @@ final class Assistant {
                 try await storyboard(args)
         })
         all.append(BomboTool(name: "start", title: "Start projects from a folder",
-                      description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert.",
+                      description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert (one by one), line_up (a podcast from all its cameras and microphones) or vlog.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
                                            "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage)."),
                                            "link": Self.prop("boolean", "true: the footage isn't copied into the app, the projects play it from its disk and only when that is connected. For big footage on another disk.")], required: ["folder", "names"]), readOnly: false) { [self] args in

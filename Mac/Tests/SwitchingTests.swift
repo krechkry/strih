@@ -79,6 +79,25 @@ final class SwitchingTests: XCTestCase {
         XCTAssertFalse(s.contains { $0.camera == 2 && $0.to > 45.01 })
     }
 
+    /// Cameras started and stopped whenever: no flash of one of them is left, and nobody is shown where there is no picture.
+    func testCamerasThatStopAnywhere() {
+        for seed in 1...60 as ClosedRange<UInt64> {
+            var d = Dice(s: seed &* 977)
+            let long = 600.0, said = Self.talk(long, seed)
+            var runs: [Int: [ClosedRange<Double>]] = [1: [0...long]]
+            for c in 2...3 {
+                let a = Double.random(in: 0...200, using: &d), b = Double.random(in: 210...400, using: &d), e = Double.random(in: 420...long, using: &d)
+                runs[c] = [a...b, (b + Double.random(in: 0.3...9, using: &d))...e]
+            }
+            for pace in Switching.Pace.allCases {
+                let s = Switching.shots(.init(said: said, cameras: ["m0": 2, "m1": 3], wide: [1], length: long, pace: pace, runs: runs))
+                whole(s, long)
+                XCTAssertGreaterThanOrEqual(s.map(\.length).min() ?? 0, min(pace.shortest, 2.9) * 0.69, "\(seed) \(pace)")
+                for x in s { XCTAssertTrue(runs[x.camera]!.contains { $0.lowerBound <= x.from + 0.051 && $0.upperBound >= x.to - 0.051 }, "\(seed) \(pace) \(x)") }
+            }
+        }
+    }
+
     func testOneCameraIsNoChoice() {
         XCTAssertTrue(Switching.shots(.init(said: [.init(who: "a", from: 0, to: 9)], cameras: ["a": 1], wide: [], length: 30)).isEmpty)
         XCTAssertTrue(Switching.shots(.init(said: [], cameras: ["a": 1, "b": 2], wide: [], length: 30)).isEmpty)
