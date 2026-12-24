@@ -24,7 +24,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// They work on the finished frame, not on the picture before it is placed.
-    static let wholeFrame: Set<FXKind> = [.vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle]
+    static let wholeFrame: Set<FXKind> = [.vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .paper]
 
     var title: String {
         switch self {
