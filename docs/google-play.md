@@ -77,11 +77,11 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 | Založit appku: BOMBOCUT: Video Editor, angličtina, App, Free (nákup je uvnitř) | Krystof kliká, Claude radí | čeká na účet |
 | Název balíčku `cz.krechler.bombocut` (po prvním nahrání nejde změnit) | Krystof | čeká na účet |
 | Název, krátký a dlouhý popis EN a CS | Claude | návrh níže |
-| Ikona 512 x 512 PNG | Claude | zdroj 1024 x 1024 je v `assets/` |
-| Hlavní grafika 1024 x 500 bez průhlednosti | Claude | chybí. Hlavička z 1.4 má jiný poměr a jsou na ní iPhony |
-| Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | chybí, ty z App Storu ukazují iPhone |
+| Ikona 512 x 512 PNG | Claude | hotovo, čeká na schválení: `assets/google-play/icon-512.png` |
+| Hlavní grafika 1024 x 500 bez průhlednosti | Claude | hotovo EN i CS, čeká na schválení: `assets/google-play/en` a `cs`, bez ceny a předplatného kvůli pravidlům Googlu |
+| Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | hotovo, 6 EN a 6 CS, 1080 x 1920, čeká na schválení: `assets/google-play/`. Zdroje a skripty v `_work` |
 | Kategorie Video Players & Editors, e-mail a web podpory | Krystof | web dnes mluví jen o iPhonu |
-| Zásady soukromí (adresa) | Claude text, Krystof schválí | dnešní stránka na Android nesedí, viz níže |
+| Zásady soukromí (adresa) | Claude text, Krystof schválí | návrh EN a CS níže, čeká na schválení |
 | Podmínky používání (odkaz pro obchodníka) | Claude návrh, Krystof schválí | chybí |
 | Reklamy: ne | Krystof | připraveno |
 | Přístup pro recenzenta: bez přihlášení, poznámka o 7 dnech | Claude text | návrh níže |
@@ -97,6 +97,7 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 - Úpravy, řeč, masky i překlad běží v telefonu, data zpracovaná jen v zařízení se neuvádějí.
 - Internet appka používá jen ke stažení souborů: model řeči (GitHub, záložně Hugging Face), překlad (Mozilla), knihovna zvuků (náš web na GitHubu).
 - Platby řeší Google Play, údaje o kartě se neuvádějí.
+- Otázka nahlas Bombovi: jen rozpoznávání řeči v telefonu (on-device), jinak se tlačítko mikrofonu neukáže.
 - Žádné statistiky, reklamy, účty.
 - Oprávnění v ostrém buildu: internet, stav sítě, mikrofon (komentář), nákupy, a WAKE_LOCK z knihovny. Videa jdou přes systémový výběr, takže formulář pro fotky a videa odpadá.
 
@@ -107,8 +108,8 @@ V pořádku:
 - Velikost: balík AAB 136 MB pro všechny telefony dohromady, do běžného telefonu (arm64) odhadem 111 MB. Limit je 500 MB. Model titulků (650 MB) se stahuje zvlášť.
 - Nativní knihovny jsou zarovnané na 16 KB (povinné).
 
-Chybí nebo vadí (nic z toho není opravené, čeká na domluvu):
-1. **Ostrý build neprojde.** `gradle bundleRelease` zastaví kontrola lint: `MainActivity.kt:111`, `InvalidFragmentVersionForActivityResult` (stará knihovna Fragment, kterou si přitáhla jiná). S `-x lintVitalRelease` build projde. CI staví jen debug, proto se to neukázalo. Malá oprava.
+Chybí nebo vadí (bod 1 je opravený, zbytek čeká na domluvu):
+1. ~~Ostrý build neprojde~~ **Opraveno 2026-12-24** (novější knihovna Fragment). `gradle bundleRelease` projde i s kontrolou, 909 testů v pořádku, CI zelené. CI pořád staví jen debug, takže před každým nahráním pustit `gradle bundleRelease` tady.
 2. **Podpis.** V projektu není nastavený. Plán níže.
 3. **Zmenšení kódu (R8) je vypnuté.** Appka má 58 MB kódu DEX. Od 15. 2. 2027 musí appky nad 10 MB splnit aspoň 25 % zmenšení, jinak to může omezit vydávání. Zapnutí potřebuje pořádné otestování (modely, ukládání projektů).
 4. **Zkušebních 7 dní je kratší než 14denní test.** Testerům se osmý den zavře střih. Řešení bez zásahu do kódu: přidat je do License testing, koupí pak zadarmo. Napsat jim to do pozvánky.
@@ -117,6 +118,8 @@ Chybí nebo vadí (nic z toho není opravené, čeká na domluvu):
 7. **Ikona** není adaptivní, launcher ji nejspíš zmenší do bílého kolečka. Ověřit a dodělat.
 8. **Číslo buildu.** `versionCode` je 1 a musí s každým nahráním růst. Číslování z iPhonu (2612232116) je nad limitem 2100000000. Návrh: rok, měsíc, den, hodina, třeba 26122416.
 9. **Limity paměti** od 15. 2. 2027 (u telefonu s 8 GB nejvýš 2,25 GB v popředí). Jde změřit až na skutečných telefonech.
+10. **Stavový řádek ve světlém režimu telefonu.** Hodiny a baterie jsou tmavé na tmavém pozadí appky, skoro nejsou vidět (emulátor, Android 16). V tmavém režimu v pořádku. Malá oprava.
+11. **Drobnosti v editoru** viděné při focení: dlaždice přechodů nemají obrázky jako na iPhonu, v titulcích je v angličtině uříznutý okraj tlačítka Presets a popisek Stacked emphasis.
 
 ### Podpis: plán
 - Play App Signing: hlavní klíč vytvoří a drží Google.
@@ -126,15 +129,45 @@ Chybí nebo vadí (nic z toho není opravené, čeká na domluvu):
 ### Otevřené: zkušební doba jako na iPhonu
 iPhone od 1.5.2 spouští 7 dní až po prvním hotovém videu. Android to zatím nemá, týden začíná v úvodu. Zkušební dobu drží telefon, protože Google Play má trial jen u předplatného. Nestavět, dokud o to Krystof nepožádá. Popis v obchodě níže odpovídá dnešnímu Androidu.
 
-## Zásady soukromí: co na Android nesedí
-`docs/privacy.html` je psaný pro iPhone:
-- nákupy popisuje jen přes Apple a App Store, chybí Google Play,
-- mluví o vlastní galerii a přístupu k fotkám, Android používá systémový výběr a k celé galerii nemá přístup,
-- mluví o iCloudu, Android ho nemá, zato má zálohu do Google účtu (bod 5 výše),
-- model řeči na Androidu jde nejdřív z GitHubu, až potom z Hugging Face,
-- chybí mikrofon (komentář se ukládá jen v telefonu).
+## Zásady soukromí: návrh pro Android
+`docs/privacy.html` je psaný pro iPhone: nákupy jen přes Apple, vlastní galerie s přístupem k fotkám, iCloud, model řeči jen z Hugging Face, nic o mikrofonu.
 
-Návrh: jedna stránka pro obě platformy s krátkým oddílem Android. Je veřejná, změna až po schválení.
+Návrh (2026-12-24, čeká na schválení Krystofa): jedna stránka pro obě platformy, přibude oddíl Android níže. V dnešním textu se u galerie a iCloudu dopíše "on iPhone and iPad" a do krátké verze nahoře "The Android app has no iCloud sync, see Android below". Na veřejný web se nic nedává, dokud to Krystof neschválí. Text odpovídá kódu ve `v1.5` k tomuto dni, včetně zálohy (bod 5 výše). Když se záloha omezí jen na záznam o nákupu, odstavec o záloze přepsat.
+
+```privacy-en
+Android
+
+Everything above about editing applies to Android too: editing, automatic captions, translation, noise removal, masks, tracking and export run on your phone. The Android app has no account, no analytics, no ads and no iCloud sync.
+
+Videos and pictures: you pick them in Android's own picker, so BOMBOCUT only gets the files you choose and never sees the rest of your gallery. They are copied into the app's own storage. Exported videos are saved to your gallery (Movies/BOMBOCUT).
+
+Microphone: used only when you record a voiceover or ask Bombo a question out loud, and Android asks you first. Voiceovers are stored in your project on your phone. Questions are turned into text by your phone's own on-device speech recognition and we never get the recording.
+
+Internet: the speech model is downloaded once from GitHub (Hugging Face is the backup), translation models from Mozilla, and the sound library from our own website hosted by GitHub. Only the files are requested. These servers see your IP address, like any website.
+
+Purchases: the one-time purchase is handled by Google Play. We never see your payment details. The free trial is counted by the app on your phone.
+
+Backup: if you have Android's backup turned on, Android may save the app's settings and smaller projects to your own Google account, so you can restore them on a new phone. We can't see it. You can turn it off in your phone's settings.
+
+Feedback emails: the Send feedback button adds the app version, Android version and phone model to your email. You can delete them before sending.
+```
+```privacy-cs
+Android
+
+Všechno o úpravách platí i na Androidu: střih, automatické titulky, překlad, odstranění šumu, masky, tracking i export běží v tvém telefonu. Appka na Androidu nemá účet, analytiku, reklamy ani synchronizaci přes iCloud.
+
+Videa a fotky: vybíráš je v systémovém výběru Androidu, takže BOMBOCUT dostane jen soubory, které zvolíš, a zbytek galerie nevidí. Zkopíruje si je do vlastního úložiště. Hotová videa ukládá do galerie (Movies/BOMBOCUT).
+
+Mikrofon: použije se jen, když nahráváš komentář nebo se nahlas ptáš Bomba, a Android se tě předem zeptá. Komentáře zůstávají v projektu v telefonu. Otázky převádí na text rozpoznávání řeči přímo v telefonu a nahrávku nikdy nedostaneme.
+
+Internet: model řeči se stáhne jednou z GitHubu (záloha je Hugging Face), modely pro překlad od Mozilly a knihovna zvuků z našeho webu na GitHubu. Stahují se jen soubory. Servery vidí tvou IP adresu, jako u každé webové stránky.
+
+Nákupy: jednorázovou koupi vyřizuje Google Play. Tvoje platební údaje nevidíme. Zkušební dobu počítá appka v telefonu.
+
+Záloha: když máš v Androidu zapnuté zálohování, může Android uložit nastavení appky a menší projekty do tvého vlastního Google účtu, aby šly obnovit na novém telefonu. My do nich nevidíme. Vypnout to jde v nastavení telefonu.
+
+E-maily: tlačítko pro zpětnou vazbu přidá do e-mailu verzi appky, verzi Androidu a model telefonu. Před odesláním je můžeš smazat.
+```
 
 ## Texty do obchodu
 
