@@ -5,6 +5,50 @@ import XCTest
 /// Footage at a glance: where the picture changes, what is measured about a voice, and what a model gets to see.
 @MainActor
 final class StoryboardTests: XCTestCase {
+    /// Where somebody is met, and where a name is said or written. Never whose face it is.
+    func testWhereANameComesFrom() throws {
+        func spoken(_ t: String) -> [Spoken.Word] { t.components(separatedBy: " ").enumerated().map { Spoken.Word(text: $1, from: Double($0) * 0.4 + 2, to: Double($0) * 0.4 + 2.3) } }
+        func found(_ t: String) -> [String] { let w = spoken(t); return Meeting.introductions(w).map { w[$0].map(\.text).joined(separator: " ") } }
+        XCTAssertEqual(found("Dobrý den, jmenuju se Jana Nová a vedu školu. Dneska vaříme."), ["jmenuju se Jana Nová a vedu školu."])
+        XCTAssertEqual(found("Já jsem Petr. Já jsem unavený."), ["Já jsem Petr."])
+        XCTAssertEqual(found("Hi, I’m Anna and I'm tired. My name is Anna Bell."), ["I’m Anna and I'm tired.", "My name is Anna Bell."])
+        XCTAssertEqual(found("Volám sa Ján. Jmenuju se"), ["Volám sa Ján."])
+        XCTAssertEqual(found("nic takového tu není"), [])
+
+        func moment(_ at: Double, face: Double, front: Bool = true, x: Double = 0.2) -> FootageFile.Moment {
+            var m = FootageFile.Moment(at: at, light: 0.5, sharp: 10, shake: 0, pan: 0, move: 0)
+            (m.face, m.front, m.faces) = (face, front, face > 0 ? 1 : 0)
+            m.who = face > 0 ? [.init(x: x, y: 0.4, size: face, mouth: 0.1)] : nil
+            return m
+        }
+        var f = FootageFile(key: "k", name: "a.mov")
+        f.length = 10
+        // someone passes by at 0, turns around at 1, is seen at 2 and speaks from 4
+        f.moments = [moment(0, face: 0.2, x: 0.9), moment(0.5, face: 0), moment(1, face: 0.2, front: false), moment(2, face: 0.2), moment(3, face: 0.2), moment(4, face: 0.2), moment(5, face: 0.2)]
+        f.moments[0].front = false
+        let words = [Spoken.Word(text: "Ahoj", from: 4.1, to: 4.6)]
+        var m = try XCTUnwrap(Meeting.first(f, words))
+        XCTAssertEqual(m.at, 4)
+        XCTAssertTrue(m.speaks)
+        XCTAssertEqual(m.side, "on the left")
+        m = try XCTUnwrap(Meeting.first(f, []))
+        XCTAssertEqual(m.at, 2)
+        XCTAssertFalse(m.speaks)
+        f.moments = [moment(0, face: 0.03), moment(1, face: 0.03)]
+        XCTAssertNil(Meeting.first(f, words))
+
+        // a badge in the picture (the Mac gets its reading ready for most of a minute, so only when somebody asks:
+        // TEST_RUNNER_BOMBOCUT_READ=1 before xcodebuild)
+        guard ProcessInfo.processInfo.environment["BOMBOCUT_READ"] != nil else { return }
+        let c = try XCTUnwrap(CGContext(data: nil, width: 1280, height: 720, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        c.setFillColor(CGColor(gray: 0.3, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: 1280, height: 720))
+        XCTAssertNil(Meeting.reads(try XCTUnwrap(c.makeImage())))
+        c.setFillColor(CGColor(gray: 1, alpha: 1)); c.fill(CGRect(x: 400, y: 200, width: 420, height: 120))
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+        ("Jana Nová" as NSString).draw(at: CGPoint(x: 440, y: 225), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 56), .foregroundColor: NSColor.black])
+        XCTAssertEqual(Meeting.reads(try XCTUnwrap(c.makeImage())), "Jana Nová")
+    }
+
     private var store: DocStore!
 
     override func setUp() async throws {

@@ -38,8 +38,16 @@ enum Overview {
         var boards: [[PictureBoard.Cell]] = []
         for (k, s) in here.enumerated() {
             tell(Double(k) / Double(here.count), s.name)
-            boards.append(try await cells(s))
+            var c = try await cells(s)
+            // (a program with a model in it doesn't wait until the Mac has its reading ready, a command in a terminal does)
+            if Storyboard.canRead || Patience.limit > 100, s.file.kind == .video {
+                try await Storyboard.readSigns(s.url, s.file)
+                c = try await cells(s)
+            }
+            boards.append(c)
         }
+        let unread = here.filter { !Storyboard.isReady($0.file) }
+        if !unread.isEmpty { Task(priority: .utility) { for s in unread { try? await Storyboard.readSigns(s.url, s.file) } } }
         boards = PictureBoard.fewer(boards, most)
         let count = boards.reduce(0) { $0 + $1.count }
         // (a song or a file that can't be used has no picture, and a line of its own)
@@ -47,9 +55,11 @@ enum Overview {
         var text: [String] = []
         for (s, c) in zip(here, boards) {
             text.append(head(s))
-            for x in c where s.file.kind == .video { text.append(line(s, x.from, x.to, "picture \(x.at.short)", room)) }
+            if let l = names(s) { text.append(l) }
+            for x in c where s.file.kind == .video { text.append(line(s, x.from, x.to, "picture \(x.at.short)" + (x.reads.map { " reads \"\($0)\"" } ?? ""), room)) }
         }
         if pages > 1 { text.append(page < pages ? "(page \(page) of \(pages), go on with page \(page + 1))" : "(page \(page) of \(pages), the last one)") }
+        if !unread.isEmpty { text.append("(what is written in the pictures is being read now, ask again in a minute if you look for a name or a sign)") }
         guard pictures, count > 0 else { return (nil, text.joined(separator: "\n")) }
         var frames: [(image: CGImage, text: String)] = []
         for (s, c) in zip(here, boards) {
@@ -88,6 +98,17 @@ enum Overview {
         return ([lines[0]] + lines.dropFirst().filter { l in keep.contains { l.hasPrefix($0) } }.map { $0.trimmingCharacters(in: .whitespaces) } + (f.unheard == true ? ["someone speaks, not written down yet"] : [])).joined(separator: " | ")
     }
 
+    /// Where to put a name to somebody, and where one may be said.
+    private static func names(_ s: Shown) -> String? {
+        guard s.file.kind == .video, s.file.problem == nil else { return nil }
+        var out: [String] = []
+        if let m = Meeting.first(s.file, s.words) { out.append("a face is first seen well\(m.speaks ? " while someone speaks" : ", nobody speaks then,") at \(m.at.short) \(m.side)") }
+        for r in Meeting.introductions(s.words).prefix(3) {
+            out.append("maybe a name at \(s.words[r.lowerBound].from.short): w\(r.lowerBound + 1)-\(r.upperBound + 1) \"\(s.words[r].map(\.text).joined(separator: " "))\"")
+        }
+        return out.isEmpty ? nil : "  " + out.joined(separator: " | ")
+    }
+
     /// "  0.00-8.56 picture 3.20 | louder +6 dB 3.4-5.0 | w1-12 "..."".
     private static func line(_ s: Shown, _ a: Double, _ b: Double, _ what: String, _ room: Int) -> String {
         var out = ["  \(a.short)-\(b.short) \(what)"]
@@ -99,7 +120,7 @@ enum Overview {
     }
 
     /// The beginning and the end of a long text.
-    static func short(_ t: String, _ room: Int) -> String {
+    nonisolated static func short(_ t: String, _ room: Int) -> String {
         guard t.count > room else { return t }
         return t.prefix(room * 2 / 3).trimmingCharacters(in: .whitespaces) + " ... " + t.suffix(room / 3).trimmingCharacters(in: .whitespaces)
     }

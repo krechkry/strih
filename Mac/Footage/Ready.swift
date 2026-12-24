@@ -69,7 +69,10 @@ final class Ready {
         let m = glances.removeFirst(), url = places[m] ?? Paths.mediaURL(m)
         glancing = Task {
             if let f = Footage.known(Spoken(name: "", media: m, words: [])), !Storyboard.isReady(f) {
-                await Footage.$pace.withValue(.utility) { _ = try? await Storyboard.board(url, f) }
+                await Footage.$pace.withValue(.utility) {
+                    _ = try? await Storyboard.board(url, f)
+                    try? await Storyboard.readSigns(url, f)
+                }
             }
             glancing = nil
             glance()

@@ -11,10 +11,14 @@ struct PictureBoard: Codable, Equatable, Sendable {
         var at: Double
         /// How different it is from the part before it (0 the same picture, about 1 another place).
         var change: Double
+        /// What is written in that frame.
+        var reads: String?
     }
 
     var version: Int
     var cells: [Cell]
+    /// Somebody looked for what is written in the frames.
+    var read: Bool?
 
     /// Fewer parts: the ones most alike, next to each other, become one first. `all`: parts of more files in a row, they
     /// share the pictures there is room for.
@@ -36,7 +40,7 @@ struct PictureBoard: Codable, Equatable, Sendable {
             guard let b = best else { break }
             let x = all[b.file][b.cell - 1], y = all[b.file][b.cell]
             let longer = x.to - x.from >= y.to - y.from ? x : y
-            all[b.file][b.cell - 1] = Cell(from: x.from, to: y.to, at: longer.at, change: x.change)
+            all[b.file][b.cell - 1] = Cell(from: x.from, to: y.to, at: longer.at, change: x.change, reads: longer.reads ?? x.reads ?? y.reads)
             all[b.file].remove(at: b.cell)
             count -= 1
         }
@@ -58,7 +62,7 @@ enum Storyboard {
         let b = (try? Data(contentsOf: folder(key).appendingPathComponent("board.json"))).flatMap { try? JSONDecoder().decode(PictureBoard.self, from: $0) }
         return b?.version == version ? b : nil
     }
-    static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || saved(f.key) != nil }
+    static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || saved(f.key)?.read == true }
 
     /// The parts of a file, looked for now when nobody did yet, with their frames kept.
     static func board(_ url: URL, _ f: FootageFile) async throws -> PictureBoard {
@@ -71,6 +75,43 @@ enum Storyboard {
             try JSONEncoder().encode(b).write(to: folder(f.key).appendingPathComponent("board.json"), options: .atomic)
             return b
         }
+    }
+
+    /// Finds what is written in the frames of a board. On its own, because the Mac gets its reading ready for most of a
+    /// minute the first time in every new version of the app, and nobody should wait for that.
+    static func readSigns(_ url: URL, _ f: FootageFile) async throws {
+        guard f.kind == .video, f.problem == nil, let b = saved(f.key), b.read != true else { return }
+        try await InWork.alone("board-" + f.key, "") { _ in
+            guard var b = saved(f.key), b.read != true else { return }
+            for (k, t) in try await written(url, b.cells.map(\.at), log: f.filter).enumerated() { b.cells[k].reads = t }
+            b.read = true
+            try JSONEncoder().encode(b).write(to: folder(f.key).appendingPathComponent("board.json"), options: .atomic)
+        }
+        canRead = true
+    }
+    /// The Mac has its reading ready, a picture takes a tenth of a second.
+    private(set) static var canRead = false
+
+    /// What is written in the chosen frames, read from bigger ones than the kept.
+    nonisolated private static func written(_ url: URL, _ at: [Double], log: String?) async throws -> [String?] {
+        try await Task.detached(priority: Footage.pace) {
+            let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+            gen.appliesPreferredTrackTransform = true
+            gen.maximumSize = CGSize(width: 1280, height: 1280)
+            let near = CMTime(seconds: 0.2, preferredTimescale: 600)
+            (gen.requestedTimeToleranceBefore, gen.requestedTimeToleranceAfter) = (near, near)
+            var out: [String?] = [], breath = Breath()
+            for t in at {
+                var picture = try? await gen.image(at: CMTime(seconds: t, preferredTimescale: 600)).image
+                if let l = log, let i = picture {
+                    let p = FilterRenderer.apply(CIImage(cgImage: i), LookFilter(id: l))
+                    picture = ci.createCGImage(p, from: p.extent) ?? i
+                }
+                out.append(picture.flatMap { i in autoreleasepool { Meeting.reads(i) } })
+                await breath.take()
+            }
+            return out
+        }.value
     }
 
     /// One frame as it will look (log in normal colors), small, kept for the next time.
