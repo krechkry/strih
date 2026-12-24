@@ -190,13 +190,26 @@ enum Delivery {
     /// The shorter side of the biggest footage, and the frame rate most of the video was shot in.
     static func footage(of p: Project) async -> Facts { VideoSize.facts(p, await seen(in: p)) }
 
-    /// How big the files of a project are and how fast they run. A file is opened only once.
-    static func seen(in p: Project) async -> [String: Facts] {
-        for f in Set(p.clips.filter { !$0.still }.map(\.mediaFile)) where known[f] == nil {
-            guard let t = try? await AVURLAsset(url: Paths.mediaURL(f)).loadTracks(withMediaType: .video).first, let (s, r) = try? await t.load(.naturalSize, .nominalFrameRate) else { continue }
-            known[f] = (Int(min(s.width, s.height)), Double(r))
-        }
-        return known
+    /// The same, or nil while some of the footage can't be read: then nobody knows.
+    static func known(_ p: Project) async -> Facts? {
+        let some = await seen(in: p)
+        return VideoSize.files(p).isSubset(of: some.keys) ? VideoSize.facts(p, some) : nil
     }
-    private static var known: [String: Facts] = [:]
+
+    /// How big the files of a project are and how fast they run. A file is opened again only when it is another one.
+    static func seen(in p: Project) async -> [String: Facts] {
+        var out: [String: Facts] = [:]
+        for f in VideoSize.files(p) {
+            let u = Paths.mediaURL(f).resolvingSymlinksInPath(), now = try? FileManager.default.attributesOfItem(atPath: u.path)
+            let mark = "\(u.path) \((now?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) \(now?[.size] ?? 0)"
+            if let k = measured[f], k.mark == mark { out[f] = k.facts; continue }
+            measured[f] = nil
+            guard let t = try? await AVURLAsset(url: Paths.mediaURL(f)).loadTracks(withMediaType: .video).first, let (s, r) = try? await t.load(.naturalSize, .nominalFrameRate) else { continue }
+            let facts: Facts = (Int(min(s.width, s.height)), Double(r))
+            measured[f] = (mark, facts)
+            out[f] = facts
+        }
+        return out
+    }
+    private static var measured: [String: (mark: String, facts: Facts)] = [:]
 }

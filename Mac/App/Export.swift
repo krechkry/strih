@@ -10,7 +10,7 @@ final class ExportJob {
     enum Kind: String, CaseIterable { case social, best, small, own }
     /// What an export begins with: how it was made the last time. A small preview or own settings are for once.
     static func usual(_ saved: String?) -> Kind { saved == Kind.best.rawValue ? .best : .social }
-    var kind = usual(UserDefaults.standard.string(forKey: "macExport")) { didSet { if kind == .social || kind == .best { UserDefaults.standard.set(kind.rawValue, forKey: "macExport") } } }
+    var kind = usual(UserDefaults.standard.string(forKey: "macExport")) 
     var name: String
     var folder = Where.folder
     var captions = true
@@ -18,9 +18,10 @@ final class ExportJob {
     var part = false
     /// Every timeline of the project, each into a file of its own.
     var all = false { didSet { if all != oldValue, let s = Desk.shared.session, name == Self.name(s, all: oldValue) { name = Self.name(s, all: all) } } }
-    // its own settings
-    var side = 1080
+    // its own settings (0: as the timeline has it), and the kind they began from
+    var side = 0
     var fps = 0.0
+    var from = Kind.social
     var hevc = false
     var mbps = 0.0
 
@@ -73,13 +74,22 @@ final class ExportJob {
         return (side, v.videoSize?.fps ?? f.fps)
     }
     func settings(_ v: Project, _ k: Kind? = nil, facts: Facts? = nil) -> ExportSettings {
-        let k = k ?? kind, from = facts ?? self.facts
-        var z = Self.size(v, k, from)
-        if k == .own { z = (side, fps > 0 ? fps : from.fps) }
-        let size = v.canvas.size(shortSide: z.short)
-        var x = ExportSettings(width: Int(size.width), height: Int(size.height), fps: z.fps, hevc: k == .own ? hevc : k == .best && z.short > 1080)
-        x.bitrateMbps = k == .own && mbps > 0 ? mbps : Exporter.autoBitrate(width: x.width, height: x.height, fps: z.fps, hevc: x.hevc) * (k == .small ? 1 : k == .best ? 3 : 2)
+        let k = k ?? kind
+        var z = Self.size(v, k == .own ? from : k, facts ?? self.facts)
+        if k == .own, side > 0 { z.short = side }
+        if k == .own, fps > 0 { z.fps = fps }
+        let size = v.canvas.size(shortSide: z.short), h265: Bool = k == .own ? hevc : k == .best && z.short > 1080
+        var x = ExportSettings(width: Int(size.width), height: Int(size.height), fps: z.fps, hevc: h265)
+        let times: Double = k == .small ? 1 : k == .best ? 3 : 2
+        x.bitrateMbps = k == .own && mbps > 0 ? mbps : Exporter.autoBitrate(width: x.width, height: x.height, fps: z.fps, hevc: h265) * times
         return x
+    }
+    /// Own settings begin with what was picked.
+    func takeOver(_ v: Project) {
+        guard kind != .own else { return }
+        let x = settings(v)
+        (from, side, fps, hevc) = (kind, 0, 0, x.hevc)
+        kind = .own
     }
     func length(_ s: Session) -> Double { all ? Self.videos(s).reduce(0) { $0 + $1.video.duration } : part ? s.part?.long ?? s.p.duration : s.p.duration }
     func bytes(_ s: Session, _ k: Kind? = nil) -> Double {
@@ -89,6 +99,7 @@ final class ExportJob {
 
     func start(_ s: Session) {
         guard !running else { return }
+        if kind == .social || kind == .best { UserDefaults.standard.set(kind.rawValue, forKey: "macExport") }
         let range = part && !all ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
         let clean = name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines), name = clean.isEmpty ? s.p.name : clean
         let list: [(name: String, tab: String, video: Project)] = all ? Self.videos(s).map { ("\(name) \($0.tab.name)", $0.tab.name, $0.video) } : [(name, "", s.p)]
@@ -231,7 +242,7 @@ struct ExportCard: View {
                 row(.best, L("Best quality", "Nejvyšší kvalita"), L("To keep, for TV or a big screen", "Do archivu, na televizi nebo plátno"))
                 row(.small, L("Small preview", "Malý náhled"), L("Quick to send to someone", "Rychle poslat někomu na podívání"))
             }
-            Button { withAnimation(.easeOut(duration: 0.12)) { more.toggle(); if more { let x = e.settings(s.p); (e.side, e.fps, e.hevc) = (min(x.width, x.height), s.p.videoSize?.fps ?? 0, x.hevc); e.kind = .own } else if e.kind == .own { e.kind = .social } } } label: {
+            Button { withAnimation(.easeOut(duration: 0.12)) { more.toggle(); if more { e.takeOver(s.p) } else if e.kind == .own { e.kind = e.from } } } label: {
                 HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)); Text(L("My own settings", "Vlastní nastavení")) }.font(.system(size: 12.5)).foregroundStyle(Ink.soft).contentShape(Rectangle())
             }.buttonStyle(.plain).padding(.top, 12)
             if open { own.padding(.top, 8) }
@@ -294,10 +305,23 @@ struct ExportCard: View {
         let size: String = small == big ? "\(big)p" : "\(small)-\(big)p", rate: String = slow == fast ? Self.rate(fast) : Self.rate(slow) + "-" + Self.rate(fast)
         return size + ", " + rate + " fps"
     }
+    /// (the first one is what the timeline has, for all of them each its own)
+    private var ownSides: [(Int, String)] {
+        func said(_ n: Int) -> String {
+            let z = s.p.canvas.size(shortSide: n)
+            return e.all ? "\(n)p" : "\(Int(z.width)) × \(Int(z.height))"
+        }
+        let its: Facts = ExportJob.size(s.p, e.from, e.facts), auto = e.all ? "" : " (\(said(its.short)))"
+        return [(0, L("As the timeline", "Jako timeline") + auto)] + VideoSize.sides.map { ($0, said($0)) }
+    }
+    private var ownRates: [(Double, String)] {
+        let its: Facts = ExportJob.size(s.p, e.from, e.facts), auto = e.all ? "" : " (\(Self.rate(its.fps)))"
+        return [(0, L("As the timeline", "Jako timeline") + auto)] + VideoSize.rates.map { ($0, "\(Int($0))") }
+    }
     private var own: some View {
         VStack(spacing: 4) {
-            PickRow(title: L("Size", "Velikost"), value: e.side, all: VideoSize.sides.map { n in let z = s.p.canvas.size(shortSide: n); return (n, e.all ? "\(n)p" : "\(Int(z.width)) × \(Int(z.height))") }) { e.side = $0 }
-            PickRow(title: L("Frames", "Snímků za s"), value: e.fps, all: [(0, L("As shot (\(Self.rate(e.facts.fps)))", "Jako záběry (\(Self.rate(e.facts.fps)))"))] + VideoSize.rates.map { ($0, "\(Int($0))") }) { e.fps = $0 }
+            PickRow(title: L("Size", "Velikost"), value: e.side, all: ownSides) { e.side = $0 }
+            PickRow(title: L("Frames", "Snímků za s"), value: e.fps, all: ownRates) { e.fps = $0 }
             PickRow(title: L("Format", "Formát"), value: e.hevc, all: [(false, L("H.264, plays everywhere", "H.264, přehraje se všude")), (true, L("HEVC, half the size", "HEVC, poloviční velikost"))]) { e.hevc = $0; e.mbps = 0 }
             Dial(title: L("Data", "Datový tok"), value: e.settings(s.p).bitrateMbps, range: 2...120, times: 1, unit: "Mb", live: { e.mbps = $0 }, done: {})
         }

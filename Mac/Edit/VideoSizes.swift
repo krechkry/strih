@@ -11,10 +11,13 @@ extension VideoSize {
     /// As big as the footage, but no less than Full HD and no more than 4K.
     static func most(_ short: Int) -> Int { min(2160, max(1080, short)) }
 
+    /// The files the size and the frame rate go by.
+    static func files(_ p: Project) -> Set<String> { Set(p.clips.filter { !$0.still && !$0.isGap }.map(\.mediaFile)) }
+
     /// The biggest footage on the first track, and the frame rate most of the video was shot in.
     static func facts(_ p: Project, _ seen: [String: Facts]) -> Facts {
         var short = 0, played: [Double: Double] = [:]
-        for c in p.clips where !c.still {
+        for c in p.clips where !c.still && !c.isGap {
             guard let f = seen[c.mediaFile] else { continue }
             short = max(short, f.short)
             played[plays(f.fps), default: 0] += c.duration

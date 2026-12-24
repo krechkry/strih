@@ -169,6 +169,36 @@ final class TimelineRowTests: XCTestCase {
         XCTAssertEqual(VideoSize.facts(Project(name: ""), [:]).short, 1080)
     }
 
+    /// A phone that doesn't know the size or the name of the only timeline sends the project back without them.
+    func testAPhoneThatDropsTheSize() throws {
+        var d = EditTests.doc()
+        try d.perform([.size(side: 2160, fps: 50)], what: "rozlišení")
+        try d.turn(.name(d.timeline, "Film", named: true), what: "jméno")
+        var back = d.project
+        (back.videoSize, back.timelines) = (nil, nil)
+        back.clips[0].volume = 0.2
+        d.takeChanges(from: back)
+        XCTAssertEqual(d.project.clips[0].volume, 0.2)
+        XCTAssertEqual(d.project.videoSize?.said, "2160p, 50 fps")
+        XCTAssertEqual(d.project.timelineName, "Film")
+    }
+
+    /// Another file under the same name is measured again, and one that can't be read isn't guessed.
+    func testFootageThatChanges() async throws {
+        let a = try await AssistantTests.movie(), f = "\(UUID().uuidString).mov", at = Paths.mediaURL(f)
+        defer { try? FileManager.default.removeItem(at: at) }
+        var p = Project(name: "x")
+        p.clips = [Clip(mediaFile: f, sourceDuration: 8)]
+        var now = await Delivery.known(p)
+        XCTAssertNil(now)
+        try FileManager.default.createSymbolicLink(at: at, withDestinationURL: Paths.mediaURL(a))
+        now = await Delivery.known(p)
+        XCTAssertNotNil(now)
+        try FileManager.default.removeItem(at: at)
+        now = await Delivery.known(p)
+        XCTAssertNil(now)
+    }
+
     func testWhatBelongsToAll() throws {
         var d = EditTests.doc()
         let main = d.timeline, t = copy(d)
@@ -578,7 +608,8 @@ final class TimelineRowTests: XCTestCase {
         for u in out {
             let a = AVURLAsset(url: u), track = try await a.loadTracks(withMediaType: .video)[0], z = try await track.load(.naturalSize), long = try await a.load(.duration).seconds
             let fps = try await track.load(.nominalFrameRate)
-            seen.append("\(Int(z.width))x\(Int(z.height)) \(Int(long.rounded())) s" + (fps > 45 ? " 50" : ""))
+            let fast: String = fps > 45 ? " 50" : ""
+            seen.append("\(Int(z.width))x\(Int(z.height)) \(Int(long.rounded())) s\(fast)")
         }
         XCTAssertEqual(seen, ["720x1280 2 s", "1280x720 1 s 50"])
     }

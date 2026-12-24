@@ -250,7 +250,7 @@ struct DocText {
         case let .over(x): return "\(f(x.media)) \(x.from.short)-\(x.to.short) silent over the talk at \(x.at.short) of \(n(x.clip)) as \(n(x.new))"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)" + (m.only.map { " of \($0.map(n).sorted().joined(separator: ", "))" } ?? "")
         case let .canvas(c): return "canvas \(c.label)"
-        case let .size(side, fps): return "made in \(side.map { "\($0)p" } ?? "the size of the footage"), \(fps.map { "\(VideoSize.rate($0)) fps" } ?? "fps of the footage")"
+        case let .size(side, fps): return "made in \(side.map { "\($0)p" } ?? "the usual size"), \(fps.map { "\(VideoSize.rate($0)) fps" } ?? "fps of the footage")"
         }
     }
 }

@@ -14,6 +14,9 @@ struct TimelineTabs: View {
     /// What the footage of each timeline is like, for the sizes nobody has picked.
     @State private var facts: [UUID: Facts] = [:]
     @AppStorage("macExport") private var usual = ""
+    /// When the footage is looked at again.
+    private struct Look: Equatable { var rev: Int, bad: Int, again: Int }
+    @State private var again = 0
 
     static let most = 210.0, gap = 6.0, plus = 30.0, more = 54.0, high = 38.0
     /// Around the words of a slot: the edge, the shape and the arrow. Where slots have to be narrower than `signs`, the
@@ -25,40 +28,41 @@ struct TimelineTabs: View {
             row(Double(g.size.width))
         }
         .frame(height: Self.high)
-        .task(id: s.doc.rev) { await measure() }
+        .task(id: Look(rev: s.doc.rev, bad: Grants.shared.bad.count, again: again)) { await measure() }
+        // (a file may have been changed in another app)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in again += 1 }
         .accessibilityElement(children: .contain).accessibilityLabel(L("Timelines", "Timeliny"))
     }
 
     /// (in small pieces: the older compiler of the build machine gives up on a long one)
     private func row(_ room: Double) -> some View {
-        let all = s.tabs, fit = placed(all, room), rest = all.count - fit.shown.count
+        let all = s.tabs, words: [[String]] = all.map { said($0.id) }
+        let full: [Double] = zip(all, words).map { Self.wide($0.name, $1[0]) }
+        let now = all.firstIndex { $0.id == s.timeline } ?? 0
+        let fit = Self.fit(full, now: now, room: room - Self.plus - Self.gap), rest = all.count - fit.shown.count
         let goes: Int = held.flatMap { h in all.firstIndex { $0.id == h.id } }.map { target($0, fit.shown, fit.wide) } ?? -1
-        let full: [Double] = all.map { Self.wide($0.name, said($0.id).first ?? "") }
         let signs: Bool = zip(fit.shown, fit.wide).allSatisfy { k, w in w >= min(full[k], Self.signs) }
         return HStack(spacing: Self.gap) {
-            ForEach(Array(fit.shown), id: \.self) { k in one(all[k], k, fit.shown, fit.wide, signs) }
+            ForEach(Array(fit.shown), id: \.self) { k in one(all[k], words[k], k, fit.shown, fit.wide, signs) }
             if rest > 0 { moreButton(all, rest) }
             PlusButton(s: s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.14), value: goes)
     }
-    private func placed(_ all: [TimelineTab], _ room: Double) -> (shown: Range<Int>, wide: [Double]) {
-        let left: Double = room - Self.plus - Self.gap, wide: [Double] = all.map { Self.wide($0.name, said($0.id).first ?? "") }
-        return Self.fit(wide, now: all.firstIndex { $0.id == s.timeline } ?? 0, room: left)
-    }
-    private func one(_ t: TimelineTab, _ k: Int, _ shown: Range<Int>, _ wide: [Double], _ signs: Bool) -> some View {
+    private func one(_ t: TimelineTab, _ words: [String], _ k: Int, _ shown: Range<Int>, _ wide: [Double], _ signs: Bool) -> some View {
         let inHand: Bool = held?.id == t.id, off: Double = inHand ? held!.by : step(k, shown, wide)
         let drag = DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { d in
-            guard naming == nil else { return }
+            guard naming == nil, s.tabs.count > 1 else { return }
             if held == nil { s.see(t.id) }
             held = (id: t.id, by: Double(d.translation.width))
         }.onEnded { _ in
+            guard held != nil else { return }
             let to = target(k, shown, wide)
             held = nil
             if to != k { s.move(timeline: t.id, to: to) }
         }
-        return Slot(s: s, tab: t, video: video(t.id), said: said(t.id), facts: facts[t.id], wide: wide[k - shown.lowerBound], sign: signs, naming: $naming, drag: drag).offset(x: off).zIndex(inHand ? 2 : 0)
+        return Slot(s: s, tab: t, video: video(t.id), said: words, facts: facts[t.id], wide: wide[k - shown.lowerBound], sign: signs, naming: $naming, drag: drag).offset(x: off).zIndex(inHand ? 2 : 0)
     }
 
     // MARK: What it is made in
@@ -69,15 +73,18 @@ struct TimelineTabs: View {
     /// "1080p 16:9 25 fps" as the export makes it, and shorter ones for a narrow slot. What isn't known yet (the footage is
     /// just being looked at, or there is none) isn't guessed.
     static func said(_ v: Project, _ kind: ExportJob.Kind, _ f: Facts?) -> [String] {
-        let known: Facts? = v.duration > 0 ? f : nil, z = ExportJob.size(v, kind, known ?? (1080, 30)), shape = v.canvas.label
+        let known: Facts? = v.clips.isEmpty && v.overlays.isEmpty ? nil : f
+        let z = ExportJob.size(v, kind, known ?? (1080, 30)), shape = v.canvas.label
         let size: String? = known == nil && kind == .best && v.videoSize?.side == nil ? nil : "\(z.short)p"
         let rate: String? = known == nil && v.videoSize?.fps == nil ? nil : ExportCard.rate(z.fps) + " fps"
-        let some: String = [size, shape].compactMap { $0 }.joined(separator: " ")
-        return rate.map { [some + " " + $0, some, shape] } ?? [some, shape]
+        var out: [String] = [shape]
+        if let size { out.insert(size + " " + shape, at: 0) }
+        if let rate { out.insert(out[0] + " " + rate, at: 0) }
+        return out
     }
     private func measure() async {
         var out: [UUID: Facts] = [:]
-        for t in s.tabs { out[t.id] = await Delivery.footage(of: video(t.id)) }
+        for t in s.tabs { out[t.id] = await Delivery.known(video(t.id)) }
         guard !Task.isCancelled else { return }
         facts = out
     }
@@ -151,9 +158,16 @@ private struct Slot<D: Gesture>: View {
     @State private var over = false
     @State private var name = ""
     @FocusState private var typing: Bool
+    /// The click on the arrow of an open menu closes it, and doesn't open it once more.
+    @State private var closed = Date.distantPast
 
     private var on: Bool { tab.id == s.timeline }
     private var tint: Color { Tool.shape.group.tint }
+    private var back: Color {
+        if on { return tint.opacity(over ? 0.24 : 0.18) }
+        return over ? Ink.raised : Ink.control.opacity(0.6)
+    }
+    private var edge: Color { on ? tint.opacity(0.55) : Ink.line }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -161,8 +175,7 @@ private struct Slot<D: Gesture>: View {
             arrow
         }
         .frame(width: naming == tab.id ? max(wide, 170) : wide, height: TimelineTabs.high)
-        .background(RoundedRectangle(cornerRadius: 9).fill(on ? tint.opacity(over ? 0.24 : 0.18) : over ? Ink.raised : Ink.control.opacity(0.6)))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(on ? tint.opacity(0.55) : Ink.line))
+        .background(RoundedRectangle(cornerRadius: 9).fill(back)).overlay(RoundedRectangle(cornerRadius: 9).stroke(edge))
         .onHover { over = $0 }
         .contextMenu { TabMenu(s: s, id: tab.id, rename: rename) }
     }
@@ -179,7 +192,7 @@ private struct Slot<D: Gesture>: View {
         .contentShape(Rectangle())
         .onTapGesture {
             guard naming != tab.id else { return }
-            if NSApp.currentEvent?.clickCount ?? 1 > 1 { rename() } else { s.see(tab.id) }
+            if NSApp.currentEvent?.clickCount ?? 1 > 1 { rename() } else { if !on { s.shaping = false }; s.see(tab.id) }
         }
         .simultaneousGesture(drag)
         .help(tab.name + ", " + (said.first ?? "") + L(". A double click renames it, a drag moves it.", ". Dvojklikem přejmenuješ, tažením přesuneš."))
@@ -199,15 +212,26 @@ private struct Slot<D: Gesture>: View {
     /// (not a system menu: the one in the menu bar and Find open it too)
     private var arrow: some View {
         Button {
-            let open = s.shaping && on
+            let open: Bool = on && (s.shaping || Date().timeIntervalSince(closed) < 0.3)
             s.see(tab.id)
             s.shaping = !open
         } label: { Arrow(color: on ? tint : Ink.soft) }.buttonStyle(.plain)
             .help(L("Shape, resolution, frame rate and more", "Poměr stran, rozlišení, snímky za sekundu a další")).accessibilityLabel(L("Menu of the timeline \(tab.name)", "Menu timeline \(tab.name)"))
-            .popover(isPresented: Binding { s.shaping && on } set: { if on { s.shaping = $0 } }, arrowEdge: .bottom) { SlotMenu(s: s, facts: facts, rename: rename) }
+            .popover(isPresented: Binding { s.shaping && on } set: { if on { s.shaping = $0; if !$0 { closed = Date() } } }, arrowEdge: .bottom) { SlotMenu(s: s, facts: facts, rename: rename) }
     }
 
-    private func rename() { s.shaping = false; s.see(tab.id); name = tab.name; naming = tab.id; typing = true }
+    private func rename() {
+        guard naming != tab.id else { return }
+        let open = s.shaping
+        s.shaping = false
+        s.see(tab.id)
+        // (the menu that is just closing would take the keys away again)
+        Task {
+            if open { try? await Task.sleep(for: .milliseconds(250)) }
+            (name, naming) = (tab.name, tab.id)
+            typing = true
+        }
+    }
     private func done() {
         guard naming == tab.id else { return }
         naming = nil
@@ -241,7 +265,7 @@ private struct SlotMenu: View {
             VStack(alignment: .leading, spacing: 4) {
                 PickRow(title: L("Resolution", "Rozlišení"), value: z?.side ?? 0, all: sides) { v in pick(v == 0 ? nil : v, z?.fps) }
                 PickRow(title: L("Frames per s", "Snímky za s"), value: z?.fps ?? 0, all: rates) { v in pick(z?.side, v == 0 ? nil : v) }
-                Text(L("What this timeline is exported in.", "V tomhle se tahle timeline exportuje.")).font(.small).foregroundStyle(Ink.faint).padding(.top, 1)
+                Text(L("The export begins with this.", "Export to nabídne jako výchozí.")).font(.small).foregroundStyle(Ink.faint).padding(.top, 1)
             }.padding(.horizontal, 10)
             line
             ListRow(icon: "pencil", name: L("Rename", "Přejmenovat"), note: "", on: false) { rename() }
@@ -263,10 +287,12 @@ private struct SlotMenu: View {
     }
     private var sides: [(Int, String)] {
         let auto = L("Automatic (\(byItself.short)p)", "Automaticky (\(byItself.short)p)")
-        return [(0, auto)] + VideoSize.sides.map { ($0, $0 == 2160 ? "2160p (4K)" : "\($0)p") }
+        var all: [Int] = VideoSize.sides
+        if let n = s.p.videoSize?.side, !all.contains(n) { all.append(n) }
+        return [(0, auto)] + all.sorted().map { ($0, $0 == 2160 ? "2160p (4K)" : "\($0)p") }
     }
     private var rates: [(Double, String)] {
-        let auto = s.p.duration > 0 ? L("As shot (\(ExportCard.rate(byItself.fps)))", "Jako záběry (\(ExportCard.rate(byItself.fps)))") : L("As shot", "Jako záběry")
+        let auto = facts != nil && s.p.duration > 0 ? L("As shot (\(ExportCard.rate(byItself.fps)))", "Jako záběry (\(ExportCard.rate(byItself.fps)))") : L("As shot", "Jako záběry")
         var all: [Double] = VideoSize.rates
         // (one that Claude or another version picked)
         if let f = s.p.videoSize?.fps, !all.contains(f) { all.append(f) }
