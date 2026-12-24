@@ -1116,7 +1116,9 @@ enum Mixing {
             var s = s
             let by = i.timelineStart - s.span.start
             s.name = i.name
-            s.before = 1
+            // (the volume from before the first mix, to go back to)
+            let was = p.autoMix?.sources.first { $0.id == i.id }
+            s.before = was?.before ?? i.volume
             s.span = TimeSpan(start: i.timelineStart, end: i.timelineEnd)
             s.speech = s.speech.map { TimeSpan(start: $0.start + by, end: $0.end + by) }
             // a short sentence is easily heard as a noise, the words in it say what it is
@@ -1131,7 +1133,8 @@ enum Mixing {
                 s.speech = s.speech.flatMap { x in (x.start...max(x.start, x.end)).within(places).map { TimeSpan(start: $0.lowerBound, end: $0.upperBound) } }
             }
             // the person's own word is what they said it is
-            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { s.category = .music }
+            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { (s.guessed, s.category) = (.music, .music) }
+            if let was, was.category != was.guessed { s.category = was.category }
             return s
         }
         state.sources = sources
