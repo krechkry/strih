@@ -217,14 +217,13 @@ enum SelfDrive {
             item.add(look)
             st.play()
             let began = CACurrentMediaTime()
-            var last = -1.0, seen = 0, gap = 0.0, before = began
+            var last = -1.0, seen: [(at: Double, shows: Double)] = []
             while CACurrentMediaTime() - began < long {
                 let t = look.itemTime(forHostTime: CACurrentMediaTime())
                 var at = CMTime.zero
                 if look.hasNewPixelBuffer(forItemTime: t), look.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: &at) != nil, at.seconds > last + 0.0005 {
-                    let now = CACurrentMediaTime()
-                    (gap, before, last) = (max(gap, now - before), now, at.seconds)
-                    seen += 1
+                    last = at.seconds
+                    seen.append((CACurrentMediaTime() - began, last))
                 }
                 try? await Task.sleep(for: .milliseconds(4))
             }
@@ -232,7 +231,11 @@ enum SelfDrive {
             item.remove(look)
             let stopped = CACurrentMediaTime()
             await st.rested()
-            log(String(format: "  played %.0f s: %d pictures of %d, longest wait %.0f ms, the exact one %.0f ms after the stop", long, seen, Int(long / st.frame), gap * 1000, (CACurrentMediaTime() - stopped) * 1000))
+            // (the player gets going first: smooth is what comes after the first half a second)
+            let on = seen.filter { $0.at > 0.5 }, gaps = zip(on.dropFirst(), on).map { ($0.at - $1.at) * 1000 }
+            let all = on.isEmpty ? 0 : Int(((on.last!.shows - on.first!.shows) / st.frame).rounded()) + 1
+            log(String(format: "  played: the first picture after %.0f ms, then %d of %d, waits over 80 ms: %@, the exact one %.0f ms after the stop", (seen.first?.at ?? 0) * 1000, on.count, all,
+                       gaps.filter { $0 > 80 }.map { String(Int($0)) }.joined(separator: " "), (CACurrentMediaTime() - stopped) * 1000))
         case "scrubs":   // "scrubs 40": the playhead goes that many places, one every 1/60 s, and how many pictures it drew
             guard let st = desk.session?.stage else { throw EditError("nothing to scrub") }
             var waits: [Double] = []

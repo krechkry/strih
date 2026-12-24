@@ -355,3 +355,16 @@ extension PlaybackBench {
         print("BENCH pictures in", out.path, mode)
     }
 }
+
+@MainActor
+extension PlaybackBench {
+    /// How the GPU's time grows with the picture: what a chip with fewer cores will need can be told from it.
+    func testQuickBySize() async throws {
+        guard ProcessInfo.processInfo.environment["BOMBOCUT_PLAY"] != nil else { throw XCTSkip("only when asked") }
+        let q = try XCTUnwrap(QuickMotion.shared), f = try await Self.pictures(try await Self.footage(3840, 2160, fps: 25), 8, width: 3840)
+        for (w, h) in [(960, 540), (1920, 1080), (3840, 2160)] {
+            for _ in 0..<60 { _ = q.blur(cur: f[4], prev: f[2], next: f[6], strength: 1, work: CGSize(width: w, height: h)) }
+            print(String(format: "BENCH quick at %dx%d: GPU %.2f ms", w, h, q.takes))
+        }
+    }
+}
