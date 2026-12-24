@@ -47,7 +47,8 @@ struct DocText {
         for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short)") }
         if let m = p.autoMix {
             let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
-            out.append("mixed for \(m.settings.target.rawValue)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\(p.mixIsOld ? " (the sound changed since)" : "")")
+            let some = m.part == nil ? "" : ", only a part of the video: \(p.mixed(by: m).map { doc.name($0.id) }.joined(separator: ", "))"
+            out.append("mixed for \(m.settings.target.rawValue)\(some)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\(p.mixIsOld ? " (the sound changed since)" : "")")
         }
         for (k, t) in p.captionTracks.enumerated() {
             out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines, size \(t.style.size.short3), y \(t.style.y.short), up to \(t.style.lines) rows of \(t.style.maxChars) letters. \" / \" is a new row")
@@ -123,6 +124,7 @@ struct DocText {
         case let .lowerThird(t): return "name \(n(t.new)) \"\(t.name)\(t.title.isEmpty ? "" : " / \(t.title)")\" at \(t.at.short) of \(n(t.clip)) for \(t.length.short) s"
         case .nameStyle: return "the look of all names"
         case let .range(id, a, b): return "\(n(id)) plays \(a.short)-\(b.short)"
+        case let .layer(new, over): return "adjustment layer \(n(new)) from \(over.from.short) of \(n(over.first)) to \(over.to.short) of \(n(over.last))"
         case let .filter(id, f): return "filter of \(n(id)): \(f?.id ?? "none")"
         case let .adjust(id, _): return "adjust \(n(id))"
         case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
@@ -134,11 +136,11 @@ struct DocText {
         case let .moveSound(id, c, at): return "\(n(id)) begins at \(at.short) of \(n(c))"
         case let .sound(id, s): return "\(n(id)) from \(s.from.short) for \(s.length.short) s, volume \(s.volume.short)"
         case let .deleteSound(id): return "delete sound \(n(id))"
-        case let .captions(p): return "captions (\(p.language))"
+        case let .captions(p): return "captions (\(p.language))" + (p.part.map { " from \($0.from.short) of \(n($0.first)) to \($0.to.short) of \(n($0.last))" } ?? "")
         case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
         case let .textStyle(id, _): return "style of \(n(id))"
         case let .placeText(id, x, y): return "\(n(id)) at x \(x.short), y \(y.short)"
-        case let .mix(m): return "mix for \(m.settings.target.rawValue)"
+        case let .mix(m): return "mix for \(m.settings.target.rawValue)" + (m.only.map { " of \($0.map(n).sorted().joined(separator: ", "))" } ?? "")
         case let .canvas(c): return "canvas \(c.label)"
         }
     }

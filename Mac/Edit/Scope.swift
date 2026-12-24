@@ -103,6 +103,86 @@ extension Project {
             || audio.contains { some.contains($0.id) && !$0.isOff && !$0.isRobo && $0.volume > 0.001 }
     }
 
+    // MARK: A look of a part
+
+    /// The adjustment layer that lies exactly over the stretch, over the whole picture.
+    func layer(over r: ClosedRange<Double>, but shut: Set<UUID> = []) -> Overlay? {
+        overlays.last { o in
+            guard o.isAdjustment, !o.isOff, o.area == nil, !shut.contains(o.id) else { return false }
+            return abs(o.start - r.lowerBound) < 0.02 && abs(o.end - r.upperBound) < 0.02
+        }
+    }
+    /// A look for a stretch goes on an adjustment layer exactly over it, so no clip has to be cut for it. Returns the one
+    /// that is there, or a new one with the id `new`.
+    @discardableResult
+    mutating func coat(_ r: ClosedRange<Double>, new: UUID, but shut: Set<UUID> = []) -> UUID {
+        if let o = layer(over: r, but: shut) { return o.id }
+        var o = Overlay(kind: .adjustment, start: r.lowerBound, duration: r.long)
+        o.id = new
+        placeUnderSigns(&o)
+        overlays.append(o)
+        return new
+    }
+    /// Over the footage, but under texts and stickers: a look on the clips themselves wouldn't change those either.
+    private mutating func placeUnderSigns(_ o: inout Overlay) {
+        normalizeOverlays()
+        let (a, b) = (o.start + 0.001, o.end - 0.001)
+        let busy = overlays.filter { $0.start < b && $0.end > a }
+        func isSign(_ x: Overlay) -> Bool { !x.isAdjustment && x.clip == nil && (!x.kind.isVideo || x.loop != nil) }
+        let low = busy.filter(isSign).compactMap(\.track).max(), pics = busy.filter { !isSign($0) }.compactMap(\.track).min() ?? .max
+        // (tracks with switches keep their numbers: there it goes on top, as any new layer)
+        guard let low, low < pics, tracks == nil else { return placeNewOverlay(&o) }
+        if pics == low + 1 {
+            for k in overlays.indices { if let t = overlays[k].track, t > low { overlays[k].track = t + 1 } }
+        }
+        o.track = low + 1
+    }
+
+    /// The stretch by the footage at its ends.
+    func named(_ r: ClosedRange<Double>) -> EditCommand.Stretch? {
+        let all = zip(clips, clipStarts).filter { $0.0.duration > 0 }
+        guard let a = all.last(where: { $0.1 <= r.lowerBound + 0.001 }) ?? all.first, let b = all.first(where: { $0.1 + $0.0.duration >= r.upperBound - 0.001 }) ?? all.last else { return nil }
+        func at(_ x: (Clip, Double), _ t: Double) -> Double { x.0.retime.source(atLocal: min(max(0, t - x.1), x.0.duration)) }
+        return .init(first: a.0.id, from: at(a, r.lowerBound), last: b.0.id, to: at(b, r.upperBound))
+    }
+    /// Where that is now.
+    func stretch(_ s: EditCommand.Stretch) throws -> ClosedRange<Double> {
+        func at(_ id: UUID, _ t: Double) throws -> Double {
+            guard let k = clips.firstIndex(where: { $0.id == id }) else { throw EditError("the clip at the edge of this part is not on the timeline any more") }
+            return clipStarts[k] + min(max(0, clips[k].retime.local(atSource: t)), clips[k].duration)
+        }
+        let a = try at(s.first, s.from), b = try at(s.last, s.to)
+        guard b - a > 0.05 else { throw EditError("nothing is left of this part") }
+        return a...b
+    }
+
+    // MARK: A mix of a part
+
+    /// What of the files is heard in the stretch.
+    func mixParts(in r: ClosedRange<Double>) -> [AutoMixPart] {
+        let some = things(in: r)
+        return AutoMixPart.merged(plays.filter { some.contains($0.id) }.map { p in
+            let a = p.source(max(0, r.lowerBound - p.start)), b = p.source(min(p.end, r.upperBound) - p.start)
+            return AutoMixPart(file: p.file, start: min(a, b), end: max(a, b))
+        })
+    }
+    /// Where these pieces are heard in one clip or sound now.
+    func heard(_ id: UUID, _ parts: [AutoMixPart]) -> [ClosedRange<Double>] {
+        guard let p = plays.first(where: { $0.id == id }) else { return [] }
+        return CaptionFit.merged(parts.filter { $0.file == p.file }.compactMap { x in
+            let a = max(x.start, p.span.lowerBound), b = min(x.end, p.span.upperBound)
+            guard b - a > 0.05 else { return nil }
+            let from = p.start + p.local(a), to = p.start + p.local(b)
+            return min(from, to)...max(from, to)
+        })
+    }
+    /// The sounds a mix is about.
+    func mixed(by m: AutoMixState) -> [AutoMixAnalyzer.Input] {
+        let all = AutoMixAnalyzer.inputs(self)
+        guard let parts = m.part else { return all }
+        return all.filter { !heard($0.id, parts).isEmpty }
+    }
+
     // MARK: Edited meanwhile
 
     /// Something that plays: which moment of its file is where on the timeline.
@@ -170,6 +250,14 @@ extension Project {
         }
         if let r = run, r.1 > r.0 { out.append(r.0...r.1) }
         return out
+    }
+}
+
+extension AutoMixPart {
+    static func merged(_ all: [AutoMixPart]) -> [AutoMixPart] {
+        Dictionary(grouping: all, by: \.file).sorted { $0.key < $1.key }.flatMap { f, some in
+            CaptionFit.merged(some.map { $0.start...max($0.start, $0.end) }).map { AutoMixPart(file: f, start: $0.lowerBound, end: $0.upperBound) }
+        }
     }
 }
 

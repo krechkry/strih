@@ -180,6 +180,7 @@ private struct LevelBar: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) { Text(Tool.mix.name); if s.p.autoMix != nil { Circle().fill(Ink.pick).frame(width: 5, height: 5) } }.font(.system(size: 12.5, weight: .medium))
+                if let r = s.part { Text(L("Only in the marked part, ", "Jen v označeném úseku, ") + r.long.length).font(.small).foregroundStyle(Ink.pick) }
                 Text(s.p.autoMix == nil ? L("Voices equally loud, music quieter under them.", "Hlasy stejně nahlas, hudba se pod nimi ztiší.") : L("Music goes down when someone talks.", "Když někdo mluví, hudba se ztiší.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -220,7 +221,7 @@ extension Session {
         Task { do { try await addSound(u, name: u.deletingPathExtension().lastPathComponent, music: nil) } catch { Desk.shared.say(inWords(error), bad: true) } }
     }
 
-    /// Music goes under the whole video, a sound to the playhead. `music` nil: by its length. `at`: where the hand let
+    /// Music goes under the whole video or the marked part, a sound to the playhead. `music` nil: by its length. `at`: where the hand let
     /// go of it, then it is as long as it is.
     func addSound(_ u: URL, name: String, music: Bool?, at: Double? = nil, lane: Int? = nil) async throws {
         let file = try await Files.bring(u)
@@ -229,29 +230,42 @@ extension Session {
         guard try await !asset.loadTracks(withMediaType: .audio).isEmpty else { throw EditError(L("There is no sound in it.", "Není v tom žádný zvuk.")) }
         let long = try await asset.load(.duration).seconds, music = music ?? (long > 20), end = p.duration
         let first = music && !p.audio.contains { !$0.isOff && $0.duration > 8 }
-        let t = stage.grid(at ?? (first ? 0 : stage.time))
+        let part = music && at == nil ? part : nil
+        let t = stage.grid(at ?? part?.lowerBound ?? (first ? 0 : stage.time)), to = part?.upperBound ?? end
         var a = AudioItem(file: file, name: name, sourceDuration: long, start: t, duration: long)
-        if music, at == nil, end > t + 1, long > end - t {
-            a.duration = end - t
+        if music, at == nil, to > t + (part == nil ? 1 : 0.1), long > to - t {
+            a.duration = to - t
             a.fadeOut = min(2, a.duration / 4)
         }
         // music under someone who talks starts quieter, "Level the sound" does the rest
         if music, p.footage.contains(where: { !$0.clip.isOff && !$0.clip.still && $0.clip.volume > 0.01 }) { a.volume = 0.35 }
         let new = a
-        if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.bringSounds([new], lane: lane) }) { picked = [new.id] }
+        if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.bringSounds([new], lane: lane) }) {
+            picked = [new.id]
+            if part != nil { Desk.shared.say(L("The music plays in the marked part.", "Hudba hraje v označeném úseku.")) }
+        }
     }
 
-    /// Listens to everything and sets the volumes: voices level and on top, music down under them.
+    /// Listens to everything, or to the marked part, and sets the volumes: voices level and on top, music down under them.
+    /// `how`: other settings for the mix that is there, those hold for all it was made for.
     func level(_ how: AutoMixSettings? = nil, off: Bool = false) {
         if off { change(L("Leveling off", "Vypnout vyrovnání")) { $0.autoMix = nil }; return }
         guard !leveling else { return }
         leveling = true
+        let p = p, r = how == nil ? part : nil, spoken = doc.spoken
         Task {
             defer { leveling = false }
             do {
-                let m = try await Mixing.measure(p, how ?? p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: doc.spoken)
-                change(L("Level the sound", "Vyrovnat zvuk"), still: true) { try $0.apply(.mix(m)) }
-            } catch { Desk.shared.say(error is EditError ? L("There is no sound to level yet.", "Zatím tu není zvuk, který by šel vyrovnat.") : inWords(error), bad: true) }
+                let m: AutoMixState = if let how, let old = p.autoMix { try await Mixing.again(p, old, how, spoken: spoken) }
+                    else if let r { try await Mixing.measure(p, p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken, in: r) }
+                    else { try await Mixing.measure(p, how ?? p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken) }
+                guard change(r == nil ? L("Level the sound", "Vyrovnat zvuk") : L("Level the marked part", "Vyrovnat označený úsek"), still: true, { try $0.apply(.mix(m)) }), r != nil else { return }
+                let n = Tongue.count(m.sources.count, ("clip or sound", "clips and sounds"), ("klip nebo zvuk", "klipy a zvuky", "klipů a zvuků"))
+                Desk.shared.say(L("Leveled only in the marked part: \(n). A volume always belongs to the whole clip.", "Vyrovnáno jen v označeném úseku: \(n). Hlasitost platí vždycky pro celý klip."))
+            } catch {
+                let none = r == nil ? L("There is no sound to level yet.", "Zatím tu není zvuk, který by šel vyrovnat.") : L("There is no sound to level in the marked part.", "V označeném úseku není zvuk, který by šel vyrovnat.")
+                Desk.shared.say(error is EditError ? none : inWords(error), bad: true)
+            }
         }
     }
 
@@ -259,7 +273,7 @@ extension Session {
     static func behind(_ p: Project) -> Set<UUID> { Set((p.autoMix?.sources ?? []).filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id)) }
 
     private static func ducks(_ p: Project, _ spoken: [Spoken]) async -> [AutoMixDuck]? {
-        guard let old = p.autoMix, let m = try? await Mixing.measure(p, old.settings, background: behind(p), spoken: spoken) else { return nil }
+        guard let old = p.autoMix, let m = try? await Mixing.again(p, old, spoken: spoken) else { return nil }
         return AutoMixPlan.ducks(m.sources, old.settings)
     }
 

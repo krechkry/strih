@@ -44,6 +44,9 @@ enum EditCommand: Codable, Equatable {
 
     /// Both ends at once: another part of the same footage.
     case range(clip: UUID, from: Double, to: Double)
+    /// An adjustment layer over a stretch of the timeline (nothing happens when one is there already). It wears a look like
+    /// a clip, so what follows (`filter`, `adjust`, `effects`) can name it.
+    case layer(new: UUID, over: Stretch)
     case filter(clip: UUID, LookFilter?)
     case adjust(clip: UUID, Effects)
     case effects(clip: UUID, [ClipFX])
@@ -89,8 +92,16 @@ enum EditCommand: Codable, Equatable {
         var words: [String: [Spoken.Word]]
         /// Only what is said in these clips (nil: everything that can be heard).
         var clips: Set<UUID>?
+        /// Only this stretch of the timeline (nil: all of it). Lines outside stay as they are.
+        var part: Stretch?
         /// The lines get their ids from this one.
         var seed: UUID
+    }
+
+    /// A stretch of the timeline, by the footage at its ends: it goes with it when something before it changes.
+    struct Stretch: Codable, Equatable {
+        var first: UUID, from: Double
+        var last: UUID, to: Double
     }
 
     enum Side: String, Codable { case start, end }

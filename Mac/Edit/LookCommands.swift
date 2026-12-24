@@ -14,18 +14,23 @@ extension Project {
             guard to - from >= 0.1 - 1e-9 else { throw EditError("the clip would be shorter than 0.1 s, delete it instead") }
             (clips[i].inPoint, clips[i].outPoint) = (max(0, from), min(to, clips[i].sourceDuration))
 
+        case let .layer(new, over):
+            guard !overlays.contains(where: { $0.id == new }) else { throw EditError("this layer is already there") }
+            coat(try stretch(over), new: new, but: Set(overlays.map(\.id)))
+
         case let .filter(id, f):
             if let f { try between(f.strength, 0, 1, "strength") }
-            clips[try clipAt(id)].filter = f
+            if let k = coatAt(id) { overlays[k].filter = f } else { clips[try clipAt(id)].filter = f }
 
         case let .adjust(id, e):
+            if let k = coatAt(id) { overlays[k].effects = e; break }
             let i = try clipAt(id)
             clips[i].effects = e
             for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.effects = e }
 
         case let .effects(id, list):
             guard Set(list.map(\.kind)).count == list.count else { throw EditError("a clip has each effect once") }
-            clips[try clipAt(id)].fxs = list
+            if let k = coatAt(id) { overlays[k].fxs = list } else { clips[try clipAt(id)].fxs = list }
 
         case let .frame(id, fill, t):
             let i = try clipAt(id)
@@ -64,9 +69,17 @@ extension Project {
         case let .sound(id, s): try settle(try soundAt(id), s)
         case let .deleteSound(id): audio.remove(at: try soundAt(id))
 
+        case let .captions(plan) where plan.part != nil:
+            // only a stretch: whole lines are made again, all the others stay as they are
+            let r = try stretch(plan.part!), old = captionTracks.first, made = plan.track(for: self)
+            var c = old ?? Captions(language: plan.language, words: [], cues: [], style: plan.style, templateID: plan.template)
+            guard !c.renew(made.words, in: [c.whole(r)], cuts: (made.cuts ?? []).filter { r.contains($0) }, seed: plan.seed).isEmpty else { throw EditError("nothing is said in this part, so there is nothing to caption") }
+            if captionTracks.isEmpty { captionTracks = [c] } else { captionTracks[0] = c }
+            activeCaption = 0
+
         case let .captions(plan):
             // only some clips: the lines of the others stay, and the new ones look like them
-            let spans = plan.clips.map { only in zip(clips, clipStarts).filter { only.contains($0.0.id) }.map { ($0.1, $0.1 + $0.0.duration) } } ?? [(0, .infinity)]
+            let spans = plan.clips.map { places(of: $0).map { ($0.lowerBound, $0.upperBound) } } ?? [(0, .infinity)]
             func stays(_ a: Double, _ b: Double) -> Bool { !spans.contains { (a + b) / 2 >= $0.0 && (a + b) / 2 < $0.1 } }
             let old = captionTracks.first, kept = old?.cues.filter { stays($0.start, $0.end) } ?? []
             var plan = plan
@@ -120,6 +133,9 @@ extension Project {
         return true
     }
 
+    /// An adjustment layer wears a look like a clip.
+    private func coatAt(_ id: UUID) -> Int? { overlays.firstIndex { $0.id == id && $0.isAdjustment } }
+
     private func soundAt(_ id: UUID) throws -> Int {
         guard let i = audio.firstIndex(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }
         return i
@@ -148,7 +164,14 @@ extension Project {
 
     /// Volumes and ducks from what was measured. Muted sounds stay muted.
     private mutating func mix(_ state: AutoMixState) {
-        var st = state, volumes = AutoMixPlan.volumes(st.sources, st.settings)
+        var st = state
+        // only a part: what was mixed before stays, the new levels fit in among it
+        if let only = st.only {
+            let there = Set(clips.map(\.id) + audio.map(\.id))
+            if let old = autoMix { st.sources = old.sources.filter { !only.contains($0.id) && there.contains($0.id) } + st.sources }
+            st.only = nil
+        }
+        var volumes = AutoMixPlan.volumes(st.sources, st.settings)
         // Music that mostly plays alone is the main thing there: as loud as the voice, and deeper under it when someone
         // talks (the plan for the phone keeps it 4 dB lower all the time).
         for s in st.sources where !s.isClip && s.category == .music {
@@ -157,6 +180,8 @@ extension Project {
         }
         let top = volumes.values.max() ?? 1
         if top > 1 { volumes = volumes.mapValues { $0 / top } }
+        let mine = volumes.filter { state.only?.contains($0.key) ?? true }
+        if st.part != nil { volumes = asLoud(mine, st.sources) } else { volumes = mine }
         for (id, v) in volumes {
             if let i = clips.firstIndex(where: { $0.id == id }), clips[i].volume > 0.001 { clips[i].volume = v }
             if let i = audio.firstIndex(where: { $0.id == id }), audio[i].volume > 0.001 { audio[i].volume = v }
@@ -165,10 +190,26 @@ extension Project {
         autoMix = st
     }
 
+    /// A mix of a part has no loudness of the whole video to reach: its voices get even around the loudness they had, so
+    /// the part doesn't come out quieter than what is next to it.
+    private func asLoud(_ new: [UUID: Double], _ sources: [AutoMixSource]) -> [UUID: Double] {
+        func now(_ id: UUID) -> Double { clips.first { $0.id == id }?.volume ?? audio.first { $0.id == id }?.volume ?? 1 }
+        let mine = sources.filter { new[$0.id] != nil && now($0.id) > 0.001 }, voices = mine.filter { $0.category == .dialogue }
+        var long = 0.0, off = 0.0
+        for s in voices.isEmpty ? mine : voices {
+            let l = max(0.1, s.span.end - s.span.start)
+            long += l
+            off += l * 20 * log10(now(s.id) / new[s.id]!)
+        }
+        guard long > 0, let top = new.values.max(), top > 0 else { return new }
+        let k = min(pow(10, off / long / 20), 4 / top)
+        return new.mapValues { $0 * k }
+    }
+
     /// The mix was measured on other sounds than those that play now.
     var mixIsOld: Bool {
         guard let m = autoMix else { return false }
-        let now = AutoMixAnalyzer.inputs(self)
+        let now = mixed(by: m)
         return now.count != m.sources.count || !now.allSatisfy { i in
             m.sources.contains { $0.id == i.id && abs($0.span.start - i.timelineStart) < 0.01 && abs($0.span.end - i.timelineEnd) < 0.01 }
         }
@@ -190,6 +231,27 @@ extension EditCommand.CaptionPlan {
                 let a = max(x.from, c.inPoint), b = min(x.to, c.outPoint)
                 guard b - a > (x.to - x.from) * 0.5 else { continue }
                 said.append(CaptionWord(text: x.text, start: start + r.local(atSource: a), end: start + r.local(atSource: b)))
+            }
+        }
+        // a voice on a track of its own, and clips over the first track
+        let A = p.canvas.aspect, muted = Set(p.audio.filter { $0.isOff || $0.volume <= 0.001 || $0.reverse != nil }.map(\.id))
+        for o in p.overlays where o.kind.isVideo && !o.isOff && o.volume > 0.001 && clips?.contains(o.id) ?? true {
+            guard let c = o.asClip(canvas: A), c.reversed == nil, let w = words[c.mediaFile] else { continue }
+            let r = c.retime
+            hear(w, c.inPoint, c.outPoint) { o.start + r.local(atSource: $0) }
+        }
+        for a in p.audio where !muted.contains(a.id) && clips?.contains(a.id) ?? true {
+            guard let w = words[a.file] else { continue }
+            hear(w, a.inPoint, a.inPoint + a.duration * a.speed) { a.start + ($0 - a.inPoint) / a.speed }
+        }
+        /// (the same thing heard twice at once is one voice)
+        func hear(_ w: [Spoken.Word], _ from: Double, _ to: Double, _ at: (Double) -> Double) {
+            let there = said
+            for x in w {
+                let a = max(x.from, from), b = min(x.to, to)
+                guard b - a > (x.to - x.from) * 0.5 else { continue }
+                let n = CaptionWord(text: x.text, start: at(a), end: at(b))
+                if !there.contains(where: { abs($0.start - n.start) < 0.1 && $0.text == n.text }) { said.append(n) }
             }
         }
         said.sort { $0.start < $1.start }

@@ -535,7 +535,7 @@ final class Assistant {
         guard base > 0, base <= doc.rev else { throw EditError("the project is at revision \(doc.rev), there is no \(base). Look at it again") }
         let title = args["title"] as? String ?? "Edit", waits = propose || a.trust == .ask || a.trust == .clear
         let input: EditInput
-        do { input = try await EditInput.read(list, doc, why: waits) } catch { throw EditError("nothing was \(waits ? "proposed" : "done"). " + ((error as? EditError)?.text ?? "\(error)")) }
+        do { input = try await EditInput.read(list, doc, marked: InHand.now(id, store)?.marked, why: waits) } catch { throw EditError("nothing was \(waits ? "proposed" : "done"). " + ((error as? EditError)?.text ?? "\(error)")) }
 
         if waits, !(doc.versionBy == client && a.trust == .version) {
             let edits = input.steps.map { (why: $0.why, command: $0.command) }

@@ -190,4 +190,146 @@ final class ScopeTests: XCTestCase {
         XCTAssertEqual(words[4].start, 10 + 4.2 / 2, accuracy: 0.05)
         XCTAssertEqual(places.first?.upperBound ?? 0, 15, accuracy: 0.05)
     }
+
+    // MARK: A look of a part
+
+    func testALookOverAPart() {
+        var p = EditTests.doc().project
+        let title = p.overlays[0].id, new = UUID(), clips = p.clips
+        XCTAssertEqual(p.coat(11...14, new: new), new)
+        let o = p.overlays.first { $0.id == new }!
+        XCTAssertEqual([o.start, o.end], [11, 14])
+        XCTAssertEqual(p.clips, clips, "no clip is cut")
+        // under the title: a look on the clips themselves wouldn't change it either
+        XCTAssertGreaterThan(o.track!, p.overlays.first { $0.id == title }!.track!)
+        // the same part again is the same layer, another part another one
+        XCTAssertEqual(p.coat(11...14, new: UUID()), new)
+        let other = UUID()
+        XCTAssertEqual(p.coat(11...15, new: other), other)
+        XCTAssertEqual(p.overlays.count, 3)
+    }
+
+    /// The stretch goes with its footage when something before it changes.
+    func testAPartByItsFootage() throws {
+        var p = EditTests.doc().project
+        let s = p.named(12...24)!
+        XCTAssertEqual(try p.stretch(s), 12...24)
+        p.clips[0].speed = 2
+        XCTAssertEqual(try p.stretch(s).lowerBound, 7, accuracy: 0.01)
+        XCTAssertEqual(try p.stretch(s).upperBound, 19, accuracy: 0.01)
+        p.clips.removeLast()
+        XCTAssertThrowsError(try p.stretch(s))
+    }
+
+    // MARK: What Claude does
+
+    @MainActor
+    private func edit(_ d: inout ProjectDoc, _ list: [[String: Any]], marked: ClosedRange<Double>? = nil) async throws -> [String] {
+        let i = try await EditInput.read(list, d, marked: marked, why: false)
+        try d.perform(i.steps.map(\.command), what: "x")
+        return i.notes
+    }
+
+    @MainActor
+    func testClaudeKeepsToTheMarkedPart() async throws {
+        var d = EditTests.doc()
+        let c = d.project.clips.map(\.id)
+        var notes = try await edit(&d, [["do": "volume", "clip": "all", "to": 0.5]], marked: 12...18)
+        XCTAssertEqual(d.project.clips.map(\.volume), [1, 0.5, 1])
+        XCTAssertTrue(notes.contains { $0.contains("marked") }, "\(notes)")
+        // the whole video when it is said, and a named clip is what was meant
+        notes = try await edit(&d, [["do": "volume", "clip": "all", "to": 0.7, "part": "all"], ["do": "volume", "clip": d.name(c[2]), "to": 0.2]], marked: 12...18)
+        XCTAssertEqual(d.project.clips.map(\.volume), [0.7, 0.7, 0.2])
+        XCTAssertTrue(notes.isEmpty, "\(notes)")
+        // only the cuts inside get a transition
+        _ = try await edit(&d, [["do": "transition", "clip": "all", "kind": "fade"]], marked: 5...15)
+        XCTAssertEqual(d.project.clips.map { $0.cut != nil }, [false, true, false])
+        // another part than the marked one
+        _ = try await edit(&d, [["do": "volume", "clip": "all", "to": 1, "part": [21, 29]]], marked: 12...18)
+        XCTAssertEqual(d.project.clips.map(\.volume), [0.7, 0.7, 1])
+        do { _ = try await edit(&d, [["do": "volume", "clip": "all", "to": 1, "part": "marked"]]); XCTFail("nothing is marked") } catch {}
+    }
+
+    @MainActor
+    func testClaudePutsALookOverAPart() async throws {
+        var d = EditTests.doc()
+        let was = d.project
+        _ = try await edit(&d, [["do": "adjust", "clip": "all", "set": ["exposure": 0.1]]], marked: 12...18)
+        let o = d.project.overlays.first { $0.isAdjustment }
+        XCTAssertEqual(o.map { [$0.start, $0.end] }, [12, 18])
+        XCTAssertEqual(d.project.clips, was.clips)
+        // the same place again: the same layer
+        _ = try await edit(&d, [["do": "adjust", "set": ["contrast": 1.2]]], marked: 12...18)
+        XCTAssertEqual(d.project.overlays.filter(\.isAdjustment).count, 1)
+        XCTAssertNotEqual(d.project.overlays.first { $0.isAdjustment }?.effects, o?.effects)
+        try d.undo()
+        try d.undo()
+        XCTAssertEqual(d.project.overlays, was.overlays)
+    }
+
+    /// Captions of a part from what is known of the footage, and lines outside to the letter.
+    @MainActor
+    func testClaudeCaptionsAPart() throws {
+        var d = EditTests.doc()
+        let was = d.project.captionTracks[0]
+        let words = Dictionary(uniqueKeysWithValues: ["a.mov", "b.mov"].map { m in
+            (m, (0..<40).map { Spoken.Word(text: "\(m.prefix(1))\($0)", from: Double($0) + 0.2, to: Double($0) + 0.8) })
+        })
+        func plan(_ r: ClosedRange<Double>) -> EditCommand { .captions(.init(language: "cs", style: CaptionStyle(), template: nil, words: words, clips: nil, part: d.project.named(r), seed: UUID())) }
+        try d.perform([plan(10...20)], what: "x")
+        let c = d.project.captionTracks[0]
+        clean(c)
+        XCTAssertEqual(c.words.map(\.text), (0..<30).map { 10..<20 ~= $0 ? "b\($0 - 5)" : "slovo\($0)" })
+        for q in was.cues where q.end < 10 || q.start > 20 { XCTAssertTrue(c.cues.contains(q)) }
+        try d.undo()
+        XCTAssertEqual(d.project.captionTracks[0], was)
+    }
+
+    /// A voice taken out onto a track of its own is heard there, and once.
+    func testCaptionsOfASoundOnItsOwn() {
+        var p = EditTests.doc().project
+        p.clips[1].volume = 0
+        p.audio.append(AudioItem(file: "b.mov", name: "hlas", sourceDuration: 40, start: 10, duration: 5))
+        p.audio[1].inPoint = 5
+        p.audio[1].speed = 2
+        let words = ["b.mov": (0..<40).map { Spoken.Word(text: "b\($0)", from: Double($0) + 0.2, to: Double($0) + 0.8) }]
+        let t = EditCommand.CaptionPlan(language: "cs", style: CaptionStyle(), template: nil, words: words, clips: nil, part: nil, seed: UUID()).track(for: p)
+        XCTAssertEqual(t.words.map(\.text), (5..<15).map { "b\($0)" })
+        XCTAssertEqual(t.words[2].start, 10 + 2.2 / 2, accuracy: 0.001)
+        p.clips[1].volume = 1
+        p.audio[1].speed = 1
+        let twice = EditCommand.CaptionPlan(language: "cs", style: CaptionStyle(), template: nil, words: words, clips: nil, part: nil, seed: UUID()).track(for: p)
+        XCTAssertEqual(twice.words.count, 10, "heard twice at once is one voice")
+    }
+
+    // MARK: A mix of a part
+
+    func testMixOfAPart() throws {
+        var d = EditTests.doc()
+        let c = d.project.clips.map(\.id), song = d.project.audio[0].id
+        func source(_ id: UUID, clip: Bool, _ k: MixCategory, _ a: Double, _ b: Double, _ lufs: Double) -> AutoMixSource {
+            AutoMixSource(id: id, isClip: clip, name: "", guessed: k, category: k, lufs: lufs, speechLUFS: lufs, peakLUFS: lufs, span: TimeSpan(start: a, end: b), speech: k == .dialogue ? [TimeSpan(start: a, end: b)] : [], before: 1)
+        }
+        var set = AutoMixSettings()
+        set.duckDB = 12
+        // the voice of the second clip only, with the music that lies there too
+        var m = AutoMixState(settings: set, sources: [source(c[1], clip: true, .dialogue, 10, 20, -30), source(song, clip: false, .music, 0, 30, -14)])
+        m.part = d.project.mixParts(in: 12...18)
+        m.only = [c[1], song]
+        try d.perform([.volume(clip: c[0], to: 0.8), .mix(m)], what: "x")
+        let p = d.project
+        XCTAssertEqual(p.clips[0].volume, 0.8, "what lies outside stays")
+        XCTAssertEqual(p.clips[2].volume, 1)
+        XCTAssertEqual(p.clips[1].volume, 1, accuracy: 0.001, "one voice alone keeps the loudness it had")
+        XCTAssertLessThan(p.audio[0].volume, 0.5, "the music fits under it")
+        XCTAssertNotNil(p.autoMix?.part)
+        XCTAssertNil(p.autoMix?.only)
+        XCTAssertFalse(p.mixIsOld)
+        XCTAssertEqual(p.heard(c[1], p.autoMix!.part!), [12...18])
+        XCTAssertEqual(p.heard(c[0], p.autoMix!.part!), [])
+        // the measured part stays with its footage
+        var q = p
+        q.clips[0].speed = 2
+        XCTAssertEqual(q.heard(c[1], m.part!)[0].lowerBound, 7, accuracy: 0.01)
+    }
 }
