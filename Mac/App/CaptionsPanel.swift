@@ -23,6 +23,7 @@ struct CaptionsPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background { NowLine(s: s, now: $now) }
+        .modifier(TranslateHost(s: s))
     }
 
     // MARK: Nothing yet
@@ -54,7 +55,7 @@ struct CaptionsPanel: View {
             Text(why).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             LanguageRow(s: s)
             HStack {
-                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s, s.words.scope) }.buttonStyle(Main())
+                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s, s.words.scope, fresh: s.words.fresh) }.buttonStyle(Main())
                 Button(L("Close", "Zavřít")) { s.words.later() }.buttonStyle(Plain())
             }
         }.padding(16)
@@ -69,9 +70,8 @@ struct CaptionsPanel: View {
                 if way == .fix { about(c) } else {
                     Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
-                if s.p.captionTracks.count > 1 {
-                    Choice(pick: Binding { min(s.track, s.p.captionTracks.count - 1) } set: { s.track = $0; s.picked = [] }, all: s.p.captionTracks.indices.map { ($0, CaptionLanguage.item(s.p.captionTracks[$0].language)?.name ?? "\($0 + 1)") })
-                }
+                CaptionTracksRow(s: s)
+                TranslateLine(s: s)
                 if finding, way == .fix { FindBar(s: s) { finding = false } }
             }.padding(.horizontal, 12).padding(.bottom, 8)
             if way == .fix { lines(c) } else { cut }
@@ -161,7 +161,7 @@ struct CaptionsPanel: View {
                     }
                 }
                 Divider()
-                Button(L("Load SRT…", "Nahrát SRT…")) { s.loadSRT() }
+                Menu(L("Load SRT", "Nahrát SRT")) { LoadSRTItems(s: s) }
                 Divider()
                 Button(L("Pick clips from the interview…", "Vybrat klipy z rozhovoru…")) { Desk.shared.talkInstead() }
                 Divider()
@@ -244,7 +244,10 @@ private struct LineRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(q.start.clock).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(now ? Ink.pick : Ink.faint).frame(width: 34, alignment: .trailing)
-            LineText(q: q, off: q.disabled == true, does: { act($0) }).alignmentGuide(.firstTextBaseline) { _ in 13 }
+            VStack(alignment: .leading, spacing: 5) {
+                LineText(q: q, off: q.disabled == true, does: { act($0) })
+                if picked, s.captions?.style.stacked == true, !q.words.isEmpty { BigWords(s: s, q: q) }
+            }.alignmentGuide(.firstTextBaseline) { _ in 13 }
         }
         .padding(.horizontal, 8).padding(.vertical, 7)
         // the click beside the text; one over all of it would take the text its mouse
@@ -255,6 +258,7 @@ private struct LineRow: View {
             Button(L("Break it at the playhead", "Rozdělit na playheadu")) { s.words(L("Break a line", "Rozdělit titulek")) { [t = s.stage.time] in $0.splitCue(q.id, at: t) } }.disabled(!(s.stage.time > q.start && s.stage.time < q.end))
             Button(L("Join with the line before", "Spojit s předchozím")) { _ = s.joinLine(q.id) }
             Button(q.disabled == true ? L("Show the line", "Zapnout titulek") : L("Hide the line", "Vypnout titulek")) { let off = q.disabled == true; s.words(L("Hide a line", "Vypnout titulek")) { c in if let k = c.cues.firstIndex(where: { $0.id == q.id }) { c.cues[k].disabled = off ? nil : true } } }
+            Button(L("Listen to it again", "Poslechnout znovu")) { s.words.again(s, q) }.disabled(!WordsJob.isReady || s.words.runs || s.work != nil)
             Divider()
             Button(L("Delete the line", "Smazat titulek")) { s.dropLine(q.id) }
         }
@@ -442,7 +446,9 @@ extension Session {
         guard let c = captions else { return }
         let o = NSSavePanel(), r = part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) }
         if part != nil { o.message = L("Only the marked part. Times start at zero, as in the exported part.", "Jen označený úsek. Časy začínají od nuly, stejně jako vyexportovaný úsek.") }
-        o.nameFieldStringValue = (srt ? CaptionExport.fileName(project: p.name) : p.name + ".txt")
+        // (of more tracks each has its language in the name)
+        let k = min(track, max(0, p.captionTracks.count - 1)), lang = p.captionTracks.count > 1 ? p.captionName(k) : nil
+        o.nameFieldStringValue = srt ? CaptionExport.fileName(project: p.name, language: lang) : p.name + (lang.map { " " + $0 } ?? "") + ".txt"
         o.allowedContentTypes = srt ? [UTType(filenameExtension: "srt") ?? .plainText] : [.plainText]
         guard o.runModal() == .OK, let u = o.url else { return }
         do {
@@ -450,23 +456,45 @@ extension Session {
             Desk.shared.say(L("Saved: \(u.lastPathComponent)", "Uloženo: \(u.lastPathComponent)"))
         } catch { Desk.shared.say(inWords(error), bad: true) }
     }
-    func loadSRT() {
+    /// Where the lines of a file go when there are captions already.
+    enum Loads { case instead, more, fresh }
+
+    func loadSRT(_ how: Loads = .instead) {
         let o = NSOpenPanel()
         o.allowedContentTypes = ["srt", "vtt"].compactMap { UTType(filenameExtension: $0) } + [.plainText]
         guard o.runModal() == .OK, let u = o.url else { return }
-        loadSRT(u)
+        loadSRT(u, how)
     }
-    func loadSRT(_ u: URL) {
+    func loadSRT(_ u: URL, _ how: Loads = .instead) {
         guard p.duration > 0.1 else { return Desk.shared.say(L("Put the footage into the video first, then the captions.", "Nejdřív dej do videa záběr, potom titulky."), bad: true) }
         do {
-            let lines = try CaptionImport.read(u), t = Styles.last, language = CaptionImport.guessLanguage(lines) ?? words.language, k = track, seed = UUID()
+            let lines = try CaptionImport.read(u), t = how == .fresh ? WordsJob.other(than: p) : Styles.last, seed = UUID(), had = p.captionTracks.count
+            let k = how == .fresh ? Int.max : min(track, max(0, had - 1)), language = CaptionImport.guessLanguage(lines) ?? (how == .fresh ? nil : captions?.language) ?? words.language
             let ok = change(L("Captions from a file", "Titulky ze souboru"), still: true) { p in
                 let old = p.captionTracks.indices.contains(k) ? p.captionTracks[k] : nil
-                var c = try CaptionImport.captions(lines, language: language, style: old?.style ?? CaptionPrefs.forNewTrack(t.style, canvas: p.canvas), templateID: old?.templateID ?? t.id, duration: max(p.duration, 0.1))
+                if how == .more, let old {
+                    var c = old
+                    c.keepingIDs { c in if let n = try? CaptionImport.adding(lines, to: c, duration: max(p.duration, 0.1)) { c = n } }
+                    p.captionTracks[k] = c
+                    return
+                }
+                var style = old?.style ?? CaptionPrefs.forNewTrack(t.style, canvas: p.canvas)
+                if old == nil, let a = p.captionTracks.last?.style, abs(a.y - style.y) < 0.12 { style.y = Translating.above(a) }
+                var c = try CaptionImport.captions(lines, language: language, style: style, templateID: old?.templateID ?? t.id, duration: max(p.duration, 0.1))
+                c.disabled = old?.disabled
                 for n in c.cues.indices { c.cues[n].id = .made(from: seed.uuidString, "line", String(n)) }
-                if old != nil { p.captionTracks[k] = c } else { p.captionTracks.append(c) }
+                p.lay(c, at: old == nil ? nil : k)
             }
-            if ok { tab = .captions; Desk.shared.say(L("Loaded \(Tongue.count(lines.count, ("line", "lines"), ("", "", ""))).", "Nahráno: \(Tongue.count(lines.count, ("", ""), ("titulek", "titulky", "titulků"))).")) }
+            guard ok else { return }
+            tab = .captions
+            if how == .fresh { track = p.captionTracks.count - 1 }
+            let n = Tongue.count(lines.count, ("line", "lines"), ("titulek", "titulky", "titulků"))
+            let what = switch how {
+            case .instead: had > 0 ? L(" The old ones are gone, one step back returns them.", " Ty původní nahradily, krok zpět je vrátí.") : ""
+            case .more: L(" Added to the ones that were there.", " Přibyly k těm, co tu byly.")
+            case .fresh: had > 0 ? L(" They have a track of their own.", " Mají vlastní stopu.") : ""
+            }
+            Desk.shared.say(L("Loaded: \(n).", "Nahráno: \(n).") + what)
         } catch { Desk.shared.say(inWords(error), bad: true) }
     }
 }

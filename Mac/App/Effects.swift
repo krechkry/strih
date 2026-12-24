@@ -119,9 +119,10 @@ extension Session {
 
     /// On, or off when all of them have it.
     func effect(_ k: FXKind, on: Set<UUID>? = nil) {
-        let r = on == nil ? coat : nil, layer = r == nil ? nil : coatLayer
-        let ids = on ?? layer.map { [$0.id] } ?? (r == nil ? aimed : [])
+        let text = on == nil ? lettered : [], r = on == nil && text.isEmpty ? coat : nil, layer = r == nil ? nil : coatLayer
+        let ids = on ?? layer.map { [$0.id] } ?? (r == nil ? text.isEmpty ? aimed : text : [])
         guard !ids.isEmpty || r != nil else { return }
+        guard on != nil || fits(k) else { return Desk.shared.say(L("\(loc(k.name)) doesn't work on this.", "\(loc(k.name)) na tomhle nefunguje."), bad: true) }
         let has = !ids.isEmpty && p.looks(ids).allSatisfy { $0.fxs.contains { $0.kind == k } }, new = k.isCensorOfFaces(ClipFX.remembered(k))
         if has { return undress(ids, L("Effect off", "Efekt pryč")) { $0.fxs.removeAll { $0.kind == k } } }
         let what = L("Effect \(loc(k.name))", "Efekt \(loc(k.name))"), put: (inout Looks) -> Void = { x in if !x.fxs.contains(where: { $0.kind == k }) { x.fxs.append(new) } }

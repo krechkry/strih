@@ -294,3 +294,33 @@ extension AudioItem {
     /// (a robo song carries the grid of the project, that stays on the iPhone)
     var canSlip: Bool { !isRobo && sourceDuration - duration * speed > 0.05 }
 }
+
+// MARK: - Pivot and AutoZoom
+
+extension Project {
+    /// Its placement with the pivot elsewhere and the picture where it was.
+    func pivoted(_ l: Looks, _ x: Double, _ y: Double) -> ClipTransform {
+        let A = canvas.aspect, size = CGSize(width: 1000 * A, height: 1000)
+        let b: CGSize = clipAnywhere(l.id).map { c in let f = c.baseFraction(canvasAspect: A); return CGSize(width: f.width * size.width, height: f.height * size.height) }
+            ?? overlays.first { $0.id == l.id }.map { OverlayRenderer.shared.baseSize($0, canvas: size, canvasAspect: A) } ?? size
+        // (o' = o + (L - I)(a' - a): the offset makes up for the pivot that moved)
+        var t = l.transform
+        let was = t.anchorPoint(b.width, b.height), turned = CGAffineTransform(scaleX: t.scale * t.stretchX, y: t.scale * t.stretchY).concatenating(CGAffineTransform(rotationAngle: t.rotation))
+        (t.anchorX, t.anchorY) = (x, y)
+        let now = t.anchorPoint(b.width, b.height), d = CGPoint(x: now.x - was.x, y: now.y - was.y), ld = d.applying(turned)
+        t.x += Double((ld.x - d.x) / size.width)
+        t.y += Double((ld.y - d.y) / size.height)
+        return t
+    }
+}
+
+extension AutoZoom {
+    /// The other way round: the two frames change places.
+    func turned(closer: Bool) -> AutoZoom {
+        guard (end.zoom >= start.zoom) != closer || abs(end.zoom - start.zoom) < 0.01 else { return self }
+        var n = self
+        swap(&n.start, &n.end)
+        if abs(n.end.zoom - n.start.zoom) < 0.01 { if closer { n.end.zoom = min(4, n.start.zoom * 1.2) } else { n.start.zoom = min(4, n.end.zoom * 1.2) } }
+        return n
+    }
+}

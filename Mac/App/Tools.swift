@@ -32,7 +32,7 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 enum Tool: String, CaseIterable {
     // (written in the order they stand in, inside a group the same as on the iPhone)
     case split, merge, slip, speed, duplicate, stack, openStack, unstack
-    case text, gifs, words, style, captions
+    case text, nameTag, gifs, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, area, track, fill, shape, keyframes
     case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
@@ -60,6 +60,7 @@ enum Tool: String, CaseIterable {
         case .reverse: "Reverse"
         case .copyOver: "Copy as overlay"
         case .text: "Text"
+        case .nameTag: "Name"
         case .words: "Edit text"
         case .style: "Style"
         case .captions: "Captions"
@@ -97,6 +98,7 @@ enum Tool: String, CaseIterable {
     var name: String {
         switch self {
         case .copyOver: L("Copy above", "Kopie nad klip")
+        case .nameTag: L("Name tag", "Jmenovka")
         case .adjust: L("Colors", "Barvy")
         case .layer: L("Adjustment layer", "Vrstva úprav")
         default: loc(english)
@@ -124,6 +126,7 @@ enum Tool: String, CaseIterable {
         case .reverse: "backward"
         case .copyOver: "square.on.square.dashed"
         case .text: "textformat"
+        case .nameTag: "person.text.rectangle"
         case .words: "text.cursor"
         case .style: "paintbrush"
         case .captions: "captions.bubble"
@@ -159,7 +162,7 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split, .merge, .slip, .speed, .duplicate, .stack, .openStack, .unstack: .cut
         case .freeze, .reverse, .copyOver: .rare
-        case .text, .gifs, .words, .style, .captions: .text
+        case .text, .nameTag, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .area, .track, .shape, .keyframes: .frame
         case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .tempo, .mix: .sound
@@ -193,6 +196,7 @@ enum Tool: String, CaseIterable {
         case .reverse: L("The clip plays from its end to its start, without sound", "Klip hraje od konce k začátku, bez zvuku")
         case .copyOver: L("The same shot once more on a track above, without sound", "Ten samý záběr ještě jednou o stopu výš, bez zvuku")
         case .text: L("A text in the picture, at the playhead", "Text do obrazu, na playhead")
+        case .nameTag: L("Somebody's name and who they are, over the picture", "Kdo to mluví: jméno a pod ním funkce, přes obraz")
         case .words: L("Rewrite what it says", "Přepsat, co v něm stojí")
         case .style: L("Font, colors, outline, movement", "Písmo, barvy, obrys, pohyb")
         case .captions: L("Captions from what is said", "Titulky z toho, co kdo říká")
@@ -241,6 +245,7 @@ enum Tool: String, CaseIterable {
         case .reverse: "backwards rewind zpet obratit"
         case .copyOver: "overlay layer prekryti vrstva"
         case .text: "title caption napis nadpis popisek pismo"
+        case .nameTag: "lower third jmeno prijmeni funkce titul popisek name caption kdo to je"
         case .words: "napis prepsat"
         case .style: "font color outline pismo barva obrys animace"
         case .captions: "subtitles transcribe srt prepis rec"
@@ -339,13 +344,13 @@ extension Session {
             if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
             return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom] + (canFollow ? [.track] : []) + [.fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
-        case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .off, .trash]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .off, .trash]
         case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
         case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.speed, .duplicate, .text, .captions, .speech, .volume, .fades, .beats, .reverse, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
-        case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library, .voice, .tempo] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
+        case .none: return [.split, .text, .nameTag, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library, .voice, .tempo] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
         }
     }
     func clipTools(_ some: [Clip]) -> [Tool] {
@@ -362,7 +367,7 @@ extension Session {
         let n = p.footage.count, clips = some ?? pickedClips
         return switch t {
         case .addSound, .library, .shape, .back, .gifs: true
-        case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
+        case .captions, .text, .nameTag: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
         case .stack: whyNoStack == nil
         case .soundOut where kind == .stack: stackedClips.contains { !$0.still && $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
@@ -436,6 +441,7 @@ extension Session {
         case .reverse: if kind == .sounds { turnSounds(picked) } else { reverse() }
         case .copyOver: copyOver()
         case .text: addText(); textPage = .text
+        case .nameTag: addName()
         case .layer: addLayer()
         case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve && c.reversed == nil { splitSound(c.id) }
         case .addSound: chooseSound()

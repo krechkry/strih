@@ -158,6 +158,9 @@ final class Session {
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
+    /// Captions being put into another language.
+    let translating = TranslateJob()
+    var wantsTranslate = false
     /// Cameras and microphones of a podcast being lined up.
     let cameras = RigJob()
     let switching = SwitchJob()
@@ -176,6 +179,8 @@ final class Session {
     var adding = false
     /// Safe zones of the networks over the picture.
     var guides = false
+    /// Lines to compose by were changed (Guides.swift).
+    var gridsSeen = 0
     /// The caption track in the panel.
     var track = 0
     /// The captions show as a text, what is deleted there leaves the video.
@@ -306,6 +311,7 @@ final class Session {
 
     func close() {
         words.cancel()
+        translating.cancel()
         cameras.cancel()
         switching.cancel()
         if keeping != nil { keepShots() }

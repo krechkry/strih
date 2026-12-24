@@ -20,7 +20,7 @@ struct LooksPart: View {
     var body: some View {
         let c = clips.first { $0.id == one.id }, layer = c == nil ? s.p.overlays.first { $0.id == one.id } : nil
         let many = s.pickedWords
-        Head(title: s.pickedStack != nil ? L("Stack", "Skupina") : many != nil || all.count > 1 ? many?.title ?? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? L("Adjustment layer", "Vrstva úprav") : layer?.kind.isSticker == true ? loc(layer!.title) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
+        Head(title: s.pickedStack != nil ? L("Stack", "Skupina") : many != nil || all.count > 1 ? many?.title ?? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? L("Adjustment layer", "Vrstva úprav") : layer?.isText == true ? loc("Text") : layer?.kind.isSticker == true ? loc(layer!.title) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
              note: s.picksLayer && all.count == 1 ? (layer?.duration ?? 0).secs + ", " + L("changes everything under it", "mění všechno, co je pod ní") : many != nil || all.count > 1 ? (many.map { $0.note.isEmpty ? "" : $0.note + ". " } ?? "") + L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? s.p.stackLength(one.id) ?? 0).secs + ", " + s.p.trackName(s.p.overlayLanes[one.id] ?? 1), s: s, ids: ids)
         PageTabs(s: s)
         let page = s.shownPage
@@ -42,6 +42,7 @@ struct LooksPart: View {
     @ViewBuilder private func place(_ layer: Overlay?) -> some View {
         if s.kind == .stack { StackPart(s: s, all: s.pickedStacks) }
         picture(layer != nil)
+        if s.kind != .mixed { TransformMore(s: s, all: all, live: live, set: set) }
         if !s.picksDrawn, s.kind != .mixed { CropPart(s: s, one: one, ids: ids, live: live, set: set) }
         if s.has(.zoom) { zoom }
         if all.count == 1 { FollowPart(s: s, id: one.id) }
@@ -58,8 +59,7 @@ struct LooksPart: View {
             let cuts = clips.filter { $0.cut != nil }
             if let cut = cuts.first?.cut { TransitionRows(s: s, ids: cuts.map(\.id), cut: cut, some: onSome(cuts.count, of: all.count)) }
             if s.isOn(.filters) { filter(having { $0.filter != nil }) }
-            if all.count == 1, one.fxs.count > 1 { EffectOrder(s: s, all: one.fxs, set: set) }
-            ForEach(effects, id: \.kind) { effect($0) }
+            EffectsPart(s: s, all: all, live: live, set: set)
             if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }
             if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, some: some { $0.key != nil }, over: over, live: live, set: set) }
             if s.has(.blur) { if s.kind == .stack { StackBlurPart(s: s, all: s.pickedStacks) } else { motionBlur } }
@@ -67,8 +67,6 @@ struct LooksPart: View {
         }
         if s.picksLayer, let id = s.keyed { KeysPart(s: s, id: id) }
     }
-    /// Every kind once, as it is on the first that has it.
-    private var effects: [ClipFX] { var seen: Set<FXKind> = []; return all.flatMap(\.fxs).filter { seen.insert($0.kind).inserted } }
 
     private func picture(_ over: Bool) -> some View {
         let t = one.transform, plain = s.usual(one.id)
@@ -110,10 +108,9 @@ struct LooksPart: View {
 
     /// A slow move closer or away over the whole length.
     private var zoom: some View {
-        let z = having { $0.autoZoom != nil }.autoZoom, name = Tool.zoom.name, closer = z.map { $0.end.zoom >= $0.start.zoom } ?? true, much = z.map { max($0.start.zoom, $0.end.zoom) } ?? 1.12
+        let z = having { $0.autoZoom != nil }.autoZoom
         return Fold(tool: .zoom, remove: { s.drop(.zoom) { [ids] in $0.eachLook(ids) { $0.autoZoom = nil } } }, some: some { $0.autoZoom != nil }) {
-            Choice(pick: Binding { closer } set: { v in set(name) { $0.autoZoom = .slow(closer: v, much, was: $0.autoZoom) } }, all: [(true, L("Closer", "Přiblížit")), (false, L("Away", "Oddálit"))], wide: true)
-            Dial(title: L("How much", "Jak moc"), value: much - 1, range: 0.02...0.6, zero: 0.12, unit: "%", live: { v in live { if let was = $0.autoZoom { $0.autoZoom = .slow(closer: closer, 1 + v, was: was) } } }, done: keep(name))
+            if let z { ZoomRows(s: s, z: z, id: all.count == 1 ? one.id : nil, live: live, set: set) }
         }
     }
 
@@ -176,21 +173,6 @@ struct LooksPart: View {
         }
     }
 
-    private func effect(_ f: ClipFX) -> some View {
-        let kind = f.kind, name = loc(kind.name)
-        func live(_ body: @escaping (inout ClipFX) -> Void) { self.live { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
-        func set(_ body: @escaping (inout ClipFX) -> Void) { self.set(name) { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
-        let same = all.flatMap(\.fxs).filter { $0.kind == kind }, usual = ClipFX.factory(kind)
-        // (what was found in this clip isn't a setting)
-        let plain = f.isCensor ? f.censorSettings.remembered == usual.censorSettings.remembered && !f.censorSettings.isAimed : f == usual
-        func kept(_ body: @escaping (inout ClipFX) -> Void) { set(body); s.remember(kind) }
-        return Fold(title: name, changed: !plain, reset: { kept { $0 = usual } }, remove: { set2(name, kind) }, some: some { $0.fxs.contains { $0.kind == kind } }) {
-            if kind == .censor || kind == .censorBar { CensorRows(s: s, f: f, ids: ids, set: kept) }
-            ForEach(f.dials) { d in Dial(title: d.title, value: d.get(f), range: d.range, times: d.times, unit: d.unit, mixed: mix(same, d.get), live: { v in live { d.put(&$0, v) } }, done: { s.keepPreview(name, still: true); s.remember(kind) }) }
-            EffectRows(f: f, set: kept, layer: s.picksLayer)
-        }
-    }
-    private func set2(_ name: String, _ k: FXKind) { set(L("Effect off", "Efekt pryč")) { $0.fxs.removeAll { $0.kind == k } } }
 }
 
 /// Opacity and the way it mixes with what is under it: one section, on every track.

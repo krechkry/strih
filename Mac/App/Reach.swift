@@ -247,6 +247,8 @@ struct MakeCaptions: View {
     let s: Session
     /// There are captions already.
     var again = false
+    /// They come on another track, the captions that are there stay.
+    var fresh = false
     var done: () -> Void = {}
     @State private var own: ReachRows.Own?
 
@@ -256,7 +258,8 @@ struct MakeCaptions: View {
             ReachRows(s: s, own: $own)
             LanguageRow(s: s)
             if again { Text(loss(it.scope)).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
-            Button(name(reach)) { done(); s.words.begin(s, it.scope) }.buttonStyle(Main(big: !again, wide: true)).disabled(it.why != nil)
+            if fresh { Text(L("On a track of their own with their own style. The captions you have stay as they are.", "Na vlastní stopě a s vlastním stylem. Titulky, které máš, zůstanou, jak jsou.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+            Button(name(reach)) { done(); s.words.begin(s, it.scope, fresh: fresh) }.buttonStyle(Main(big: !again, wide: true)).disabled(it.why != nil)
         }
     }
 

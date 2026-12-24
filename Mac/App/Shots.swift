@@ -22,6 +22,8 @@ struct Shot: Codable, Hashable, Identifiable {
     var original: String?
     /// The folders it lay in when a folder was dropped, the outer one first.
     var way: [String]?
+    /// The filter that turns its log into normal colors, when the person wanted that (LogQuestion.swift).
+    var converted: String?
     var id: String { file }
     var size: CGSize? { aspect.map { CGSize(width: $0 * 1000, height: 1000) } }
 
@@ -35,6 +37,7 @@ struct Shot: Codable, Hashable, Identifiable {
         if clip == nil {
             c.aspect = aspect
             c.fill = true
+            if let converted { c.filter = LookFilter(id: converted) }
             if let from { c.inPoint = max(0, from) }
             if let to, to > c.inPoint + 0.05 { c.outPoint = min(length, to) }
         }

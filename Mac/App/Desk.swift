@@ -134,7 +134,7 @@ final class Desk {
     }
 
     /// Brings files in with a card that says how far it is.
-    func bring(_ urls: [URL]) async -> [Shot] { await bring(urls, own: false).map(\.shot) }
+    func bring(_ urls: [URL]) async -> [Shot] { await LogQuestion.shared.treat(await bring(urls, own: false).map(\.shot)) }
     /// The same for the person's own things: always a real copy, also from another disk, and each with the file it came from.
     func bringOwn(_ urls: [URL]) async -> [(shot: Shot, from: URL)] { await bring(urls, own: true) }
     private func bring(_ urls: [URL], own: Bool) async -> [(shot: Shot, from: URL)] {
