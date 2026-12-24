@@ -69,6 +69,7 @@ final class Desk {
     func refresh() {
         projects = store.projects()
         Files.reach(projects.reduce(into: []) { $0.formUnion($1.mediaFiles) })
+        Grants.shared.look()
     }
 
     // MARK: Starting

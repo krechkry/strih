@@ -114,7 +114,7 @@ final class TimelineView: NSView {
     /// Draws again when anything it shows changes.
     private func watch() {
         withObservationTracking {
-            _ = (s.p, s.picked, s.range, s.snapping, s.closeGaps)
+            _ = (s.p, s.picked, s.range, s.snapping, s.closeGaps, Grants.shared.bad)
         } onChange: { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { guard let self else { return }; self.watch(); self.refresh() } }
         }
@@ -373,7 +373,9 @@ final class TimelineView: NSView {
         box.contentsScale = scale
         if lifted, box.zPosition != z { stuff.addSublayer(box) }   // over all the others
         box.zPosition = z
-        box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, scale: scale)
+        // (what can't be read is marked: its place in the video is black)
+        let file: String? = switch i.thing { case .clip(let c): c.mediaFile; case .layer(let o): o.kind.mediaFile; case .sound(let a): a.file; default: nil }
+        box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, bad: file.flatMap { Grants.shared.bad[$0] } != nil, scale: scale)
         // moved along they go with it, an edge that is pulled leaves them where they are
         let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9
         box.keys(marks(i, from: along ? i.start : a))
@@ -1074,7 +1076,7 @@ final class Box: CALayer {
     func forget() { waveKey = ""; textKey = "" }
 
     @MainActor
-    func show(_ w: What, _ f: CGRect, px: Double, seen: ClosedRange<CGFloat>, picked: Bool, over: Bool, scale: CGFloat) {
+    func show(_ w: What, _ f: CGRect, px: Double, seen: ClosedRange<CGFloat>, picked: Bool, over: Bool, bad: Bool, scale: CGFloat) {
         frame = f
         ring.frame = bounds
         ring.borderWidth = picked ? 2 : over ? 1 : 0
@@ -1152,6 +1154,12 @@ final class Box: CALayer {
                 grip2.position = CGPoint(x: max(6, f.width - o - 6), y: 6)
             }
         }
+        // its file can't be read: orange around it and under its name, the pictures from before go dark
+        borderWidth = bad ? 1.5 : 0
+        borderColor = Ink.nsWarn.cgColor
+        tiles.opacity = bad ? 0.35 : 1
+        if bad { text = "⚠︎ " + text; dark = false }
+        plate.backgroundColor = (bad ? Ink.nsWarn : NSColor.black.withAlphaComponent(0.5)).cgColor
         // the name stays in sight while a long clip goes past the edge
         let lx = max(7, 7 - f.minX), lw = f.width - lx - 6
         label.isHidden = lw < (line == 4 ? 9 : 18)
@@ -1169,7 +1177,7 @@ final class Box: CALayer {
             textWidth = ceil((text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold)]).width)
         }
         // over pictures it needs something dark under it
-        let film = { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
+        let film = bad || { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
         plate.isHidden = !film || label.isHidden || text.isEmpty
         if film { plate.frame = CGRect(x: lx - 4, y: label.frame.minY - 1, width: min(textWidth, label.frame.width) + 8, height: 16) }
     }

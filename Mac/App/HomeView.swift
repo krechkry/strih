@@ -181,9 +181,15 @@ private struct ProjectCard: View {
     @State private var name = ""
     @FocusState private var typing: Bool
 
-    private var missing: String? {
-        guard let f = p.lost.first else { return nil }
-        return Files.volume(f).map { L("The disk \($0) isn't connected", "Disk \($0) není připojený") } ?? L("Some footage is missing", "Chybí část záběrů")
+    /// What can't be read of its footage, the reason the person can do something about first.
+    private var missing: (text: String, icon: String)? {
+        let bad = Grants.shared.bad
+        guard !bad.isEmpty, let r = Reading.groups(bad.filter { p.neededFiles.contains($0.key) }).first?.why else { return nil }
+        return switch r {
+        case .away: (r.why, r.icon)
+        case .locked: (L("The footage has to be allowed", "Je potřeba povolit záběry"), r.icon)
+        default: (L("Some footage is missing", "Chybí část záběrů"), r.icon)
+        }
     }
     private var when: String {
         let f = DateFormatter()
@@ -207,7 +213,7 @@ private struct ProjectCard: View {
                     }
                     if let missing {
                         Color.black.opacity(0.6)
-                        Label(missing, systemImage: "externaldrive.badge.xmark").font(.body13).foregroundStyle(.white).padding()
+                        Label(missing.text, systemImage: missing.icon).font(.body13).foregroundStyle(.white).padding()
                     }
                 }
                 .aspectRatio(16.0 / 9, contentMode: .fit)
