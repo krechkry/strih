@@ -30,15 +30,16 @@ NEW IN MAC 2.0
 - Zoom into the picture with a pinch or Cmd and the wheel, down to single pixels.
 - The tools you know from the iPhone, with the same icons, names and order, between the picture and the timeline. Move the mouse over a group and it opens.
 - Crop in the picture, Chroma Key, person mask, freeze, reverse, duplicate, speed curves, motion blur, Remove silence, Slip, adjustment layers and keyframes, the same as on the iPhone.
-- GIFs: arrows, circles and the green guy over your video, in any color.
+- GIFs: arrows, circles and the green guy over your video, in any color. They live in Media now, next to your footage, in a folder that is the same in every project.
+- My things: a folder for your own logos, GIFs, pictures and sounds, ready in every project. Drop them there or use the right button on footage. The app keeps its own copy, so nothing is lost when you delete the original. A logo stays see-through and goes right over the video.
 - Find a function: press Shift and space and type what you want to do. It knows other names for things too, in English and Czech, and it forgives typing mistakes.
 - Your own keyboard shortcuts: start from Bombocut, DaVinci Resolve or Premiere Pro, change any key, or load your own set from DaVinci. You see what will change before it does.
 - Everything is in the menus too, with smaller things on top: speeds in one click, mirror, one look or transition on the whole video, captions as SRT.
 - Sort your footage by time, name or length, and show only what isn't in the video yet.
-- Folders in the Footage panel: under each other and in each other, in the list and in pictures. Drag footage in, make a folder from what is selected, or drop a folder from the Finder and it keeps its structure. The project remembers what is open.
+- Folders in the Media panel: under each other and in each other, in the list and in pictures. Drag footage in, make a folder from what is selected, or drop a folder from the Finder and it keeps its structure. The project remembers what is open.
 - Sort in one click: talking, b-roll, photos, music, sound effects, ambience and voice go into folders, and downloaded sounds called by numbers get a name you understand, like "Whoosh" or "Music, calm, piano". You see everything first and can leave anything out. Works offline, files on the disk never change, and it is all one step back.
 - Claude can tidy the footage too: it makes folders, moves and names many things at once by what is in them. What you put somewhere or named by hand stays yours.
-- Taking footage out of a project can be undone. Select all works in the Footage panel, and Enter renames footage and folders.
+- Taking footage out of a project can be undone. Select all works in the Media panel, and Enter renames footage and folders.
 - Three quick ways to start: captions for a video, a reel from your footage, clips from an interview. Drop a video anywhere and the app asks what to do with it.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
@@ -77,15 +78,16 @@ NOVÉ V MACU 2.0
 - Přiblížení obrazu prsty nebo Cmd a kolečkem, až na jednotlivé body.
 - Nástroje, které znáš z iPhonu, se stejnými ikonami, jmény a pořadím, mezi obrazem a timeline. Najeď myší na skupinu a rozbalí se.
 - Ořez přímo v obraze, Chroma Key, maska člověka, zmrazení, pozpátku, duplikování, křivky rychlosti, motion blur, Odstranit ticho, Slip, vrstva úprav a keyframy, stejně jako na iPhonu.
-- GIFy: šipky, kroužky a zelenej týpek přes video, v jakékoliv barvě.
+- GIFy: šipky, kroužky a zelenej týpek přes video, v jakékoliv barvě. Jsou teď v Médiích vedle záběrů, ve složce, která je stejná ve všech projektech.
+- Moje věci: složka na tvoje loga, GIFy, obrázky a zvuky, po ruce v každém projektu. Přetáhneš je tam, nebo je přidáš pravým tlačítkem na záběru. Appka si nechá vlastní kopii, takže nic nezmizí, když originál smažeš. Logo zůstane průhledné a jde rovnou přes video.
 - Najít funkci: zmáčkni Shift a mezerník a napiš, co chceš udělat. Zná i jiná jména věcí, česky i anglicky, a odpustí překlep.
 - Vlastní klávesové zkratky: začni z Bombocutu, DaVinci Resolve nebo Premiere Pro, změň kteroukoliv klávesu, nebo si načti svoji sadu z DaVinci. Nejdřív uvidíš, co se změní.
 - Všechno je i v horních menu, a k tomu menší věci: rychlost jedním klikem, zrcadlení, jeden vzhled nebo přechod na celé video, titulky jako SRT.
 - Záběry seřadíš podle času, jména nebo délky a ukážeš si jen ty, co ve videu ještě nejsou.
-- Složky v panelu Záběry: pod sebou i v sobě, v seznamu i v náhledech. Záběry do nich přetáhneš, z označených uděláš složku jedním příkazem a složka z Finderu si nechá svoje členění. Projekt si pamatuje, co je rozbalené.
+- Složky v panelu Média: pod sebou i v sobě, v seznamu i v náhledech. Záběry do nich přetáhneš, z označených uděláš složku jedním příkazem a složka z Finderu si nechá svoje členění. Projekt si pamatuje, co je rozbalené.
 - Roztřídit jedním klikem: mluvené, ilustrační, fotky, hudba, zvukové efekty, atmosféry a hlas jdou do složek a stažené zvuky s nesmyslnými čísly dostanou jméno, kterému rozumíš, třeba "Švih" nebo "Hudba, klidná, klavír". Nejdřív všechno vidíš a cokoliv můžeš vynechat. Funguje bez internetu, soubory na disku se nemění a celé je to jeden krok zpět.
 - Záběry umí uklidit i Claude: založí složky, přesune a pojmenuje hodně věcí najednou podle toho, co v nich je. Co jsi zařadil nebo pojmenoval ručně, to nechá být.
-- Vyřazení záběru z projektu jde vrátit. Vybrat vše funguje i v panelu Záběry a Enter přejmenuje záběr i složku.
+- Vyřazení záběru z projektu jde vrátit. Vybrat vše funguje i v panelu Média a Enter přejmenuje záběr i složku.
 - Tři rychlé začátky: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Video pustíš kamkoliv do okna a appka se zeptá, co s ním.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.

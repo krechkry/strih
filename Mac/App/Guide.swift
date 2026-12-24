@@ -129,7 +129,7 @@ private struct BoneStep: View {
                        "Mluví se v \(talks.count) z \(s.shots.filter { $0.kind != .sound }.count) záběrů.")).font(.body13).foregroundStyle(Ink.text)
                 if s.part != nil { AllOfIt() }
                 Button(L("Keep only the talk", "Nechat jen řeč")) { s.keepTalk(films) }.buttonStyle(Main())
-                Text(L("The other shots wait in Footage and I offer them in step 3.", "Ostatní záběry počkají v Záběrech a nabídnu je v kroku 3.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                Text(L("The other shots wait in Media and I offer them in step 3.", "Ostatní záběry počkají v Médiích a nabídnu je v kroku 3.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -232,7 +232,7 @@ private struct CoverStep: View {
         }
     }
     private func note(_ over: Int, _ left: Int) -> String {
-        let more = left <= 0 ? "" : L(" \(left) more found no room over it, they wait in Footage.", " Další \(left) se přes ni nevejdou, čekají v Záběrech.")
+        let more = left <= 0 ? "" : L(" \(left) more found no room over it, they wait in Media.", " Další \(left) se přes ni nevejdou, čekají v Médiích.")
         if !offers.isEmpty { return L("They cover the picture, the voice goes on. Each is next to what you said when you shot it.", "Zakryjí obraz a hlas jde dál. Každý je u toho, co se říkalo, když vznikl.") + more }
         if over > 0 {
             let some = Tongue.czech ? "Přes řeč \(over > 1 && over < 5 ? "jdou" : "jde") \(Tongue.count(over, ("", ""), ("záběr", "záběry", "záběrů")))." : "\(Tongue.count(over, ("shot goes", "shots go"), ("", "", ""))) over the talk."

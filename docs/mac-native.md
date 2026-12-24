@@ -76,7 +76,7 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text a titulky, Rámeček, Vzhled a Zvuk jsou skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
 - Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově, vpravo má sekce tečku a šipku zpět na výchozí.
 - Nástroj, který mění obraz, přesune hlavu na věc, kterou mění. Jinak by člověk hýbal posuvníkem a nic neviděl.
-- **Záložky vlevo** mají jména a barvy skupin z lišty: Titulky, Vzhled (filtry, efekty, přechody, GIFy), Zvuk (hudba, zvuky, oblíbené, Auto mix).
+- **Záložky vlevo** mají jména a barvy skupin z lišty: Titulky, Vzhled (filtry, efekty, přechody), Zvuk (hudba, zvuky, oblíbené, Auto mix).
 - **Záběry** jdou seřadit podle času natočení, jména, délky a přidání, i obráceně, a filtrovat na videa, fotky, zvuk a to, co ve videu ještě není. Volba se pamatuje.
 - **Menu nahoře** kopíruje skupiny lišty: Klip, Text a titulky, Rámeček, Vzhled, Zvuk. Pod nástroji jsou menší věci, na které v liště není místo (`Mac/App/Extras.swift`): hotové rychlosti, zrcadlit, formát videa, vzhled nebo přechod na všechny, vrátit na původní, uložit a nahrát SRT, ztlumit klip. Co zrovna nejde, je šedé. Přehrávání a krokování v menu není, má klávesy a je v hledání. Hledání v nabídce Nápověda najde nástroje česky i anglicky.
 - **Najít funkci** (Shift a mezerník, `Finder.swift`, `Search.swift`): každý nástroj, posuvník, filtr, efekt, přechod a příkaz, česky, anglicky, bez háčků, i podle toho, jak se tomu říká jinde. Rozumí oběma jazykům bez ohledu na jazyk appky. Když přesně nic nesedí, odpustí překlep. Když něco použít nejde, řekne proč.
@@ -84,11 +84,23 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Klíčové snímky:** kosočtverec vedle Play a šipky na předchozí a další. Na označeném klipu jsou vidět i na timeline u spodního okraje, ten pod playheadem limetkově. Velikost, místo, natočení, barvy, krytí a ořez se mění v čase. Pohyb mezi nimi se nastaví vpravo. Snímky z iPhonu fungují stejně.
 - **Slip** je režim myši na timeline: klávesa T, menu Klip nebo Slip v liště. Tažením uvnitř klipu se posouvá, co v něm hraje, klip zůstane na místě a stejně dlouhý. V přehrávači je vedle sebe první a poslední snímek, kolem klipu rámeček celého záběru, takže je vidět, kolik ho ještě zbývá. Platí i pro zvuk a pro víc klipů najednou. Že je zapnutý, říká limetkový proužek a značka nahoře na timeline. Končí ho Esc, znovu T, šipka (A) nebo klik na značku. Čárka a tečka posouvají po snímku.
 - **Vrstva úprav** je ve Vzhledu, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
-- **GIFy** jsou čtvrtá část Vzhledu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá do obrazu, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
+- **GIFy a šipky** a **Moje věci** jsou stálé složky v záložce Média, viz část Média ve všech projektech.
 - Na timeline je text fialový, GIF modrý jako obrázky a vrstva úprav šedá s proužky, stejně jako na iPhonu.
 - Když označená věc není zrovna v obraze, vpravo nahoře je "Teď není v obraze. Ukázat".
 - **Zvětšit okno** (dvojklik nahoře, zelené tlačítko s Option, menu Okno) ho roztáhne přes celou volnou plochu a podruhé vrátí. Bere v potaz, co má člověk pro dvojklik nastavené v systému. V okně jiné velikosti se timeline zase vejde celá.
 - Číslo verze a buildu je dole v Nastavení.
+
+## Média ve všech projektech (2026-12-24)
+Záložka se jmenuje Média. Nahoře jsou záběry projektu a jejich složky, pod čarou "Ve všech projektech" dvě stálé složky (`Mac/App/AtHand.swift`, pravidla `Mac/Edit/Always.swift`).
+- **GIFy a šipky:** kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Dlaždice se hýbou po najetí myší. Dvojklik je dá do obrazu na playhead, přetažení na stopu, kam ukazuje ruka, nikdy ne na spodní video. Barva se mění vpravo.
+- **Moje věci:** vlastní loga, GIFy, obrázky, zvuky i videa. Přidat jde přetažením z Finderu, přetažením záběru nebo složky z projektu a pravým tlačítkem na záběru. Appka si udělá vlastní kopii v Media, na stejném disku nezabere místo navíc. Z cizího disku se kopíruje doopravdy a nad 1 GB se appka zeptá. Stejná věc tam podruhé nejde.
+- Smazání z Mých věcí se zeptá. Zmizí nabídka, soubor se smaže jen tehdy, když ho nezná žádný projekt ani jeho kroky zpět. Seznam je v `Support/things.json`.
+- **Průhlednost:** obrázek, který má průhledná místa, se převede na video s průhledností (HEVC s alfou, soubor začíná `clear-`), v projektu i v Mých věcech. Leží vždycky nad videem, celý a v poloviční velikosti. Obrázek ve tvaru videa (rámeček) ho zakryje celé. Na konec videa a do prázdného projektu jde jako záběr.
+- Stálé složky nejde smazat, přejmenovat ani přesunout, Roztřídit na ně nesahá a do počtu záběrů se nepočítají. Zavřené jsou, dokud je člověk neotevře, a appka si to pamatuje. Když jsou pod okrajem seznamu, drží se dole jako dvě tlačítka, na která jde i přetahovat.
+- Hledání prochází i je, podle jména věci česky i anglicky, a snese jiný konec slova (šipky, kroužek). Filtr na fotky, video a zvuk platí i tady, "Nepoužité" je o projektu a stálou část schová.
+- Označit jde najednou jen věci z jedné části: záběry projektu, Moje věci, nebo jeden GIF.
+- Claude obě složky vidí v `library` a `organize`. GIF nebo vlastní věc (T1) dá přes obraz úpravou `gif`, video z Mých věcí `insert`, zvuk `music`.
+- Seznam v panelu si řádky kolem toho, co je vidět, dělá sám (`ShelfView.Near`). Systémový líný seznam jen hádal, jak jsou dlouhé řádky, které ještě neudělal, a po skoku dolů ukazoval nahoře špatnou složku.
 
 ## Složky a roztřídění (2026-12-24)
 - **Složky** (`Mac/App/Folders.swift`, pravidla `Mac/Edit/Shelf.swift`) jsou pod sebou, rozbalovací a i v sobě, v seznamu i v náhledech. Při posouvání zůstává nahoře jméno složky, ve které člověk zrovna je. S Option se otevře nebo zavře i všechno uvnitř.

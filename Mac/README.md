@@ -78,6 +78,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Edit/Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
 | `Edit/Shelf.swift` | složky a jména záběrů projektu, bez okna |
 | `Edit/Organizing.swift` | nástroj `organize` pro model |
+| `Edit/Always.swift` | co je po ruce ve všech projektech: GIFy a šipky appky, seznam Moje věci, průhledná loga |
 | `Edit/EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov, podmínky) |
 | `Edit/DocText.swift` | projekt převedený na text |
 | `Edit/Checks.swift` | střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |

@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, GIFy a Moje věci v Médiích (Mac / 2.0 / 07)
+Krystof: "nedává smysl, že gify jsou v kategorii look ... je to typ médií a zároveň tam můžeš mít nějaký svoje assets", "nehledal bych gify v kategorii úprav".
+- Záložka Záběry se jmenuje Média. Stálé složky jsou pod záběry projektu, oddělené čarou a nadpisem, protože patří všem projektům.
+- Moje věci jsou skutečné kopie. Odkaz by přestal fungovat po smazání originálu nebo odpojení disku.
+- Mazání z Mých věcí se ptá a není krok zpět projektu, protože se týká všech projektů. Soubor zůstane, dokud ho nějaký projekt nebo jeho krok zpět zná.
+- Logo s průhledností jde vždycky přes video a v poloviční velikosti. Vložené do spodní stopy by místo průhledných míst mělo černou.
+- Neprůhledný GIF jde dvojklikem přes video, přetažením tam, kam ukazuje ruka. Fotka se chová jako každý záběr.
+- iPhone má svoje GIFy v `MyGifs` jen jako soubory `.gif` v telefonu. Na Macu je složka širší (i loga, zvuky a videa), proto má vlastní seznam. Převod GIFu na video a tance jsou společné.
+
 ## 2026-12-24: Mac 2.0, jména stop, výšky a náhledy (Mac / 2.0 / 06)
 Krystof: "nechci, aby to vypadalo hrozně technicky", "nedá se pohnout tou linkou, která dělí audio a video tracky", "já náhledy v DaVinci nepoužívám a mám to jenom v barvičkách".
 - Stopa se jmenuje podle toho, co v ní převažuje (podle délky). Pravidlo je jedno pro jména, barvy i Uklidit: `Mac/Edit/Kinds.swift`. V1 a A1 zůstaly uvnitř a pro Clauda, který vidí obojí.
