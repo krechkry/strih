@@ -193,7 +193,7 @@ enum Act: String, CaseIterable {
             }
         case .delete, .deleteClose: s.map { !$0.picked.isEmpty || $0.range != nil || $0.hasShelfPick } ?? false
         case .cut, .copy, .trackUp, .trackDown: s.map { !$0.picked.isEmpty } ?? false
-        case .paste: s != nil && Session.clipping != nil
+        case .paste: s != nil && (Session.clipping != nil || Elsewhere.now != nil)
         case .insert, .overwrite, .over: s.map { !$0.shelfPick.isEmpty } ?? false
         case .sortShots: s.map { !$0.shots.isEmpty && !$0.isCovered } ?? false
         case .keyframe: s.map { $0.keyed != nil || !$0.atHand.isEmpty } ?? false

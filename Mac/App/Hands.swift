@@ -308,12 +308,16 @@ extension Session {
         guard let first = (some.map(\.piece.start) + sounds.map(\.start)).min() else { return false }
         Session.clipping = Clipping(pieces: some, sounds: sounds, start: first, stacks: p.wholeStacks(picked))
         copyLook(quietly: true)
+        // (from now on Cmd V means this, until something is copied in another app)
+        Elsewhere.board.clearContents()
+        Elsewhere.ours = Elsewhere.board.changeCount
         return true
     }
     func cutPicked() { pickedKeys = []; if copyPicked() { removePicked() } }
 
     /// At the playhead, everything on the track it came from. The playhead goes behind it, so it can be pasted again.
     func paste() {
+        if let x = Elsewhere.now { return paste(x) }
         guard let c = Session.clipping else { return }
         let t = stage.time, stamp = UUID(), insert = closeGaps
         if let l = c.pieces.map(\.lane).first(where: { p.lockedLane($0) }) { return sayLocked(p.trackName(l)) }

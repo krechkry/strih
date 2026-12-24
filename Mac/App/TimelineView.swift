@@ -933,18 +933,24 @@ final class TimelineView: NSView {
     // MARK: Snapping
 
     /// Where things catch: cuts, edges of everything, the playhead, the marks, the start.
-    private func catches(but: Set<UUID>) -> [Double] {
-        var c = [0, s.stage.time]
-        for i in items where !but.contains(i.id) && !but.contains(i.whole) && !i.isGap { c.append(i.start); c.append(i.end) }
-        if let r = s.range { c += [r.lowerBound, r.upperBound] }
-        return c + p.beatLines(but: but)
+    private func catches(but: Set<UUID>) -> [TimelineSnap.Target] {
+        var c = [TimelineSnap.Target(t: 0, clip: false)]
+        for i in items where !but.contains(i.id) && !but.contains(i.whole) && !i.isGap {
+            let film = i.clip != nil || i.stack != nil
+            c.append(.init(t: i.start, clip: film))
+            c.append(.init(t: i.end, clip: film))
+        }
+        let now = s.stage.time
+        c.append(.init(t: TimelineSnap.playhead(now, clipEdges: edges, fps: 1 / s.stage.frame), clip: false, at: now))
+        if let r = s.range { c += [r.lowerBound, r.upperBound].map { .init(t: $0, clip: false) } }
+        return c + p.beatLines(but: but).map { .init(t: $0, clip: false) }
     }
-    /// `ends`: the times that can catch. Gives back how much to add so the nearest one sits exactly.
-    private func snap(_ ends: [Double], _ to: [Double]) -> (Double, Double)? {
+    /// Where clips begin and end, on any track.
+    private var edges: [Double] { items.filter { $0.clip != nil || $0.stack != nil }.flatMap { [$0.start, $0.end] } }
+    /// `ends`: the times that can catch. Gives back how much to add so the nearest one sits exactly (see `Catching`).
+    private func snap(_ ends: [Double], _ to: [TimelineSnap.Target]) -> (Double, Double)? {
         guard s.snapping, !flags.contains(.command) else { return nil }
-        var best: (Double, Double)?
-        for e in ends { for c in to where abs(c - e) * px < 8 && abs(c - e) < abs(best?.0 ?? .infinity) { best = (c - e, c) } }
-        return best
+        return Catching.nearest(ends, to, px: px)
     }
     private func showSnap(_ t: Double?) {
         CATransaction.begin()
@@ -989,7 +995,7 @@ final class TimelineView: NSView {
     private var drag: Drag?
     private var last = CGPoint.zero
     private var flags: NSEvent.ModifierFlags = []
-    private var catching: [Double] = []
+    private var catching: [TimelineSnap.Target] = []
     private var landing = Landing()
 
     override func mouseDown(with e: NSEvent) {
@@ -1069,7 +1075,7 @@ final class TimelineView: NSView {
             guard s.pickedKeys.contains(key), let k = keySpots.first(where: { $0.id == key }) else { return }
             s.stage.pause()
             let ids = s.pickedKeys, walls = p.keyWalls(ids)
-            catching = catches(but: []) + keySpots.filter { !ids.contains($0.id) }.map(\.at)
+            catching = catches(but: []) + keySpots.filter { !ids.contains($0.id) }.map { .init(t: $0.at, clip: false) }
             amount = 0
             drag = .keys(ids, k, from: at.x + ox, room: walls.room, clip: walls.clip, add: add)
             say(stamp(k.at), at)
@@ -1295,7 +1301,7 @@ final class TimelineView: NSView {
 
     private func scrub(_ at: CGPoint) {
         var t = max(0, time(at.x - Self.head))
-        if let c = snap([t], items.filter { $0.kind.isPic && !$0.isGap }.flatMap { [$0.start, $0.end] }) { t = c.1 } else { t = s.stage.grid(t) }
+        if let c = snap([t], items.filter { $0.kind.isPic && !$0.isGap }.flatMap { [.init(t: $0.start, clip: true), .init(t: $0.end, clip: true)] }) { t = c.1 } else { t = s.stage.grid(t) }
         s.stage.seek(t)
     }
 
@@ -1327,7 +1333,7 @@ final class TimelineView: NSView {
         to.by = raw
         let away = to.up != 0 || to.down != 0
         let ends = m.items.count > 1 ? [m.start, m.end, m.grab.start, m.grab.end] : [m.start, m.end]
-        if note != nil { showSnap(nil) } else if let c = snap(ends.map { $0 + raw }, catching + (away || copying ? ends : [])) { to.by += c.0; showSnap(c.1) } else { showSnap(nil); to.by = s.stage.grid(m.start + raw) - m.start }
+        if note != nil { showSnap(nil) } else if let c = snap(ends.map { $0 + raw }, catching + (away || copying ? ends.map { .init(t: $0, clip: true) } : [])) { to.by += c.0; showSnap(c.1) } else { showSnap(nil); let hit = catching.filter(\.clip).map(\.t); to.by = Catching.free([m.start, m.end], by: raw, edges: hit, grid: s.stage.grid) }
         to.by = max(to.by, -m.start)
         // between the others?
         var line: (x: Double, lane: Int)?
@@ -1433,7 +1439,7 @@ final class TimelineView: NSView {
     private func trim(_ i: Item, _ l: Bool, _ by: Double) {
         var d = by
         let e = l ? i.start : i.end
-        if let c = snap([e + d], catching) { d += c.0; showSnap(c.1) } else { showSnap(nil); d = s.stage.grid(e + d) - e }
+        if let c = snap([e + d], catching) { d += c.0; showSnap(c.1) } else { showSnap(nil); d = Catching.free([e], by: d, edges: catching.filter(\.clip).map(\.t), grid: s.stage.grid) }
         let len = i.end - i.start
         let (r, most) = lengths(i, l)
         let want = l ? len - d : len + d, now = r.clamp(want)
