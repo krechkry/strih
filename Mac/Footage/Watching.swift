@@ -12,39 +12,60 @@ enum Watching {
         var night: Bool?
     }
 
+    /// What was seen in a file up to a time.
+    private struct Part: Codable {
+        var version: Int, length: Double, to = 0.0
+        var moments: [FootageFile.Moment] = [], steps: [Moving.Step] = [], seen: [String: Double] = [:], looks = 0
+    }
+    /// Long footage goes in pieces of so many seconds: the app may be closed any time, and goes on from the last one.
+    nonisolated(unsafe) static var piece = 300.0
+
     private static let side = 960.0
     /// How often the camera's movement is measured, and how often everything else (seconds).
     private static let fine = 0.1, coarse = 0.25
     nonisolated(unsafe) private static let ci = CIContext(options: [.cacheIntermediates: false])
 
-    /// `filter`: what turns log footage into normal colors, the picture is judged as it will look.
-    static func watch(_ url: URL, filter: String?, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Result {
+    /// `filter`: what turns log footage into normal colors, the picture is judged as it will look. `kept`: where the pieces
+    /// that are done are written.
+    static func watch(_ url: URL, filter: String?, kept: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Result {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { return Result() }
         let (size, turn, range) = try await track.load(.naturalSize, .preferredTransform, .timeRange)
         let k = min(1, side / max(size.width, size.height))
-        let reader = try AVAssetReader(asset: asset)
-        let out = AVAssetReaderTrackOutput(track: track, outputSettings: [
+        let settings: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
             kCVPixelBufferWidthKey as String: Int(size.width * k / 2) * 2, kCVPixelBufferHeightKey as String: Int(size.height * k / 2) * 2,
-        ])
-        out.alwaysCopiesSampleData = false
-        reader.add(out)
-        guard reader.startReading() else { throw reader.error ?? EditError("the picture can't be read") }
-        let up = FrameCompositor.orientation(for: turn), length = range.duration.seconds
+        ]
+        let up = FrameCompositor.orientation(for: turn), length = range.duration.seconds, end = range.end.seconds
         return try await Task.detached(priority: Footage.pace) {
-            var eye = Eye(filter: filter, up: up, tagEvery: max(1, length / 10))
-            var next = 0.0, breath = Breath()
-            while let sb = out.copyNextSampleBuffer() {
-                let t = sb.presentationTimeStamp.seconds
-                guard t >= next - 1e-4, let pb = CMSampleBufferGetImageBuffer(sb) else { continue }
-                next = max(next + fine, t + fine * 0.5)
-                autoreleasepool { eye.see(pb, at: t) }
-                await breath.take()
-                progress(min(1, t / max(0.1, length)))
-            }
-            if reader.status == .failed { throw reader.error ?? EditError("the picture can't be read") }
-            return eye.result()
+            var all = Part(version: Footage.version, length: length)
+            if let kept, let d = try? Data(contentsOf: kept), let p = try? JSONDecoder().decode(Part.self, from: d), p.version == all.version, abs(p.length - length) < 0.01 { all = p }
+            var breath = Breath()
+            repeat {
+                // (a short rest goes with the piece before it)
+                let from = all.to, to = end - from < piece * 1.2 ? end : from + piece
+                let reader = try AVAssetReader(asset: asset), out = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+                out.alwaysCopiesSampleData = false
+                reader.add(out)
+                // (it begins a little sooner: how the camera moves shows between two frames)
+                let start = from > 0 ? from - 2 * fine : 0
+                if from > 0 || to < end { reader.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 60_000), end: to < end ? CMTime(seconds: to, preferredTimescale: 60_000) : .positiveInfinity) }
+                guard reader.startReading() else { throw reader.error ?? EditError("the picture can't be read") }
+                var eye = Eye(filter: filter, up: up, tagEvery: max(1, length / 10), from: from), next = start
+                while let sb = out.copyNextSampleBuffer() {
+                    let t = sb.presentationTimeStamp.seconds
+                    guard t >= next - 1e-4, let pb = CMSampleBufferGetImageBuffer(sb) else { continue }
+                    next = max(next + fine, t + fine * 0.5)
+                    autoreleasepool { eye.see(pb, at: t) }
+                    await breath.take()
+                    progress(min(1, t / max(0.1, length)))
+                }
+                if reader.status == .failed { throw reader.error ?? EditError("the picture can't be read") }
+                eye.add(to: &all, from: from)
+                all.to = to
+                if to < end, let kept { try? JSONEncoder().encode(all).write(to: kept, options: .atomic) }
+            } while all.to < end
+            return result(all)
         }.value
     }
 
@@ -57,9 +78,52 @@ enum Watching {
         CVPixelBufferCreate(nil, Int(small.extent.width / 2) * 2, Int(small.extent.height / 2) * 2, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pb)
         guard let pb else { return Result() }
         ci.render(small, to: pb)
-        var eye = Eye(filter: nil, up: .up, tagEvery: 1)
+        var eye = Eye(filter: nil, up: .up, tagEvery: 1, from: 0), all = Part(version: 0, length: 0)
         eye.see(pb, at: 0)
-        return eye.result()
+        eye.add(to: &all, from: 0)
+        return result(all)
+    }
+
+    /// Names that say nothing.
+    private static let dull: Set<String> = ["structure", "material", "textile", "clothing", "land", "machine", "conveyance", "liquid", "wood_processed", "consumer_electronics", "container", "optical_equipment", "light"]
+
+    private static func result(_ all: Part) -> Result {
+        let moments = all.moments
+        let sure = all.seen.mapValues { $0 / Double(max(1, all.looks)) }
+        let light = mean(moments.map(\.light))
+        let day = max(sure["blue_sky"] ?? 0, sure["daytime"] ?? 0, sure["sun"] ?? 0), dark = sure["night_sky"] ?? 0
+        let inside = max(sure["interior_room"] ?? 0, sure["interior_shop"] ?? 0)
+        var r = Result(moments: moments, steps: all.steps)
+        r.tags = sure.filter { $0.value > 0.25 && !dull.contains($0.key) }.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(10).map(\.key)
+        r.night = moments.isEmpty ? nil : (dark > 0.3 && dark > day) || (light < 0.24 && day < 0.3 && inside < 0.5)
+        return r
+    }
+
+    /// Only who is in this part of a file, in a second: for one whose picture isn't measured yet.
+    static func faces(_ url: URL, filter: String?, _ from: Double, _ to: Double) async -> [FootageFile.Moment] {
+        await Task.detached(priority: .userInitiated) {
+            let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url)), step = max(coarse, (to - from) / 160)
+            gen.appliesPreferredTrackTransform = true
+            gen.maximumSize = CGSize(width: side, height: side)
+            let near = CMTime(seconds: step * 0.4, preferredTimescale: 600)
+            (gen.requestedTimeToleranceBefore, gen.requestedTimeToleranceAfter) = (near, near)
+            var out: [FootageFile.Moment] = []
+            for await r in gen.images(for: stride(from: from + step / 2, to: to, by: step).map { CMTime(seconds: $0, preferredTimescale: 600) }) {
+                guard var cg = try? r.image, let t = try? r.actualTime.seconds else { continue }
+                autoreleasepool {
+                    if let filter {
+                        let p = FilterRenderer.apply(CIImage(cgImage: cg), LookFilter(id: filter))
+                        cg = ci.createCGImage(p, from: p.extent) ?? cg
+                    }
+                    let ask = VNDetectFaceLandmarksRequest()
+                    try? VNImageRequestHandler(cgImage: cg).perform([ask])
+                    var m = FootageFile.Moment(at: round3(t), light: 0.5, sharp: 0, shake: 0, pan: 0, move: 0)
+                    Eye.put(ask.results ?? [], &m)
+                    out.append(m)
+                }
+            }
+            return out
+        }.value
     }
 
     /// Goes through the frames of one file.
@@ -72,8 +136,9 @@ enum Watching {
         private var nextLook = 0.0, nextTag = 0.0
         private var moments: [FootageFile.Moment] = [], seen: [String: Double] = [:], looks = 0
 
-        init(filter: String?, up: CGImagePropertyOrientation, tagEvery: Double) {
+        init(filter: String?, up: CGImagePropertyOrientation, tagEvery: Double, from: Double) {
             (self.filter, self.up, self.tagEvery) = (filter, up, tagEvery)
+            (nextLook, nextTag) = (from, from)
             // log brightness to how bright it will look
             curve = (0..<256).map { k in
                 let y = Double(k) / 255
@@ -141,7 +206,17 @@ enum Watching {
             let classify = VNClassifyImageRequest(), tagging = t >= nextTag - 1e-4
             if tagging { ask.append(classify); nextTag = t + tagEvery }
             try? VNImageRequestHandler(cgImage: cg, orientation: up).perform(ask)
-            let found = (faces.results ?? []).filter { $0.confidence > 0.5 }
+            Self.put(faces.results ?? [], &m)
+            if tagging {
+                looks += 1
+                for o in classify.results ?? [] where o.confidence > 0.1 { seen[o.identifier, default: 0] += Double(o.confidence) }
+            }
+            moments.append(m)
+        }
+
+        /// Who is in a frame.
+        static func put(_ all: [VNFaceObservation], _ m: inout FootageFile.Moment) {
+            let found = all.filter { $0.confidence > 0.5 }
             m.faces = found.count
             if !found.isEmpty {
                 m.who = found.sorted { $0.boundingBox.height > $1.boundingBox.height }.prefix(4).map { f in
@@ -154,22 +229,14 @@ enum Watching {
                 m.front = abs(f.yaw?.doubleValue ?? 0) < 0.45 && abs(f.pitch?.doubleValue ?? 0) < 0.5
                 if let lips = f.landmarks?.innerLips?.normalizedPoints, let a = lips.map(\.y).min(), let b = lips.map(\.y).max() { m.mouth = round3(Double(b - a)) }
             }
-            if tagging {
-                looks += 1
-                for o in classify.results ?? [] where o.confidence > 0.1 { seen[o.identifier, default: 0] += Double(o.confidence) }
-            }
-            moments.append(m)
         }
 
-        func result() -> Result {
-            let sure = seen.mapValues { $0 / Double(max(1, looks)) }
-            let light = mean(moments.map(\.light))
-            let day = max(sure["blue_sky"] ?? 0, sure["daytime"] ?? 0, sure["sun"] ?? 0), dark = sure["night_sky"] ?? 0
-            let inside = max(sure["interior_room"] ?? 0, sure["interior_shop"] ?? 0)
-            var r = Result(moments: moments, steps: steps)
-            r.tags = sure.filter { $0.value > 0.25 && !Self.dull.contains($0.key) }.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(10).map(\.key)
-            r.night = moments.isEmpty ? nil : (dark > 0.3 && dark > day) || (light < 0.24 && day < 0.3 && inside < 0.5)
-            return r
+        /// Puts what it saw since `from` to the rest of the file.
+        func add(to all: inout Part, from: Double) {
+            all.moments += moments.filter { $0.at >= from - 1e-3 }
+            all.steps += steps.filter { $0.at >= from - 1e-3 }
+            all.seen.merge(seen) { $0 + $1 }
+            all.looks += looks
         }
 
         /// The picture in gray as it will look, half the size.
@@ -189,9 +256,6 @@ enum Watching {
             }
             return out
         }
-
-        /// Names that say nothing.
-        private static let dull: Set<String> = ["structure", "material", "textile", "clothing", "land", "machine", "conveyance", "liquid", "wood_processed", "consumer_electronics", "container", "optical_equipment", "light"]
 
         /// How much fine detail there is in the sharpest quarter of the picture (the background may be out of focus).
         private static func detail(_ p: UnsafePointer<UInt8>, _ row: Int, _ w: Int, _ h: Int, _ curve: [Float]) -> Double {

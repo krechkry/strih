@@ -93,6 +93,8 @@ struct FootageFile: Codable, Equatable, Sendable {
     var words: [Spoken.Word] = []
     /// Someone speaks here, but nobody could write it down yet: the speech model wasn't on this Mac.
     var unheard: Bool?
+    /// Its sound and words are known, the picture isn't measured yet: that takes many times longer.
+    var unseen: Bool?
     /// Someone in the picture talks to the camera here.
     var talk: [Span] = []
     var song: Song?
@@ -174,7 +176,8 @@ extension FootageFile {
         if let log { head += "  \(log)\(filter.map { " (filter \($0))" } ?? "")" }
         var out = [head]
 
-        if kind != .sound {
+        if unseen == true { out.append("  the picture isn't measured yet: calm and good parts, faces and what is in it come later (storyboard shows it already)") }
+        if kind != .sound, unseen != true {
             var p = [night == true ? "night" : night == false ? "day" : nil, camera, movement].compactMap { $0 }.filter { !$0.isEmpty }
             if people > 0 { p.append("faces up to \(people)") }
             if !tags.isEmpty { p.append(tags.prefix(8).joined(separator: ", ")) }

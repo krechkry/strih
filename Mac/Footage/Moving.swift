@@ -8,7 +8,7 @@ import Vision
 enum Moving {
     /// What the picture did in one step, in percent of its width a second: to the side, up and down, at the edge by
     /// getting bigger, at the edge by turning. `depth`: how much faster near things go than far ones.
-    struct Step: Equatable, Sendable {
+    struct Step: Codable, Equatable, Sendable {
         var at: Double
         var x = 0.0, y = 0.0, zoom = 0.0, turn = 0.0
         var depth = 0.0

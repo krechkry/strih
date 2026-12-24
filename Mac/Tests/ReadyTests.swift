@@ -25,6 +25,7 @@ final class ReadyTests: XCTestCase {
     override func tearDown() async throws {
         Footage.hears = { Footage.transcribes && SpeechModels.complete(.parakeet) }
         Footage.ears = { try await Listening.words($0, length: $1, language: $2) }
+        Footage.eyes = { try await Watching.watch($0, filter: $1, kept: $2, progress: $3) }
         Patience.limit = 45
     }
 
@@ -56,8 +57,9 @@ final class ReadyTests: XCTestCase {
         return d.project.id
     }
 
-    private func connect(_ s: DocStore? = nil) async throws -> (String, [String: Any]) async throws -> (text: String, error: Bool) {
+    private func connect(_ s: DocStore? = nil, folders: [URL]? = nil) async throws -> (String, [String: Any]) async throws -> (text: String, error: Bool) {
         let a = Assistant(store: s ?? store), server = a.server()
+        if let folders { a.folders = folders }
         func send(_ m: String, _ params: [String: Any]) async throws -> [String: Any] {
             let r = await server.handle(try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": m, "params": params]))
             return try JSONSerialization.jsonObject(with: XCTUnwrap(r)) as! [String: Any]
@@ -332,6 +334,90 @@ final class ReadyTests: XCTestCase {
         let id = try dropped([try await Self.talk(Self.line), "není.mov"]), call = try await connect(), p = String(id.uuidString.prefix(8))
         let all = try await call("footage", ["project": p])
         XCTAssertTrue(all.text.contains("w1-5") && all.text.contains("A2 \"C0002\" can't be measured"), all.text)
+    }
+
+    /// The picture of an hour of talk takes many minutes, its words one. Words of all the files come first, a model cuts
+    /// by them and sees the storyboard, and what needs the picture says so instead of guessing.
+    func testWordsComeBeforeThePicture() async throws {
+        let held = Held(), files = [try await Self.talk(Self.line), try await Self.talk("Another one, somebody is talking here as well."), try await Self.talk("And the third one, a little different again.")]
+        Footage.eyes = { u, l, k, p in
+            await held.wait()
+            return try await Watching.watch(u, filter: l, kept: k, progress: p)
+        }
+        let id = try dropped(files), call = try await connect(), p = String(id.uuidString.prefix(8)), began = Date()
+        Ready.shared.want(try await store.copy(id).spoken)
+        for n in ["A1", "A2", "A3"] { let w = try await call("words", ["project": p, "src": n]); XCTAssertTrue(w.text.contains("5 words") && !w.text.contains("NOTE"), w.text) }
+        XCTAssertLessThan(Date().timeIntervalSince(began), 15)
+        XCTAssertEqual(Self.heard, 3)
+        let spoken = try await store.copy(id).spoken, part = try XCTUnwrap(Ready.shared.part(spoken))
+        XCTAssertTrue(!part.hears && part.done == 0 && part.all == 3 && part.part > 0.3 && part.part < 0.5, "\(part)")
+
+        Patience.limit = 3
+        let look = try await call("look", ["project": p])
+        XCTAssertTrue(look.text.contains("still measures the picture of A1") && look.text.contains("storyboard"), look.text)
+        let all = try await call("footage", ["project": p])
+        XCTAssertTrue(all.text.contains("w1-5") && all.text.contains("the picture isn't measured yet"), all.text)
+        let put = try await call("edit", ["project": p, "job": "x", "title": "x", "edits": [["do": "insert_words", "src": "A1", "from": 1, "to": 3, "after": "start"]]])
+        XCTAssertFalse(put.error, put.text)
+        let night = try await call("edit", ["project": p, "job": "x", "title": "x", "edits": [["do": "off", "clip": ["night": true]]]])
+        XCTAssertTrue(night.error && night.text.contains("need to know what is in the picture"), night.text)
+        Patience.limit = 45
+        let first = try XCTUnwrap(Footage.known(spoken[0])), url = Paths.mediaURL(files[0]), rough = try await Storyboard.board(url, first)
+        XCTAssertTrue(first.unseen == true && rough.rough == true && !rough.cells.isEmpty)
+
+        // a folder the same way
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.copyItem(at: url, to: folder.appendingPathComponent("C0009.mov"))
+        Patience.limit = 3
+        let there = try await connect(folders: [folder])("footage", ["folder": folder.path])
+        XCTAssertTrue(there.text.contains("still measures the picture of C0009.mov") && there.text.contains("w1-5"), there.text)
+        Patience.limit = 45
+
+        // new footage doesn't wait for the picture of what was there before
+        let late = Spoken(name: "A4", media: try await Self.talk("This one came later than the others."), words: [])
+        Ready.shared.want([late])
+        let end = Date(timeIntervalSinceNow: 15)
+        while !Ready.isHeard(late), Date() < end { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertTrue(Ready.isHeard(late) && !Ready.isDone(late))
+
+        await held.open()
+        let left = await Ready.shared.wait(spoken + [late], 60)
+        XCTAssertNil(left)
+        XCTAssertNil(Ready.shared.unseen(spoken + [late]))
+        XCTAssertEqual(Self.heard, 4)
+        let whole = try XCTUnwrap(Footage.known(spoken[0])), fine = try await Storyboard.board(url, whole)
+        XCTAssertTrue(whole.unseen == nil && !whole.moments.isEmpty && whole.words == first.words)
+        XCTAssertTrue(fine.rough == nil && fine.cells.map(\.from) == rough.cells.map(\.from))
+        let after = try await call("footage", ["project": p])
+        XCTAssertFalse(after.text.contains("isn't measured yet") || after.text.contains("NOTE"), after.text)
+    }
+
+    /// Closed in the middle of long footage, the app goes on from there, and finds the same as in one go.
+    func testThePictureGoesOnWhereItStopped() async throws {
+        let u = Paths.mediaURL(try await AssistantTests.movie()), kept = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: kept); Watching.piece = 300 }
+        let whole = try await Watching.watch(u, filter: nil)
+        Watching.piece = 1
+        let pieces = try await Watching.watch(u, filter: nil, kept: kept)
+        XCTAssertEqual(pieces.moments.map(\.at), whole.moments.map(\.at))
+        XCTAssertEqual(pieces.steps.map(\.at), whole.steps.map(\.at))
+        XCTAssertEqual(pieces.night, whole.night)
+        for (a, b) in zip(pieces.steps.dropFirst(), whole.steps.dropFirst()) { XCTAssertEqual(a.x, b.x, accuracy: 0.05); XCTAssertEqual(a.y, b.y, accuracy: 0.05) }
+        // (what is left on the disk is everything but the last piece)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
+        nonisolated(unsafe) var first: Double?
+        let rest = try await Watching.watch(u, filter: nil, kept: kept) { p in if first == nil { first = p } }
+        XCTAssertGreaterThan(try XCTUnwrap(first), 0.3)
+        XCTAssertEqual(rest.moments, pieces.moments)
+        XCTAssertEqual(rest.steps, pieces.steps)
+    }
+
+    private actor Held {
+        private var isOpen = false, waiting: [CheckedContinuation<Void, Never>] = []
+        func wait() async { if !isOpen { await withCheckedContinuation { waiting.append($0) } } }
+        func open() { isOpen = true; waiting.forEach { $0.resume() }; waiting = [] }
     }
 
     /// While the person plays or exports, footage gets ready slower, whichever program measures it.

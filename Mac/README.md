@@ -112,7 +112,7 @@ Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člov�
 Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. Běží bez okna, ve stejném sandboxu a nad stejnými projekty, mluví přes vstup a výstup, žádný port. Nástroje jsou stejné jako u `bombocut-edit` (`BombocutTool.serve`), program bez okna ale do sandboxu appky nevidí a naopak.
 
 - Nastavení > Claude > Připojit vyrobí rozšíření `Bombocut.mcpb` a otevře ho v appce Claude. Pro Claude Code je tam příkaz ke zkopírování.
-- Záběry, které jsou v projektu, zná Claude vždycky, složka se kvůli nim povolovat nemusí. Okno je připravuje na pozadí hned po přidání (`App/Preparing.swift`).
+- Záběry, které jsou v projektu, zná Claude vždycky, složka se kvůli nim povolovat nemusí. Okno je připravuje na pozadí hned po přidání (`App/Preparing.swift`): nejdřív zvuk a slova, potom obraz. Dlouhý obraz se ukládá po pěti minutách, takže zavření appky nic nezdrží.
 - Složky navíc vybere člověk tamtéž, nebo klikne na Pustit, když o ně Claude požádá (`App/FolderQuestion.swift`). Nová i odebraná platí hned.
 - Žádná odpověď netrvá déle než 45 vteřin (`Edit/Patience.swift`), protože appka Claude po minutě přestane čekat. Dlouhá práce běží dál a příští volání řekne, jak je daleko.
 - Okno píše do `Edits/window.json`, co je otevřené, označené a kde stojí hlava, `look` to modelu řekne.

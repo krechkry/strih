@@ -38,8 +38,10 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Povolit složku je potřeba, jen když má Claude vzít záběry, které v projektu nejsou. Když o ni požádá, okno ukáže otázku s tlačítky Ne a Pustit. Rozhodnout může jen člověk, po "Ne" se Claude na tu složku hodinu znovu neptá.
 
 ## Příprava záběrů na pozadí
-- Rozbor začne hned, jak je záběr v okně. U záběru je vidět, že se připravuje. Když člověk stříhá nebo přehrává, rozbor zpomalí.
-- Co je hotové, zůstává uložené. Po zavření projektu i appky se pokračuje příště tam, kde se přestalo.
+- Rozbor začne hned, jak je záběr v okně. Nad záběry je řádek "Poslouchám záběry, 4 z 44" a potom "Prohlížím záběry". Když člověk stříhá nebo přehrává, rozbor zpomalí.
+- Nejdřív přijde zvuk a slova u všech záběrů, teprve potom obraz. Hodina mluvení je přepsaná asi za minutu, obraz stejné hodiny trvá na pozadí skoro půl hodiny (Mac Studio, i s druhým dlouhým záběrem vedle). Claude může stříhat hned, jak má slova.
+- Než je obraz změřený, podívá se appka na obličeje jen v kousku, který se zrovna použil. Mluvící tak zůstane v obraze a jmenovka mu neleží přes tvář. Co obraz opravdu potřebuje (noční záběry, klidné úseky), počká a řekne to.
+- Co je hotové, zůstává uložené, u dlouhého obrazu po pěti minutách. Po zavření projektu i appky se pokračuje příště tam, kde se přestalo.
 - Okno a Claude jsou dva programy. Záběr si vždycky vezme jen jeden z nich, druhý na výsledek počká.
 - Nástroj odpoví nejpozději do 45 vteřin, protože appka Claude déle nečeká. Když rozbor hotový není, řekne, jak je daleko, a příště pokračuje.
 - Když není stažený model na přepis, nástroj řekne, že slova chybí a kde se v okně stáhne. Obraz a zvuky zná i bez něj. Jakmile se model stáhne, slova se doplní sama.
