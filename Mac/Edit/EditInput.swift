@@ -153,6 +153,8 @@ struct EditInput {
     SOUND {"do":"music","src":"M1","clip":"c2","at":"start|end|seconds","from":32.1,"as":"song"} a song that begins at this clip, played from \
     this second of the song (moved to the nearest bar line), to the end of the video ("length" for less, "fade_in","fade_out","volume"); \
     {"do":"sound","sound":"s1","from":40,"length":20,"volume":0.5,"fade_out":2} changes it, with "clip" and "at" it moves there; {"do":"delete_sound","sound":"s1"}; \
+    {"do":"tempo"} a grid of beats on the person's timeline by the music there ("sound":"s1" by this one, or "bpm":120 with "first":2.4, the second of the timeline where a bar begins; "bar":3 beats in a bar, "marks":8 how dense, "on":false), \
+    {"do":"beats","sound":"s1","marks":4} only marks on the beats of a sound (1 every bar, 4 every beat, 16; "on":false). Things the person drags catch at both; \
     {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
     {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
     {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
@@ -168,6 +170,7 @@ struct EditInput {
     (normal, screen, multiply, overlay, softLight, add, lighten, darken, difference); "clip" instead of "layer" for clips on the first track, they mix with the background; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
+    {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto", the usual one, mostly 1080p; "fps":"auto" as it was shot); \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
     {"do":"parts","parts":[{"name":"Intro","clip":"c1"},{"name":"Interview","clip":"c4","at":12.5,"color":"violet"}]} the parts of the video, a colored strip over the tracks: all of them anew, each from the start of a clip or from "at" (seconds in its footage) to the next one. They move along with their clips. YouTube chapters are made of them (write, chapters).
     \(shapeHelp)
@@ -347,6 +350,28 @@ struct EditInput {
             return moved + [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
                                                     fadeIn: try maybe("fade_in") ?? a.fadeIn ?? 0, fadeOut: try maybe("fade_out") ?? a.fadeOut ?? 0))]
         case "delete_sound": return [.deleteSound(try thing("sound"))]
+        case "beats":
+            let id = try thing("sound")
+            if try yes("on") == false { return [.beats(id, nil)] }
+            if let a = now.audio.first(where: { $0.id == id }) { _ = await BeatCache.shared.found(a.file) }
+            return [.beats(id, Int(try maybe("marks") ?? 4))]
+        case "tempo":
+            if try yes("on") == false { return [.tempo(now.tempo.map { var t = $0; t.on = false; return t })] }
+            var t = now.tempo ?? ProjectTempo(bpm: 120)
+            let bpm = try maybe("bpm")
+            if x["sound"] != nil || bpm == nil && now.tempo == nil {
+                let id = x["sound"] == nil ? nil : try thing("sound")
+                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first else { throw EditError("there is no music to take the tempo from, say \"bpm\"") }
+                let b = await BeatCache.shared.found(a.file)
+                guard b.count >= 4 else { throw EditError("no steady beat was found in \(a.name), say \"bpm\"") }
+                t = .on(Project.tempo(of: a, b), like: t)
+            }
+            t.on = true
+            if let bpm { t.bpm = bpm }
+            if let n = try maybe("bar") { guard [2, 3, 4, 6].contains(n) else { throw EditError("\"bar\" is 2, 3, 4 or 6 beats") }; t.beatsPerBar = Int(n) }
+            if let n = try maybe("marks") { guard BeatGrid.notes.contains(Int(n)) else { throw EditError("\"marks\" are 1, 2, 4, 8 or 16") }; t.note = n == 4 ? nil : Int(n) }
+            if let at = try maybe("first") { t.offset = ProjectTempo.tidyOffset(at, bpm: ProjectTempo.clamped(t.bpm), beatsPerBar: t.beatsPerBar) }
+            return [.tempo(t)]
         case "voice":
             let (clean, restore) = (try maybe("clean"), try maybe("restore"))
             guard clean != nil || restore != nil else { throw EditError("say how much: \"clean\" or \"restore\", 0 to 1") }
@@ -494,6 +519,16 @@ struct EditInput {
             let p = try text("to").split(separator: ":").compactMap { Double($0) }
             guard p.count == 2, p[0] > 0, p[1] > 0, p[0] / p[1] < 10, p[1] / p[0] < 10 else { throw EditError("the shape has to be like 9:16") }
             return [.canvas(Canvas(ratioW: p[0], ratioH: p[1]))]
+
+        case "size":
+            guard x["to"] != nil || x["fps"] != nil else { throw EditError("size needs \"to\" (1080p) or \"fps\" (25)") }
+            var side = now.videoSize?.side, fps = now.videoSize?.fps
+            if let to = x["to"] {
+                let word = "\(to)".lowercased()
+                side = word == "auto" ? nil : word == "4k" ? 2160 : Int(word.hasSuffix("p") ? String(word.dropLast()) : word) ?? 0
+            }
+            if let f = x["fps"] { fps = "\(f)".lowercased() == "auto" ? nil : (f as? NSNumber)?.doubleValue ?? Double("\(f)") ?? 0 }
+            return [.size(side: side, fps: fps)]
 
         case "captions":
             let t = try Self.preset(x["preset"] as? String), only = x["clip"] == nil ? nil : Set(try await clips(x))
@@ -1081,7 +1116,9 @@ enum Mixing {
             var s = s
             let by = i.timelineStart - s.span.start
             s.name = i.name
-            s.before = 1
+            // (the volume from before the first mix, to go back to)
+            let was = p.autoMix?.sources.first { $0.id == i.id }
+            s.before = was?.before ?? i.volume
             s.span = TimeSpan(start: i.timelineStart, end: i.timelineEnd)
             s.speech = s.speech.map { TimeSpan(start: $0.start + by, end: $0.end + by) }
             // a short sentence is easily heard as a noise, the words in it say what it is
@@ -1096,7 +1133,8 @@ enum Mixing {
                 s.speech = s.speech.flatMap { x in (x.start...max(x.start, x.end)).within(places).map { TimeSpan(start: $0.lowerBound, end: $0.upperBound) } }
             }
             // the person's own word is what they said it is
-            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { s.category = .music }
+            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { (s.guessed, s.category) = (.music, .music) }
+            if let was, was.category != was.guessed { s.category = was.category }
             return s
         }
         state.sources = sources

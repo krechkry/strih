@@ -24,6 +24,28 @@ struct TimelineTab: Codable, Hashable, Identifiable {
     }
 }
 
+/// What a timeline is made in, when the person picked it: "2160p, 50 fps". What is nil goes by the footage. Only the
+/// export asks for it, the edit is the same in any size.
+struct VideoSize: Codable, Hashable {
+    var extra = Extra()
+    /// The shorter side of the picture.
+    var side: Int?
+    var fps: Double?
+
+    /// nil when nothing is picked, so such a project is saved as it always was.
+    init?(side: Int?, fps: Double?) {
+        guard side != nil || fps != nil else { return nil }
+        (self.side, self.fps) = (side, fps)
+    }
+    enum CodingKeys: String, CodingKey { case extra, side, fps }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        side = (try? c.decodeIfPresent(Int.self, forKey: .side)).flatMap { (240...4320).contains($0) ? $0 : nil }
+        fps = (try? c.decodeIfPresent(Double.self, forKey: .fps)).flatMap { (10...120).contains($0) ? $0 : nil }
+        extra = try c.decode(Extra.self, forKey: .extra)
+    }
+}
+
 /// A timeline that isn't the one the project itself holds.
 struct OtherTimeline: Codable, Hashable, Identifiable {
     var extra = Extra()
@@ -63,6 +85,9 @@ struct Timelines: Codable, Hashable {
     }
 
     var row: [TimelineTab] { var r = others.map(\.tab); r.insert(here, at: min(at, r.count)); return r }
+
+    /// Only one, that nobody has named: nothing to write down.
+    fileprivate func isPlain(in p: Project) -> Bool { others.isEmpty && here.id == p.id && !here.named }
 
     /// The same timelines in another order.
     fileprivate mutating func order(_ ids: [UUID]) {
@@ -142,7 +167,7 @@ extension Project {
         let out = t.others.remove(at: k)
         t.order(ids.filter { $0 != id })
         // (back to a project like any other)
-        timelines = t.others.isEmpty && t.here.id == self.id && !t.here.named ? nil : t
+        timelines = t.isPlain(in: self) ? nil : t
         return (out, at)
     }
 
@@ -156,9 +181,10 @@ extension Project {
     }
 
     mutating func call(timeline id: UUID, _ name: String, named: Bool = true) {
-        guard var t = timelines else { return }
+        // (also the only one can have a name of its own)
+        guard var t = timelines ?? (named && id == self.id ? Timelines(here: TimelineTab(id: id, name: name)) : nil) else { return }
         if t.here.id == id { (t.here.name, t.here.named) = (name, named) } else if let k = t.others.firstIndex(where: { $0.id == id }) { (t.others[k].tab.name, t.others[k].tab.named) = (name, named) }
-        timelines = t
+        timelines = t.isPlain(in: self) ? nil : t
     }
 
     /// What is done to the edits of the other timelines too (a file that is called something else now).

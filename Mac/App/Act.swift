@@ -366,6 +366,7 @@ enum Keys {
     /// true: the key did something here.
     static func press(_ e: NSEvent) -> Bool {
         if let catching { return catching(e) }
+        if Voice.shared.press(e) { return true }
         let mods = e.modifierFlags.intersection([.command, .option, .shift, .control])
         let desk = Desk.shared
         if let f = desk.finder {

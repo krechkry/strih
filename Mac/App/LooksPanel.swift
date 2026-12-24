@@ -58,6 +58,7 @@ struct LooksPart: View {
             let cuts = clips.filter { $0.cut != nil }
             if let cut = cuts.first?.cut { TransitionRows(s: s, ids: cuts.map(\.id), cut: cut, some: onSome(cuts.count, of: all.count)) }
             if s.isOn(.filters) { filter(having { $0.filter != nil }) }
+            if all.count == 1, one.fxs.count > 1 { EffectOrder(s: s, all: one.fxs, set: set) }
             ForEach(effects, id: \.kind) { effect($0) }
             if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }
             if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, some: some { $0.key != nil }, over: over, live: live, set: set) }
@@ -118,24 +119,11 @@ struct LooksPart: View {
 
     private func filter(_ l: Looks) -> some View {
         Fold(tool: .filters, remove: { set(L("Filter off", "Filtr pryč")) { $0.filter = nil } }, some: some { $0.filter != nil }) {
-            if let f = l.filter {
-                Button(FilterLibrary.def(f.id).map { loc($0.name) } ?? Tool.oneFilter) { s.use(.filters) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný"))
-                Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", mixed: mix(all.compactMap(\.filter), \.strength), live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the filter", "Síla filtru")))
-            }
+            if let f = l.filter { FilterRows(s: s, f: f, mixed: mix(all.compactMap(\.filter), \.strength), live: live, set: set) }
         }
     }
 
-    private var colors: some View {
-        let every = Session.light + Session.film
-        return Fold(tool: .adjust, changed: s.isOn(.adjust), reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
-            ForEach(Session.light) { dial($0) }
-            Text("Film").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.faint).padding(.top, 6)
-            ForEach(Session.film) { dial($0) }
-        }
-    }
-    private func dial(_ k: LookParam) -> some View {
-        Dial(title: loc(k.title), value: one.effects.value(k), range: k.range, zero: k.neutral, mixed: mix { $0.effects.value(k) }, live: { v in live { $0.effects.put(k, v) } }, done: keep(loc(k.title)))
-    }
+    private var colors: some View { ColorsPart(s: s, all: all, live: live, set: set) }
 
     private var volume: some View {
         // (sounds selected with the clips go along)
@@ -170,12 +158,13 @@ struct LooksPart: View {
     }
     private var cleaned: some View {
         Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
-            CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
+            let h = having { $0.speech != nil }, own = s.kind == .stack ? s.stackedClips.first { !$0.still } : clips.first { $0.id == h.id }
+            SpeechRows(s: s, speech: h.speech, clip: own, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
         }
     }
     private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>, _ mixed: Bool) -> some View {
         let i = ids
-        return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mixed, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
+        return Dial(title: t, value: v, range: 0...Fade.room(clips.map(\.duration)), zero: 0, times: 1, unit: "s", digits: 1, mixed: mixed, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
     }
 
     private var motionBlur: some View {
@@ -191,26 +180,14 @@ struct LooksPart: View {
         let kind = f.kind, name = loc(kind.name)
         func live(_ body: @escaping (inout ClipFX) -> Void) { self.live { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
         func set(_ body: @escaping (inout ClipFX) -> Void) { self.set(name) { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
-        let same = all.flatMap(\.fxs).filter { $0.kind == kind }
-        return Fold(title: name, remove: { set2(name, kind) }, some: some { $0.fxs.contains { $0.kind == kind } }) {
-            ForEach(f.dials) { d in Dial(title: d.title, value: d.get(f), range: d.range, times: d.times, unit: d.unit, mixed: mix(same, d.get), live: { v in live { d.put(&$0, v) } }, done: keep(name)) }
-            switch kind {
-            case .cameraShake:
-                PickRow(title: L("Kind", "Druh"), value: f.shakeSettings.style, all: ShakeStyle.allCases.map { ($0, loc($0.title)) }) { v in set { var x = $0.shakeSettings; x.style = v; $0.shake = x } }
-            case .vhs:
-                PickRow(title: L("On the tape", "Nápis"), value: f.vhsSettings.text, all: VHSText.allCases.map { ($0, loc($0.title)) }) { v in set { var x = $0.vhsSettings; x.text = v; $0.vhs = x } }
-                SwitchRow(title: L("Date", "Datum"), on: f.vhsSettings.date) { v in set { var x = $0.vhsSettings; x.date = v; $0.vhs = x } }
-            case .censor:
-                PickRow(title: L("Cover", "Zakrýt"), value: f.censorSettings.faces, all: [(true, L("Faces", "Tváře")), (false, L("Whole picture", "Celý obraz"))]) { v in
-                    set { var x = $0.censorSettings; x.faces = v; x.area = v ? .none : .whole; $0.censor = x }
-                    if v { s.findFaces(ids, .censor) }
-                }
-                PickRow(title: L("With", "Čím"), value: f.censorSettings.style, all: CensorStyle.allCases.map { ($0, loc($0.title)) }) { v in set { var x = $0.censorSettings; x.style = v; $0.censor = x } }
-            default: EmptyView()
-            }
-            if kind == .censor || kind == .censorBar, let h = s.hunting {
-                VStack(alignment: .leading, spacing: 4) { Text(L("Finding faces…", "Hledám tváře…")).font(.small).foregroundStyle(Ink.soft); Bar(part: h) }
-            }
+        let same = all.flatMap(\.fxs).filter { $0.kind == kind }, usual = ClipFX.factory(kind)
+        // (what was found in this clip isn't a setting)
+        let plain = f.isCensor ? f.censorSettings.remembered == usual.censorSettings.remembered && !f.censorSettings.isAimed : f == usual
+        func kept(_ body: @escaping (inout ClipFX) -> Void) { set(body); s.remember(kind) }
+        return Fold(title: name, changed: !plain, reset: { kept { $0 = usual } }, remove: { set2(name, kind) }, some: some { $0.fxs.contains { $0.kind == kind } }) {
+            if kind == .censor || kind == .censorBar { CensorRows(s: s, f: f, ids: ids, set: kept) }
+            ForEach(f.dials) { d in Dial(title: d.title, value: d.get(f), range: d.range, times: d.times, unit: d.unit, mixed: mix(same, d.get), live: { v in live { d.put(&$0, v) } }, done: { s.keepPreview(name, still: true); s.remember(kind) }) }
+            EffectRows(f: f, set: kept, layer: s.picksLayer)
         }
     }
     private func set2(_ name: String, _ k: FXKind) { set(L("Effect off", "Efekt pryč")) { $0.fxs.removeAll { $0.kind == k } } }

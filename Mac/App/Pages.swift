@@ -44,7 +44,7 @@ extension Session {
             if picksDrawn { return [.transform, .adjust] }
             let moves = pickedClips.contains { !$0.still && $0.gifLoop == nil }, loud = moves || pickedLayers.contains { $0.kind.isVideo && $0.clip?.clip.still != true }
             return [.transform] + (moves ? [.speed] : []) + [.adjust] + (loud ? [.sound] : [])
-        case .sounds: return [.sound]
+        case .sounds: return [.sound]   // (its speed is there too)
         case .words, .none: return []
         }
     }
@@ -98,7 +98,7 @@ extension Session {
         case .blur: clips { if !$0.still { $0.motionBlurOn = true } }
         case .speech:
             change(name, still: true) { q in
-                func clean(_ was: SpeechFX?) -> SpeechFX { var f = was ?? SpeechFX(); f.denoise = 0.85; return f }
+                func clean(_ was: SpeechFX?) -> SpeechFX { var f = was ?? SpeechFX(); if !f.isActive { f.denoise = 1 }; return f }
                 q.eachLook(ids) { $0.speech = clean($0.speech) }
                 for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].speech = clean(q.audio[k].speech) }
             }

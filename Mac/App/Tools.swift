@@ -36,7 +36,7 @@ enum Tool: String, CaseIterable {
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, area, track, fill, shape, keyframes
     case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
-    case soundOut, speech, volume, silence, fades, beats, addSound, library, mix
+    case soundOut, speech, volume, silence, fades, beats, addSound, library, voice, tempo, mix
     case freeze, reverse, copyOver
     case off, trash
 
@@ -85,6 +85,8 @@ enum Tool: String, CaseIterable {
         case .soundOut: "Sound from video"
         case .addSound: "Add sound"
         case .library: "Sound library"
+        case .voice: "Voiceover"
+        case .tempo: "BPM"
         case .mix: "Auto Mix"
         case .off: "Disable"
         case .trash: "Delete"
@@ -143,10 +145,11 @@ enum Tool: String, CaseIterable {
         case .volume: "speaker.wave.2"
         case .speech: "person.wave.2"
         case .fades: "waveform.path"
-        case .beats: "metronome"
+        case .beats, .tempo: "metronome"
         case .soundOut: "waveform.badge.plus"
         case .addSound, .mix: "music.note"
         case .library: "folder"
+        case .voice: "mic"
         case .off: "eye.slash"
         case .trash: "trash"
         }
@@ -159,7 +162,7 @@ enum Tool: String, CaseIterable {
         case .text, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .area, .track, .shape, .keyframes: .frame
         case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
-        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
+        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .tempo, .mix: .sound
         case .off, .trash: .other
         }
     }
@@ -215,6 +218,8 @@ enum Tool: String, CaseIterable {
         case .soundOut: L("The sound as a thing of its own on a sound track", "Zvuk zvlášť na zvukové stopě")
         case .addSound: L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu")
         case .library: L("Free music and sounds", "Hudba a zvuky zadarmo")
+        case .tempo: L("A grid of beats and bars that cuts, texts and sounds catch at", "Mřížka dob a taktů, na kterou se chytají střihy, texty a zvuky")
+        case .voice: L("Speak into the microphone while the video plays", "Namluvit hlas do mikrofonu, zatímco video hraje")
         case .mix: L("Voices equally loud, music quieter under them", "Hlasy stejně nahlas, hudba pod nimi tišeji")
         case .off: L("Stays on the timeline, but isn't seen or heard", "Zůstane na timeline, ale není vidět ani slyšet")
         case .trash: L("Out of the video. The footage stays on the left.", "Pryč z videa. Záběr zůstane vlevo.")
@@ -263,6 +268,8 @@ enum Tool: String, CaseIterable {
         case .soundOut: "detach separate audio odpojit oddelit"
         case .addSound: "music audio import hudba pisnicka mp3"
         case .library: "free music songs hudba pisnicky zdarma"
+        case .tempo: "tempo beat grid rhythm metronome rytmus doby takt mrizka"
+        case .voice: "record recording microphone mic narration komentar nahravat nahrat mikrofon namluvit dabing"
         case .mix: "ducking loudness hlasitost vyrovnat"
         case .trash: "remove trash kos odstranit pryc vymazat"
         default: ""
@@ -335,10 +342,10 @@ extension Session {
         case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .off, .trash]
         case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
-        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
+        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.speed, .duplicate, .text, .captions, .speech, .volume, .fades, .beats, .reverse, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
-        case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
+        case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library, .voice, .tempo] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
         }
     }
     func clipTools(_ some: [Clip]) -> [Tool] {
@@ -360,10 +367,11 @@ extension Session {
         case .stack: whyNoStack == nil
         case .soundOut where kind == .stack: stackedClips.contains { !$0.still && $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
-        case .reverse: clips.contains(where: \.canTurn)
+        case .reverse: kind == .sounds || clips.contains(where: \.canTurn)
         case .layer: n > 0
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
+        case .voice: p.duration > 0.3
         default: n > 0 || !p.overlays.isEmpty || !p.audio.isEmpty
         }
     }
@@ -373,13 +381,13 @@ extension Session {
         let looks = p.looks(picked, at: keyTime), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
         case .slip: slipping
-        case .speed: pickedClips.contains(where: \.isSpeedChanged) || pickedStacks.contains { abs($0.speed - 1) > 0.001 }
-        case .reverse: pickedClips.contains { $0.reversed != nil }
+        case .speed: pickedClips.contains(where: \.isSpeedChanged) || pickedStacks.contains { abs($0.speed - 1) > 0.001 } || sounds.contains { abs($0.speed - 1) > 0.001 }
+        case .reverse: pickedClips.contains { $0.reversed != nil } || sounds.contains { $0.reverse != nil }
         case .transform: looks.contains { l in l.transform != usual(l.id) || l.crop.map { $0.flipX || $0.flipY } == true }
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
         case .track: isFollowing
-        case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
+        case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } || l.effects.hasCurves || l.effects.hasHSL }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
         case .transition: pickedClips.contains { $0.cut != nil } || chosenCut?.cut != nil
@@ -394,13 +402,14 @@ extension Session {
         case .fades: pickedStacks.contains { $0.fadeIn + $0.fadeOut > 0.001 } || pickedClips.contains { $0.fades.in + $0.fades.out > 0.001 } || sounds.contains { $0.fades.in + $0.fades.out > 0.001 }
         case .beats: sounds.contains { $0.beatsOn == true }
         case .mix: p.autoMix != nil
+        case .tempo: p.tempo?.on == true
         case .off: isPickedOff
         default: false
         }
     }
     /// Where a picture is when nobody has moved it. (A drawn GIF comes smaller.)
     func usual(_ id: UUID) -> ClipTransform { var t = ClipTransform(); if let o = p.overlays.first(where: { $0.id == id }) { t.scale = o.usualScale }; return t }
-    static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .bloom, .halation, .vignette, .grain]
+    static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .texture, .bloom, .halation, .vignette, .aberration, .grain]
 
     /// Everything selected is switched off.
     var isPickedOff: Bool {
@@ -424,7 +433,7 @@ extension Session {
         case .openStack: if let x = pickedStack { open(stack: x.id, at: stage.time) } else if let x = stackAround { close(stack: x.id) }
         case .soundOut where kind == .stack: splitStackSound()
         case .freeze: freeze()
-        case .reverse: reverse()
+        case .reverse: if kind == .sounds { turnSounds(picked) } else { reverse() }
         case .copyOver: copyOver()
         case .text: addText(); textPage = .text
         case .layer: addLayer()
@@ -446,6 +455,8 @@ extension Session {
         case .gifs: openGifs()
         case .shape: shaping = true
         case .back, .mix: openWhole(t)
+        case .tempo: openWhole(t)
+        case .voice: if opened == .voice, Voice.shared.isOpen { Voice.shared.toggle() } else { openWhole(t) }
         case .silence where kind == .none: openWhole(t)
         case .zoom, .key, .mask, .blur, .speech, .fades, .beats, .silence: add(t); point(t)
         default: point(t)

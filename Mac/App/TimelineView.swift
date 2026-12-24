@@ -79,7 +79,7 @@ final class TimelineView: NSView {
     private let films = CALayer(), frames = CALayer()
     /// Where each side is scrolled, when not all of its tracks fit.
     private let bars = [CALayer(), CALayer()]
-    private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer()
+    private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer(), voice = VoiceBand(), tempo = TempoGrid()
     private var boxes: [UUID: Box] = [:]
     private let joins = CALayer(), plus = JoinButton(), ghost = CALayer(), slipLine = CALayer(), slipPill = SlipPill()
     private var joinBands: [JoinBand] = []
@@ -111,12 +111,15 @@ final class TimelineView: NSView {
         board.addSublayer(bands)
         board.addSublayer(marked)
         board.addSublayer(fresh)
+        board.addSublayer(tempo.lines)
         // (each side ends at the line, what is scrolled doesn't go over it)
         for l in [upper, lower] { l.masksToBounds = true; board.addSublayer(l) }
         for l in [films, frames, joins, cutLine, plus] as [CALayer] { upper.addSublayer(l) }
+        lower.addSublayer(voice)
         board.addSublayer(divide)
         for l in bars { l.actions = Box.still; l.cornerRadius = 1.5; l.isHidden = true; board.addSublayer(l) }
         board.addSublayer(rulerLayer)
+        board.addSublayer(tempo.notches)
         board.addSublayer(top)
         for l in [slipLine, ghost, snapLine, dropLine, playhead, lasso, slipPill] as [CALayer] { top.addSublayer(l) }
         for l in [ghost, slipLine] { l.actions = Box.still; l.isHidden = true }
@@ -474,6 +477,7 @@ final class TimelineView: NSView {
         let h = x(s.stage.time).rounded()
         playhead.frame = CGRect(x: h - 0.75, y: 4, width: 1.5, height: bounds.height - 4)
         playhead.isHidden = h < -8 || h > wide + 8
+        voice.show(s.stage.time, window?.backingScaleFactor ?? 2, x: x, room: side(true), row: { l in rows.first { $0.kind == .sound(l) }.map { CGRect(x: 0, y: top($0), width: 0, height: $0.h) } }, end: rows.last.map { top($0) + $0.h } ?? 0)
         // (while it plays none of them is the one that would be changed)
         for b in keyed { b.light(s.stage.playing ? nil : x(s.stage.time) - b.frame.minX, near: CGFloat(0.025 * px)) }
     }
@@ -557,6 +561,7 @@ final class TimelineView: NSView {
         rulerLayer.frame = CGRect(x: 0, y: 0, width: wide, height: Self.ruler)
         rulerLayer.contentsScale = scale
         rulerLayer.show(ox: ox, px: px, back: Ink.nsPanel.cgColor, ink: Ink.nsFaint, line: Ink.nsLine.cgColor, frame: s.stage.frame, range: s.range, pick: Ink.nsPick.cgColor)
+        tempo.show(p.tempo, ox: ox, px: px, size: board.bounds.size, from: Self.ruler, end: length)
         playhead.backgroundColor = Ink.nsPick.cgColor
         knob.path = CGPath(roundedRect: CGRect(x: -5.5, y: 0, width: 12.5, height: 14), cornerWidth: 4, cornerHeight: 4, transform: nil)
         knob.fillColor = Ink.nsPick.cgColor
@@ -931,8 +936,7 @@ final class TimelineView: NSView {
         var c = [0, s.stage.time]
         for i in items where !but.contains(i.id) && !but.contains(i.whole) && !i.isGap { c.append(i.start); c.append(i.end) }
         if let r = s.range { c += [r.lowerBound, r.upperBound] }
-        for a in p.audio where a.beatsOn == true { c += a.timelineBeats }
-        return c
+        return c + p.beatLines(but: but)
     }
     /// `ends`: the times that can catch. Gives back how much to add so the nearest one sits exactly.
     private func snap(_ ends: [Double], _ to: [Double]) -> (Double, Double)? {
@@ -1852,7 +1856,7 @@ final class Box: CALayer {
             dark = Self.dark
             if a.beatsOn == true, !low {
                 let p = CGMutablePath(), by = moved ? 0 : a.start + head
-                for t in moved ? [] : a.timelineBeats { let bx = CGFloat((t - by) * px); if bx >= from - 1, bx <= to + 1 { p.addRect(CGRect(x: bx - 0.5, y: f.height - 9, width: 1.5, height: 9)) } }
+                if !moved { p.add(beatsOf: a, shifted: by, px: px, seen: min(from, to) - 1...to + 1, high: f.height) }
                 beats.isHidden = false
                 beats.path = p
                 beats.fillColor = Ink.nsPick.cgColor

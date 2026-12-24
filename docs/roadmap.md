@@ -13,6 +13,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [x] Testy exportu z více sessions najednou si už neberou stejné jméno dočasného souboru, má v sobě číslo programu a pořadí (Mac 2.0 07, 2026-12-24), pro build 5
 - [x] Přechod na střihu na obrázcích z okna (`SelfDrive`) chyběl, na obrazovce byl: vrstvy timeline mají teď správné pořadí samy, takže je vidět i na obrázku (2026-12-24, po buildu 4)
 - [x] Víc timelin v jednom projektu (Mac 2.0 11, 2026-12-24), pro build 5: záložky a plus nahoře, kopie v jiném poměru stran, short z označeného úseku, vlastní Zpět, export všech naráz, totéž umí Claude. Popis: [docs/mac-native.md](mac-native.md), Víc timelin
+- [x] Každá timeline má vlastní slot s menu, vlastní rozlišení a snímky za sekundu (Mac 2.0 11, 2026-12-24), pro build 6
 - [ ] Víc timelin přenést na iPhone: společný kód je v samostatných commitech (seznam v předání `mac-2.0-11-timeliny.md`), aby `v1.6` znala pole `timelines` a ukázala v seznamu projektů, že na Macu jsou další. Bez toho nic nechybí, starší iPhone je jen neukáže
 - [ ] Víc timelin vyzkoušet na MacBooku: short ze skutečného rozhovoru na šířku, záložky myší (tažení, dvojklik), export všech
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): obrazové a zvukové stopy, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
