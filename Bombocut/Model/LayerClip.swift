@@ -59,7 +59,7 @@ extension Overlay {
         return o
     }
 
-    /// A clip on a higher track. `was`: the layer it was before, its own things stay (its row, blend mode, what it is
+    /// A clip on a higher track. `was`: the layer it was before, its own things stay (its row, what it is
     /// pinned to).
     static func of(_ c: Clip, at start: Double, canvas A: Double, was: Overlay? = nil) -> Overlay {
         var c = c
@@ -69,23 +69,32 @@ extension Overlay {
             c.outerSpeed = 1
         }
         c.stackBlur = 0
+        // (how it mixes with what is under it is the layer's own thing, apps that only know layers show it too)
+        let mode = c.blend ?? .normal
+        c.blend = nil
         var o = shown(c, at: start, canvas: A)
         o.clip = LayerClip(clip: c, canvas: A)
+        o.blend = mode
         if let w = was {
             o.id = w.id
-            (o.blend, o.behindSubject, o.pin, o.style, o.track, o.lane, o.extra) = (w.blend, w.behindSubject, w.pin, w.style, w.track, w.lane, w.extra)
+            (o.behindSubject, o.pin, o.style, o.track, o.lane, o.extra) = (w.behindSubject, w.pin, w.style, w.track, w.lane, w.extra)
             o.clip?.extra = w.clip?.extra ?? Extra()
         }
         return o
     }
 
     /// The clip this layer is. A layer from an app that only knows layers is one too when a clip can look exactly the
-    /// same, nil when it can't (its glow works on its own small picture, it is mixed into what is under it, cut out).
+    /// same, nil when it can't (its glow works on its own small picture, it is cut out).
     func asClip(canvas A: Double) -> Clip? {
         guard case .video(let file, _, _) = kind else { return nil }
-        guard let own = clip else { return looksLikeClip ? made(canvas: A) : nil }
+        let mode = blend == .normal ? nil : blend
+        guard let own = clip else {
+            guard looksLikeClip, var c = made(canvas: A) else { return nil }
+            c.blend = mode
+            return c
+        }
         var c = own.clip
-        c.id = id
+        (c.id, c.blend) = (id, mode)
         let was = Self.shown(c, at: start, canvas: own.canvas)
         // what another app changed on the layer since
         if kind != was.kind || abs(duration - was.duration) > 1e-6 || speed != was.speed || speedCurve != was.speedCurve
@@ -119,7 +128,7 @@ extension Overlay {
 
     /// A plain video layer: placed, turned, colored, sped up. Nothing a clip would draw another way.
     private var looksLikeClip: Bool {
-        blend == .normal && !behindSubject && pin == nil && mask == nil && stabilization == nil && tracking == nil && spinTrigger == nil
+        !behindSubject && pin == nil && mask == nil && stabilization == nil && tracking == nil && spinTrigger == nil
             && autoZoom == nil && anim.isNone && fxs.isEmpty && !FilterRenderer.effects(effects, filter).hasCanvasFX && extra.isEmpty
     }
 

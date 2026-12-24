@@ -318,7 +318,7 @@ private struct CompositePart: View {
     var body: some View {
         let one = all[0], name = Tool.blend.name, see = loc("Opacity"), mode = one.blend ?? .normal, text = s.pickedLayers.first { $0.isText }
         let changed = all.contains { $0.opacity < 0.999 || $0.blend ?? .normal != .normal } || text?.behindSubject == true
-        Fold(tool: .blend, changed: changed, reset: { set(name) { ($0.opacity, $0.blend) = (1, $0.blend.map { _ in .normal }) }; if let text, text.behindSubject { behind(text.id, false) } }) {
+        Fold(tool: .blend, changed: changed, reset: { set(name) { ($0.opacity, $0.blend) = (1, .normal) }; if let text, text.behindSubject { behind(text.id, false) } }) {
             if !s.picksLayer {
                 PickRow(title: L("Mode", "Režim"), value: mode, all: Blend.words) { v in set(name) { $0.blend = v } }
                 if mode != .normal, !s.p.overlays.contains(where: { $0.id == one.id }) {

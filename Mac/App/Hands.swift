@@ -357,7 +357,7 @@ extension Session {
     }
     func pasteLook() {
         guard let from = Session.copied else { return }
-        let what = L("Paste adjustments", "Vložit úpravy"), put: (inout Looks) -> Void = { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (from.effects, from.filter, from.fxs, from.opacity) }
+        let what = L("Paste adjustments", "Vložit úpravy"), put: (inout Looks) -> Void = { ($0.effects, $0.filter, $0.fxs, $0.opacity, $0.blend) = (from.effects, from.filter, from.fxs, from.opacity, from.blend ?? $0.blend) }
         if picked.isEmpty, let r = coat { return dress(r, what, put) }
         guard let ids = free(picked.isEmpty ? underHand : picked) else { return }
         change(what, settled: true) { $0.eachLook(ids, put) }

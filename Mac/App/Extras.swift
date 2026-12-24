@@ -90,10 +90,10 @@ extension Session {
             if part == nil { Desk.shared.say(L("All clips look like this one now.", "Všechny klipy teď vypadají jako tenhle.")) } else { sayWhole(every, part) }
         })
         let layer = coatLayer, bare = layer.map { p.looks([$0.id]) } ?? looks
-        out.append(SmallTool(id: "look.reset", group: .look, title: L("Reset adjustments", "Vrátit úpravy na původní") + within, words: "reset look vzhled colors remove puvodni barvy vratit zrusit", icon: "arrow.counterclockwise", why: clip ?? (bare.contains { dressed($0) || $0.opacity < 0.999 } ? nil : L("Nothing to reset", "Není co vracet"))) { [self] in
+        out.append(SmallTool(id: "look.reset", group: .look, title: L("Reset adjustments", "Vrátit úpravy na původní") + within, words: "reset look vzhled colors remove puvodni barvy vratit zrusit", icon: "arrow.counterclockwise", why: clip ?? (bare.contains { dressed($0) || $0.opacity < 0.999 || $0.blend ?? .normal != .normal } ? nil : L("Nothing to reset", "Není co vracet"))) { [self] in
             if let layer { return undress([layer.id], L("Reset adjustments", "Vrátit úpravy")) { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (Effects(), nil, [], 1) } }
             show(ids)
-            change(L("Reset adjustments", "Vrátit úpravy"), settled: true) { q in q.eachLook(ids) { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (Effects(), nil, [], 1) } }
+            change(L("Reset adjustments", "Vrátit úpravy"), settled: true) { q in q.eachLook(ids) { ($0.effects, $0.filter, $0.fxs, $0.opacity, $0.blend) = (Effects(), nil, [], 1, .normal) } }
             sayWhole(ids, marked)
         })
         let cut = joint?.cut
