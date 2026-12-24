@@ -39,10 +39,10 @@ final class StoryboardTests: XCTestCase {
         XCTAssertTrue(cells.contains { $0.at == 18 }, "the sharpest frame of its part")
 
         // more files share the room there is, what is alike becomes one first, no file is left out
-        let few = Board.fewer([cells, [.init(from: 0, to: 2, at: 1, change: 1), .init(from: 2, to: 5, at: 4, change: 1.2)], []], 5)
+        let few = PictureBoard.fewer([cells, [.init(from: 0, to: 2, at: 1, change: 1), .init(from: 2, to: 5, at: 4, change: 1.2)], []], 5)
         XCTAssertEqual(few.map(\.count), [3, 2, 0])
         XCTAssertEqual(few[0].last?.to, 60)
-        XCTAssertEqual(Board.fewer([cells, cells], 1).map(\.count), [1, 1])
+        XCTAssertEqual(PictureBoard.fewer([cells, cells], 1).map(\.count), [1, 1])
     }
 
     func testWhatIsMeasuredAboutAVoice() {

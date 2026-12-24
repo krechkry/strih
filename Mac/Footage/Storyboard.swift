@@ -4,7 +4,7 @@ import Vision
 
 /// A file at a glance: where its picture changes, and one frame for every such part. Chosen by the app and kept, so a
 /// second look costs nothing. What is said and heard in each part is put beside it when somebody asks (`Overview`).
-struct Board: Codable, Equatable, Sendable {
+struct PictureBoard: Codable, Equatable, Sendable {
     struct Cell: Codable, Equatable, Sendable {
         var from: Double, to: Double
         /// The frame that shows it best.
@@ -54,19 +54,19 @@ enum Storyboard {
     nonisolated(unsafe) private static let ci = CIContext(options: [.cacheIntermediates: false])
 
     nonisolated private static func folder(_ key: String) -> URL { Footage.store.appendingPathComponent("boards/\(key)", isDirectory: true) }
-    nonisolated private static func saved(_ key: String) -> Board? {
-        let b = (try? Data(contentsOf: folder(key).appendingPathComponent("board.json"))).flatMap { try? JSONDecoder().decode(Board.self, from: $0) }
+    nonisolated private static func saved(_ key: String) -> PictureBoard? {
+        let b = (try? Data(contentsOf: folder(key).appendingPathComponent("board.json"))).flatMap { try? JSONDecoder().decode(PictureBoard.self, from: $0) }
         return b?.version == version ? b : nil
     }
     static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || saved(f.key) != nil }
 
     /// The parts of a file, looked for now when nobody did yet, with their frames kept.
-    static func board(_ url: URL, _ f: FootageFile) async throws -> Board {
-        guard f.kind == .video, f.problem == nil, f.length > 0 else { return Board(version: version, cells: f.kind == .photo ? [.init(from: 0, to: 0, at: 0, change: 1)] : []) }
+    static func board(_ url: URL, _ f: FootageFile) async throws -> PictureBoard {
+        guard f.kind == .video, f.problem == nil, f.length > 0 else { return PictureBoard(version: version, cells: f.kind == .photo ? [.init(from: 0, to: 0, at: 0, change: 1)] : []) }
         if let b = saved(f.key) { return b }
         return try await InWork.alone("board-" + f.key, "") { _ in
             if let b = saved(f.key) { return b }
-            let b = Board(version: version, cells: try await parts(url, f))
+            let b = PictureBoard(version: version, cells: try await parts(url, f))
             for c in b.cells { _ = try await frame(url, f, c.at) }
             try JSONEncoder().encode(b).write(to: folder(f.key).appendingPathComponent("board.json"), options: .atomic)
             return b
@@ -106,7 +106,7 @@ enum Storyboard {
 
     /// Where the picture becomes another one. Compared by what is in it (Apple's own print of a picture), so a hand that
     /// shakes or a light that flickers isn't a change, a new place, person or size of the shot is.
-    private static func parts(_ url: URL, _ f: FootageFile) async throws -> [Board.Cell] {
+    private static func parts(_ url: URL, _ f: FootageFile) async throws -> [PictureBoard.Cell] {
         let step = f.length <= 180 ? 0.5 : f.length <= 1200 ? 1.0 : 2.0
         let looks = try await prints(url, f.length, step)
         let cuts = Self.cuts(looks.map(\.at), length: f.length) { a, b in
@@ -160,7 +160,7 @@ enum Storyboard {
 
     /// Parts with their frames: very short ones join a neighbour, a long one (someone talks for a minute) is cut where
     /// they pause.
-    nonisolated static func cells(_ cuts: [(at: Double, change: Double)], _ f: FootageFile) -> [Board.Cell] {
+    nonisolated static func cells(_ cuts: [(at: Double, change: Double)], _ f: FootageFile) -> [PictureBoard.Cell] {
         var parts: [(from: Double, to: Double, change: Double)] = []
         for (k, c) in cuts.enumerated() {
             let to = k + 1 < cuts.count ? cuts[k + 1].at : f.length
@@ -168,7 +168,7 @@ enum Storyboard {
         }
         if parts.count > 1, let l = parts.last, l.to - l.from < 0.9 { parts.removeLast(); parts[parts.count - 1].to = l.to }
         let longest = max(8, f.length / 24)
-        var out: [Board.Cell] = []
+        var out: [PictureBoard.Cell] = []
         for p in parts {
             let n = max(1, Int(((p.to - p.from) / longest).rounded(.up)))
             var from = p.from
@@ -176,11 +176,11 @@ enum Storyboard {
                 var to = k == n ? p.to : p.from + (p.to - p.from) * Double(k) / Double(n)
                 if k < n { to = max(from + 1, pause(near: to, within: longest / 4, f.words)) }
                 guard to > from else { continue }
-                out.append(Board.Cell(from: r(from), to: r(to), at: r(best(from, to, f.moments)), change: r(k == 1 ? p.change : 0.05)))
+                out.append(PictureBoard.Cell(from: r(from), to: r(to), at: r(best(from, to, f.moments)), change: r(k == 1 ? p.change : 0.05)))
                 from = to
             }
         }
-        return Board.fewer([out], most)[0]
+        return PictureBoard.fewer([out], most)[0]
     }
 
     nonisolated private static func r(_ v: Double) -> Double { (v * 100).rounded() / 100 }

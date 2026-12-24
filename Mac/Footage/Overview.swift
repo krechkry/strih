@@ -35,12 +35,12 @@ enum Overview {
         let pages = max(1, (all.count + most - 1) / most)
         guard page >= 1, page <= pages else { throw EditError("there are \(pages) pages") }
         let here = Array(all[((page - 1) * most)..<min(all.count, page * most)])
-        var boards: [[Board.Cell]] = []
+        var boards: [[PictureBoard.Cell]] = []
         for (k, s) in here.enumerated() {
             tell(Double(k) / Double(here.count), s.name)
             boards.append(try await cells(s))
         }
-        boards = Board.fewer(boards, most)
+        boards = PictureBoard.fewer(boards, most)
         let count = boards.reduce(0) { $0 + $1.count }
         // (a song or a file that can't be used has no picture, and a line of its own)
         let room = max(60, letters / max(1, count) - 90)
@@ -75,7 +75,7 @@ enum Overview {
         return (pictures ? try sheet(frames) : nil, text.joined(separator: "\n"))
     }
 
-    private static func cells(_ s: Shown) async throws -> [Board.Cell] {
+    private static func cells(_ s: Shown) async throws -> [PictureBoard.Cell] {
         guard s.file.kind != .sound, s.file.problem == nil else { return [] }
         return try await Storyboard.board(s.url, s.file).cells
     }
