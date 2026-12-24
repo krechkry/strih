@@ -141,6 +141,21 @@ private struct Pile {
         }
         return out
     }
+
+    /// How many things lie over a kind that belongs above them (`count`: things on each track).
+    static func odd(_ count: [Int], _ sorts: [Int], _ rank: (Int) -> Int?) -> Int {
+        sorts.indices.reduce(0) { n, t in
+            guard count[t] > 0, let r = rank(sorts[t]) else { return n }
+            return n + (sorts[..<t].indices.contains { count[$0] > 0 && (rank(sorts[$0]) ?? r) > r } ? count[t] : 0)
+        }
+    }
+
+    /// The best way with everything in its place, and what it costs: tracks, tracks out of order, things out of place.
+    func laid(_ rank: (Int) -> Int?) -> (tracks: [[Int]], sorts: [Int], cost: [Int])? {
+        guard let b = best(rank) else { return nil }
+        let up = raised(b.tracks, b.sorts, rank), count = up.map { $0.reduce(0) { $0 + knots[$1].items.count } }
+        return (up, b.sorts, b.cost + [Self.odd(count, b.sorts, rank)])
+    }
 }
 
 extension Project {
@@ -248,14 +263,15 @@ extension Project {
             return Pile(knots.map { ($0, key($0)) }.sorted { $0.1 < $1.1 }.map(\.0), meetings, count: overlays.count)
         }
         var way = rows.map { $0.ways.count - 1 }
-        guard let fine = pile(way).best(rank) else { return nil }
+        guard let fine = pile(way).laid(rank) else { return nil }
 
         // as it is now
         let top = lane.values.max() ?? 1, now = (2...max(2, top)).map { n in Set(rows.filter { $0.items.contains { l($0) == n } }.map(\.sort)) }
         if top >= 2, !up.contains(where: { l($0) == 1 }), now.allSatisfy({ $0.count == 1 }) {
             let order = now.compactMap { rank($0.first!) }
             let crossed = order.indices.reduce(0) { n, j in n + order[..<j].count { $0 > order[j] } }
-            if !fine.cost.lexicographicallyPrecedes([now.count, crossed]) { return nil }
+            let count = (2...top).map { n in up.count { l($0) == n } }
+            if !fine.cost.lexicographicallyPrecedes([now.count, crossed, Pile.odd(count, now.map { $0.first! }, rank)]) { return nil }
         }
 
         // rows that can stay whole for the same price do, then at least what touches
@@ -263,14 +279,14 @@ extension Project {
             for w in 0..<(rows[k].ways.count - 1) {
                 var other = way
                 other[k] = w
-                guard let b = pile(other).best(rank), !fine.cost.lexicographicallyPrecedes(b.cost) else { continue }
+                guard let b = pile(other).laid(rank), !fine.cost.lexicographicallyPrecedes(b.cost) else { continue }
                 way = other
                 break
             }
         }
         let p = pile(way)
-        guard let b = p.best(rank) else { return nil }
-        let raised = p.raised(b.tracks, b.sorts, rank)
+        guard let b = p.laid(rank) else { return nil }
+        let raised = b.tracks
         var out: [UUID: Int] = [:], sw: [Int: Int] = [:], order: [Int] = []
         guard raised.count(where: { !$0.isEmpty }) <= max(0, top - 1) + mostNew else { did.tangled = 1 + raised.count { !$0.isEmpty }; return nil }
         for i in stays { out[overlays[i].id] = 1 }

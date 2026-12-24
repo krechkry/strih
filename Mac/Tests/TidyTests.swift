@@ -267,6 +267,14 @@ final class TidyTests: XCTestCase {
         print("SORTS of 200 clips in \(Date().timeIntervalSince(look) * 10) ms")
     }
 
+    /// Only what has to lies out of its place: not the whole row it came with.
+    func testFewThingsOutOfPlace() {
+        let v = Self.clip("a", 40)
+        let p = Self.project([v], [Self.text(2, 1, 4), Self.shot(2, 10, 5, "r"), Self.text(2, 16, 4), Self.shot(2, 27, 5, "k"),
+                                   Self.shot(3, 3, 3, "h"), Self.text(3, 12, 4), Self.shot(3, 20, 6, "w")])
+        _ = tidy(p, "Video a | B-roll r w k | Texts and GIFs T T T | B-roll 2 h")
+    }
+
     // MARK: New things
 
     /// `new` came where it lies, and finds its track.
