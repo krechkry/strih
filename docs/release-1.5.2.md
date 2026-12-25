@@ -17,7 +17,7 @@ Screenshoty a adresy zůstávají z 1.5.1. Klíčová slova jsou nová, viz ní�
 
 EN:
 ```promo-en
-NEW: Real tape VHS, Wiggle, Paper Texture, hand-drawn GIFs, Sony S-Log3, Sound Library, automatic face/body censor and stackable effects. Pay once, no subscription.
+NEW: Real tape VHS, Wiggle, Paper Texture, hand-drawn GIFs, S-Log3, Sound Library, auto face/body censor, stackable effects. One week free, pay once, no subscription.
 ```
 
 Krystofovo znění, stejné pro USA, Británii i Austrálii. České znění je taky jeho (2026-12-25).
