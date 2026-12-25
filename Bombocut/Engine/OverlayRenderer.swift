@@ -88,6 +88,8 @@ final class OverlayStore: @unchecked Sendable {
                 h.combine(c)
                 h.combine(starts[i])
             }
+            // (footage on a higher track counts too)
+            for u in project.overlays where u.id != o.id && u.clip != nil && u.kind.mediaFile == media { h.combine(u) }
             h.combine(project.clips.count)
             let key = h.finalize()
             if let kept = oldPins[o.id], kept.key == key {

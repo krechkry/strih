@@ -608,6 +608,7 @@ enum CompositionBuilder {
                 // its own volume: without one it played at that of the clip before it on its track (a clip turned
                 // down or fading to silence took the card with it)
                 if case let (params, vol)? = p.audio { params.setVolume(vol, at: p.start) }
+                finish(p)
                 placed.append(p)
                 cardStart = contentEnd.seconds
             }
