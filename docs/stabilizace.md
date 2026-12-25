@@ -97,9 +97,10 @@ Krystof natočil sestřih z ruky při chůzi (iPhone na výšku, Blackmagic Came
 | zoom | | 8 % | 5 % | 6 % | 10 % |
 
 - S 15 je zoom poloviční a kamera se hýbe volněji, ale zbude dvakrát víc otřesu než s 50 a na 55 ze 74 záběrů i víc než s 1.5.2. Nejvíc je to znát při chůzi: na Krystofově první cestě 8.0 místo 1.8, a zoom tam stejně zůstane na 25 %. Cuká pořád mnohem míň než 1.5.2.
-- **Na objekt nedržel nikdy, ani v 1.5.** Dráha objektu se vyhlazovala přes 0,8 s, takže otřes ruky nesledoval, a zoom šel kolem středu obrazu a objekt odsouval. Na záběru s rybníkem: v originálu se keřík houpal o 110 bodů (z 1920), dřív o 90, teď o 10. Zoom 65 %. Zbylých 10 je nepřesnost sledování (rychlá metoda), pomoct má nové sledování z iOS 1.6 06.
+- **Na objekt nedržel nikdy, ani v 1.5.** Dráha objektu se vyhlazovala přes 0,8 s, takže otřes ruky nesledoval, a zoom šel kolem středu obrazu a objekt odsouval. Na záběru s rybníkem: v originálu se keřík houpal o 110 bodů (z 1920), dřív o 90, teď o 10. Zoom 65 %. Oprava patří přesně tomu snímku, který je na obrazovce, takže objekt stojí i u 24 snímků v exportu 30, u 60 fps a ve zpomalení (testy). Zbylých 10 je nepřesnost sledování (rychlá metoda), pomoct má nové sledování z iOS 1.6 06.
 
 ### Kde je to slabé
+- Na objekt: když se vybere uprostřed snímku, může být v místě výběru drobný skok o jeden snímek otřesu (sledování dopředu začíná až dalším snímkem). Záběr na šířku v projektu na výšku se přiblíží přes 3krát, jinak by nezakryl celou plochu.
 - Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Panel to napíše oranžově, pomůže větší Max zoom (jde do 50 %).
 - Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane. Od 2026-12-25 je menší a rozložené po celém obraze.
 - Prudké švenky uprostřed chůze: tam se obraz pořád pohne víc, než zoom dovolí.
@@ -120,7 +121,7 @@ Krystof natočil sestřih z ruky při chůzi (iPhone na výšku, Blackmagic Came
 `bench/stabilization/build.sh` sestaví `stabbench` (jen Mac, není v appce): `synth` umělé záběry se známým otřesem, `clip` skutečný klip (s `--truth` proti gyru, s `--far` kolik se chvějí vzdálené věci podle gyra, s `--blind` z hotového obrazu), `video` srovnání vedle sebe. Záběry ani čísla z klientských klipů do gitu nepatří.
 
 ### Pro Android
-`shared/parity/stabilizer.json` (píše `ParityFixtures.testWriteStabilizer`): matematika, uložený záznam, řešení dráhy, všechny režimy, kreslení jednotlivých bodů a měření na umělém obrazu. Matematika je schválně v obyčejných číslech bez knihoven Applu, aby šla přepsat řádek po řádku. `android/` zatím beze změny: projekt z 1.6 otevře a stabilizuje postaru. Nová pole od 2026-12-25: `motion.guess` (odhad čtení čipu pro ruční zapnutí, `[0, 0]` = není co rovnat) a `tracking.hold` (objekt opravdu stojí, viz `FrameCompositor.following`). Android je nese s sebou a objekt drží postaru.
+`shared/parity/stabilizer.json` (píše `ParityFixtures.testWriteStabilizer`): matematika, uložený záznam, řešení dráhy, všechny režimy, kreslení jednotlivých bodů a měření na umělém obrazu. Matematika je schválně v obyčejných číslech bez knihoven Applu, aby šla přepsat řádek po řádku. `android/` zatím beze změny: projekt z 1.6 otevře a stabilizuje postaru. Nová pole od 2026-12-25: `motion.guess` (odhad čtení čipu pro ruční zapnutí, `[0, 0]` = není co rovnat) a `tracking.hold` (objekt opravdu stojí: jak dlouho trvá snímek záběru, u Stacku kde jsou střihy, viz `TrackCurve.held` a `FrameCompositor.following`). Android je nese s sebou a objekt drží postaru.
 
 ## Zadání A: nový motor z obrazu (iPhone, Mac, Android), hotové pro iPhone
 - **Měření:** všechny snímky, větší obraz (vyzkoušet 960 bodů), body sledované přes víc snímků, ne jen mezi dvěma sousedy (Zamknout pak neujíždí). LOG před měřením zkontrastnit. Perspektiva (homografie) a odhad rolling shutteru po řádcích.

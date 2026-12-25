@@ -6,7 +6,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Výchozí Hladkost je 15 místo 50** (Krystof: "hrozně moc, spíš bych to viděl tak na 15"). Platí pro nově analyzované klipy, uložené projekty zůstanou, i když se klip analyzuje znovu. Čísla, i to, kde 15 vychází hůř, jsou v [stabilizace.md](stabilizace.md).
 - **Pohyb se počítá od snímku ke snímku,** body se dál hledají podle klíčového snímku. Dřív se při chůzi držel jen roviny cesty a stromy se houpaly.
 - **Vlnění platí, jen když se na něm shodnou obě nezávislá zkosení.** Práh nad šumem byl špatné měřítko. Když se nenajde, jde přepínač zapnout ručně, už není zamčený. Jen u Stacku ne, jeho obraz je složený z víc záběrů.
-- **Na objekt objekt opravdu drží:** sleduje se každý jeho pohyb a zoom jde kolem něj, nejmenší, jaký skryje okraje. Dřív vybraný objekt se kreslí beze změny (`Tracking.hold`), Track taky.
+- **Na objekt objekt opravdu drží:** sleduje se každý jeho pohyb a zoom jde kolem něj, nejmenší, jaký skryje okraje. Dřív vybraný objekt se kreslí beze změny (`Tracking.hold`), dokud ho někdo nevybere znovu nebo nepřepne do jiného režimu a zpátky. Track beze změny. Vybrat znovu v panelu Track objekt nepustí.
 - **Výběr objektu se otevíral a hned zavíral,** protože se panel Stabilizace zavřel sám a editor to bral jako zrušení. Panel se teď nezavírá, výběr ho vystřídá.
 - V panelu i při výběru je napsáno, co režim dělá.
 - Gyro z Blackmagic Camera: čeká na originální soubor od Krystofa, zatím se nic nestaví.

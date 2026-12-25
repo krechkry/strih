@@ -126,6 +126,10 @@ extension Stabilization {
         }
         self.init(strength: set.calm, path: motion.plainPath(), mode: .smooth, maxZoom: set.maxZoom)
         self.motion = motion
+        // the same footage: a wobble known before (or straightened by hand) and not found this time stays
+        if let was = old?.motion, was.wobbles, !motion.wobbles, motion.byHand != nil, abs(was.aspect - motion.aspect) < 0.01 {
+            self.motion?.readout = was.readout
+        }
         steady = set
         if let old { extra = old.extra }
     }

@@ -41,7 +41,7 @@ enum SteadyReader {
             progress(min(1, max(0, (t - t0) / max(t1 - t0, 0.01))))
         }
         if reader.status == .failed { throw reader.error ?? CocoaError(.fileReadUnknown) }
-        return measure?.finish(lines: lines)
+        return measure?.finish(lines: lines, flipped: orientation == .down || orientation == .left)
     }
 
     /// What to ask the decoder for: ten bits when the footage has them (LOG keeps its shades in the last bits).

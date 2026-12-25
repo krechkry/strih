@@ -838,8 +838,9 @@ final class SteadyMeasure {
 
     var keys: Int { tracker.keys }
 
-    /// `lines`: whether the frames come straight from a camera (a composed picture has no single readout).
-    func finish(lines: Bool = true) -> StabMotion {
+    /// `lines`: whether the frames come straight from a camera (a composed picture has no single readout). `flipped`: they
+    /// were turned half around to be upright, so the last line is on top.
+    func finish(lines: Bool = true, flipped: Bool = false) -> StabMotion {
         var m = moves
         let marks = [0] + cuts + [m.count]
         for (a, b) in zip(marks, marks.dropFirst()) where a < b {
@@ -849,7 +850,8 @@ final class SteadyMeasure {
         }
         Self.fill(&m, sure, cuts)
         guard lines else { return StabMotion(aspect: aspect, t: t, moves: m, sure: sure, cuts: cuts, readout: [0, 0], guess: [0, 0]) }
-        let r = Self.lines(m, sure: sure, t: t, cuts: cuts, basis: basis)
+        var r = Self.lines(m, sure: sure, t: t, cuts: cuts, basis: basis)
+        if flipped, r.guess == StabMotion.usualReadout(aspect) { r.guess = r.guess.map { -$0 } }
         return StabMotion(aspect: aspect, t: t, moves: m, sure: sure, cuts: cuts, readout: r.found ?? [0, 0], guess: r.found == nil ? r.guess : nil)
     }
 

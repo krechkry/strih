@@ -201,6 +201,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
             tr.samples = tr.samples.map { var p = $0; p.t += dt; return p }
             tr.anchor = tr.anchor.map { $0 + dt }
             tr.retain = tr.retain.map { $0 + dt }
+            if let cuts = tr.hold?.cuts { tr.hold?.cuts = cuts.map { $0 + dt } }
             tracking = tr
         }
     }
@@ -223,6 +224,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
             tr.samples = tr.samples.map { var p = $0; p.t *= k; return p }
             tr.anchor = tr.anchor.map { $0 * k }
             tr.retain = tr.retain.map { $0 * k }
+            if let cuts = tr.hold?.cuts { tr.hold?.cuts = cuts.map { $0 * k } }
             tracking = tr
         }
     }

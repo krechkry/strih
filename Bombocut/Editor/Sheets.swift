@@ -1151,7 +1151,7 @@ struct TrackSheet: View {
                 }), in: 0...1, onEditingChanged: { e in
                     if e { model.liveEditBegan() } else { model.liveEditEnded() }
                 })
-                .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = 0.5 }; model.liveEditEnded() }
+                .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = $0.hold != nil ? 0 : 0.5 }; model.liveEditEnded() }
             } else {
                 // no tracking yet: picking the subject happens on the player (this panel is only for a tracked clip)
                 Color.clear.frame(height: 1).onAppear { model.startTrackPick() }

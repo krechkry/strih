@@ -497,7 +497,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
                                  transform: editingCrop ? tr.flat : tr,
                                  stab: state.stab.map { $0.pose(at: srcT, between: p.between) },
-                                 follow: state.track.map { $0.follow(at: srcT) },
+                                 follow: state.track.map { $0.follow(at: srcT, between: p.between) },
                                  crop: upright ? nil : (cropNow ?? (editingCrop ? CropRect() : nil)),
                                  cropEditing: !upright && editingCrop,
                                  flip: cropNow.flipScale,
@@ -977,7 +977,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let now = onCanvas(f.now.x, f.now.y)
             var target = f.mode == .center ? CGPoint(x: size.width / 2, y: size.height / 2) : onCanvas(f.start.x, f.start.y)
             var held: CGFloat?
-            if let hold = f.hold, f.fill {
+            if let hold = f.hold, f.fill, f.mode == .inPlace, stab == nil {
                 // it stands still through the whole clip: the smallest zoom that hides the edges wherever it goes in the
                 // footage, and the place nearest to where it was picked that this zoom allows
                 let r = CGRect(x: 0, y: 0, width: w, height: h).applying(m)
@@ -985,7 +985,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                             onCanvas(hold.low.x, hold.high.y), onCanvas(hold.high.x, hold.high.y)]
                 let x0 = ways.map(\.x).min()!, x1 = ways.map(\.x).max()!, y0 = ways.map(\.y).min()!, y1 = ways.map(\.y).max()!
                 let need = max(size.width / max(r.width - (x1 - x0), 1e-6), size.height / max(r.height - (y1 - y0), 1e-6))
-                let k = min(max(need, 1), 3)
+                let cover = max(size.width / max(r.width, 1e-6), size.height / max(r.height, 1e-6), 1)
+                // (up to 3x on top of filling the canvas, past that the edges stop it)
+                let k = min(max(need, cover), cover * 3)
                 func place(_ want: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat { from <= to ? min(max(want, from), to) : (from + to) / 2 }
                 target = CGPoint(x: place(target.x, size.width - k * (r.maxX - x1), k * (x0 - r.minX)),
                                  y: place(target.y, size.height - k * (r.maxY - y1), k * (y0 - r.minY)))

@@ -301,7 +301,7 @@ struct EditorView: View {
         case .fx: FXSheet(model: model)
         case .adjustArea: AdjustAreaSheet(model: model)
         case .trackPick: TrackPickPanel(model: model) {
-            let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject ? .stabilize
+            let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject || model.trackFix?.settings.forStab == true ? .stabilize
                 : model.editedTracking != nil ? .track : nil
             model.cancelTrackPick()
             sheet = back

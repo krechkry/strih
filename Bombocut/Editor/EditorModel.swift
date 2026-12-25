@@ -3161,8 +3161,9 @@ final class EditorModel: ObservableObject {
     @Published var openStabilizeSheet = false
 
     func startSubjectStabilization() {
-        stabilizeOnSubject = true
+        playheadIntoSelected()
         startTrackPick()
+        stabilizeOnSubject = trackPick
     }
 
     /// The Stabilize panel is on a subject: the tracking holds it in its place and fills the canvas.
@@ -3193,15 +3194,32 @@ final class EditorModel: ObservableObject {
             return true
         }
         guard editedTracking != nil else { startSubjectStabilization(); return false }
+        // it is on already: nothing changes, also not for a subject picked in an older version
+        guard !held || (editedStabilization?.way ?? .subject) != .subject else { return true }
+        let cuts = selectedStackIndex.map { Analyzer.stackCuts(project, project.stacks[$0].id) }
         mutateMotion { st, tr in
             st?.use(.subject)
             tr?.mode = .inPlace
             tr?.noBorders = true
             tr?.retain = nil
             // (tracked for something else: from now on it stands still)
-            if tr?.hold != true { tr?.hold = true; tr?.smooth = 0 }
+            if tr?.hold == nil { tr?.hold = SubjectHold(cuts: cuts); tr?.smooth = 0 }
         }
+        learnHold()
         return true
+    }
+
+    /// Looks up how long a frame of the selected clip lasts for its held subject (no undo step: it says nothing new).
+    private func learnHold() {
+        guard selectedStackIndex == nil, let i = selectedIndex, let hold = project.clips[i].tracking?.hold, hold.frame == nil else { return }
+        let id = project.clips[i].id, url = Paths.mediaURL(project.clips[i].mediaFile)
+        Task {
+            guard let frame = await Media.frameSeconds(url), !closed, let j = project.clips.firstIndex(where: { $0.id == id }),
+                  project.clips[j].tracking?.hold != nil else { return }
+            project.clips[j].tracking?.hold?.frame = frame
+            store.save(project)
+            publishLook()
+        }
     }
 
     /// The tracking goes. When it held a subject for the Stabilize panel, the camera stabilization, if there is one, works again.
@@ -3231,8 +3249,10 @@ final class EditorModel: ObservableObject {
         trackFix = nil
         let forStab = stabilizeOnSubject
         stabilizeOnSubject = false
-        let settings = TrackFix.Settings(mode: forStab ? .inPlace : (c.tracking?.mode ?? .center),
-                                         smooth: forStab && c.tracking?.hold != true ? 0 : c.tracking?.smooth ?? 0.5, forStab: forStab)
+        // (picked again in the Track panel, a subject that is held stays held)
+        let hold = forStab || holdsSubject
+        let settings = TrackFix.Settings(mode: hold ? .inPlace : (c.tracking?.mode ?? .center),
+                                         smooth: hold && c.tracking?.hold == nil ? 0 : c.tracking?.smooth ?? 0.5, forStab: forStab, hold: hold)
         runTrackPasses(clip: i, anchor: anchor, box: box, forward: [true, false], settings: settings, pending: [], fresh: true)
     }
 
@@ -3276,6 +3296,7 @@ final class EditorModel: ObservableObject {
                         }.value
                         runs.append((fwd, run))
                     }
+                    let frame = settings.hold ? await Media.frameSeconds(Paths.mediaURL(file)) : nil
                     guard let j = project.clips.firstIndex(where: { $0.id == id }) else { return }
                     let found = runs.flatMap { $0.1.samples }
                     let ran = runs.map(\.0)
@@ -3294,9 +3315,9 @@ final class EditorModel: ObservableObject {
                         } else {
                             p.clips[j].tracking = Tracking(samples: all, mode: settings.mode == .off ? .center : settings.mode,
                                                            smooth: settings.smooth, anchor: anchor,
-                                                           noBorders: settings.forStab ? true : nil)
-                            if settings.forStab {
-                                p.clips[j].tracking?.hold = true
+                                                           noBorders: settings.hold ? true : nil)
+                            if settings.hold {
+                                p.clips[j].tracking?.hold = SubjectHold(frame: frame)
                                 p.clips[j].stabilization?.use(.subject)
                             }
                         }
