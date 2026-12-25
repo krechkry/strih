@@ -178,7 +178,8 @@ final class ReadyTests: XCTestCase {
             }
             if case .text(let t) = out { return t } else { return "" }
         }
-        let a = Task { try await ask("storyboard", ms: 500) }
+        // (long enough for the others to be over on a slow machine too)
+        let a = Task { try await ask("storyboard", ms: 2500) }
         try await Task.sleep(for: .milliseconds(50))
         let b = Task { try await ask("edit", changes: true, ms: 150) }, c = Task { try await ask("edit", changes: true, ms: 10) }
         try await Task.sleep(for: .milliseconds(50))

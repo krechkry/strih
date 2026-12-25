@@ -31,6 +31,16 @@ jobs:
       - name: Gyro package
         run: GYRO_READER_ONLY=1 swift test --package-path Mac/Gyro
 
+      - name: Build the app
+        run: |
+          xcodegen generate
+          xcodebuild -project Bombocut.xcodeproj -scheme BombocutMac -configuration Release \
+            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build > app.log 2>&1 || {
+            ERR=$(grep -E "^/.*error:" app.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')
+            echo "::error title=App::$ERR"
+            exit 1
+          }
+
       - name: Test clips
         run: |
           bash .github/scripts/make-test-media.sh
@@ -39,7 +49,6 @@ jobs:
 
       - name: Test
         run: |
-          xcodegen generate
           FAILED=0
           TEST_RUNNER_BOMBOCUT_TEST_MEDIA="$PWD/testmedia" xcodebuild -project Bombocut.xcodeproj -scheme BomboCore \
             -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test > test.log 2>&1 || FAILED=1
@@ -47,12 +56,3 @@ jobs:
           [ -n "$ERR" ] && echo "::error title=Errors::$ERR"
           echo "::notice title=Tests::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
           exit $FAILED
-
-      - name: Build the app
-        run: |
-          xcodebuild -project Bombocut.xcodeproj -scheme BombocutMac -configuration Release \
-            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build > app.log 2>&1 || {
-            ERR=$(grep -E "^/.*error:" app.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')
-            echo "::error title=App::$ERR"
-            exit 1
-          }
