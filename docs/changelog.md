@@ -38,6 +38,7 @@ NEW IN 1.6
 - Remove silence keeps every word in the captions, also one that starts a little before its sound.
 - One-row captions no longer put the end of a sentence and the start of the next one together.
 - Split stays on the left end of the bottom bar for whatever you selected, the other tools slide under it.
+- A tool that is on has a soft plate in the color of its group instead of turning lime.
 - The bottom bar remembers where you left it: go from clip to clip and the same tool is still under your finger, also for 15 seconds after you tap away.
 - New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
 
@@ -73,6 +74,7 @@ NOVINKY V 1.6
 - Odstranit ticho nechá v titulcích každé slovo, i to, které začíná kousek před svým zvukem.
 - Titulky na jeden řádek už nespojí konec věty se začátkem další.
 - Rozdělit zůstává na levém konci dolní lišty u všeho, co vybereš, ostatní nástroje jezdí pod ním.
+- Zapnutý nástroj má jemnou podložku v barvě své skupiny, místo aby zlimetkověl.
 - Dolní lišta si pamatuje, kde jsi skončil: přejdeš z klipu na klip a stejný nástroj máš pořád pod prstem, i 15 sekund po ťuknutí mimo.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
 

@@ -63,12 +63,14 @@ struct NewToolSpots: PreferenceKey {
 /// The label at the top right of a tool's icon, which stays as it was. It also tells the bar where the tool is.
 struct NewToolMark: View {
     let tool: String
+    /// Higher up over a tool that is on, so it stays off its plate.
+    var top: CGFloat = 1
 
     var body: some View {
         GeometryReader { g in
             let seen = g.bounds(of: .scrollView(axis: .horizontal)) ?? CGRect(origin: .zero, size: CGSize(width: 1000, height: 1))
             NewLabel()
-                .offset(x: 39, y: 1)
+                .offset(x: 39, y: top)
                 .preference(key: NewToolSpots.self,
                             value: [NewToolSpot(tool: tool, side: NewToolSpot.side(width: g.size.width, seen: seen.minX...seen.maxX))])
         }

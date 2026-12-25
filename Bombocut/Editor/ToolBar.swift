@@ -41,6 +41,29 @@ final class ToolBarMemory {
     }
 }
 
+/// The bottom bar's measures (Krystof 2026-12-25: little gray around Split and the bin, "ať je víc místa uprostřed").
+enum ToolBarSize {
+    static let height: CGFloat = 76
+    static let tool = CGSize(width: 66, height: 60)
+    /// The pinned Split, and the gap left of it.
+    static let pinned: CGFloat = 48
+    static let pinnedEdge: CGFloat = 6
+    /// The soft edge the tools go under, on both sides.
+    static let fade: CGFloat = 12
+    /// Behind a tool that is on, its icon and its word.
+    static let plate = CGSize(width: 60, height: 54)
+    /// The NEW label over a tool that is on.
+    static let newOverPlate: CGFloat = -7
+
+    /// Where the plate starts: in the middle, or a little lower under a NEW label.
+    static func plateTop(new: Bool) -> CGFloat { new ? 7 : (tool.height - plate.height) / 2 }
+}
+
+extension EnvironmentValues {
+    /// The tool that stays on the bar's left end: narrower than the others.
+    @Entry var toolPinned = false
+}
+
 extension ContainerValues {
     @Entry var toolGroup: ToolGroup? = nil
     /// The tool's English label.
@@ -76,7 +99,7 @@ struct ToolRow<Content: View>: View {
                 let pin = pinned.flatMap { p in subs.first { $0.containerValues.toolLabel == p } }
                 let items = Self.items(subs.filter { $0.id != pin?.id }, lines: lines)
                 HStack(spacing: 0) {
-                    if let pin { pin.padding(.leading, Self.edge) }
+                    if let pin { pin.environment(\.toolPinned, true).padding(.leading, ToolBarSize.pinnedEdge) }
                     ToolStrip(kind: kind, memory: memory, lead: pin == nil ? Self.edge : Self.gap, under: pin != nil) {
                         HStack(spacing: Self.gap) {
                             ForEach(items) { item in
@@ -142,6 +165,8 @@ private struct ToolStrip<Content: View>: View {
         ScrollViewReader { scroller in
             ScrollView(.horizontal, showsIndicators: false) {
                 content.padding(.leading, lead).padding(.trailing, 10)
+                    // as high as the bar: a NEW label may stand a little over its tool
+                    .frame(height: ToolBarSize.height)
             }
             .scrollPosition($position)
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x + $0.contentInsets.leading }) { _, x in
@@ -157,11 +182,8 @@ private struct ToolStrip<Content: View>: View {
         // only once something is under it: the first tool isn't dimmed for nothing
         .overlay(alignment: .leading) {
             if under {
-                HStack(spacing: 0) {
-                    Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 34)
-                    LinearGradient(colors: [Theme.panel, Theme.panel.opacity(0)], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 26)
-                }
+                LinearGradient(colors: [Theme.panel, Theme.panel.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: ToolBarSize.fade)
                 .opacity(scrolled ? 1 : 0)
                 .animation(.easeOut(duration: 0.12), value: scrolled)
                 .allowsHitTesting(false)

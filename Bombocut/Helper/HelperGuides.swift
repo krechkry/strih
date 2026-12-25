@@ -504,7 +504,7 @@ enum HelperGuides {
                         look("Volume", "Volume: louder or quieter.", icon: "speaker.wave.2"),
                         look("Fades", "Fades: the sound comes in and goes out softly.", icon: "waveform.path"),
                         look("Beats", "Beats finds the beat of the song, so your cuts can land on it.", icon: "metronome"),
-                        look("Audio FX", "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. It's lime while one is on.", icon: "waveform.path.ecg"),
+                        look("Audio FX", "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. The tool is lit while one is on.", icon: "waveform.path.ecg"),
                     ],
                     practice: true),
         HelperGuide(id: "look", title: "Look: adjust, filters, effects", icon: "camera.filters",

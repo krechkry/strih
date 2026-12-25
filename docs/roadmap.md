@@ -596,8 +596,7 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Změřit rychlost a paměť na iPhonu (zatím jen Mac Studio: deset minut stereo zvuku nejvýš 149 MB)
   - [ ] Mac: soubory z `Engine/AudioFX` si vezme, jak jsou, obrazovku má vlastní
   - [ ] Android: přepsat efekty a obrazovku, seznam je v [android.md](android.md). Do té doby projekt otevře a efekty v něm nechá, jen nehrají
-- [x] Spodní lišta: Split připnutý vlevo a lišta si pamatuje, kde skončila (iOS 1.6 07, 2026-12-25). [decisions.md](decisions.md)
-  - [ ] Barva aktivního tlačítka podle kategorie místo limetkové: Krystof vybere variantu A, B nebo C (`assets/nahledy/lista-2026-12/aktivni-tlacitko.png`, mimo git)
+- [x] Spodní lišta: Split připnutý vlevo, menší koš, lišta si pamatuje, kde skončila, a zapnutý nástroj má podložku v barvě své kategorie, varianta B3 (iOS 1.6 07, 2026-12-25). [decisions.md](decisions.md)
   - [ ] Krystof: vyzkoušet v dalším buildu na iPhonu
 - [x] Křížky a fajfky: jedno tlačítko pro zavření panelů a menu ve vzhledu křížku z GIFů, křížek nebo fajfka podle toho, jestli změny už platí (iOS 1.6 03, 2026-12-24). Tabulka: [decisions.md](decisions.md). Snímky před a po: `assets/nahledy/krizky-2026-12/` (mimo git), jsou z okna na Macu ve velikosti iPhonu, protože se simulátory ten den nerozběhly
   - [ ] Krystof: vyzkoušet na iPhonu, až bude build 1.6. Odstranit ticho má křížek a zavře se bez střihu. Titulky mají křížek, po vytvoření se změní na fajfku, Vytvořit znovu ho vrátí. Stabilizace a Tracking stejně. Úpravy, Rychlost, Hlasitost a Oříznout mají fajfku. GIFy, Knihovna zvuků, Písma, Barva, Nastavení a Úložiště: tlačítko vypadá stejně jako v panelech. Čitelnost nad světlým a pohyblivým videem. Trefí se na něj palcem

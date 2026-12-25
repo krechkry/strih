@@ -7249,7 +7249,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nástup a doznění"
+            "value": "Fade in/out"
           }
         }
       }
@@ -18667,7 +18667,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nástup a doznění: zvuk jemně nastoupí a jemně odezní."
+            "value": "Fade in/out: zvuk jemně nastoupí a jemně odezní."
           }
         }
       }
@@ -22546,12 +22546,12 @@
         }
       }
     },
-    "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. It's lime while one is on." : {
+    "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. The tool is lit while one is on." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Audio FX: Autotune, echo, reverb, telefon a další. Ťukni na efekt a hned se přehraje. Když je nějaký zapnutý, svítí limetkově."
+            "value" : "Audio FX: Autotune, echo, reverb, telefon a další. Ťukni na efekt a hned se přehraje. Když je nějaký zapnutý, nástroj svítí."
           }
         }
       }

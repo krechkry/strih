@@ -250,6 +250,8 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 ## Převzít z iOS 1.6: spodní lišta (iOS 1.6 07, 2026-12-25)
 - [ ] **Split vlevo:** u vybraného klipu, Stacku, textu, vrstvy, vrstvy úprav, zvuku a titulků zůstává na levém konci, ostatní nástroje jezdí pod ním s měkkým okrajem, který se ukáže, až je lišta posunutá. Bez výběru se posouvá všechno.
 - [ ] **Lišta si pamatuje, kde skončila,** zvlášť pro každý druh věci: z klipu na klip zůstává, po ťuknutí mimo 15 sekund (`Editor/ToolBar.swift`, pravidla hlídá `ToolBarTests`).
+- [ ] **Míry** (`ToolBarSize`): Split 48 s okrajem 6, měkký přechod 12, koš 38, plocha pro ťuknutí aspoň 44 x 44.
+- [ ] **Zapnutý nástroj** místo limetkové: podložka 60 x 54, rohy 13, barva kategorie 12 %, ikona i text 55 % cesty od barvy kategorie k bílé, bílé nástroje bílou (`ToolGroup.lit`). Pro čtečku obrazovky je vybraný. Štítek NOVÉ podložku nepřekrývá.
 
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.

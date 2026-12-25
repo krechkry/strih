@@ -10,9 +10,12 @@ Krystof po zkoušce buildu 2612251155: "Sound fx strop!! Pár věcí na úpravu.
 - **Panning** (nový, `pan`): 0 = vlevo, 0.5 = střed, 1 = vpravo, začíná na 70 % vpravo, aby byl hned slyšet. Celý zvuk se přesune na jednu stranu, ze stereo nahrávky se nic neztratí. Hlasitost zůstává jako u ostatních efektů.
 - **Panning funguje v každém pořadí:** Telefon, Megafon, Komár, Bzučák, Fried, Kazeta a 8D dělají z obou stran jeden zvuk a posun by zrušily. Když jsou v Pořadí až za ním, posune se zvuk až po nich. V panelu zůstává pořadí, jak ho člověk nastavil.
 - `AudioFX.version` se nezvedla: nic, co už bylo vyrobené, nezní jinak, a Pod vodou bez bublin má jméno souboru jiné samo.
-- **Split vlevo:** u vybraného klipu, Stacku, textu, vrstvy, vrstvy úprav, zvuku a titulků zůstává na levém konci lišty, ostatní nástroje jezdí pod ním. Měkký okraj a čárka se ukážou, až je lišta posunutá. Bez výběru se lišta posouvá celá jako dřív (Rozdělit tam stříhá všechno pod čárou). Stack jen z vrstev Split nemá.
+- **Split vlevo:** u vybraného klipu, Stacku, textu, vrstvy, vrstvy úprav, zvuku a titulků zůstává na levém konci lišty, ostatní nástroje jezdí pod ním. Měkký okraj se ukáže, až je lišta posunutá. Bez výběru se lišta posouvá celá jako dřív (Rozdělit tam stříhá všechno pod čárou). Stack jen z vrstev Split nemá.
 - **Lišta si pamatuje, kde skončila** (mění rozhodnutí, že nový výběr začíná vždycky zleva). Z klipu na klip zůstává, po ťuknutí mimo platí 15 sekund, každý druh věci má svoje místo: klip, Stack, Stack z vrstev, text, vrstva, vrstva úprav, zvuk, titulky, prázdné místo a lišta bez výběru. Slip, vybírání a namluvení mají vlastní malou lištu a paměť neruší. Nic se neukládá, po zavření projektu se začíná od začátku.
-- **Barva aktivního tlačítka** se nestavěla, čeká na Krystofův výběr varianty A, B nebo C.
+- **Méně šedé kolem Split a koše** (Krystof: "ať je víc místa uprostřed", schválil "dobrý"): Split 48 bodů široký s okrajem 6, měkký přechod 12 místo 30, koš 38 místo 44. Ťuknout jde dál na plochu aspoň 44 x 44. Míry jsou v `ToolBarSize`.
+- **Barva aktivního tlačítka: Krystof vybral B3.** Podložka 60 x 54 s rohy 13 v barvě kategorie (12 %), ikona i text ve světlejší variantě té barvy (55 % cesty k bílé), bílé nástroje mají podložku bílou. Limetková už v dolní liště zapnuté neznamená. Fajfka, štítek NOVÉ, rychlá nabídka na klipu a panely limetkové zůstávají. VoiceOver zapnutý nástroj čte jako vybraný.
+- **Štítek NOVÉ nad zapnutým nástrojem** je o kousek výš a podložka o 4 body níž, aby se nepřekrývaly.
+- **Česky je u zvuku Fade in/out místo Nástup a doznění:** do lišty se dlouhé jméno nevešlo ani předtím (bylo z něj "Nástup a...") a posuvníky v panelu se tak jmenují. Bombo najde obojí.
 
 ## 2026-12-25: 1.5.2 a opravy z Macu ve `v1.6` (iOS 1.6 01)
 - Celá `v1.5` (1.5.2, jak šla k Applu, opravy 40 až 48) je sloučená do `v1.6`. V každém konfliktu zůstaly opravy obou stran.

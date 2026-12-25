@@ -17,6 +17,7 @@ NOVĚ PODLE TVÝCH POZNÁMEK
 - Výpadek proudu: Náběh, Ukončení, Obojí. Robot: přepínač Jeden tón. Pod vodou bez bublin.
 - Panning, nový efekt: ve sluchátkách, i se Za zdí v obou pořadích.
 - Vyber klip a posuň lištu: Rozdělit zůstává vlevo. Totéž text, vrstva, zvuk, Stack.
+- Zapnutý nástroj má podložku v barvě skupiny. Koš je menší: trefíš ho?
 - Posuň lištu a ťukni na jiný klip: zůstane, kde byla. Po ťuknutí mimo to platí 15 s.
 
 AUDIO FX (MÍSTO AUTOTUNE)
@@ -60,7 +61,7 @@ STABILIZER
 
 NEW FROM YOUR NOTES
 - Power cut at the start, end or both. Robot: One note switch. No bubbles under water. Panning, with Next door too.
-- Split stays on the left of the bar. The bar stays where you left it from clip to clip, 15 s after a tap away.
+- A tool that is on has a plate in its group's color. Split stays on the left of the bar. The bar stays where you left it from clip to clip, 15 s after a tap away.
 
 AUDIO FX (INSTEAD OF AUTOTUNE)
 - Stack effects, change the Order. Echo rings on over a cut.

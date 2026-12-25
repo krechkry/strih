@@ -10,7 +10,7 @@ enum ToolGroup: Int, Comparable {
     // overlay až na konec bottom bar (poslední nech disable)"), after everything else, before Disable
     case cut, text, frame, look, sound, rare, other
 
-    /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
+    /// The one switch for the group colors. Off: every icon stays white (a white plate still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
     static var colorsOn: Bool {
         let d = UserDefaults.standard
@@ -65,4 +65,8 @@ enum ToolGroup: Int, Comparable {
         case .cut, .rare, .other: return nil
         }
     }
+
+    /// Icon and word of a tool that is on: the group's color more than half way to white (Krystof 2026-12-25, "B3"; it
+    /// was lime before).
+    var lit: Color { tint?.mix(with: .white, by: 0.55, in: .device) ?? .white }
 }

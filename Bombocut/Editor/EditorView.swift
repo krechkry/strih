@@ -1002,19 +1002,16 @@ struct EditorView: View {
                 Group {
                     if let delete = pinnedDelete {
                         DoneCheck(icon: "trash", fill: Color(red: 0.95, green: 0.27, blue: 0.25), ink: .white,
-                                  label: "Delete", action: delete)
-                            .helperAnchor(HelperAnchor.editorDelete)
+                                  label: "Delete", anchor: HelperAnchor.editorDelete, action: delete)
                     } else {
                         DoneCheck(action: finish)
                     }
                 }
-                    .padding(.leading, 6)
-                    .padding(.trailing, 14)
                     .background(alignment: .leading) { if new == nil { toolFade } }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .frame(height: 76)
+        .frame(height: ToolBarSize.height)
         .background(Theme.panel)
         .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
         .animation(.easeOut(duration: 0.15), value: model.selectedClipID)
@@ -1026,8 +1023,8 @@ struct EditorView: View {
     /// The tools scroll under a soft edge left of a pinned button.
     private var toolFade: some View {
         LinearGradient(colors: [Theme.panel.opacity(0), Theme.panel], startPoint: .leading, endPoint: .trailing)
-            .frame(width: 30)
-            .offset(x: -30)
+            .frame(width: ToolBarSize.fade, height: ToolBarSize.height)
+            .offset(x: -ToolBarSize.fade)
             .allowsHitTesting(false)
     }
 
@@ -1102,7 +1099,7 @@ struct EditorView: View {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
                     // Effects on texts, pictures and videos too (iOS 1.4.1)
-                    ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fx == nil ? .white : Theme.accent) {
+                    ToolButton(icon: "wand.and.rays", label: "Effects", on: o.fx != nil) {
                         model.pause(); sheet = .fx
                     }
                     if o.isMedia {
@@ -1113,13 +1110,13 @@ struct EditorView: View {
                     }
                     // AutoZoom on layers too, like on a clip (iOS 1.5 26)
                     if pro && !o.isAdjustment {
-                        ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom", tint: o.autoZoom == nil ? .white : Theme.accent) {
+                        ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom", on: o.autoZoom != nil) {
                             model.pause(); sheet = .autoZoom
                         }
                     }
                     if pro && o.isMedia {
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
-                        ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                        ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", on: model.editedKey != nil) {
                             model.pause(); sheet = .chromaKey
                         }
                     }
@@ -1136,7 +1133,7 @@ struct EditorView: View {
                     ToolButton(icon: "scissors", label: "Split") { model.splitCaption() }
                         .disabled(!model.canSplitCaption)
                     ToolButton(icon: "arrow.triangle.merge", label: "Merge",
-                               tint: model.mergePick != nil ? Theme.accent : .white) { model.mergeCaption() }
+                               on: model.mergePick != nil) { model.mergeCaption() }
                         .disabled(!model.canMergeCaption)
                     ToolButton(icon: "text.cursor", label: "Edit text") {
                         model.pause(); model.captionTab = 0; model.captionFocus = model.captionLineForEditing; sheet = .captions
@@ -1174,7 +1171,7 @@ struct EditorView: View {
                     }
                     if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
-                    ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
+                    ToolButton(icon: "wand.and.rays", label: "Effects", on: clip.fx != nil) {
                         model.pause(); model.playheadIntoSelected(); sheet = .fx
                     }
                     if clip.stack != nil {
@@ -1191,7 +1188,7 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { openTrack() }
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
-                        ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                        ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", on: model.editedKey != nil) {
                             model.pause(); model.playheadIntoSelected(); sheet = .chromaKey
                         }
                         if !clip.still {
@@ -1261,7 +1258,7 @@ struct EditorView: View {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
                     }
-                    ToolButton(icon: "metronome", label: "BPM", tint: model.project.tempo?.on == true ? Theme.accent : .white) {
+                    ToolButton(icon: "metronome", label: "BPM", on: model.project.tempo?.on == true) {
                         model.pause(); sheet = .beats
                     }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
@@ -1298,11 +1295,11 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitAudio() }
         ToolButton(icon: "speaker.wave.2", label: "Volume") { model.pause(); sheet = .audio }
         ToolButton(icon: "waveform.path", label: "Fades",
-                   tint: (a.fadeIn ?? 0) > 0 || (a.fadeOut ?? 0) > 0 ? Theme.accent : .white) { model.pause(); sheet = .audio }
+                   on: (a.fadeIn ?? 0) > 0 || (a.fadeOut ?? 0) > 0) { model.pause(); sheet = .audio }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .audio }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
         audioFXButton
-        ToolButton(icon: "metronome", label: "Beats", tint: a.beatsOn == true ? Theme.accent : .white) {
+        ToolButton(icon: "metronome", label: "Beats", on: a.beatsOn == true) {
             model.pause(); model.setBeats(true); sheet = .beats
         }
         if model.canSlip {
@@ -1323,15 +1320,15 @@ struct EditorView: View {
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         // Effects on everything under it (iOS 1.5 24), right after Filters like on a clip
         if let o = model.selectedOverlayIndex.map({ model.project.overlays[$0] }) {
-            ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fxs.isEmpty ? .white : Theme.accent) {
+            ToolButton(icon: "wand.and.rays", label: "Effects", on: !o.fxs.isEmpty) {
                 model.pause(); model.playheadIntoSelected(); sheet = .fx
             }
             // a part of the picture only, followed, keyframed (iOS 1.5.2 28)
             ToolButton(icon: o.area?.shape.icon ?? "rectangle.dashed", label: "Area",
-                       tint: o.area == nil ? .white : Theme.accent) {
+                       on: o.area != nil) {
                 model.pause(); model.playheadIntoSelected(); sheet = .adjustArea
             }
-            ToolButton(icon: "scope", label: "Track", tint: o.pin == nil ? .white : Theme.accent) {
+            ToolButton(icon: "scope", label: "Track", on: o.pin != nil) {
                 model.pause(); model.playheadIntoSelected()
                 if o.hasDrawnArea {
                     sheet = .overlayTrack
@@ -1349,11 +1346,11 @@ struct EditorView: View {
         disableButton
     }
 
-    /// Audio FX (iOS 1.6): Autotune and the other effects on a sound, right after Speech; lime while anything is on.
+    /// Audio FX (iOS 1.6): Autotune and the other effects on a sound, right after Speech; lit while anything is on.
     @ViewBuilder
     private var audioFXButton: some View {
         ToolButton(icon: "waveform.path.ecg", label: "Audio FX",
-                   tint: model.audioFXOn ? Theme.accent : .white) { model.pause(); sheet = .audioFX }
+                   on: model.audioFXOn) { model.pause(); sheet = .audioFX }
     }
 
     /// Disable / Enable what's selected: it keeps its place on the timeline but shows nothing and plays nothing.
@@ -1361,7 +1358,7 @@ struct EditorView: View {
     private var disableButton: some View {
         if let off = model.selectionOff {
             ToolButton(icon: off ? "eye" : "eye.slash", label: off ? "Enable" : "Disable",
-                       tint: off ? Theme.accent : .white) { model.toggleDisabled() }
+                       on: off) { model.toggleDisabled() }
         }
     }
 
@@ -1398,10 +1395,10 @@ struct EditorView: View {
     @ViewBuilder
     private func layerStackTools(_ st: ClipStack) -> some View {
         ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
-        ToolButton(icon: ToolLabel.stackLayers, label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
+        ToolButton(icon: ToolLabel.stackLayers, label: "Layers", on: true) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
-        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+        ToolButton(icon: "wand.and.rays", label: "Effects", on: !st.fxs.isEmpty) {
             model.pause(); model.playheadIntoSelected(); sheet = .fx
         }
         ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
@@ -1420,11 +1417,11 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
         ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
         ToolButton(icon: ToolLabel.stackLayers, label: "Layers",
-                   tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
+                   on: !st.layerIDs.isEmpty) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         // Effects on the whole Stack (iOS 1.5 24), right after Filters like on a clip
-        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+        ToolButton(icon: "wand.and.rays", label: "Effects", on: !st.fxs.isEmpty) {
             model.pause(); model.playheadIntoSelected(); sheet = .fx
         }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
@@ -1434,7 +1431,7 @@ struct EditorView: View {
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); model.playheadIntoSelected(); sheet = .mask }
-            ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+            ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", on: model.editedKey != nil) {
                 model.pause(); model.playheadIntoSelected(); sheet = .chromaKey
             }
             ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
@@ -2179,7 +2176,8 @@ enum EditorSheet: String, Identifiable {
 struct ToolButton: View {
     let icon: String
     let label: String
-    var tint: Color = .white
+    /// It is on for what's selected (an effect, a key): lit in its group's color.
+    var on = false
     var news = NewLabels()
     let action: () -> Void
 
@@ -2187,8 +2185,9 @@ struct ToolButton: View {
         Button {
             news.tapped(.tool(label))
             action()
-        } label: { ToolLabel(icon: icon, label: label, tint: tint) }
+        } label: { ToolLabel(icon: icon, label: label, on: on) }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
             // iPad pointer: the tool lights up under it
             .hoverEffect(.highlight)
             // Mac: which group of the tool bar it sits in
@@ -2199,9 +2198,10 @@ struct ToolButton: View {
 struct ToolLabel: View {
     let icon: String
     let label: String
-    var tint: Color = .white
+    var on = false
     var news = NewLabels()
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.toolPinned) private var pinned
 
     /// Not an SF Symbol: the Adjust sliders between two clip edge handles (an adjustment layer).
     static let adjustmentLayer = "bombo.adjustmentLayer"
@@ -2217,6 +2217,8 @@ struct ToolLabel: View {
     static let stackLayers = "bombo.stackLayers"
 
     var body: some View {
+        let group = ToolGroup.of(label)
+        let new = news.shows(.tool(label))
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
         VStack(spacing: 6) {
             Group {
@@ -2246,15 +2248,27 @@ struct ToolLabel: View {
                 }
             }
             .frame(height: 24)
-            // a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
-            .foregroundStyle((tint == .white ? ToolGroup.of(label).tint ?? tint : tint).opacity(enabled ? 1 : 0.3))
+            // a soft color of the tool's group on the icon, a lighter one while it's on
+            .foregroundStyle((on ? group.lit : group.tint ?? .white).opacity(enabled ? 1 : 0.3))
+            // on its plate and in the narrow pinned Split the word stays in one line
             Text(loc(label)).font(.caption2.weight(.semibold))
                 .multilineTextAlignment(.center)
+                .lineLimit(on || pinned ? 1 : nil)
+                .minimumScaleFactor(on || pinned ? 0.4 : 1)
+                .frame(maxWidth: on ? ToolBarSize.plate.width - 4 : nil)
         }
         .padding(.top, 8)
-        .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
-        .frame(width: 66, height: 60, alignment: .top)
-        .overlay { if news.shows(.tool(label)) { NewToolMark(tool: label) } }
+        .foregroundStyle((on ? group.lit : .white).opacity(enabled ? 1 : 0.3))
+        .frame(width: pinned ? ToolBarSize.pinned : ToolBarSize.tool.width, height: ToolBarSize.tool.height, alignment: .top)
+        .background(alignment: .top) {
+            if on {
+                RoundedRectangle(cornerRadius: 13)
+                    .fill((group.tint ?? .white).opacity(0.12))
+                    .frame(width: ToolBarSize.plate.width, height: ToolBarSize.plate.height)
+                    .offset(y: ToolBarSize.plateTop(new: new))
+            }
+        }
+        .overlay { if new { NewToolMark(tool: label, top: on ? ToolBarSize.newOverPlate : 1) } }
         .contentShape(Rectangle())
         // the Helper finds every tool by its English label ("tool.Speed"), and scrolls the bar to it
         .helperAnchor(HelperAnchor.tool(label))
@@ -2276,11 +2290,13 @@ struct AdjustmentLayerIcon: View {
 
 /// Lime check: ends the selection on the timeline (and the red bin beside it). Panels and menus close with `EndButton`.
 struct DoneCheck: View {
-    var size: CGFloat = 44
+    var size: CGFloat = 38
     var icon = "checkmark"
     var fill: Color = Theme.accent
     var ink: Color = .black
     var label = "Done"
+    /// How the Helper finds it (empty: it doesn't).
+    var anchor = ""
     let action: () -> Void
 
     var body: some View {
@@ -2290,8 +2306,12 @@ struct DoneCheck: View {
                 .foregroundStyle(ink)
                 .frame(width: size, height: size)
                 .background(fill, in: Circle())
-                .contentShape(Circle())
+                .helperAnchor(anchor, if: !anchor.isEmpty)
                 .contentTransition(.symbolEffect(.replace))
+                // little room beside it for the tools' sake, but a finger still gets a full size button
+                .padding(.leading, 2).padding(.trailing, 10)
+                .frame(minWidth: 44, minHeight: 52)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .hoverEffect(.lift)
