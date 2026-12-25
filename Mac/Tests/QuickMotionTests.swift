@@ -80,7 +80,9 @@ final class QuickMotionTests: XCTestCase {
     func testWhatStandsStaysSharp() throws {
         let q = try XCTUnwrap(QuickMotion.shared), still = scene(0), a = buffer(still), b = buffer(still)
         let i = try XCTUnwrap(q.blur(cur: a, prev: b, next: b, strength: 1, work: whole))
-        XCTAssertLessThan(off(bytes(i), bytes(still)), 0.6)
+        // (against the frame itself: how a drawn picture gets into a frame differs from Mac to Mac)
+        let frame = bytes(CIImage(cvPixelBuffer: a, options: [.colorSpace: FrameCompositor.videoSpace])), d = off(bytes(i), frame)
+        XCTAssertLessThan(d, 0.05, "the frame itself is \(off(frame, bytes(still))) off what was drawn")
         // half floats, as log footage comes
         let c = buffer(still, kCVPixelFormatType_64RGBAHalf)
         XCTAssertNotNil(q.blur(cur: c, prev: c, next: c, strength: 1, work: whole))
@@ -141,6 +143,7 @@ final class QuickMotionTests: XCTestCase {
 
     /// Playing never waits for Apple's engine. The export never gets anything but the engine, even while something plays.
     func testPlayingIsQuickTheExportIsNot() async throws {
+        try XCTSkipUnless(SmoothFrames.hasQuick, "no engine here: the preview blends frames as the export does")
         let cases: [(String, (inout Clip) -> Void)] = [
             ("motion blur", { $0.motionBlurOn = true; $0.motionBlur = 0.5 }),
             ("slow shutter", { $0.fxs = [ClipFX.factory(.slowShutter)] }),
@@ -161,8 +164,18 @@ final class QuickMotionTests: XCTestCase {
         }
     }
 
+    /// Without Apple's engine nothing is quick, playing or not: what plays is what the export makes.
+    func testWithoutTheEngineItIsTheExportsPicture() async throws {
+        try XCTSkipIf(SmoothFrames.hasQuick, "the engine is here")
+        HeavyFX.shared.setPlaying(true)
+        _ = SmoothFrames.shared.tookQuick()
+        try await draw({ $0.motionBlurOn = true; $0.motionBlur = 0.5 }, preview: true)
+        XCTAssertFalse(SmoothFrames.shared.tookQuick())
+    }
+
     /// The window: a paused picture is there at once, and it is told when the exact one can be drawn.
     func testPausedPictureComesTwice() async throws {
+        try XCTSkipUnless(SmoothFrames.hasQuick, "no engine here: there is no other picture to wait for")
         let told = expectation(description: "the engine runs")
         told.assertForOverFulfill = false
         SmoothFrames.shared.ready = { told.fulfill() }
