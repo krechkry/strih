@@ -8,6 +8,8 @@ import AVFoundation
 //                                         --far: shake of distant things by the gyro, --readout, --ways: errors against it
 //                                         --blind: from the finished picture, --brief: one line, --cache FOLDER: keeps
 //                                         the measured motion for the next run
+//   stabbench gyro FILE [--focal MM]      the camera's gyro (Sony) and the picture, both drawn by the app's stabilizer and
+//                                         measured again from the finished picture
 //   stabbench video FILE OUT --from S --to S   original, before and new next to each other
 // Footage and numbers of a client's clips never go to git.
 
@@ -181,6 +183,24 @@ case "clip":
     if args.contains("--lines"), let g = truth { readoutCheck(c, g); break }
     if args.contains("--frames"), let g = truth { frames(c, g); break }
     report(c, sets.filter { !quick || ["auto", "bez perspektivy", "stativ"].contains($0.0) }, truth: truth)
+case "gyro":
+    let (u, a, b) = real()
+    var c = kept(u, from: a, to: b, in: option("cache"), fresh: args.contains("--fresh"), oldToo: false)
+    let picture = c.motion!
+    guard let (_, g) = gyro(c, focal: option("focal").flatMap(Double.init), sets: sets) else { break }
+    if args.contains("--fit") { break }
+    if args.contains("--moments") { moments(c, g); break }
+    let some = sets.filter { (option("sets") ?? "auto").components(separatedBy: ",").contains($0.0) }
+    if args.contains("--rulers") { rulers(c, g, some); break }
+    var l = [untouched(c.t.count)]
+    for (name, set) in sets where (option("sets") ?? "auto").components(separatedBy: ",").contains(name) {
+        if let k = picture.curve(set) { l.append(after(k, name: "obraz " + name + " " + k.way.rawValue)) }
+        if let k = g.curve(set) { l.append(after(k, name: "gyro " + name + " " + k.way.rawValue)) }
+        if args.contains("--both"), let r = picture.rescued(by: g), let k = r.motion.curve(set) { l.append(after(k, name: "spolu " + name + " \(r.lost.count)")) }
+        if args.contains("--without") { var h = g; h.within = nil; if let k = h.curve(set) { l.append(after(k, name: "gyro bez radku " + name)) } }
+    }
+    c.motion = picture
+    blind(c, l)
 case "video":
     let (u, a, b) = real()
     let c = kept(u, from: a, to: b, in: option("cache"), fresh: args.contains("--fresh"))

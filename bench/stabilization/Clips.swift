@@ -192,13 +192,13 @@ func edge(_ r: Result, _ n: Int, _ A: Double) -> Double {
 
 /// Measurements kept between runs (while tuning the path the footage needn't be read again).
 struct Kept: Codable { var t: [Double]; var old: [PathSample]; var motion: StabMotion; var w: Double; var h: Double; var fps: Double; var msNew: Double; var msOld: Double }
-func kept(_ url: URL, from: Double, to: Double, in dir: String?, fresh: Bool) -> Clip {
-    guard let dir else { return analyze(url, from: from, to: to) }
+func kept(_ url: URL, from: Double, to: Double, in dir: String?, fresh: Bool, oldToo: Bool = true) -> Clip {
+    guard let dir else { return analyze(url, from: from, to: to, oldToo: oldToo) }
     let f = URL(fileURLWithPath: dir).appendingPathComponent(url.deletingPathExtension().lastPathComponent + String(format: "-%.1f-%.1f.json", from, to))
     if !fresh, let d = try? Data(contentsOf: f), let k = try? JSONDecoder().decode(Kept.self, from: d) {
         return Clip(url: url, from: from, to: to, t: k.t, size: CGSize(width: k.w, height: k.h), fps: k.fps, old: k.old, motion: k.motion, msNew: k.msNew, msOld: k.msOld)
     }
-    let c = analyze(url, from: from, to: to)
+    let c = analyze(url, from: from, to: to, oldToo: oldToo)
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     try? JSONEncoder().encode(Kept(t: c.t, old: c.old, motion: c.motion, w: c.size.width, h: c.size.height, fps: c.fps, msNew: c.msNew, msOld: c.msOld)).write(to: f)
     return c

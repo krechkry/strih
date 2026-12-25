@@ -22,6 +22,10 @@ struct StabMotion: Codable, Hashable {
     /// When `readout` couldn't be told: the best guess of it, for straightening the wobble by hand. 0, 0: there is nothing
     /// to straighten (a composed picture).
     var guess: [Double]?
+    /// How the picture moves while each frame is read out, when it is known better than the moves tell (a gyro on the Mac),
+    /// packed: speed and bend (`SteadyFrame`) of the first four ways, 32-bit. A version that doesn't know it works them
+    /// out from the moves like for any other footage.
+    var within: String?
 
     init(aspect: Double, t: [Double], moves m: [StabVec], sure: [Double], cuts: [Int], readout: [Double], guess: [Double]? = nil) {
         self.aspect = aspect
@@ -72,6 +76,23 @@ struct StabMotion: Codable, Hashable {
         }
         let s = Data(base64Encoded: sure).map { $0.map { Double($0) / 255 } } ?? []
         return (t, m, s.count == n ? s : [Double](repeating: 1, count: n))
+    }
+
+    /// `within`, unpacked; nil when there is none or it doesn't fit the frames.
+    func readingOut(_ n: Int) -> (speed: [StabVec], bend: [StabVec])? {
+        guard let d = within.flatMap({ Data(base64Encoded: $0) }), n > 0, d.count == n * 32 else { return nil }
+        var speed = [StabVec](repeating: StabVec(), count: n), bend = speed
+        d.withUnsafeBytes { r in
+            for i in 0..<n {
+                for j in 0..<4 {
+                    let v = Double(r.loadUnaligned(fromByteOffset: (i * 8 + j) * 4, as: Float.self))
+                    let b = Double(r.loadUnaligned(fromByteOffset: (i * 8 + 4 + j) * 4, as: Float.self))
+                    speed[i][j] = v.isFinite ? v : 0
+                    bend[i][j] = b.isFinite ? b : 0
+                }
+            }
+        }
+        return (speed, bend)
     }
 
     /// First and one past the last frame of each shot.
@@ -431,6 +452,7 @@ extension StabMotion {
 
         var frames = [SteadyFrame](repeating: SteadyFrame(), count: n)
         if r.x != 0 || r.y != 0 {
+            if let known = readingOut(n) { (speed, bend) = known }
             for i in 0..<n { frames[i].speed = speed[i]; frames[i].bend = bend[i] }
         }
         var biggest = 1.0, pressed = 0

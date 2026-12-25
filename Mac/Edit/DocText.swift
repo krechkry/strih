@@ -27,7 +27,7 @@ struct DocText {
             if let t = c.cut, t.kind != .none || t.style != nil { l += " transition \(t.style?.kind.rawValue ?? t.kind.rawValue)" }
             if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
             if c.effects != Effects() { l += " adjusted (\(Self.changed(c.effects)))" }
-            if let t = c.stabilization { l += " stabilized (\((t.way ?? .auto).rawValue))" }
+            if let t = c.stabilization { l += " stabilized (\((t.way ?? .auto).rawValue)\(t.way == .subject ? "" : t.gyroNote.map { ", " + $0 } ?? ""))" }
             if let t = c.tracking { l += " follows (\(t.mode.rawValue))" }
             if let r = c.crop, !r.keepsAll { l += " cropped (\(r.kind.rawValue))" }
             if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }

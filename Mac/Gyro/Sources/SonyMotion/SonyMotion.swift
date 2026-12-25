@@ -102,8 +102,9 @@ public struct SonyMotion: Sendable {
         self.frames = frames
     }
 
-    /// `limit` reads only so many frames from the start, for a quick look.
-    public init(url: URL, limit: Int = .max) throws {
+    /// `limit` reads only so many frames from the start, for a quick look. `part`: only the frames of these seconds of the
+    /// video, so a short clip out of a long file is quick. A frame more on both sides, the gyro of a frame reaches over.
+    public init(url: URL, limit: Int = .max, part: ClosedRange<Double>? = nil) throws {
         let mp4 = try MP4Samples(url: url)
         guard let track = mp4.tracks.first(where: { $0.format == "rtmd" }),
               let picture = mp4.tracks.first(where: { $0.handler == "vide" }) else { throw Problem.noMotion }
@@ -121,7 +122,8 @@ public struct SonyMotion: Sendable {
 
         var found: [Frame] = []
         var axes = "XYZ"
-        for sample in track.samples.prefix(min(limit, picture.samples.count)) {
+        let more = 3 / max(fps, 1), wanted = part.map { $0.lowerBound - more...$0.upperBound + more }
+        for sample in track.samples.prefix(min(limit, picture.samples.count)) where wanted?.contains(sample.time) ?? true {
             guard let tags = SonyTags(try mp4.data(sample)) else { continue }
             if let written = tags.u16(0xE43A).flatMap(SonyMotion.axes) { axes = written }
             if let frame = SonyMotion.frame(tags, time: sample.time, axes: axes) { found.append(frame) }
@@ -129,6 +131,11 @@ public struct SonyMotion: Sendable {
         guard found.contains(where: { !$0.gyro.isEmpty }) else { throw Problem.noMotion }
         orientation = axes
         frames = found
+    }
+
+    /// Whether there is a track with a Sony camera's movement at all. Reads only the index.
+    public static func has(_ url: URL) -> Bool {
+        ((try? MP4Samples(url: url))?.tracks.contains { $0.format == "rtmd" && !$0.samples.isEmpty }) ?? false
     }
 
     private static func frame(_ tags: SonyTags, time: Double, axes: String) -> Frame? {

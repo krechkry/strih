@@ -119,7 +119,9 @@ extension EditInput {
     {"do":"stick","layer":"l2","clip":"c3","at":4.2,"x":0.4,"y":0.5,"position":true,"rotation":true,"scale":true} a text, a GIF, a picture or the area of an adjustment layer goes with this place of the video, "to":"none" lets it go; \
     {"do":"area","layer":"l5","shape":"rect|ellipse|people|subject|all","x":0.5,"y":0.4,"w":0.3,"h":0.4,"turn":0,"soft":0.25,"invert":false} an adjustment layer works only there; \
     {"do":"crop","clip":"c3","left":0.1,"right":0,"top":0,"bottom":0.2,"round":0.3,"soft":0}, "ellipse":[x,y,w,h] or "points":[[x,y],...] (a shape, at least three, "smooth":true rounds it) in parts of the clip's own picture, "invert":true keeps the outside, "off":true takes the crop away ("layer" for one on a higher track); \
-    {"do":"steady","clip":"c3","mode":"auto|perspective|flat|shift|tripod","strength":1,"calm":0.5,"max_zoom":0.25} takes the shake of the camera out (measuring takes a while), tripod only when the camera stayed in one place, "off":true takes it away.
+    {"do":"steady","clip":"c3","mode":"auto|perspective|flat|shift|tripod","strength":1,"calm":0.15,"max_zoom":0.25,"moving_zoom":false} takes the shake of the camera out (measuring takes a while), tripod only when the camera stayed in one place, "off":true takes it away. \
+    "by":"auto|gyro|picture" says what it goes by on footage of a Sony camera that wrote its gyro: auto (the usual one) is the picture with the gyro where the picture gets lost, gyro is the camera's turning alone. \
+    "focal":9 are millimetres of a manual lens that doesn't write them. The answer says what was used and why.
     """
     static let shapes: Set<String> = ["steady", "track", "stick", "area", "crop"]
 
@@ -164,6 +166,9 @@ extension EditInput {
         switch what {
         case "steady":
             let off = try yes("off") == true, word = x["mode"] as? String, way = word.flatMap(StabWay.init)
+            let by = (x["by"] as? String).flatMap(SteadyGyro.By.init), focal = try maybe("focal")
+            if x["by"] != nil, by == nil { throw EditError("\"by\" is auto, gyro or picture") }
+            if let focal, !GyroLens.range.contains(focal) { throw EditError("\"focal\" is in millimetres, from 3 to 1200") }
             if word != nil, way == nil || way == .subject { throw EditError("\"mode\" is auto, perspective, flat, shift or tripod") }
             var out: [EditCommand] = []
             for c in try await clips(x) {
@@ -174,9 +179,22 @@ extension EditInput {
                     let meter = Patience.meter
                     let m = try await Analyzer.cameraMotion(.file(clip.mediaFile), from: clip.inPoint, to: clip.outPoint, progress: { meter?.tell($0, "measuring the shake") }, isCancelled: { Task.isCancelled })
                     st = Stabilization(m, like: clip.stabilization)
+                    if by == nil, focal == nil, let f = GyroFile(clip), await GyroCamera.of(clip) != nil { st = (try? await SteadyBy.add(f, to: st, by: .auto)) ?? st }
                 }
+                if by != nil || focal != nil {
+                    guard let f = GyroFile(clip), let camera = await GyroCamera.of(clip) else {
+                        throw EditError("the footage of \(doc.name(c)) has no gyro (only Sony cameras are read), or its file isn't here now. Leave \"by\" and \"focal\" out")
+                    }
+                    if focal != nil, !camera.needsFocal { throw EditError("the lens of \(doc.name(c)) wrote its focal length itself, leave \"focal\" out") }
+                    let want = by ?? st.gyroRecord?.by ?? .auto
+                    if focal != nil || !st.take(want) { st = try await SteadyBy.add(f, to: st, by: want, typed: focal ?? st.gyro?.typed) }
+                    if let focal { GyroLens.last = focal }
+                    if want == .gyro, st.gyro?.by != .gyro { throw EditError("the gyro can't be used on \(doc.name(c)): \(st.gyroNote ?? camera.why). Use \"by\":\"auto\"") }
+                }
+                if let t = st.gyroNote { notes.append("\(doc.name(c)) goes \(t)") }
                 if let way { st.steady.way = way }
                 (st.steady.power, st.steady.calm, st.steady.maxZoom) = (try part("strength", st.steady.power), try part("calm", st.steady.calm), try part("max_zoom", st.steady.maxZoom, 0.03, 0.5))
+                if let z = try yes("moving_zoom") { st.steady.movingZoom = z }
                 out.append(.steady(clip: c, st))
             }
             return out

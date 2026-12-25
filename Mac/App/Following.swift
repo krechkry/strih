@@ -140,7 +140,7 @@ extension Session {
         OverlayStore.shared.hidden = nil
         guard !left.isEmpty, let c = p.steered(f.id) else { return }
         var t = c.tracking ?? Tracking(samples: [], anchor: left[0].t)
-        if f.steady { (t.mode, t.noBorders) = (.inPlace, true) }
+        if f.steady { t.standStill(cuts: c.isStack ? c.cuts : nil) }
         let all = Tracking.row((fresh ? [] : t.samples) + left)
         if all.count > 1 { keep(all, t, f.id) }
     }
@@ -193,7 +193,7 @@ extension Session {
                 var t = fresh ? Tracking(samples: [], mode: now.tracking.map { $0.mode == .off ? .center : $0.mode } ?? .center, smooth: now.tracking?.smooth ?? 0.5, anchor: at, noBorders: now.tracking?.noBorders) : now.tracking ?? Tracking(samples: [], anchor: at)
                 t.samples = Tracking.row(t.samples + f.byHand)
                 f.byHand = []
-                if f.steady { (t.mode, t.noBorders, t.retain) = (.inPlace, true, nil) }
+                if f.steady { t.standStill(cuts: c.isStack ? c.cuts : nil) }
                 t = t.joined(runs.flatMap(\.run.samples), over: over)
                 if t.samples.count > 1 { change(Tool.track.name, still: true) { [steady = f.steady] q in q.steer([id]) { $1 = t; if steady { $0?.use(.subject) } } } }
                 let lost = runs.compactMap { r in r.run.lostAt.map { TrackFix.Lost(t: $0, forward: r.way) } } + left + rest
@@ -221,7 +221,7 @@ extension Session {
                 }.value
                 guard follow === f, let now = p.steered(id) else { return }
                 var t = Tracking(samples: found, mode: now.tracking.map { $0.mode == .off ? .center : $0.mode } ?? .center, smooth: now.tracking?.smooth ?? 0.5, anchor: at, noBorders: now.tracking?.noBorders)
-                if f.steady { (t.mode, t.noBorders, t.retain) = (.inPlace, true, nil) }
+                if f.steady { t.standStill(cuts: c.isStack ? c.cuts : nil) }
                 change(Tool.track.name, still: true) { [t, steady = f.steady] q in q.steer([id]) { $1 = t; if steady { $0?.use(.subject) } } }
                 followed(f)
             } catch {
@@ -239,6 +239,7 @@ extension Session {
         f.live = sight(f.id, at: at)?.seen(b)
     }
     private func followed(_ f: Follow) {
+        if f.steady { learnHold(f.id) }
         inPicture = nil
         stage.seek(f.from)
         point(f.steady ? .steady : .track)

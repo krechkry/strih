@@ -10,13 +10,43 @@ final class SteadyWork {
     fileprivate(set) var part: [UUID: Double] = [:]
     @ObservationIgnored fileprivate var stops: [UUID: Following.Stop] = [:]
     @ObservationIgnored fileprivate var last: Task<Void, Never>?
+    /// What a clip that isn't measured yet should go by, once somebody said it.
+    var wants: [UUID: SteadyGyro.By] = [:]
     func isOn(_ ids: Set<UUID>) -> Bool { ids.contains { part[$0] != nil } }
     func stop(_ ids: Set<UUID>) { for id in ids { stops[id]?.set(); part[id] = nil; stops[id] = nil } }
 }
 
 extension Session {
-    /// One clip after another, in the background.
+    /// One clip after another, in the background: the picture, and next to it the gyro of a camera that writes it down.
     func measureShake(_ ids: Set<UUID>) {
+        shakeWork(ids) { [self] c, stop, tell in
+            let m = try await Task.detached(priority: .userInitiated) { try await Analyzer.cameraMotion(c.source, from: c.from, to: c.to, cuts: c.cuts, progress: tell, isCancelled: { stop.isSet }) }.value
+            var made = Stabilization(m)
+            if let clip = c.clip, let f = GyroFile(clip), await GyroCamera.of(clip) != nil {
+                let was = p.steered(c.id)?.stabilization?.gyro, by = steady.wants[c.id] ?? was?.by ?? .auto, plain = made
+                // (a disk that went away meanwhile: the picture is measured, that is enough)
+                made = await Task.detached(priority: .userInitiated) { try? await SteadyBy.add(f, to: plain, by: by, typed: was?.typed) }.value ?? plain
+            }
+            return { [made] st in
+                var n = Stabilization(m, like: st)
+                (n.motion, n.path, n.gyro) = (made.motion, made.path, made.gyro)
+                st = n
+            }
+        }
+    }
+    /// The gyro put next to what is measured already. Only the camera's notes are read, that is quick.
+    private func readGyro(_ ids: Set<UUID>, by: SteadyGyro.By, typed: Double??) {
+        shakeWork(ids) { [self] c, _, tell in
+            guard let clip = c.clip, let f = GyroFile(clip), let st = c.stabilization, st.isNew else { return { _ in } }
+            tell(0.6)
+            let mm = typed ?? st.gyro?.typed
+            let made = try await Task.detached(priority: .userInitiated) { try await SteadyBy.add(f, to: st, by: by, typed: mm) }.value
+            if by == .gyro, made.gyro?.by != .gyro, clip.id == picked.first { Desk.shared.say(SteadySource.says(made, await GyroCamera.of(clip)).why, bad: true) }
+            // (a slider may have moved meanwhile)
+            return { [made] st in if st?.isNew == true { (st!.motion, st!.path, st!.gyro) = (made.motion, made.path, made.gyro) } }
+        }
+    }
+    private func shakeWork(_ ids: Set<UUID>, _ go: @escaping @MainActor (Steered, Following.Stop, @escaping @Sendable (Double) -> Void) async throws -> ((inout Stabilization?) -> Void)) {
         for c in ids.compactMap({ p.steered($0) }).sorted(by: { $0.seen($0.from) < $1.seen($1.from) }) where steady.part[c.id] == nil {
             let id = c.id, stop = Following.Stop(), work = steady, before = work.last
             (work.part[id], work.stops[id]) = (0, stop)
@@ -25,15 +55,13 @@ extension Session {
                 defer { if work.stops[id] === stop { (work.part[id], work.stops[id]) = (nil, nil) } }
                 guard !stop.isSet else { return }
                 do {
-                    let m = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.cameraMotion(c.source, from: c.from, to: c.to, cuts: c.cuts, progress: { f in Task { @MainActor in if work.stops[id] === stop { work.part[id] = f } } }, isCancelled: { stop.isSet })
-                    }.value
+                    let put = try await go(c, stop) { f in Task { @MainActor in if work.stops[id] === stop { work.part[id] = f } } }
                     await exported()
                     guard !stop.isSet else { return }
                     change(Tool.steady.name, still: true) { q in
                         let held = q.steered(id)?.holds == true
                         q.steer([id]) { st, t in
-                            st = Stabilization(m, like: st)
+                            put(&st)
                             if held { t?.mode = .off }
                         }
                     }
@@ -41,6 +69,22 @@ extension Session {
             }
         }
     }
+    /// By the gyro, by the picture or by the better of them. What is measured already only changes places.
+    func steadyBy(_ by: SteadyGyro.By, _ ids: Set<UUID>) {
+        let some = ids.compactMap { p.steered($0) }.filter { $0.clip.flatMap(GyroFile.init) != nil }
+        for c in some { steady.wants[c.id] = by }
+        let new = some.filter { $0.stabilization?.isNew == true }, done = new.filter { c in var st = c.stabilization; return st!.take(by) }
+        if !done.isEmpty { change(Tool.steady.name, still: true) { q in q.steer(Set(done.map(\.id))) { st, _ in _ = st?.take(by) } } }
+        // (measured by a phone or before the gyro was here: by the picture it goes already)
+        let rest = Set(new.filter { c in !done.contains { $0.id == c.id } && !(by == .picture && c.stabilization?.gyroRecord == nil) }.map(\.id))
+        if !rest.isEmpty { readGyro(rest, by: by, typed: nil) }
+    }
+    /// Millimetres of a lens that doesn't write them. nil: what the picture says. The next clips begin with it.
+    func steadyLens(_ mm: Double?, _ ids: Set<UUID>) {
+        GyroLens.last = mm.map { GyroLens.range.clamp($0) }
+        for id in ids { if let st = p.steered(id)?.stabilization, st.isNew { readGyro([id], by: st.gyro?.by ?? .auto, typed: .some(GyroLens.last)) } }
+    }
+
     func steadyWay(_ w: StabWay, _ ids: Set<UUID>) {
         let some = ids.compactMap { p.steered($0) }
         if w == .subject, some.contains(where: { $0.tracking == nil }) {
@@ -49,18 +93,38 @@ extension Session {
         }
         change(Tool.steady.name, still: true) { q in
             for id in ids {
-                let held = q.steered(id)?.holds == true
+                let held = q.steered(id)?.holds == true, cuts = q.steered(id).flatMap { $0.isStack ? $0.cuts : nil }
                 q.steer([id]) { st, t in
+                    let was = st?.way
                     st?.use(w)
-                    if w == .subject { if var n = t { (n.mode, n.noBorders, n.retain) = (.inPlace, true, nil); t = n } } else if held { t?.mode = .off }
+                    guard w == .subject else { if held { t?.mode = .off }; return }
+                    // (on already: nothing changes, also not for something picked in an older version)
+                    if !held || (was ?? .subject) != .subject { t?.standStill(cuts: cuts) }
                 }
             }
+        }
+        if w == .subject { for id in ids { learnHold(id) } }
+    }
+    /// How long a frame of the footage lasts, for what stands still in it. It says nothing new, so it is no step of its own.
+    func learnHold(_ id: UUID) {
+        guard let c = p.steered(id), !c.isStack, case .file(let file) = c.source, let h = c.tracking?.hold, h.frame == nil else { return }
+        job { [self] in
+            guard let frame = await Media.frameSeconds(Paths.mediaURL(file)), p.steered(id)?.tracking?.hold != nil else { return }
+            fill(Tool.steady.name) { $0.steer([id]) { $1?.hold?.frame = frame } }
         }
     }
     func steadyOff(_ ids: Set<UUID>) {
         steady.stop(ids)
         guard ids.contains(where: { p.steered($0).map { $0.stabilization != nil || $0.holds } == true }) else { return drop(.steady) }
         drop(.steady) { q in for id in ids { let held = q.steered(id)?.holds == true; q.steer([id]) { if held { $1 = nil }; $0 = nil } } }
+    }
+}
+
+extension Tracking {
+    /// Held by Stabilize: it really stands still, its shake is followed frame by frame.
+    mutating func standStill(cuts: [Double]?) {
+        (mode, noBorders, retain) = (.inPlace, true, nil)
+        if hold == nil { (hold, smooth) = (SubjectHold(cuts: cuts), 0) }
     }
 }
 
@@ -83,13 +147,14 @@ struct SteadyPart: View {
                     Bar(part: done.reduce(0, +) / Double(done.count))
                     Button(L("Stop", "Zrušit")) { s.steady.stop(ids) }.buttonStyle(Plain(bare: true))
                 }
-            } else if held { ways(.subject); note(loc("The picked subject stays where it is, the rest of the picture moves around it.")); subject(one) }
+            } else if held { ways(.subject); note(loc("The picked subject stays where it is, the rest of the picture moves around it.")); SteadySource(s: s, clips: clips, held: true); subject(one) }
             else if let st {
-                if st.isNew { ways(st.way ?? .auto); settings(st, one) } else { older(st) }
+                if st.isNew { SteadySource(s: s, clips: clips); ways(st.way ?? .auto); settings(st, one) } else { older(st) }
                 if !covers(st, one) { note(L("The clip plays more than was measured.", "Klip hraje víc, než se změřilo.")) }
                 again
             } else {
                 note(L("Takes the shake out and zooms in a little, so no moving edge is seen.", "Odstraní třes a trochu přiblíží, aby nebyly vidět hýbající se okraje."))
+                SteadySource(s: s, clips: clips)
                 Button { s.measureShake(ids) } label: { Label(loc("Stabilize"), systemImage: "gyroscope") }.buttonStyle(Main())
             }
         }
@@ -99,17 +164,21 @@ struct SteadyPart: View {
     private func ways(_ now: StabWay) -> some View { PickRow(title: L("Mode", "Režim"), value: now, all: StabWay.allCases.map { ($0, $0.name) }) { s.steadyWay($0, ids) } }
 
     @ViewBuilder private func settings(_ st: Stabilization, _ c: Steered) -> some View {
-        let x = st.steady, usual = SteadySettings(), wobbles = st.motion?.readout.contains { $0 != 0 } ?? false
+        let x = st.steady, usual = SteadySettings(), wobbles = st.motion?.wobbles ?? false
+        // (a Stack's picture is composed, it has no lines of its own)
+        let byHand = c.isStack && !wobbles ? nil : st.motion?.byHand
         SteadyZoom(st: st, aspect: c.aspect)
         dial(L("Strength", "Síla"), x.power, 0...1, usual.power) { $0.steady.power = $1 }
         if x.way != .tripod { dial(loc("Calmness"), x.calm, 0...1, usual.calm) { $0.steady.calm = $1 } }
         dial(L("Max zoom", "Největší zoom"), x.maxZoom, 0.03...0.5, usual.maxZoom) { $0.steady.maxZoom = $1 }
         Choice(pick: Binding { x.movingZoom } set: { v in set { $0.steady.movingZoom = v } }, all: [(false, loc("Constant zoom")), (true, loc("Moving zoom"))], wide: true)
-        SwitchRow(title: loc("Fix wobble"), on: wobbles && x.fixWobble, note: loc("Straightens the jelly look of quick moves"), why: wobbles ? nil : loc("No wobble found in this shot")) { v in set { $0.steady.fixWobble = v } }
+        SwitchRow(title: loc("Fix wobble"), on: wobbles && x.fixWobble, note: loc(wobbles ? "Straightens the jelly look of quick moves" : "Not found by itself, try turning it on"), why: byHand == nil ? loc("No wobble found in this shot") : nil) { v in
+            set { $0.steady.fixWobble = v; if v, $0.motion?.wobbles == false, let r = $0.motion?.byHand { $0.motion?.readout = r } }
+        }
     }
     @ViewBuilder private func subject(_ c: Steered) -> some View {
         if let t = c.tracking {
-            Dial(title: loc("Smoothness"), value: t.smooth, range: 0...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { [ids] q in q.steer(ids) { $1?.smooth = v } } }, done: { s.keepPreview(Tool.steady.name, still: true) })
+            Dial(title: loc("Smoothness"), value: t.smooth, range: 0...1, zero: t.hold != nil ? 0 : 0.5, unit: "%", live: { v in s.preview(still: true) { [ids] q in q.steer(ids) { $1?.smooth = v } } }, done: { s.keepPreview(Tool.steady.name, still: true) })
         }
         if clips.count == 1 { Button { s.startFollow(.subject, steady: true) } label: { Label(loc("Pick again"), systemImage: "viewfinder") }.buttonStyle(Plain()) }
     }

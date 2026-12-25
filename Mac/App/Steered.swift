@@ -6,15 +6,19 @@ import Foundation
 struct Steered {
     let id: UUID, source: Analyzer.Source, from: Double, to: Double, aspect: Double, cuts: [Double], isStack: Bool
     let tracking: Tracking?, stabilization: Stabilization?
+    /// The clip itself, nil for a Stack: only footage straight from a camera has a gyro.
+    let clip: Clip?
     private let start: Double, retime: Retime?, long: Double
 
     init(_ c: Clip, start: Double) {
         (id, source, from, to, aspect, cuts, isStack) = (c.id, .file(c.mediaFile), c.inPoint, c.outPoint, c.aspect ?? 16.0 / 9, [], false)
         (tracking, stabilization, self.start, retime, long) = (c.tracking, c.stabilization, start, c.retime, c.duration)
+        clip = c
     }
     init(_ x: ClipStack, in p: Project, _ t: (start: Double, end: Double)) {
         (id, source, from, to, aspect, cuts, isStack) = (x.id, .stack(p, x.id), 0, t.end - t.start, p.canvas.aspect, Analyzer.stackCuts(p, x.id), true)
         (tracking, stabilization, start, retime, long) = (x.tracking, x.stabilization, t.start, nil, t.end - t.start)
+        clip = nil
     }
     /// Between its own seconds and those of the video.
     func own(_ t: Double) -> Double { let l = min(max(0, t - start), long); return retime?.source(atLocal: l) ?? l }
