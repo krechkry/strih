@@ -491,7 +491,8 @@ enum DamagedMedia {
 
     #if BOMBO_NATIVE_MAC
     /// The same for the Mac, where clips have names and lie on every track: a line for each file, once (`Reading.name`).
-    static func missing(in p: Project) -> [String] {
+    /// `opened`: without the files that can't be opened at all.
+    static func missing(in p: Project, opened: Bool = false) -> [String] {
         var lines: [String] = []
         func say(_ s: String) { if !lines.contains(s) { lines.append(s) } }
         func name(_ f: String) -> String { L("“\(Reading.name(f))”", "„\(Reading.name(f))“") }
@@ -500,7 +501,7 @@ enum DamagedMedia {
         let up = p.overlays.compactMap { o in o.clip == nil ? nil : o.asClip(canvas: A).map { ($0, o.start) } }
         for (c, start) in p.clips.indices.map({ (p.clips[$0], starts[$0]) }) + up where !c.isOff && !c.isGap {
             let n = name(c.mediaFile), at = clock(start)
-            if left(c.mediaFile, .file) { say(L("the shot \(n) at \(at) can't be opened", "záběr \(n) v čase \(at) nejde otevřít")); continue }
+            if left(c.mediaFile, .file) { if !opened { say(L("the shot \(n) at \(at) can't be opened", "záběr \(n) v čase \(at) nejde otevřít")) }; continue }
             if c.volume > 0.001, SpeechCleanup.sound(c.soundSource) == nil, left(c.mediaFile, .sound) { say(L("the sound of \(n) at \(at)", "zvuk záběru \(n) v čase \(at)")) }
             let rt = c.retime
             guard let a = rt.segs.first, let z = rt.segs.last else { continue }
@@ -528,14 +529,17 @@ enum DamagedMedia {
     }
 
     /// Where the export stopped and what to do about it (nil: only the app's own copies, they are made again).
-    static func stopped(at found: [Found]) -> String? {
+    static func stopped(at found: [Found], export: Bool = true) -> String? {
         let some = found.filter { !$0.suspect.own }
         guard !some.isEmpty else { return nil }
         let names = some.prefix(3).map { f in L("“\(Reading.name(f.suspect.url.lastPathComponent))” at \(clock(f.at))", "„\(Reading.name(f.suspect.url.lastPathComponent))“ v čase \(clock(f.at))") }
         let list = names.joined(separator: ", ")
         guard some.allSatisfy(playsWithout) else {
-            return L("A file is damaged: \(list). Cut that spot out or add the file again, then export once more.",
-                     "Některý soubor je poškozený: \(list). Vystřihni to místo, nebo soubor přidej znovu, a pak exportuj ještě jednou.")
+            return L("A file is damaged: \(list). Cut that spot out or add the file again\(export ? ", then export once more" : "").",
+                     "Některý soubor je poškozený: \(list). Vystřihni to místo, nebo soubor přidej znovu\(export ? ", a pak exportuj ještě jednou" : "").")
+        }
+        guard export else {
+            return L("A file is damaged: \(list). The video goes on without it, add it again.", "Některý soubor je poškozený: \(list). Video jede bez něj, přidej ho znovu.")
         }
         return L("A file is damaged: \(list). Add it again, or export once more and the video is made without it.",
                  "Některý soubor je poškozený: \(list). Přidej ho znovu, nebo exportuj ještě jednou a video se udělá bez něj.")

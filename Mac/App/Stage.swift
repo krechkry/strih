@@ -44,6 +44,8 @@ final class Stage {
     @ObservationIgnored private var clock: Timer?
     @ObservationIgnored private var ends: NSObjectProtocol?
     @ObservationIgnored let files = OpenFiles()
+    @ObservationIgnored private let damage = Damage()
+    @ObservationIgnored private var fails: NSObjectProtocol?
 
     @ObservationIgnored private var shown: Project?
     @ObservationIgnored private var key: Key?
@@ -61,7 +63,23 @@ final class Stage {
 
     var player: AVPlayer { deck[front].player }
 
+    /// A damaged file was found: put together without it.
+    func anew() {
+        key = nil
+        if let shown { show(shown) }
+    }
+
     init() {
+        damage.stage = self
+        fails = NotificationCenter.default.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: nil, queue: .main) { [weak self] n in
+            nonisolated(unsafe) let item = n.object as? AVPlayerItem
+            let error = n.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+            MainActor.assumeIsolated {
+                guard let self, item === self.player.currentItem, let p = self.shown else { return }
+                self.pause()
+                self.damage.stopped(error, p, at: self.time)
+            }
+        }
         ends = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil, queue: .main) { [weak self] n in
             nonisolated(unsafe) let item = n.object as? AVPlayerItem
             MainActor.assumeIsolated {
@@ -83,7 +101,7 @@ final class Stage {
         // (the next project may be open by now, what the drawing knows is about that one then)
         if Self.newest === self { SmoothFrames.shared.ready = nil; HeavyFX.shared.setPlaying(false) }
         for d in deck { d.player.replaceCurrentItem(with: nil) }
-        if let ends { NotificationCenter.default.removeObserver(ends) }
+        for o in [ends, fails].compactMap({ $0 }) { NotificationCenter.default.removeObserver(o) }
         files.close()
         Proxies.shared.changed = nil
         ticks = []
@@ -260,10 +278,11 @@ final class Stage {
                 (key, built, building, length) = (k, b, false, b.duration)
                 frame = b.videoComposition.frameDuration.seconds
                 took = (CACurrentMediaTime() - began) * 1000
+                damage.look(p)
                 old.replaceCurrentItem(with: nil)
                 if !playing, abs(time - min(time, last)) > 0.0001 { place(last) }
             } catch {
-                if !Task.isCancelled { building = false; key = nil; problem = inWords(error) }
+                if !Task.isCancelled { building = false; key = nil; problem = inWords(error); damage.stopped(error, p, at: time) }
             }
         }
     }
