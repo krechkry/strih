@@ -12,7 +12,15 @@ final class TrackTrace {
 
     var kind: TrackKind? { looks.first?.look.kind }
 
-    func add(_ t: Double, _ look: TrackLook) {
+    /// About five minutes of footage with its points; past that only the area and how sure it was (memory).
+    static let most = 9000
+
+    func add(_ t: Double, _ all: TrackLook) {
+        var look = all
+        if looks.count >= Self.most {
+            look.spots = []
+            look.dropped = []
+        }
         if let l = looks.last, t > l.t {
             forward = true
             looks.append((t, look))
