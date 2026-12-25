@@ -356,6 +356,7 @@ targets:
           - StackAnyTwoTests.swift
           - StackLayerTests.swift
           - StackTests.swift
+          - SteadyEdgesTests.swift
           - SteadyTests.swift
           - SteadyWalkTests.swift
           - StickerTests.swift
