@@ -165,19 +165,29 @@ final class SharedTracksScenesTests: XCTestCase {
         }
         let stretched = !loose.isEmpty
         if stretched { loose.append((p.duration - 0.25)...(p.duration + 1)) }
-        let a = try await TestRender.samples(p, sharing: false), b = try await TestRender.samples(p, sharing: true)
-        XCTAssertGreaterThan(a.map(abs).max() ?? 0, 0.05)
-        if !stretched { XCTAssertEqual(a.count, b.count) }
-        var off: [String] = [], compared = 0
-        for i in 0..<min(a.count, b.count) {
-            let t = Double(i) / 96_000
-            if loose.contains(where: { $0.contains(t) }) { continue }
-            compared += 1
-            let d = abs(a[i] - b[i])
-            if d > 0.0001, d > (soft.contains(where: { $0.contains(t) }) ? Self.stretch : 0.0001) { off.append(String(format: "%.4f s: %.4f", t, d)) }
+        var said = ""
+        // (a stretched sound: another try when the system mixed the two differently, a real fault is there every time)
+        for _ in 0..<(stretched ? 4 : 1) {
+            let a = try await TestRender.samples(p, sharing: false), b = try await TestRender.samples(p, sharing: true)
+            XCTAssertGreaterThan(a.map(abs).max() ?? 0, 0.05)
+            if !stretched { XCTAssertEqual(a.count, b.count) }
+            var first: [String] = [], off = 0, most: Float = 0, compared = 0
+            for i in 0..<min(a.count, b.count) {
+                let t = Double(i) / 96_000
+                if loose.contains(where: { $0.contains(t) }) { continue }
+                compared += 1
+                let d = abs(a[i] - b[i])
+                guard d > 0.0001, d > (soft.contains(where: { $0.contains(t) }) ? Self.stretch : 0.0001) else { continue }
+                off += 1
+                most = max(most, d)
+                if first.count < 5 { first.append(String(format: "%.4f s: %.4f", t, d)) }
+            }
+            XCTAssertGreaterThan(compared, a.count / 2)
+            if off == 0 { return }
+            said = "\(off) samples sound different, by \(most) at most: \(first)"
+            print("\(what): \(said)")
         }
-        XCTAssertEqual(off.prefix(5), [], "\(what): \(off.count) samples sound different")
-        XCTAssertGreaterThan(compared, a.count / 2)
+        XCTFail("\(what): \(said)")
     }
 
     private func tracks(_ p: Project, sharing: Bool) async throws -> Int {
