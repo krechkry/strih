@@ -916,7 +916,7 @@ final class SteadyMeasure {
     ///
     /// The picture leans in two ways and each of them alone gives the answer: that both say the same is the proof. How far
     /// it stands above the noise says less, walking the noise is big and a right answer was thrown away (first build of
-    /// 1.6). In made-up shots without any wobble this rule finds one in less than 1 of 100, a looser one in 3 of 100.
+    /// 1.6). In 2400 made-up shots without any wobble this rule finds one once, a looser one in 1 of 100.
     static func lines(_ m: [StabVec], sure: [Double], t: [Double], cuts: [Int], basis: StabBasis) -> (found: [Double]?, guess: [Double]) {
         let usual = StabMotion.usualReadout(basis.aspect), rows = leaning(m, sure: sure, t: t, cuts: cuts, basis: basis)
         guard rows.count > 40, let all = fitLines(rows) else { return (nil, usual) }
@@ -926,8 +926,9 @@ final class SteadyMeasure {
         if let one, let two {
             let r = across ? all.x : all.y, a = across ? one.x : one.y, b = across ? two.x : two.y
             let proof = min(across ? one.sureX : one.sureY, across ? two.sureX : two.sureY)
-            let same = a * b > 0 && max(abs(a), abs(b)) < 2 * min(abs(a), abs(b))
-            if max(all.sureX, all.sureY) > 4, proof > 2.5, same, abs(r) < 0.06 { return (across ? [r, 0] : [0, r], usual) }
+            // (both far above the noise: they may differ more, one way of leaning is often shared with people walking by)
+            let same = a * b > 0 && max(abs(a), abs(b)) < (proof > 10 ? 3.5 : 2) * min(abs(a), abs(b))
+            if max(all.sureX, all.sureY) > 5, proof > 3, same, abs(r) < 0.06 { return (across ? [r, 0] : [0, r], usual) }
         }
         // sensors are read along their shorter side
         let short = basis.aspect >= 1 ? (r: all.y, sure: all.sureY) : (r: all.x, sure: all.sureX)
@@ -956,7 +957,11 @@ final class SteadyMeasure {
             let dt = (t[shot.upperBound - 1] - t[shot.lowerBound]) / Double(shot.count - 1)
             let width = 0.02
             let reach = max(1, Int(2.5 * width / dt)), soft = (-reach...reach).map { exp(-pow(Double($0) * dt / width, 2) / 2) }
-            func calm(_ i: Int, _ v: (Int) -> Double) -> Double? {
+            // and without what is slow: a picture leans from walking past things too, slowly, and much more than from the
+            // lines (first build of 1.6 looked at all of it and found no wobble in a walk through a wood)
+            let wide = 0.07
+            let far = Int(2.5 * wide / dt) + 1, around = (-far...far).map { exp(-pow(Double($0) * dt / wide, 2) / 2) }
+            func mean(_ i: Int, _ reach: Int, _ soft: [Double], _ v: (Int) -> Double) -> Double? {
                 var sum = 0.0, w = 0.0
                 for k in -reach...reach {
                     let q = i + k
@@ -965,6 +970,10 @@ final class SteadyMeasure {
                     w += soft[k + reach]
                 }
                 return sum / w
+            }
+            func calm(_ i: Int, _ v: (Int) -> Double) -> Double? {
+                guard let near = mean(i, reach, soft, v), let slow = mean(i, far, around, v) else { return nil }
+                return near - slow
             }
             for i in (shot.lowerBound + 4)..<(shot.upperBound - 3) {
                 guard let vx = calm(i, { speed[$0][0] - speed[$0 - 1][0] }), let vy = calm(i, { speed[$0][1] - speed[$0 - 1][1] }),
