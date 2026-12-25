@@ -116,8 +116,8 @@ TOOLS = {
     "Sound from video": ("Takes the clip's sound out as its own sound on the timeline.",
                          "Vyndá zvuk klipu jako samostatný zvuk do timeline."),
     "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
-    "Audio FX": ("Effects on a sound: Autotune, echo, reverb, a phone line, a robot, 8D and more. Tap one and it plays right away, tap it again to take it off. More at once work too, Order says which goes first. The sliders are on top. Lime while one is on.",
-                 "Efekty na zvuk: Autotune, echo, reverb, telefon, robot, 8D a další. Ťukni na efekt a hned se přehraje, dalším ťuknutím ho vypneš. Můžeš jich dát víc naráz, Pořadí řekne, který jde první. Posuvníky jsou nahoře. Když je nějaký zapnutý, svítí limetkově."),
+    "Audio FX": ("Effects on a sound: Autotune, echo, reverb, a phone line, a robot, 8D and more. Tap one and it plays right away, tap it again to take it off. More at once work too, Order says which goes first. The sliders are on top. The tool is lit while one is on.",
+                 "Efekty na zvuk: Autotune, echo, reverb, telefon, robot, 8D a další. Ťukni na efekt a hned se přehraje, dalším ťuknutím ho vypneš. Můžeš jich dát víc naráz, Pořadí řekne, který jde první. Posuvníky jsou nahoře. Když je nějaký zapnutý, nástroj svítí."),
     "Remove silence": ("Cuts the quiet parts out of talking clips. With Merge into Stack on, the pieces of each clip stay together as one Stack.",
                        "Vystřihne tichá místa z mluvených klipů. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
@@ -152,7 +152,7 @@ TOOLS = {
     "Aspect": ("The shape of the video: tall for Stories and TikTok, wide, square and more.",
                "Tvar videa: na výšku pro Stories a TikTok, na šířku, čtverec a další."),
     "Background": ("The color behind and around your clips.", "Barva za klipy a kolem nich."),
-    "Fades": ("The sound comes in and goes out softly.", "Zvuk pomalu nastoupí a pomalu odejde."),
+    "Fades": ("The sound comes in and goes out softly.", "Nástup a doznění: zvuk pomalu nastoupí a pomalu odejde."),
     "Beats": ("Finds the beats of the song so clip edges, texts and captions snap to them.",
               "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),
     "Opacity": ("How strong the adjustment layer is.", "Jak silná je vrstva úprav."),
@@ -182,7 +182,7 @@ EFFECTS = {
                     "Vyšší nebo hlubší hlas, až o oktávu, ve stejné rychlosti. Přirozeně: zůstane to stejný člověk. Změna hlasu."),
     "Phone": ("An old telephone line.", "Stará telefonní linka."),
     "Megaphone": ("A megaphone, Street adds the houses answering.", "Megafon, Ulice přidá ozvěnu od domů."),
-    "Underwater": ("Muffled and wavy, like under the water, with bubbles.", "Tlumené a vlní se, jako pod vodou, s bublinami."),
+    "Underwater": ("Muffled and wavy, like under the water.", "Tlumené a vlní se, jako pod vodou."),
     "Next door": ("The party next door: only the bass comes through the wall.", "Párty u sousedů: přes zeď projdou jen basy."),
     "Robot": ("A metallic robot voice. One note holds it on a single tone.", "Kovový hlas robota. Jeden tón ho drží na jedné výšce."),
     "Cassette": ("An old tape: it wobbles, hisses and drops out now and then.", "Stará kazeta: kolísá, šumí a občas vypadne."),
@@ -190,8 +190,10 @@ EFFECTS = {
     "Fan": ("Talking into a fan.", "Mluvení do větráku."),
     "Stutter": ("The starts of words get stuck and repeat, the sound stays in time.",
                 "Začátky slov se zaseknou a opakují, zvuk zůstane v čase."),
-    "Power cut": ("The power goes out: at the end the sound slows down to a stop.",
-                  "Výpadek proudu: na konci se zvuk zpomalí a zastaví."),
+    "Power cut": ("The power goes out: at the end the sound slows down to a stop. Or it comes back on: the sound starts from a stop and gets up to speed. Or both.",
+                  "Výpadek proudu: na konci se zvuk zpomalí a zastaví. Nebo proud naskočí: zvuk se na začátku rozjede ze stání. Nebo obojí."),
+    "Panning": ("Moves the sound to the left or right ear, for example the party behind the left wall. Pan, stereo, balance.",
+                "Přesune zvuk do levého nebo pravého ucha, třeba párty za zdí vlevo. Panorama, stereo, balance, vlevo a vpravo."),
 }
 # Where a tool is found when the bar isn't the main way to it.
 WHERE = {
@@ -485,7 +487,7 @@ def anchors_in_app():
     for m in re.finditer(r'static let (\w+) = "([^"]+)"', guides_src):
         consts[m.group(1)] = m.group(2)
     for f in APP.rglob("*.swift"):
-        for m in re.finditer(r"\.helperAnchor\(HelperAnchor\.(\w+)[,)]", f.read_text(encoding="utf-8")):
+        for m in re.finditer(r"(?:\.helperAnchor\(|\banchor: )HelperAnchor\.(\w+)(?:\)|, (?:if|action):)", f.read_text(encoding="utf-8")):
             if m.group(1) in consts:
                 ids.add(consts[m.group(1)])
     # anchor: parameter of HelperButton

@@ -21,14 +21,15 @@ Každý má jeden hlavní posuvník a nejvýš jeden další.
 | Výška hlasu | Pitch | O oktávu dolů až nahoru | Přirozeně | Délka se nemění. Přirozeně: stejný člověk, jen výš nebo níž |
 | Telefon | Phone | Síla | | Stará linka |
 | Megafon | Megaphone | Síla | Ulice | Trychtýř a ozvěna od domů |
-| Pod vodou | Underwater | Síla | Bubliny | Tlumené, vlní se, bublá |
+| Pod vodou | Underwater | Síla | | Tlumené a vlní se (bubliny pryč, Krystof 2026-12-25) |
 | Za zdí | Next door | Síla | | Párty u sousedů |
-| Robot | Robot | Síla | Jeden tón | Přesně Robo z Autotune |
+| Robot | Robot | Síla | Jeden tón (přepínač) | Přesně Robo z Autotune |
 | Kazeta | Cassette | Síla | Šum | Kolísá, šumí, občas vypadne |
 | 8D | 8D | Síla | Rychlost | Krouží kolem hlavy, jen do sluchátek |
 | Větrák | Fan | Síla | Rychlost | Mluvení do větráku |
 | Koktání | Stutter | Síla | Délka kousku | Začátky slov se zaseknou, žádné slovo se neztratí a zvuk zůstane v čase |
-| Výpadek proudu | Power cut | Jak dlouho to trvá | | Na konci klipu se zvuk zpomalí a zastaví |
+| Výpadek proudu | Power cut | Jak dlouho to trvá | Náběh, Ukončení, Obojí | Na konci klipu se zvuk zpomalí a zastaví, na začátku se rozjede ze stání |
+| Panning | Panning | Vlevo, střed, vpravo | | Celý zvuk na jednu stranu. Efekty za ním, které dělají jeden zvuk z obou stran, se udělají před ním (`AudioFX.panned`) |
 
 Komár a Bzučák jsou v ukázkách pod čísly 01 a 03 (říká se jim tam Komár jedna a Komár tři), 02 se nepoužije. Větrák, Koktání a Výpadek proudu jsou tři nápady navíc. Jména, hlasy ani nahrávky skutečných lidí do appky, textů ani gitu nepatří.
 
@@ -41,7 +42,7 @@ Komár a Bzučák jsou v ukázkách pod čísly 01 a 03 (říká se jim tam Kom�
 - **Přehrání:** kousek do 20 s od začátku a dokola, delší od místa, kde je čára. Začne, až je zvuk hotový.
 - Každý efekt si pamatuje poslední nastavení (platí i pro efekty na obraz).
 - Stack nastaví všechny svoje klipy, každému nechá jeho čištění řeči.
-- Hlas = Autotune, Komár, Bzučák, Výška hlasu, Robot, Větrák, Koktání. Prostor = Echo, Reverb, Pod vodou, Za zdí, 8D. Zařízení = Fried, Telefon, Megafon, Kazeta, Výpadek proudu.
+- Hlas = Autotune, Komár, Bzučák, Výška hlasu, Robot, Větrák, Koktání. Prostor = Echo, Reverb, Pod vodou, Za zdí, 8D, Panning. Zařízení = Fried, Telefon, Megafon, Kazeta, Výpadek proudu.
 
 ## Jak je to zapojené
 
@@ -74,6 +75,8 @@ Komár a Bzučák jsou v ukázkách pod čísly 01 a 03 (říká se jim tam Kom�
 - Export musí znít stejně jako náhled.
 - Starší projekt s Autotune: zní stejně, v liště svítí Audio FX a uvnitř svítí dlaždice Autotune.
 - 8D ve sluchátkách.
+- Panning ve sluchátkách, sám a se Za zdí, v obou pořadích. Na reproduktoru iPhonu naležato.
+- Výpadek proudu: Náběh, Ukončení, Obojí, i na krátkém klipu.
 - Zeptat se Bomba: "echo", "komár", "autotune".
 
 ## Neověřeno

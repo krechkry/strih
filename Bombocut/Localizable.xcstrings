@@ -7529,7 +7529,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nástup a doznění"
+            "value": "Fade in/out"
           }
         }
       }
@@ -18947,7 +18947,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nástup a doznění: zvuk jemně nastoupí a jemně odezní."
+            "value": "Fade in/out: zvuk jemně nastoupí a jemně odezní."
           }
         }
       }
@@ -22576,12 +22576,92 @@
         }
       }
     },
-    "Bubbles" : {
+    "Panning" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bubliny"
+            "value" : "Panning"
+          }
+        }
+      }
+    },
+    "Far left" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úplně vlevo"
+          }
+        }
+      }
+    },
+    "Far right" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úplně vpravo"
+          }
+        }
+      }
+    },
+    "Left %lld %%" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlevo %lld %%"
+          }
+        }
+      }
+    },
+    "Right %lld %%" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vpravo %lld %%"
+          }
+        }
+      }
+    },
+    "Power up" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náběh"
+          }
+        }
+      }
+    },
+    "Power down" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončení"
+          }
+        }
+      }
+    },
+    "The sound starts from a stop and gets up to speed." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk se na začátku rozjede ze stání do normální rychlosti."
+          }
+        }
+      }
+    },
+    "The sound gets up to speed at the start and slows down to a stop at the end." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na začátku se zvuk rozjede, na konci se zpomalí a zastaví."
           }
         }
       }
@@ -22746,12 +22826,12 @@
         }
       }
     },
-    "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. It's lime while one is on." : {
+    "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. The tool is lit while one is on." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Audio FX: Autotune, echo, reverb, telefon a další. Ťukni na efekt a hned se přehraje. Když je nějaký zapnutý, svítí limetkově."
+            "value" : "Audio FX: Autotune, echo, reverb, telefon a další. Ťukni na efekt a hned se přehraje. Když je nějaký zapnutý, nástroj svítí."
           }
         }
       }

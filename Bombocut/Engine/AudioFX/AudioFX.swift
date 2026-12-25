@@ -15,6 +15,8 @@ enum AudioFXKind: String, Codable, CaseIterable, Hashable, Sendable {
     case echo, reverb, pitch
     case phone, megaphone, underwater, wall, robot, tape, orbit
     case fan, stutter, brake
+    /// Left and right (Krystof 2026-12-25).
+    case pan
 
     /// Where a new one starts: strong enough to hear at once what it is.
     var defaults: (amount: Double, second: Double) {
@@ -26,7 +28,7 @@ enum AudioFXKind: String, Codable, CaseIterable, Hashable, Sendable {
         case .pitch: return (0.75, 0)
         case .phone: return (0.8, 0)
         case .megaphone: return (0.7, 0.4)
-        case .underwater: return (0.7, 0.4)
+        case .underwater: return (0.7, 0)
         case .wall: return (0.75, 0)
         case .robot: return (0.8, 0)
         case .tape: return (0.7, 0.4)
@@ -34,9 +36,20 @@ enum AudioFXKind: String, Codable, CaseIterable, Hashable, Sendable {
         case .fan: return (0.8, 0.4)
         case .stutter: return (0.5, 0.4)
         case .brake: return (0.5, 0)
+        case .pan: return (0.85, 0)
         }
     }
 
+    /// Where the main slider changes nothing: the middle of Voice pitch and Panning, else all the way down.
+    var rest: Double { self == .pitch || self == .pan ? 0.5 : 0 }
+
+    /// It makes one sound out of both sides, or burns them both to the same level.
+    var joinsSides: Bool {
+        switch self {
+        case .mosquito, .buzzer, .fried, .phone, .megaphone, .tape, .orbit: return true
+        default: return false
+        }
+    }
 }
 
 /// One effect as set on a clip or a sound.
@@ -45,7 +58,8 @@ struct AudioFXItem: Codable, Hashable, Sendable {
     /// The effect's name in files. One this version doesn't know (from a newer app) stays in its place, plays nothing
     /// and goes back into the file as it was.
     var name: String
-    /// The main slider, 0 to 1 (0: no effect; Pitch: 0.5 is the voice as it is, 0 an octave down, 1 an octave up).
+    /// The main slider, 0 to 1 (0: no effect; Pitch: 0.5 is the voice as it is, 0 an octave down, 1 an octave up;
+    /// Panning: 0 is left, 0.5 the middle, 1 right).
     var amount: Double
     /// The other slider, 0 to 1 (what it does depends on the effect).
     var second: Double
@@ -70,12 +84,22 @@ struct AudioFXItem: Codable, Hashable, Sendable {
     }
 
     var a: Double { min(max(amount.isFinite ? amount : 0, 0), 1) }
-    var b: Double { min(max(second.isFinite ? second : 0, 0), 1) }
+    /// As it plays. Robot's One note is a yes or no and Power cut has three places, so what a slider of the first 1.6
+    /// build saved between them goes to the nearest one; Underwater has no bubbles any more, whatever the file says.
+    var b: Double {
+        let v = min(max(second.isFinite ? second : 0, 0), 1)
+        switch kind {
+        case .robot: return v > 0.5 ? 1 : 0
+        case .brake: return Brake.Place(v).rawValue
+        case .underwater: return 0
+        default: return v
+        }
+    }
 
     /// It changes nothing at this setting (or this version doesn't know it).
     var idle: Bool {
         guard let kind else { return true }
-        return kind == .pitch ? abs(a - 0.5) < 0.005 : a < 0.005
+        return abs(a - kind.rest) < 0.005
     }
 
     /// It rings on after the clip, or it depends on where the clip starts and ends: made from the clip's own stretch
@@ -137,7 +161,7 @@ enum AudioFX {
                                 tick: (Double) throws -> Void = { _ in }) throws -> FXTape {
         let n = source.count, rate = source.rate
         let cut = (range ?? 0..<n).clamped(to: 0..<n)
-        let steps = chain.filter { !$0.idle }.flatMap(Self.steps)
+        let steps = panned(chain.filter { !$0.idle }).flatMap(Self.steps)
         guard !cut.isEmpty, !steps.isEmpty else { return try source.copy(cut, body: cut.count) }
         // the whole source on its way through the effects, and from the first effect that rings on also the clip's piece
         var whole = source
@@ -180,12 +204,22 @@ enum AudioFX {
         min(longestTail, chain.filter { !$0.idle }.reduce(0) { $0 + ringing($1) })
     }
 
+    /// The order they are really made in: the chain's own, only Panning waits for the last effect after it that would
+    /// put the sound back in the middle (a phone is one sound for both ears). Else it could be on and not heard.
+    nonisolated static func panned(_ chain: [AudioFXItem]) -> [AudioFXItem] {
+        guard let i = chain.firstIndex(where: { $0.kind == .pan }),
+              let j = chain.lastIndex(where: { $0.kind?.joinsSides == true }), j > i else { return chain }
+        var out = chain
+        out.insert(out.remove(at: i), at: j)
+        return out
+    }
+
     // MARK: One effect
 
-    /// An effect is one step, some are two: the horn of the megaphone, then the street that answers; the water, then
-    /// the bubbles; the cassette, then its hiss.
+    /// An effect is one step, some are two: the horn of the megaphone, then the street that answers;
+    /// the cassette, then its hiss.
     private struct Step {
-        enum Part { case effect, street, brake, bubbles, hiss }
+        enum Part { case effect, street, brake, hiss }
         var item: AudioFXItem
         var kind: AudioFXKind
         var part = Part.effect
@@ -209,6 +243,7 @@ enum AudioFX {
             case .stutter: return (Stutter.longest, Stutter.longest)
             case .pitch: return (0.4, 0.4)
             case .underwater, .tape, .fan, .brake: return (0.4, 0.1)
+            case .pan: return (0.1, 0.1)
             }
         }
     }
@@ -221,14 +256,13 @@ enum AudioFX {
         case .megaphone:
             let horn = Step(item: item, kind: kind, placed: false)
             return item.placed ? [horn, more(.street)] : [horn]
-        case .underwater: return item.b > 0.005 ? [main, more(.bubbles)] : [main]
         case .tape: return item.b > 0.005 ? [main, more(.hiss)] : [main]
         case .brake: return [more(.brake)]
         default: return [main]
         }
     }
 
-    /// One step, as loud after it as before (the brake only touches the end: the rest stays as it was).
+    /// One step, as loud after it as before (the brake only touches the start and the end: the rest stays as it was).
     nonisolated private static func level(_ step: Step, _ s: FXTape, tick: (Double) throws -> Void) throws -> FXTape {
         // very short or silent: nothing to work on
         guard s.body > 0, let before = try s.loudness() else { return s }
@@ -245,7 +279,13 @@ enum AudioFX {
 
     nonisolated private static func apply(_ step: Step, to s: FXTape, loudness: Double, tick: (Double) throws -> Void) throws -> FXTape {
         let rate = s.rate, item = step.item
-        if step.part == .brake { return try s.ending(10) { Brake.apply(&$0, rate: rate, amount: item.a) } }
+        if step.part == .brake {
+            let place = Brake.Place(item.b)
+            var out = s
+            if place != .end { out = try out.beginning(10) { Brake.start(&$0, rate: rate, amount: item.a, both: place == .both) } }
+            if place != .start { out = try out.ending(10) { Brake.stop(&$0, rate: rate, amount: item.a, both: place == .both) } }
+            return out
+        }
         let rings = step.placed ? ringing(item) : 0
         let ring = min(max(0, Int(rate * longestTail) - (s.count - s.body)), Int(rate * rings))
         var known: FXKnown?
@@ -277,9 +317,7 @@ enum AudioFX {
         case .megaphone:
             if step.part == .street { Megaphone.street(&s, rate: rate, amount: b) }
             else { Megaphone.horn(&s, rate: rate, amount: a, loudness: loudness) }
-        case .underwater:
-            if step.part == .bubbles { Underwater.bubbles(&s, rate: rate, amount: b, loudness: loudness) }
-            else { Underwater.apply(&s, rate: rate, amount: a) }
+        case .underwater: Underwater.apply(&s, rate: rate, amount: a)
         case .wall: Wall.apply(&s, rate: rate, amount: a)
         case .robot: RobotFX.apply(&s, rate: rate, amount: a, oneNote: b)
         case .tape:
@@ -288,6 +326,7 @@ enum AudioFX {
         case .orbit: Orbit.apply(&s, rate: rate, amount: a, speed: b)
         case .fan: Fan.apply(&s, rate: rate, amount: a, speed: b)
         case .stutter: Stutter.apply(&s, rate: rate, amount: a, slice: b)
+        case .pan: Pan.apply(&s, place: 2 * a - 1)
         case .brake: break
         }
     }

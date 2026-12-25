@@ -242,9 +242,16 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Paměť:** zpracovávat po kouscích (`AudioFXTape.swift`), ne celý zvuk najednou.
 - [ ] **Dozvuk** za koncem klipu na vlastní zvukové stopě (`CompositionBuilder.swift`, `Tails`). Ne u klipu s dozníváním, ne pod přechodem, ne za konec videa.
 - [ ] **Panel** (`Editor/AudioFXSheet.swift`): jedno tlačítko Audio FX (skupina zvuk) místo Autotune u klipu, Stacku, zvuku a nově u videa ve vrstvě. Autotune je první dlaždice a vždycky první v pořadí. Ťuknutí zapne a hned přehraje, další vypne. Posuvníky posledního efektu nahoře, čísla pořadí, Pořadí, Vše / Hlas / Prostor / Zařízení / Oblíbené, poslední nastavení každého efektu, Použít na. Nic nesmí blokovat střih.
+- [ ] **Změny z iOS 1.6 07 (2026-12-25):** Robot má místo druhého posuvníku přepínač (`second` nad 0.5 = ano), Výpadek proudu volbu Náběh 0.5, Ukončení 0, Obojí 1 (`Brake.Place`), Pod vodou nemá druhý posuvník a `second` nečte, nový efekt `pan` (`Pan`, `AudioFX.panned`).
 - [ ] **Texty** jsou v `Localizable.xcstrings` (česky i anglicky).
 - [ ] **Bombo:** znalosti jsou společné s iPhonem (`Helper/Knowledge.json`). Dokud Android Audio FX nemá, `HelperKnowledge.beforeAudioFX` z nich nechá jen Autotune na jeho starém tlačítku. S portem tuhle funkci smazat a v prohlídce Zvuk a hudba přepsat krok Autotune na Audio FX.
 - Rychlá kontrola proti iPhonu: klip s řečí, Audio FX, Echo. Opakuje se i po konci klipu, v náhledu i v exportu stejně.
+
+## Převzít z iOS 1.6: spodní lišta (iOS 1.6 07, 2026-12-25)
+- [ ] **Split vlevo:** u vybraného klipu, Stacku, textu, vrstvy, vrstvy úprav, zvuku a titulků zůstává na levém konci, ostatní nástroje jezdí pod ním s měkkým okrajem, který se ukáže, až je lišta posunutá. Bez výběru se posouvá všechno.
+- [ ] **Lišta si pamatuje, kde skončila,** zvlášť pro každý druh věci: z klipu na klip zůstává, po ťuknutí mimo 15 sekund (`Editor/ToolBar.swift`, pravidla hlídá `ToolBarTests`).
+- [ ] **Míry** (`ToolBarSize`): Split 48 s okrajem 6, měkký přechod 12, koš 38, plocha pro ťuknutí aspoň 44 x 44.
+- [ ] **Zapnutý nástroj** místo limetkové: podložka 60 x 54, rohy 13, barva kategorie 12 %, ikona i text 55 % cesty od barvy kategorie k bílé, bílé nástroje bílou (`ToolGroup.lit`). Pro čtečku obrazovky je vybraný. Štítek NOVÉ podložku nepřekrývá.
 
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.

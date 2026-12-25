@@ -1,6 +1,6 @@
 import Foundation
 
-// Effects that put the sound somewhere: echo, rooms, behind a wall, under water, around the head.
+// Effects that put the sound somewhere: echo, rooms, behind a wall, under water, around the head, to one side.
 
 enum Echo {
     /// Seconds between the repeats.
@@ -74,7 +74,7 @@ enum Wall {
     }
 }
 
-/// Head under water: dull and wobbling, with bubbles going by.
+/// Head under water: dull and wobbling.
 enum Underwater {
     nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double) {
         for side in 0..<2 {
@@ -115,40 +115,6 @@ enum Underwater {
             let bp2: Double = g * h2 + t1; t1 = g * h2 + bp2
             let lp2: Double = g * bp2 + t2; t2 = g * bp2 + lp2
             out[i] = Float(lp2 + 0.012 * v)
-        }
-    }
-
-    /// `loudness`: how loud the sound under them is.
-    nonisolated static func bubbles(_ s: inout FXSound, rate: Double, amount b: Double, loudness: Double) {
-        blow(&s, rate: rate, level: FXMath.gain(loudness + 7) * (0.25 + 0.95 * b), often: 0.35 + 0.6 * b)
-    }
-
-    /// Bubbles: short tones that shoot up as the bubble gets smaller, in little groups. The same place in the source
-    /// always has the same ones.
-    nonisolated private static func blow(_ s: inout FXSound, rate: Double, level: Double, often: Double) {
-        let slot = 0.55
-        let first = Int(Double(s.start) / rate / slot) - 2, last = Int(Double(s.start + s.body) / rate / slot)
-        guard first <= last else { return }
-        for k in first...last where FXNoise.at(k, 0xB0BB) < often {
-            var at = (Double(k) + 0.8 * FXNoise.at(k, 0x11)) * slot
-            let many = 2 + Int(5 * FXNoise.at(k, 0x22))
-            let pan = 0.25 + 0.5 * FXNoise.at(k, 0x33)
-            for j in 0..<many {
-                let u = FXNoise.at(k &* 31 &+ j, 0x44), v = FXNoise.at(k &* 31 &+ j, 0x55)
-                let hz = 380 + 620 * u, len = 0.045 + 0.06 * v, up = 1.5 + 1.4 * u
-                let from = Int(at * rate) - s.start, n = Int(len * rate)
-                var ph = 0.0
-                for i in 0..<n {
-                    let t = Double(i) / Double(n)
-                    ph += 2 * .pi * hz * pow(up, t) / rate
-                    let q = from + i
-                    guard q >= 0, q < s.body else { continue }
-                    let w = min(1, t * 12) * pow(1 - t, 1.5) * level * (0.5 + 0.5 * v)
-                    let y = w * (sin(ph) + 0.25 * sin(2 * ph))
-                    s.l[q] += Float(y * (1 - pan) * 1.4); s.r[q] += Float(y * pan * 1.4)
-                }
-                at += 0.05 + 0.07 * v
-            }
         }
     }
 }
@@ -209,5 +175,24 @@ enum Orbit {
             r[i] += room.r[i] * wet - side
         }
         s.l = l; s.r = r
+    }
+}
+
+/// Panning: the whole sound to one side. `place`: -1 is only the left ear, 0 the middle, 1 only the right. The side it
+/// moves away from comes over to the other one, so nothing that was only there is lost (a stereo song, an echo).
+enum Pan {
+    nonisolated static func apply(_ s: inout FXSound, place: Double) {
+        let p = min(max(place, -1), 1)
+        let stay = Float(cos(abs(p) * .pi / 2)), over = Float(sin(abs(p) * .pi / 2))
+        for i in 0..<s.count {
+            let l = s.l[i], r = s.r[i]
+            if p < 0 {
+                s.l[i] = l + r * over
+                s.r[i] = r * stay
+            } else {
+                s.r[i] = r + l * over
+                s.l[i] = l * stay
+            }
+        }
     }
 }
