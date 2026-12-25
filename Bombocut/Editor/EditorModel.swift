@@ -7934,12 +7934,14 @@ extension EditorModel {
         var plan: [UUID: [Clip]] = [:]
         var pauses = 0
         var saved = 0.0
+        var holes: [ClosedRange<Double>] = []
         for c in clips {
             guard let cuts = silenceCuts(c, s), !cuts.isEmpty, let pieces = Silence.pieces(c, cutting: cuts, fade: s.fade)
             else { continue }
             plan[c.id] = pieces
             pauses += cuts.count
             saved += c.duration - pieces.reduce(0) { $0 + $1.duration }
+            holes += project.timeline(cuts, of: c)
         }
         guard !plan.isEmpty else {
             showNote(loc("No pauses to cut with these settings."))
@@ -7947,6 +7949,8 @@ extension EditorModel {
         }
         Silence.Settings.saved = s
         mutate { p in
+            // a word whose time begins a little early, still in the pause, is said after the cut: its caption stays
+            for k in p.captionTracks.indices { p.captionTracks[k].startAfter(holes) }
             for i in p.clips.indices.reversed() {
                 let c = p.clips[i]
                 guard let pieces = plan[c.id] else { continue }
