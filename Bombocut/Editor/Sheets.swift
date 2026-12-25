@@ -808,14 +808,14 @@ struct ExportSheet: View {
                 if case .done(_, saved: true, _) = phase { TrialGate.videoIsOut() }
             } catch is CancellationError {
                 if !Task.isCancelled { phase = .setup }
-            } catch let e as Exporter.Stuck {
-                // stopped by its own stall guard (it counts as cancelled, so it must come before the general catch)
-                UINotificationFeedbackGenerator().notificationOccurred(.error)
-                phase = .failed(e.localizedDescription)
-            } catch is Exporter.LowMemory {
-                UINotificationFeedbackGenerator().notificationOccurred(.warning)
-                phase = .tooHeavy
             } catch {
+                if let said = Self.stoppedItself(error) {
+                    // (cancelled at that very moment: the screen already went back)
+                    if Task.isCancelled { return }
+                    UINotificationFeedbackGenerator().notificationOccurred(error is Exporter.Stuck ? .error : .warning)
+                    phase = said
+                    return
+                }
                 // a cancel can surface as a writer / reader error: the screen already went back
                 if Task.isCancelled || exp.cancelled { return }
                 // a damaged file in the project: found, put out of the way and named, so the next try goes through
@@ -832,6 +832,15 @@ struct ExportSheet: View {
                 phase = .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// What the screen says when the export stopped itself: it got stuck, or memory or free space ran out. The export
+    /// counts as cancelled then, and a cancelled one ends without a word: a phone that got full while the video was being
+    /// written left the progress standing there for good.
+    static func stoppedItself(_ error: Error) -> Phase? {
+        if error is Exporter.LowMemory { return .tooHeavy }
+        if error is Exporter.Stuck || error is Exporter.NoSpace { return .failed(error.localizedDescription) }
+        return nil
     }
 
     /// Cancel: the export stops and the screen goes straight back to the settings (it never waits for the

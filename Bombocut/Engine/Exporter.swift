@@ -54,6 +54,8 @@ final class Exporter: @unchecked Sendable {
     /// it here: what this does holds the export up at that place.
     enum Encoding { case start, frame, finish, cancel }
     var encoding: ((Encoding) -> Void)?
+    /// How much is free now (tests stand in for a full phone here).
+    var space: @Sendable () -> Int64? = { Exporter.freeSpace() }
 
     /// The export stopped itself because no frame came out for `stallLimit` seconds (it used to hang forever).
     struct Stuck: LocalizedError {
@@ -435,7 +437,7 @@ final class Exporter: @unchecked Sendable {
         // will it fit? the video, then its copy in Photos, and room to spare
         let video = Self.expectedBytes(duration: duration, mbps: settings.bitrateMbps, audio: aOut != nil)
         let need = video * 2 + Self.spaceFloor
-        if let free = Self.freeSpace(), free < need { throw NoSpace(need: need) }
+        if let free = space(), free < need { throw NoSpace(need: need) }
 
         // cancelled while the composition was being built
         if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
@@ -446,7 +448,7 @@ final class Exporter: @unchecked Sendable {
         frameCame()
 
         // memory and space guard: stop cleanly instead of being closed by iOS or failing on a full disk
-        let watchdog = Task.detached { [weak self] in
+        let watchdog = Task.detached { [weak self, space] in
             var tick = 0
             var bytes = 0
             while !Task.isCancelled {
@@ -457,7 +459,7 @@ final class Exporter: @unchecked Sendable {
                     return
                 }
                 tick += 1
-                if tick % 4 == 0, let disk = Self.freeSpace(), disk < Self.spaceFloor {
+                if tick % 4 == 0, let disk = space(), disk < Self.spaceFloor {
                     self?.stopForSpace()
                     return
                 }

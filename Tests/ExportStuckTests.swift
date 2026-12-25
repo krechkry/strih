@@ -33,6 +33,12 @@ final class HangingEncoder: @unchecked Sendable {
     func release() { lock.lock(); free = true; lock.broadcast(); lock.unlock() }
 }
 
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func next() -> Int { lock.lock(); defer { lock.unlock() }; n += 1; return n }
+}
+
 /// An encoder that hangs ends the export by the stall guard, not when the encoder feels like it, and it is in nobody's way.
 @MainActor
 final class ExportStuckTests: XCTestCase {
@@ -93,6 +99,43 @@ final class ExportStuckTests: XCTestCase {
     func testStuckInTheMiddle() async throws { try await stuck(.frame, after: 10) }
     func testStuckAtTheStart() async throws { try await stuck(.start) }
     func testStuckWhenTheFileIsFinished() async throws { try await stuck(.finish) }
+
+    /// The phone gets full while the video is being written: the export stops itself, leaves nothing behind and the screen
+    /// says why (it stayed at the progress for good, the export counts as cancelled).
+    func testAPhoneThatGetsFullSaysSo() async throws {
+        let before = files(), e = Exporter(), asked = Counter()
+        // enough when it starts, then something else fills it
+        e.space = { asked.next() == 1 ? 10_000_000_000 : 20_000_000 }
+        e.encoding = { if $0 == .frame { Thread.sleep(forTimeInterval: 0.1) } }
+        do {
+            _ = try await export(e)
+            XCTFail("there is no room for it")
+        } catch {
+            XCTAssertTrue(error is Exporter.NoSpace, "\(error)")
+            XCTAssertTrue(e.cancelled, "it stopped itself")
+            guard case .failed(let said)? = ExportSheet.stoppedItself(error) else { return XCTFail("the screen says nothing") }
+            XCTAssertEqual(said, error.localizedDescription)
+            XCTAssertTrue(said.contains(ByteCountFormatter.string(fromByteCount: (error as? Exporter.NoSpace)?.need ?? 0, countStyle: .file)), said)
+        }
+        XCTAssertTrue(files().isSubset(of: before))
+    }
+
+    /// Full before it starts: said at once.
+    func testAFullPhoneIsSaidAtOnce() async throws {
+        let e = Exporter()
+        e.space = { 20_000_000 }
+        do {
+            _ = try await export(e)
+            XCTFail("there is no room for it")
+        } catch { XCTAssertNotNil(ExportSheet.stoppedItself(error), "\(error)") }
+    }
+
+    /// Only a cancel by hand is silent.
+    func testWhatTheScreenSays() {
+        XCTAssertNil(ExportSheet.stoppedItself(CancellationError()))
+        XCTAssertEqual(ExportSheet.stoppedItself(Exporter.LowMemory()), .tooHeavy)
+        XCTAssertNotNil(ExportSheet.stoppedItself(Exporter.Stuck(at: "0:01.0")))
+    }
 
     /// The button calls this from the main thread.
     func testCancelDoesNotWait() async throws {
