@@ -114,7 +114,7 @@ final class Desk {
         let p = NSOpenPanel()
         p.allowsMultipleSelection = true
         p.canChooseDirectories = true
-        p.allowedContentTypes = Bringing.types
+        p.allowedContentTypes = Bringing.types + [ProjectFiles.type]
         p.prompt = L("Choose", "Vybrat")
         if p.runModal() == .OK { drop(p.urls) }
     }
