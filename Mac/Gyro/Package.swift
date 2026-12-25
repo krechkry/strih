@@ -2,17 +2,16 @@
 import PackageDescription
 
 // Čtečka pohybových dat z kamer Sony a měření, jak dobře gyro sedí na obraz.
-// Zatím stojí samo vedle appky, nic z ní se do Bombocutu nepřibaluje.
+// Čtečku (`SonyMotion`) používá Mac appka, měřicí program `gyro-check` je jen pro nás.
+// GitHub zkouší jen čtečku: jeho starší překladač dlouhé součty v měřicím programu vzdá a nikdo ho tam nepotřebuje.
+let tool = Context.environment["GYRO_READER_ONLY"] == nil
+
 let package = Package(
     name: "BomboGyro",
     platforms: [.macOS(.v14)],
-    products: [
-        .library(name: "SonyMotion", targets: ["SonyMotion"]),
-        .executable(name: "gyro-check", targets: ["gyro-check"]),
-    ],
+    products: [.library(name: "SonyMotion", targets: ["SonyMotion"])] + (tool ? [.executable(name: "gyro-check", targets: ["gyro-check"])] : []),
     targets: [
         .target(name: "SonyMotion"),
-        .executableTarget(name: "gyro-check", dependencies: ["SonyMotion"], swiftSettings: [.unsafeFlags(["-Ounchecked"])]),
         .testTarget(name: "SonyMotionTests", dependencies: ["SonyMotion"]),
-    ]
+    ] + (tool ? [.executableTarget(name: "gyro-check", dependencies: ["SonyMotion"], swiftSettings: [.unsafeFlags(["-Ounchecked"])])] : [])
 )

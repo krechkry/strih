@@ -17,9 +17,9 @@ final class ReaderTests: XCTestCase {
 
     func testEmptyTables() throws {
         var packet = Packet()
-        packet.add(0xE416, be(UInt32(0xFFFF_FFFF)) + be(UInt32(16)))
-        packet.add(0xE40F, be(UInt32(0)) + be(UInt32(16)))
-        packet.add(0xE43B, be(UInt32(500)) + be(UInt32(6)) + [UInt8](repeating: 0, count: 12))
+        packet.add(0xE416, words(0xFFFF_FFFF, 16))
+        packet.add(0xE40F, words(0, 16))
+        packet.add(0xE43B, words(500, 6) + none(12))
         let tags = try XCTUnwrap(SonyTags(packet.data))
         XCTAssertTrue(tags.table(0xE416, row: 16).isEmpty)
         XCTAssertTrue(tags.table(0xE40F, row: 16).isEmpty)
@@ -29,7 +29,7 @@ final class ReaderTests: XCTestCase {
     func testRubbishDoesNotCrash() {
         XCTAssertNil(SonyTags(Data()))
         XCTAssertNil(SonyTags(Data(repeating: 0xFF, count: 200)))
-        var cut = Packet(); cut.add(0xE43B, be(UInt32(4)) + be(UInt32(6)) + [UInt8](repeating: 1, count: 24))
+        var cut = Packet(); cut.add(0xE43B, words(4, 6) + none(24))
         for length in stride(from: 0, to: cut.data.count, by: 3) { _ = SonyTags(cut.data.prefix(length))?.table(0xE43B, row: 6) }
     }
 
@@ -44,9 +44,9 @@ final class ReaderTests: XCTestCase {
     func testWholeFile() throws {
         let file = try movie(frames: 5) { n in
             var p = Packet.camera()
-            p.add(0xE43B, be(UInt32(2)) + be(UInt32(6)) + [655, 0, -655, 1310, 0, 0].flatMap { be(Int16($0)) })
-            p.add(0xE40F, be(UInt32(1)) + be(UInt32(16)) + [2000, 500_000, -250_000, 0].flatMap { be(Int32($0)) })
-            p.add(0xE416, be(UInt32(n == 0 ? 0 : 0xFFFF_FFFF)) + be(UInt32(16)))
+            p.add(0xE43B, words(2, 6) + shorts(655, 0, -655, 1310, 0, 0))
+            p.add(0xE40F, words(1, 16, 2000, 500_000, -250_000, 0))
+            p.add(0xE416, words(n == 0 ? 0 : 0xFFFF_FFFF, 16))
             return p
         }
         defer { try? FileManager.default.removeItem(at: file) }
@@ -72,7 +72,7 @@ final class ReaderTests: XCTestCase {
     func testLensThatDoesNotTalk() throws {
         let file = try movie(frames: 2) { _ in
             var p = Packet.camera(focal: nil)
-            p.add(0xE43B, be(UInt32(1)) + be(UInt32(6)) + [0, 0, 0].flatMap { be(Int16($0)) })
+            p.add(0xE43B, words(1, 6) + none(6))
             return p
         }
         defer { try? FileManager.default.removeItem(at: file) }
@@ -381,6 +381,10 @@ final class AdviceTests: XCTestCase {
 // MARK: - Making a file
 
 private func be<T: FixedWidthInteger>(_ value: T) -> [UInt8] { withUnsafeBytes(of: value.bigEndian) { Array($0) } }
+/// Whole numbers of 32 and 16 bits one after another. (Not sums of arrays: GitHub's older compiler gives up on long ones.)
+private func words(_ v: Int...) -> [UInt8] { v.flatMap { be(UInt32(truncatingIfNeeded: $0)) } }
+private func shorts(_ v: Int...) -> [UInt8] { v.flatMap { be(UInt16(truncatingIfNeeded: $0)) } }
+private func none(_ n: Int) -> [UInt8] { [UInt8](repeating: 0, count: n) }
 private func tagged(_ tag: UInt16, _ body: [UInt8]) -> [UInt8] { be(tag) + be(UInt16(body.count)) + body }
 private func box(_ kind: String, _ body: [UInt8]) -> [UInt8] { be(UInt32(body.count + 8)) + Array(kind.utf8) + body }
 
@@ -391,14 +395,14 @@ private struct Packet {
 
     static func camera(focal: Double? = 50) -> Packet {
         var p = Packet()
-        p.add(0xE405, be(UInt16(6192)) + be(UInt16(4128)))
+        p.add(0xE405, shorts(6192, 4128))
         p.add(0xE406, be(Int32(1_000_000_000)))
-        p.add(0xE407, be(UInt16(3700)) + be(UInt16(3700)))
+        p.add(0xE407, shorts(3700, 3700))
         p.add(0xE40B, be(Int32(1_000_000)))
         p.add(0xE40C, be(Int32(40_746)))
         p.add(0xE40D, be(Int32(8000)))
         p.add(0xE40E, be(Int32(15_830)))
-        if let focal { p.add(0xE410, be(Int32(0)) + be(Int32(0)) + be(Int32(focal * 1_000_000))) }
+        if let focal { p.add(0xE410, words(0, 0, Int(focal * 1_000_000))) }
         p.add(0xE435, be(Int32(2000)))
         p.add(0xE436, be(Int32(1_000_000)))
         p.add(0xE437, be(Int32(-3000)))
@@ -410,20 +414,30 @@ private struct Packet {
 
 private func movie(frames: Int, _ packet: (Int) -> Packet) throws -> URL {
     func track(_ handler: String, _ format: String, sizes: [Int], at offset: Int) -> [UInt8] {
-        let stbl = box("stsd", be(UInt32(0)) + be(UInt32(1)) + box(format, [UInt8](repeating: 0, count: 8)))
-            + box("stts", be(UInt32(0)) + be(UInt32(1)) + be(UInt32(sizes.count)) + be(UInt32(1000)))
-            + box("stsc", be(UInt32(0)) + be(UInt32(1)) + be(UInt32(1)) + be(UInt32(sizes.count)) + be(UInt32(1)))
-            + box("stsz", be(UInt32(0)) + be(UInt32(0)) + be(UInt32(sizes.count)) + sizes.flatMap { be(UInt32($0)) })
-            + box("stco", be(UInt32(0)) + be(UInt32(1)) + be(UInt32(offset)))
-        return box("trak", box("tkhd", [UInt8](repeating: 0, count: 76) + be(UInt32(3840 << 16)) + be(UInt32(2160 << 16)))
-            + box("mdia", box("mdhd", [UInt8](repeating: 0, count: 12) + be(UInt32(25_000)) + [UInt8](repeating: 0, count: 8))
-                + box("hdlr", [UInt8](repeating: 0, count: 8) + Array(handler.utf8) + [UInt8](repeating: 0, count: 12))
-                + box("minf", box("stbl", stbl))))
+        var table: [UInt8] = []
+        table += box("stsd", words(0, 1) + box(format, none(8)))
+        table += box("stts", words(0, 1, sizes.count, 1000))
+        table += box("stsc", words(0, 1, 1, sizes.count, 1))
+        var each = words(0, 0, sizes.count)
+        for n in sizes { each += words(n) }
+        table += box("stsz", each)
+        table += box("stco", words(0, 1, offset))
+        var media: [UInt8] = []
+        media += box("mdhd", none(12) + words(25_000, 0, 0))
+        var kind = none(8)
+        kind += Array(handler.utf8)
+        kind += none(12)
+        media += box("hdlr", kind)
+        media += box("minf", box("stbl", table))
+        var all = box("tkhd", none(76) + words(3840 << 16, 2160 << 16))
+        all += box("mdia", media)
+        return box("trak", all)
     }
     let packets = (0..<frames).map { Array(packet($0).data) }
-    let media = box("mdat", packets.flatMap { $0 })
-    let index = box("moov", track("vide", "hvc1", sizes: packets.map { _ in 1 }, at: 8) + track("meta", "rtmd", sizes: packets.map(\.count), at: 8))
+    var bytes: [UInt8] = []
+    for p in packets { bytes += p }
+    let picture = track("vide", "hvc1", sizes: packets.map { _ in 1 }, at: 8), notes = track("meta", "rtmd", sizes: packets.map(\.count), at: 8)
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
-    try Data(media + index).write(to: url)
+    try Data(box("mdat", bytes) + box("moov", picture + notes)).write(to: url)
     return url
 }
