@@ -146,7 +146,7 @@ final class PointFollower {
         ])
         return Self.raw.createCGImage(o, from: i.extent, format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB()) ?? cg
     }
-    nonisolated(unsafe) private static let raw = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
+    private static let raw = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
     /// How grainy a frame is (the median of how much a pixel sticks out of its neighbours).
     static func noise(_ g: GrayImage) -> Float {
         var v: [Float] = []

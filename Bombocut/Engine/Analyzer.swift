@@ -1181,11 +1181,12 @@ extension Analyzer {
             var best: (TrackProbe.Part?, CGFloat) = (nil, 0.09)
             for (part, all) in groups {
                 for p in all {
-                    let d = hypot((p.x - s.x) * aspect, p.y - s.y) / max(b.height, 0.01)
+                    let dx: CGFloat = (p.x - CGFloat(s.x)) * aspect, dy: CGFloat = p.y - CGFloat(s.y)
+                    let d: CGFloat = (dx * dx + dy * dy).squareRoot() / max(b.height, 0.01)
                     if d < best.1 { best = (part, d) }
                 }
             }
-            if let p = best.0 { n[p, default: 0] += 1 } else if s.y > lips { n[.beard, default: 0] += 1 } else if s.y < brow { n[.hair, default: 0] += 1 }
+            if let p = best.0 { n[p, default: 0] += 1 } else if CGFloat(s.y) > lips { n[.beard, default: 0] += 1 } else if CGFloat(s.y) < brow { n[.hair, default: 0] += 1 }
         }
         return n.filter { $0.value > 1 }.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }.map(\.key)
     }

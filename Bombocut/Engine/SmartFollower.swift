@@ -85,7 +85,8 @@ final class SmartFollower: SubjectFollower {
 
     /// Vision coordinates.
     var box: CGRect {
-        let k = exp(points.z), w = Double(box0.width) * k, h = Double(box0.height) * k
+        let k: Double = exp(points.z)
+        let w: Double = Double(box0.width) * k, h: Double = Double(box0.height) * k
         return CGRect(x: points.cx / W - w / 2, y: 1 - points.cy / H - h / 2, width: w, height: h)
     }
 
@@ -107,8 +108,10 @@ final class SmartFollower: SubjectFollower {
 
     /// Vision's box onto where the area is now.
     private func aimVision() {
-        let k = exp(points.z), w = 2 * points.hw * k, h = 2 * points.hh * k
-        vision.restart(CGRect(x: (points.cx - w / 2) / W, y: 1 - (points.cy + h / 2) / H, width: w / W, height: h / H))
+        let k: Double = exp(points.z)
+        let w: Double = 2 * points.hw * k, h: Double = 2 * points.hh * k
+        let x: Double = (points.cx - w / 2) / W, y: Double = 1 - (points.cy + h / 2) / H
+        vision.restart(CGRect(x: x, y: y, width: w / W, height: h / H))
     }
 
     // MARK: What it is
@@ -385,7 +388,8 @@ final class SmartFollower: SubjectFollower {
         let used = points.points.filter(\.used)
         let on = used.filter { things.at(Double($0.at.x) / W, Double($0.at.y) / H) == m.label }.count
         guard Double(on) < 0.6 * Double(used.count) || used.isEmpty else { return }
-        let z = log(Double(vision.box.width * vision.box.height) / Double(box0.width * box0.height)) / 2
+        let grown: Double = Double(vision.box.width * vision.box.height) / Double(box0.width * box0.height)
+        let z: Double = Foundation.log(grown) / 2
         points.move(to: seen - apart * exp(z), zoom: z, turn: 0)
         mask(cg, first: false)
         points.repick()
@@ -403,7 +407,8 @@ final class SmartFollower: SubjectFollower {
     private func stepByBox(_ cg: CGImage, _ was: CGRect) {
         // the box's own steps, so where it was placed at the start doesn't matter
         let now = vision.box
-        let z = log(Double(now.width * now.height) / Double(was.width * was.height)) / 2
+        let grown: Double = Double(now.width * now.height) / Double(was.width * was.height)
+        let z: Double = Foundation.log(grown) / 2
         points.move(to: middle + SIMD2(Double(now.midX - was.midX) * W, Double(was.midY - now.midY) * H), zoom: points.z + z)
         sure = vision.confidence > 0.5
         checkPerson(cg)
@@ -430,31 +435,45 @@ final class SmartFollower: SubjectFollower {
         guard strange >= 3 else { return }
         sure = false
         let reach = max(old.width, old.height) * min(0.6 + 0.02 * CGFloat(strange), 1.4)
-        func far(_ r: CGRect) -> CGFloat { hypot(r.midX - old.midX, r.midY - old.midY) }
+        func far(_ r: CGRect) -> CGFloat {
+            let dx: CGFloat = r.midX - old.midX, dy: CGFloat = r.midY - old.midY
+            return (dx * dx + dy * dy).squareRoot()
+        }
         let near = now.filter { far($0) < reach && $0.height > old.height * 0.45 && $0.height < old.height * 2.2 }
         guard let p = near.min(by: { far($0) < far($1) }) else { return }
         // the box sits on them as it did on the picked frame
-        let s = (p.width / p0.width + p.height / p0.height) / 2
+        let s: CGFloat = (p.width / p0.width + p.height / p0.height) / 2
         let w = personBox0.width * s, h = personBox0.height * s
-        let b = CGRect(x: p.midX + (personBox0.midX - p0.midX) * s - w / 2, y: p.midY + (personBox0.midY - p0.midY) * s - h / 2,
-                       width: w, height: h)
+        let x: CGFloat = p.midX + (personBox0.midX - p0.midX) * s - w / 2
+        let y: CGFloat = p.midY + (personBox0.midY - p0.midY) * s - h / 2
+        let b = CGRect(x: x, y: y, width: w, height: h)
         vision.restart(b)
         lastPerson = b
         strange = 0
-        points.move(to: SIMD2(Double(b.midX) * W, Double(1 - b.midY) * H), zoom: log(Double(s)))
+        let zoom: Double = Foundation.log(Double(s))
+        points.move(to: SIMD2(Double(b.midX) * W, Double(1 - b.midY) * H), zoom: zoom)
     }
 
     // MARK: Covered or gone
 
     private func faceNow(_ cg: CGImage, within reach: Double) -> (at: SIMD2<Double>, z: Double)? {
         guard let f0 = face0 else { return nil }
-        let h = f0.height * exp(points.z)
-        func far(_ f: CGRect) -> Double { hypot(f.midX - points.cx, f.midY - points.cy) }
-        let near = faces(cg).filter { $0.height > 0.45 * h && $0.height < 2.2 * h && far($0) < reach }
+        // plain Doubles throughout: older compilers can't pick between the CGFloat and Double math here
+        let h0 = Double(f0.height), x0 = Double(f0.midX), y0 = Double(f0.midY)
+        let h: Double = h0 * exp(points.z)
+        func far(_ f: CGRect) -> Double {
+            let dx: Double = Double(f.midX) - points.cx, dy: Double = Double(f.midY) - points.cy
+            return (dx * dx + dy * dy).squareRoot()
+        }
+        let near = faces(cg).filter { f in
+            let now = Double(f.height)
+            return now > 0.45 * h && now < 2.2 * h && far(f) < reach
+        }
         guard let f = near.min(by: { far($0) < far($1) }) else { return nil }
-        let z = log(f.height / f0.height), c = cos(points.a) * exp(z), s = sin(points.a) * exp(z)
-        let off = SIMD2(c * f0.midX - s * f0.midY, s * f0.midX + c * f0.midY)
-        return (SIMD2(Double(f.midX), Double(f.midY)) - off, z)
+        let k: Double = Double(f.height) / h0
+        let c: Double = cos(points.a) * k, s: Double = sin(points.a) * k
+        let off = SIMD2<Double>(c * x0 - s * y0, s * x0 + c * y0)
+        return (SIMD2<Double>(Double(f.midX), Double(f.midY)) - off, Foundation.log(k))
     }
 
     /// The face detector, Vision's box and the look of the place say when it is back.

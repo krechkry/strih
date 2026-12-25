@@ -530,12 +530,13 @@ extension EditorModel {
         live.now = t
         if look.quad.count == 4 {
             let q = look.quad, a = trackAspect(live.target)
-            let dx = Double(q[1].x - q[0].x) * a, dy = Double(q[1].y - q[0].y)
+            let dx: Double = Double(q[1].x - q[0].x) * a, dy: Double = Double(q[1].y - q[0].y)
             live.turn = atan2(dy, dx)
             if let k = live.trace.index(at: live.anchor) {
                 let p = live.trace.looks[k].look.quad
-                let w = hypot(Double(p[1].x - p[0].x) * a, Double(p[1].y - p[0].y))
-                live.size = w > 1e-6 ? hypot(dx, dy) / w : 1
+                let x: Double = Double(p[1].x - p[0].x) * a, y: Double = Double(p[1].y - p[0].y)
+                let was: Double = (x * x + y * y).squareRoot(), now: Double = (dx * dx + dy * dy).squareRoot()
+                live.size = was > 1e-6 ? now / was : 1
             }
         }
         trackLiveTrace = live
@@ -664,9 +665,12 @@ extension EditorModel {
 
     /// The corners of a pinned area on one frame.
     private static func turned(_ s: PinSample, box: [Double]?, aspect: Double) -> [CGPoint] {
-        let w = (box?.first ?? 0.15) / 2 * exp(s.z) * aspect, h = (box?.last ?? 0.15) / 2 * exp(s.z)
-        return [(-w, -h), (w, -h), (w, h), (-w, h)].map { p in
-            let x = cos(s.a) * p.0 - sin(s.a) * p.1, y = sin(s.a) * p.0 + cos(s.a) * p.1
+        let k: Double = exp(s.z) / 2
+        let w: Double = (box?.first ?? 0.15) * k * aspect, h: Double = (box?.last ?? 0.15) * k
+        let c: Double = cos(s.a), n: Double = sin(s.a)
+        let around: [(Double, Double)] = [(-w, -h), (w, -h), (w, h), (-w, h)]
+        return around.map { p in
+            let x: Double = c * p.0 - n * p.1, y: Double = n * p.0 + c * p.1
             return CGPoint(x: s.x + x / aspect, y: s.y + y)
         }
     }
