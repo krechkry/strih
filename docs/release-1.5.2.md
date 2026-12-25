@@ -5,10 +5,10 @@ Stav (2026-12-25):
 - [x] Build 2612242107 v TestFlightu (z `v1.5` na 7f3c55a3, 2026-12-24): proti 2612232116 navíc oprava náhledu, který nejde přehrát (47), hlasitost klipů a čtyři opravy prvního spuštění (46)
 - [x] CI zelené na 7f3c55a3: iPhone, Tests, Android
 - [x] Verze 1.5.2 založená v App Store Connect: build 2612250343, promo text, What's New a popis pro cs, en-US, en-GB, en-AU, poznámka pro App Review. S novým buildem zpětně přečteno a sedí. Neodesláno
-- [x] Vydání po schválení je ruční (jako u 1.5), aby se web podpory změnil ve stejnou chvíli
+- [x] Vydání po schválení je automatické (Krystof to při odeslání přepnul z ručního)
 - [ ] Krystof: vyzkoušet build na iPhonu
-- [ ] Krystof: Add for Review, Submit
-- [ ] Po schválení: Krystof klikne Release, Claude ve stejnou chvíli dá na `main` nový web podpory a zásady soukromí (stačí `docs/index.html` a `docs/privacy.html` z `v1.5`, v zásadách nastavit datum vydání)
+- [x] Krystof: Add for Review, Submit (2026-12-25, čeká na kontrolu Applu)
+- [ ] Jakmile Apple 1.5.2 schválí a sama vyjde: Claude hned dá na `main` nový web podpory a zásady soukromí (stačí `docs/index.html` a `docs/privacy.html` z `v1.5`, v zásadách nastavit datum vydání)
 - Celé sloučení `v1.5` do `main` vydání nebrzdí. Zkouška 2026-12-24: kolize v `Speech.swift`, `CaptionSoundTests.swift` (stejná oprava titulků udělaná v obou větvích), `tf-what-to-test.py` a v dokumentaci, potřebuje vlastní práci
 
 Screenshoty a adresy zůstávají z 1.5.1. Klíčová slova jsou nová, viz níže. Názvy nákupů se nemění.
@@ -17,8 +17,10 @@ Screenshoty a adresy zůstávají z 1.5.1. Klíčová slova jsou nová, viz ní�
 
 EN:
 ```promo-en
-NEW: Wiggle, Paper Texture and real tape VHS, hand-drawn GIFs, Sony S-Log3, Sound Library, automatic censor and stackable effects. Pay once, no subscription.
+NEW: Real tape VHS, Wiggle, Paper Texture, hand-drawn GIFs, Sony S-Log3, Sound Library, automatic face/body censor and stackable effects. Pay once, no subscription.
 ```
+
+Tohle je Krystofova verze pro USA (en-US). Británie a Austrálie mají o něco starší znění.
 
 CS:
 ```promo-cs

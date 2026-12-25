@@ -42,7 +42,9 @@ Poslední aktualizace: 2026-12-25 (1.5.2 připravená v App Store Connect, neode
 - [ ] Při sloučení do `v1.6`: přidat nahoru do `WhatsNew.releases` řádek pro 1.6, jinak 1.6 neukáže žádný štítek
 - [ ] Zkouška buildu na iPhonu (Krystof), hlavně projekt s 20 a víc vrstvami s videem
 - [x] Věta v zásadách soukromí o údajích v mailu podpoře schválená (Krystof, 2026-12-25)
-- [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli nový web podpory a zásady soukromí na `main`, stačí `docs/index.html` a `docs/privacy.html` s datem vydání (Claude)
+- [x] 1.5.2 odeslaná Applu (Krystof, 2026-12-25), vyjde sama po schválení
+- [ ] Hned po vydání 1.5.2: web podpory a zásady soukromí na `main`, stačí `docs/index.html` a `docs/privacy.html` s datem vydání (Claude)
+- [ ] První build 1.6 do TestFlightu (Krystof schválil 2026-12-25): session iOS / 1.6 / 01 sloučí `v1.5` do `v1.6`, INBOX nahraje
 - [ ] Po vydání: `v1.5` do `v1.6` a první TestFlight 1.6
 - [x] Hlasitost klipů neujíždí k hlasitosti dalšího klipu (iOS 1.5.2 47, stará chyba, náhled i export, `ClipVolumeTests`)
 - [ ] Závěrečná karta hraje hlasitostí klipu, který byl na její stopě před ní (našla iOS 1.5.2 47, stará chyba): když je předposlední klip ztlumený na 10 %, je karta taky na 10 %, a když končí do ticha, je karta němá. V `CompositionBuilder` jí chybí vlastní hlasitost
