@@ -223,11 +223,11 @@ final class SmartFollower: SubjectFollower {
             guard m.inside > 0.6 else { return }
             kind = .object
         }
-        let (W, H) = (W, H)
+        let width = W, height = H
         let ex = 3 / Double(things.w), ey = 3 / Double(things.h)
         points.belongs = { p in
             // a little in from its outline
-            let x = Double(p.x) / W, y = Double(p.y) / H
+            let x = Double(p.x) / width, y = Double(p.y) / height
             return things.at(x, y) == m.label && things.at(x - ex, y) == m.label && things.at(x + ex, y) == m.label
                 && things.at(x, y - ey) == m.label && things.at(x, y + ey) == m.label
         }
