@@ -273,7 +273,7 @@ enum Tool: String, CaseIterable {
         case .moves: "animation animace fade in out slide pop nastup prichod odchod prolnuti vyjet black cerna"
         case .key: "green screen greenscreen zelene platno pozadi klic klicovani"
         case .mask: "background remove person cutout pozadi clovek vyriznout osoba matte alpha pruhledne ulozit vyrez"
-        case .steady: "stabilization stabilizer stabilizace stabilizovat shake shaky smooth gimbal tripod warp tres trese roztresene stativ"
+        case .steady: "stabilization stabilizer stabilizace stabilizovat shake shaky smooth gimbal tripod warp tres trese roztresene stativ gyro gyroskop gyroscope steadyshot"
         case .blur: "shutter rozmazani rozmazat pohyb zaverka"
         case .blend: "opacity transparent transparency alpha kryti pruhlednost pruhledny pruhledne blend mode screen multiply rezim prolnuti michani"
         case .back: "color canvas platno barva"
