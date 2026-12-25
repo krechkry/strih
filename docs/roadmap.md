@@ -47,7 +47,8 @@ Poslední aktualizace: 2026-12-25 (první build 1.6 v TestFlightu, 2612251155. 1
 - [x] První build 1.6 v TestFlightu: 2612251155 (442b4b1e, 2026-12-25), Co testovat vyplněno, CI zelené. Je v něm celá 1.5.2, nová stabilizace, Audio FX, Úpravy na LOG záběrech, volný začátek a konec timeline
 - [ ] Zkouška 1.6 na iPhonu (Krystof): hlavně rychlost a zahřívání u stabilizace, Audio FX a Apple Log ve 4K. Na skutečném iPhonu 1.6 zatím neběžela
 - [ ] Tracking 1.6 (návrh A, iOS 1.6 06): postavený ve větvi `claude/v16-tracking`, do `v1.6` až bude CI zelené, pak další build
-- [ ] Export při plném telefonu zůstane viset na průběhu, dokud člověk nedá Zrušit (našla iOS 1.6 01, i v 1.5.2): čeká na odpověď Krystofa, jestli opravit v 1.6
+- [ ] Export při plném telefonu zůstane viset na průběhu, dokud člověk nedá Zrušit (našla iOS 1.6 01, i v 1.5.2): schválené (Krystof, 2026-12-25), opraví session iOS 1.6 01 ve `v1.6`
+- [ ] Stabilizace po prvním testu na iPhonu (Krystof, 2026-12-25, iOS 1.6 01): rozpoznání wobble není spolehlivé, výchozí Plynulost 15 místo 50, režim Na objekt jen zavře panel a není jasný, zjistit, jestli Blackmagic Camera ukládá gyro
 - [x] Hlasitost klipů neujíždí k hlasitosti dalšího klipu (iOS 1.5.2 47, stará chyba, náhled i export, `ClipVolumeTests`)
 - [ ] Závěrečná karta hraje hlasitostí klipu, který byl na její stopě před ní (našla iOS 1.5.2 47, stará chyba): když je předposlední klip ztlumený na 10 %, je karta taky na 10 %, a když končí do ticha, je karta němá. V `CompositionBuilder` jí chybí vlastní hlasitost
 - [ ] Android a Mac (parita s iOS 1.5.2 47): Android po třech pokusech ukáže technickou chybu a vadný soubor nehledá. Mac větve mají stejný `CompositionBuilder`, tedy i ujíždějící hlasitost, a stejnou hlášku jako iPhone před opravou
