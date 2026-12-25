@@ -104,9 +104,9 @@ struct EffectOrder: View {
         let mine: Bool = held?.k == k
         let down: Double = mine ? held?.by ?? 0 : 0
         let back: Color = mine ? Ink.raised : .clear
-        let drag = DragGesture(minimumDistance: 2).onChanged { held = (k, $0.translation.height) }.onEnded { v in
+        let drag = DragGesture(minimumDistance: 2).onChanged { v in held = (k: k, by: Double(v.translation.height)) }.onEnded { v in
             held = nil
-            let by = Int((v.translation.height / high).rounded())
+            let by = Int((Double(v.translation.height) / high).rounded())
             move(kinds, n, n + by)
         }
         return face(k).padding(.horizontal, 8).frame(height: high)
