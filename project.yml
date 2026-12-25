@@ -228,7 +228,7 @@ targets:
         PRODUCT_MODULE_NAME: BombocutMac
         PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.mac
         MARKETING_VERSION: "2.0"
-        CURRENT_PROJECT_VERSION: "5"
+        CURRENT_PROJECT_VERSION: "6"
         CODE_SIGN_STYLE: Automatic
         ENABLE_HARDENED_RUNTIME: YES
         ARCHS: arm64

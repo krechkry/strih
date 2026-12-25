@@ -6,6 +6,9 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 
+**Build 6 je postavený** (Mac 2.0 12, 2026-12-25) z `mac-native`, leží v `backups/mac-test/Bombocut-2.0-build6.zip`. Proti buildu 5: jádro 1.5.2 a 1.6, slot s menu pro každou timeline, skupiny, plynulé přehrávání s Motion blur, všechna nastavení efektů, Tracking a stabilizace, zvuk a titulky jako na iPhonu, HDR export, projekt jako soubor .bbc. Projekty z buildu 5 se otevřou beze ztráty a export mají stejný.
+- [ ] Build 6 vyzkoušet skutečnou myší: menu slotu, tažení na timeline a skupiny, Motion blur na záběrech z FX30, Nahrát hlas se skutečným mikrofonem, Přidat z Fotek, HDR export ze záběrů z iPhonu
+
 **Build 5 je postavený** (Mac 2.0 02, 2026-12-24) z `mac-native` `cbe2c698` a čísla buildu (`9271bcbf`), leží v `backups/mac-test/Bombocut-2.0-build5.zip`. Proti buildu 4: víc timelin v projektu, timeline se sama vejde do okna, výšky stop jdou při Uklidit s obsahem, zaseknutý export nezdrží další. Build 4 zůstává vedle jako `Bombocut-2.0.zip` (z `07c0f164`).
 - [ ] Build 5 vyzkoušet na MacBooku: otevřít projekt z buildu 4, short z úseku a Export všech timelin, záložky a výšky stop skutečnou myší
 - [x] Nové titulky jen pro úsek: rozpoznávání řeči občas vynechá pár slov, podle toho, kde úsek začíná (našel Mac 2.0 02, na stejném místě při jiném označení slova napsalo). Zkusit přepisovat s větším okrajem kolem úseku. Hotovo (Mac 2.0 16, 2026-12-25): poslouchá se dvakrát z různých míst, u celého videa se tichá místa poslechnou znovu. Pro iPhone je to `Mac/Edit/TwoListens.swift`, zatím jen na Macu
