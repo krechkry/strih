@@ -99,6 +99,9 @@ Krystof natočil sestřih z ruky při chůzi (iPhone na výšku, Blackmagic Came
 - S 15 je zoom poloviční a kamera se hýbe volněji, ale zbude dvakrát víc otřesu než s 50 a na 55 ze 74 záběrů i víc než s 1.5.2. Nejvíc je to znát při chůzi: na Krystofově první cestě 8.0 místo 1.8, a zoom tam stejně zůstane na 25 %. Cuká pořád mnohem míň než 1.5.2.
 - **Na objekt nedržel nikdy, ani v 1.5.** Dráha objektu se vyhlazovala přes 0,8 s, takže otřes ruky nesledoval, a zoom šel kolem středu obrazu a objekt odsouval. Na záběru s rybníkem: v originálu se keřík houpal o 110 bodů (z 1920), dřív o 90, teď o 10. Zoom 65 %. Oprava patří přesně tomu snímku, který je na obrazovce, takže objekt stojí i u 24 snímků v exportu 30, u 60 fps a ve zpomalení (testy). Zbylých 10 je nepřesnost sledování (rychlá metoda), pomoct má nové sledování z iOS 1.6 06.
 
+### Okraje (2026-12-25, po druhém buildu)
+Stabilizovaný klip je vždycky čistý obdélník, ať je zmenšený, posunutý, otočený nebo ve 3D: `SteadyRenderer.render` (kreslí větší rám a pak ořízne, za krajem záběru průhledno), `SteadyWarp.fillsPicture` (přesná kontrola každého snímku na konci `StabMotion.steady`) a u Na objekt `placement(...).window`. Hlídá to `Tests/SteadyEdgesTests.swift` přes celou appku: klip, všechny režimy, vrstva, Stack, Na objekt, 3D, náhled i export.
+
 ### Kde je to slabé
 - Na objekt: když se vybere uprostřed snímku, může být v místě výběru drobný skok o jeden snímek otřesu (sledování dopředu začíná až dalším snímkem). Záběr na šířku v projektu na výšku se přiblíží přes 3krát, jinak by nezakryl celou plochu.
 - Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Panel to napíše oranžově, pomůže větší Max zoom (jde do 50 %).

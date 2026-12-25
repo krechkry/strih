@@ -4,7 +4,8 @@ import Foundation
 /// Draws a stabilized frame on the GPU: perspective and the line by line straightening in one go, sharply resampled.
 /// The same for the preview and the export (`FrameCompositor.place`).
 enum SteadyRenderer {
-    /// `img`: the upright picture, its corner at 0, 0. The result has the same size.
+    /// `img`: the upright picture, its corner at 0, 0. The result has the same size, around it and where the footage
+    /// doesn't reach it is see-through.
     static func render(_ img: CIImage, _ warp: SteadyWarp, size: CGSize) -> CIImage {
         let frame = CGRect(origin: .zero, size: size), w = warp.on(size)
         guard let kernel, size.width > 1, size.height > 1 else { return img.transformed(by: w.plain(size)).cropped(to: frame) }
@@ -17,7 +18,9 @@ enum SteadyRenderer {
             args.append(CIVector(x: m.g, y: m.h, z: m.i))
         }
         let reads = frame.insetBy(dx: -4, dy: -4)
-        return kernel.apply(extent: frame, roiCallback: { _, _ in reads }, arguments: args) ?? img
+        // drawn a bit bigger and cropped after that: on an iPhone Core Image skips a crop it takes for useless, and a kernel
+        // that reads a clamped picture then draws its edge pixels on and on, all around a clip made smaller (Mac doesn't)
+        return kernel.apply(extent: reads, roiCallback: { _, _ in reads }, arguments: args)?.cropped(to: frame) ?? img
     }
 
     static let kernel: CIKernel? = CIKernel(source: """
@@ -58,7 +61,9 @@ enum SteadyRenderer {
         o += sample(src, samplerTransform(src, vec2(x3.x, x3.y))) * w3.x * w3.y;
         // (the sharpening goes a little past see-through and solid)
         o.a = clamp(o.a, 0.0, 1.0);
-        return o;
+        // nothing past the footage's own edge (a pixel over it is only rounding)
+        vec2 past = clamp(min(x, size.xy - x) + 1.5, 0.0, 1.0);
+        return o * past.x * past.y;
     }
     """)
 }
