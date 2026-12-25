@@ -22,6 +22,6 @@ final class ProjectFileLinkTests: XCTestCase {
         let got = try ProjectFile.unpack(file, progress: Progress(totalUnitCount: 1))
         XCTAssertEqual(try Data(contentsOf: Paths.mediaURL(link)), bytes)
         XCTAssertNil(try? FileManager.default.destinationOfSymbolicLink(atPath: Paths.mediaURL(link).path))
-        XCTAssertEqual(try ProjectCoder.encode(got.project), try ProjectCoder.encode(p))
+        XCTAssertEqual(got.project, p)
     }
 }

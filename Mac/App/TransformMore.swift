@@ -73,7 +73,7 @@ struct ZoomRows: View {
         let name = Tool.zoom.name, closer = z.end.zoom >= z.start.zoom, f = end ? z.end : z.start, e = end
         Choice(pick: Binding { closer } set: { v in set(name) { $0.autoZoom = $0.autoZoom.map { $0.turned(closer: v) } } }, all: [(true, L("Closer", "Přiblížit")), (false, L("Away", "Oddálit"))], wide: true)
         Choice(pick: Binding { e } set: { v in last = v; if let id { s.frame(id, end: v) } }, all: [(false, L("At the start", "Na začátku")), (true, L("At the end", "Na konci"))], wide: true)
-        Dial(title: L("How close", "Jak blízko"), value: f.zoom, range: 1...4, zero: e ? 1.12 : 1, unit: "%", live: { v in live { if e { $0.autoZoom?.end.zoom = v } else { $0.autoZoom?.start.zoom = v } } }, done: { s.keepPreview(name, still: true) })
+        Dial(title: L("How close", "Jak blízko"), value: f.zoom, range: 1...4, zero: e ? AutoZoom().end.zoom : 1, unit: "%", live: { v in live { if e { $0.autoZoom?.end.zoom = v } else { $0.autoZoom?.start.zoom = v } } }, done: { s.keepPreview(name, still: true) })
         if let id { Button { s.frame(id, end: e) } label: { Label(L("Set it in the picture", "Nastavit v obraze"), systemImage: "viewfinder") }.buttonStyle(Plain()).disabled(s.inPicture != nil) }
         PickRow(title: L("Movement", "Pohyb"), value: z.ease, all: [(.linear, L("Even", "Rovnoměrný")), (.smooth, L("Smooth", "Plynulý")), (.quad, L("Stronger", "Výraznější")), (.bezier, L("Strongest", "Nejvýraznější"))]) { v in set(name) { $0.autoZoom?.ease = v } }
         if z.ease != .linear {

@@ -73,6 +73,8 @@ extension Session {
     /// It does something on what is selected (a tape is a look of a whole picture, letters have none).
     func fits(_ k: FXKind) -> Bool {
         if coat != nil, lettered.isEmpty || picksLayer { return k.onAdjustment }
+        // (a Stack has no footage of its own: what needs one goes on the clips in it)
+        if !pickedStacks.isEmpty, !k.fitsStack { return false }
         let some = pickedLayers.filter { $0.clip == nil }
         return some.isEmpty || some.allSatisfy(k.fits)
     }

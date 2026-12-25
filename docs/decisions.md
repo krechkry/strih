@@ -10,6 +10,12 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - První snímek HDR záběrů si appka převádí sama. Jestli je to potřeba, zkouší za běhu, ne podle čísla systému: až to Apple opraví, vypne se to samo.
 - Zvuk v exportu projektu z buildu 5 se může lišit, když mají sousední klipy různou hlasitost. Je to oprava z iPhonu, starý výsledek byl chyba.
 - Úložiště nemaže záběry, které nejsou v žádném projektu, jen řekne, kolik záběry zabírají. Mohly by být v krocích zpět.
+## 2026-12-25: Mac 2.0, efekty přesně jako na iPhonu (Mac / 2.0 / 14)
+Krystof: "několik efektů nemá všechny nastavení jako má iphone (...) porovnávej prosím s 1.5.2 / 1.6".
+- Nastavení každého efektu jdou v pořadí iPhonu a používají jeho názvy ze sdíleného slovníku, ne vlastní.
+- Cenzura 1 začíná na celém obraze a AutoZoom končí na 120 %, jako na iPhonu. Dřív Mac začínal na obličejích a na 112 %.
+- Po přidání efektu se vpravo otevře jeho nastavení. Dřív zůstala otevřená Transformace a efekt vypadal, že nastavení nemá.
+- Schválně jinak zůstává Maska: na Macu začíná s rozmazaným pozadím, protože Mac nekreslí obrys člověka a bez toho by po zapnutí nebylo nic vidět.
 
 ## 2026-12-25: Mac 2.0, přehrávání s Motion blur a Dlouhou závěrkou (Mac / 2.0 / 17, build 6)
 - Krystof (build 5): "motion blur vůbec nešlape". Potvrzeno: vidět bylo 18 až 38 snímků ze 150. Engine je stejný jako na iPhonu (Apple, `VTMotionBlur`), ale okno Macu nehlásilo, že se přehrává, a zmenšování obrazu, které má iPhone pomoct, na Macu nezrychlí nic a pokaždé engine znovu rozjíždí (0,4 až 1,4 s).
