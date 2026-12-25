@@ -4,11 +4,11 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-25: Roztažené okraje u zmenšeného stabilizovaného klipu (iOS 1.6 01)
 Krystof v buildu 2612251646: "Tohle dělá když zmenším stabilizované video v playeru."
-- **Příčina je v Core Image na iOS:** ořez na stejně velký rám, jaký už filtr má, vyhodí jako zbytečný. Filtr stabilizace čte obraz s nekonečně protaženými krajními pixely, takže je kreslil dál přes celé plátno. Na Macu se ořez dodrží, proto to měření na Macu neukázalo. Filtr se teď kreslí o 4 body větší a až pak ořízne.
+- **Příčina je v Core Image na iOS:** ořez na stejně velký rám, jaký už filtr má, vyhodí jako zbytečný. Filtr stabilizace čte obraz s nekonečně protaženými krajními pixely, takže je kreslil dál přes celé plátno. Na Macu se ořez dodrží, proto to měření na Macu neukázalo. Filtr se teď kreslí o 4 body větší a až pak ořízne, a sám dál než 2 body za rám nic nenakreslí. Hrany jsou stejně hladké jako bez stabilizace.
 - **Pravidlo pro každý další vlastní filtr:** rám filtru větší než výsledek a potom `cropped`, a test na iOS se zmenšeným klipem.
 - **Za krajem záběru je průhledno,** roztažený pixel se nenakreslí nikdy.
 - **Okraj nesmí vykouknout ani při prudkém švenku.** Zakrytí se počítalo přibližně. Každý snímek se teď zkontroluje přesně tím, čím se kreslí, a kde přiblížení nestačí, korekce na chvíli plynule povolí. Na skutečných záběrech se to týká 2 až 4 klipů z 86, nejvýš o 9 bodů.
-- **Na objekt: zmenšení, posun a otočení platí pro hotový obraz.** Dřív se záběr vždycky dorovnal na celé plátno a zmenšit nešel. Bez úprav polohy vypadá stejně jako předtím.
+- **Na objekt drží objekt uvnitř vlastního rámu klipu,** stejně jako ostatní režimy. Dřív se záběr vždycky dorovnal na celé plátno a zmenšit ani posunout nešel. Záběr, který plátno vyplňuje, vypadá skoro stejně. Záběr s pruhy (16:9 v projektu na výšku bez Vyplnit) pruhy nechá, dřív se sám zvětšil přes celé plátno.
 - **Otočený obraz na screenshotu není chyba:** dva prsty v přehrávači záběr zmenšují i otáčejí, na rovno se přichytí do 5 stupňů.
 
 ## 2026-12-25: Stabilizace po prvním testu na iPhonu (iOS 1.6 01)

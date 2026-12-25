@@ -55,6 +55,11 @@ final class SteadyEdgesTests: XCTestCase {
 
     /// Which pixels of the finished picture are green, through the whole app.
     private func shape(_ p: Project, at s: Double, preview: Bool = false) async throws -> [Bool] {
+        try await levels(p, at: s, preview: preview).map { $0 > 110 }
+    }
+
+    /// How green each pixel of the finished picture is.
+    private func levels(_ p: Project, at s: Double, preview: Bool = false) async throws -> [UInt8] {
         LookStore.shared.clear()
         StackStore.shared.update(p)
         CaptionStore.shared.update(p.captionTracks)
@@ -70,7 +75,7 @@ final class SteadyEdgesTests: XCTestCase {
         let c = try XCTUnwrap(CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         c.draw(img, in: CGRect(origin: .zero, size: size))
-        return (0..<(w * h)).map { px[$0 * 4 + 1] > 110 }
+        return (0..<(w * h)).map { px[$0 * 4 + 1] }
     }
 
     /// The same outline as without the stabilizer, a pixel along it aside.
@@ -113,6 +118,27 @@ final class SteadyEdgesTests: XCTestCase {
             p.clips[0].stabilization = Stabilization(wild(9.0 / 16))
             for s in [1, 1.6, 1.75, 2.9] { same(try await shape(p, at: s), plain, "\(name), \(s) s") }
             same(try await shape(p, at: 1.6, preview: true), plain, "\(name), preview")
+        }
+    }
+
+    /// The edges are as smooth as without the stabilizer, also when the clip is turned a little.
+    func testItsEdgesAreSmooth() async throws {
+        for (name, angle, scale, tilt) in [("straight", 0.0, 0.503, 0.0), ("a few degrees", 0.07, 0.5, 0), ("a hundred", 1.75, 0.45, 0), ("in 3D", 0.05, 0.6, 0.6)] {
+            var p = Project(name: "Edges")
+            var c = Clip(mediaFile: green, sourceDuration: 3)
+            c.aspect = 9.0 / 16
+            c.transform.scale = scale
+            c.transform.rotation = angle
+            c.transform.tiltY = tilt
+            p.clips = [c]
+            let plain = try await levels(p, at: 1)
+            p.clips[0].stabilization = Stabilization(wild(9.0 / 16))
+            let steady = try await levels(p, at: 1.6)
+            func half(_ a: [UInt8]) -> Int { a.count { $0 > 40 && $0 < 190 } }
+            var most = 0
+            for i in plain.indices { most = max(most, abs(Int(plain[i]) - Int(steady[i]))) }
+            XCTAssertLessThan(most, 25, name + ": an edge pixel is as much covered as without it")
+            if angle != 0 { XCTAssertGreaterThan(half(steady), 100, name + ": and there are some in between") }
         }
     }
 
@@ -176,8 +202,8 @@ final class SteadyEdgesTests: XCTestCase {
         }
     }
 
-    /// On subject: the picture that holds the subject fills the canvas, and as one finished picture it gets smaller, moved and
-    /// turned (it used to grow back over the whole canvas).
+    /// On subject: the subject is held inside the clip's own frame, and that frame gets smaller, moved and turned like any
+    /// other (it used to grow back over the whole canvas).
     func testAHeldSubjectIsToo() async throws {
         var samples: [TrackSample] = []
         for i in 0..<90 {
@@ -190,14 +216,11 @@ final class SteadyEdgesTests: XCTestCase {
         for file in [green, wide] {
             for (name, t) in ways {
                 var p = Project(name: "Edges")
-                var c = Clip(mediaFile: green, sourceDuration: 3)
-                c.aspect = 9.0 / 16
+                var c = Clip(mediaFile: file, sourceDuration: 3)
+                c.aspect = file == wide ? 16.0 / 9 : 9.0 / 16
                 c.transform = t
                 p.clips = [c]
-                // (a canvas of footage is what it looks like, also with a wide clip)
                 let plain = try await shape(p, at: 1)
-                p.clips[0].mediaFile = file
-                p.clips[0].aspect = file == wide ? 16.0 / 9 : 9.0 / 16
                 p.clips[0].tracking = tr
                 for s in [1, 1.6] { same(try await shape(p, at: s), plain, "\(name), wide \(file == wide), \(s) s") }
 
