@@ -31,6 +31,12 @@ NEW IN 1.6
 - With the playhead on the very end, a new text or GIF goes after the last clip.
 - Your older projects stay exactly as long as they were, music longer than the picture too.
 - A project from the Mac with more timelines opens here with its first one. The others wait for you on the Mac, the list of projects tells you how many there are.
+- A text or a GIF that the Mac stuck to a video on a higher track moves with it here too.
+- An export can no longer hang for minutes when the phone's video encoder stops answering: it ends with a clear message, Cancel works right away, and the next export goes.
+- The end card plays at its own volume. It used to take over the volume of a clip before it, so after a quiet clip it was quiet too.
+- Remove silence keeps every word in the captions, also one that starts a little before its sound.
+- One-row captions no longer put the end of a sentence and the start of the next one together.
+- New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
 
 CS
 NOVINKY V 1.6
@@ -57,6 +63,12 @@ NOVINKY V 1.6
 - Když je playhead úplně na konci, nový text nebo GIF přijde až za poslední klip.
 - Starší projekty jsou pořád stejně dlouhé, i když je hudba delší než obraz.
 - Projekt z Macu s víc timelinami se tu otevře s tou první. Ostatní na tebe čekají na Macu, kolik jich je, vidíš v seznamu projektů.
+- Text nebo GIF, který na Macu přilepíš k videu na vyšší stopě, se s ním hýbe i tady.
+- Export už se nemůže na několik minut zaseknout, když enkodér v telefonu přestane odpovídat: skončí srozumitelnou hláškou, Zrušit funguje hned a další export se rozběhne.
+- Závěrečná karta hraje vlastní hlasitostí. Dřív převzala hlasitost klipu před sebou, takže po ztlumeném klipu byla potichu taky.
+- Odstranit ticho nechá v titulcích každé slovo, i to, které začíná kousek před svým zvukem.
+- Titulky na jeden řádek už nespojí konec věty se začátkem další.
+- Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

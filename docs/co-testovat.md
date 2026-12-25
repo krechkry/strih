@@ -1,71 +1,72 @@
 # Co testovat
 
-1.5.2 (beta). Oproti 1.5.1 z App Store: nový začátek appky, Wiggle a Textura papíru, Sony S-Log3, uložené sady efektů, Vrstva úprav, VHS, maska prstem, zoom náhledu, GIFy v kategoriích a hodně oprav.
+1.6 (beta, první build). Je v něm celá 1.5.2 a k tomu novinky níž. English below.
 
-NOVÉ: ZAČÁTEK
-U tebe se po aktualizaci nesmí změnit nic: Domů hned, stejný režim, iCloud přepínače, jak byly.
-- Nastavení > Tvůj BOMBOCUT: Koupeno, nebo koupit a obnovit.
-Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
-- Po pozdravu Bombo skáče po klipech, plynule a dokola. Pak cesta a Domů, bez okna Applu.
-- První projekt: otázka na zkušenosti. První titulky: jazyky a model.
-- První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
-- Zavři okno Applu, pak ho potvrď. I v letadle.
+NEJDŘÍV
+- Otevři starší projekty: vypadají, zní a trvají stejně jako v 1.5.2, i export.
+- Vyber klip: Stabilizace a Audio FX mají štítek NOVÉ, ťuknutím zmizí.
 
-NOVÉ: ŠTÍTEK NOVÉ
-- Lišta: Efekty a GIFy, uvnitř novinky. Ťuknutím zmizí, po 3 spuštěních všechny. Šipka NOVÉ na kraji k nim dojede.
+STABILIZACE
+- Klip z ruky > Stabilizace. Jak dlouho to měří a hřeje telefon?
+- Přepni Automaticky, Perspektiva, Jen posun, Stativ, Na objekt. Za přehrávání hýbej Silou, Hladkostí a Max. přiblížením.
+- Chůze se širokáčem: je klidnější než dřív? Není obraz moc přiblížený?
+- Stack, zpomalený klip, LOG. Export jako náhled.
+- Dřív stabilizovaný klip se změní, až dáš Analyzovat znovu.
 
-NÁHLED, KTERÝ NEŠEL PŘEHRÁT
-- Projekt s 20 a víc videi jako vrstvami, k tomu GIFy a zvuky. Play od začátku i zprostředka, odejdi z appky a zpět. Hraje pořád.
-- Exportuj ho: stejné jako náhled.
-- Když se zastaví, pošli screenshot i s malým písmem.
+AUDIO FX (MÍSTO AUTOTUNE)
+- Ťukej na efekty: hned hrají, dalším ťuknutím se vypnou. Dej jich víc a změň Pořadí.
+- Echo před střihem dozní do dalšího klipu. Rozdělit a zkrátit: na střihu nelupne.
+- Písnička přes 2 minuty, nahrávka přes 10 minut, Stack, video ve vrstvě, Použít na. Export zní stejně. 8D ve sluchátkách.
+- Starší projekt s Autotune zní jako dřív.
 
-HLASITOST KLIPŮ
-- Ztlum prostřední klip ze tří na 10 %. Ostatní drží hlasitost, i v exportu.
+ÚPRAVY NA LOG ZÁBĚRECH
+- Přepálené okno nebo obloha, Expozice dolů: kresba se vrátí. Tmavý záběr nahoru: nepřepálí se.
+- Teplota a Odstín jako vyvážení bílé. Totéž s vlastním LUTem.
+- Apple Log z iPhonu ve 4K: přehrávání i export.
 
-OPRAVY Z AUDITU
-- Spusť titulky na delším videu, zavři projekt, otevři a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
-- Exportuj, zatímco běží titulky. Video je celé stejné.
-- Vrstva úprav se Stop motion a s Dlouhou závěrkou: barvy pod ní se nezmění, i v exportu.
-- Napiš text a s otevřenou klávesnicí appku zavři. Text zůstane.
-- Zvětši náhled a dej Track: sleduje, na co jsi ťukl.
+TIMELINE ZAČÍNÁ A KONČÍ ČÍMKOLIV
+- Přetáhni text před první klip a GIF za poslední, pak je vrať. Všechno se posune spolu.
+- Ťukni na prázdné místo > Bez mezery. Domů > Prázdný projekt, začni textem.
+- Rychle přitáhni text na začátek: nic se nesmí posunout.
+- Exportuj video, které začíná titulem a končí GIFem.
 
-NOVÉ: WIGGLE JAKO STOP MOTION
-- Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.
-- Úpravy > Držet snímky: 1 skáče nejrychleji, 12 stojí nejdéle. Úplně vlevo plyne jako dřív.
-- Spolu se Stop motion skáčou naráz. Export: skoky jako v náhledu.
+DALŠÍ
+- Seskupit dvě věci: klip a text, dva GIFy.
+- Křížek jen zavře, fajfka znamená, že změny platí.
+- Projekt z Macu s víc timelinami: uprav ho tady, na Macu ostatní zůstanou.
+- Odstranit ticho: z titulků nezmizí slova. Závěrečná karta hraje nahlas i po ztlumeném klipu.
+- Titulky na jeden řádek: konec věty a začátek další nejsou spolu.
+- Export ve 4K zruš uprostřed a pusť znovu.
 
-NOVÉ: TEXTURA PAPÍRU
-- Efekty > Textura papíru na světlý klip: Čistý, Použitý, Špinavý. Ztmavnou jen skvrny a záhyby.
-- Náhodné otočení 0 a maximum: nikde nesmí být vidět roh nebo hrana papíru.
-- Držet snímky úplně vlevo: pořád stejný papír, i po Rozdělit a Odstranit ticho.
-- Na textu, GIFu a vyříznuté postavě je papír jen na nich.
-- Export, i HDR: stejné skvrny jako v náhledu.
+Něco nesedí? Pošli screenshot a typ iPhonu.
 
-NOVÉ: BARVY FOTEK A GIFŮ (jen nově přidané)
-- Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách porovnej s originálem. Totéž GIF.
-- Zmrazit uprostřed klipu: obraz na střihu nesmí zesvětlat ani ztmavnout.
-- Fotka jako vrstva je zatím světlejší, to víme.
+ENGLISH
+1.6 (beta, first build). All of 1.5.2 plus this:
 
-KNIHOVNA ZVUKŮ
-- Ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách.
+FIRST
+- Open older projects: same look, sound and length as in 1.5.2, exports too.
+- Select a clip: Stabilize and Audio FX carry a NEW label, a tap removes it.
 
-TITULKY A STŘIH
-- Uřízni začátek řádku titulků nebo kousek uprostřed: zůstanou slova, která jsou pořád slyšet.
-- Stack s rychlostí 2x: přidej a odeber klip přes Vrstvy. Titulky, texty a zvuky za ním zůstanou na místě.
-- Pozpátku na zkráceném klipu: titulky a vrstvy nad ním se nepohnou.
+STABILIZER
+- Handheld clip > Stabilize. How long does it measure, does the phone get hot?
+- Try every mode, move Strength, Calmness and Max zoom while it plays.
+- Walking with a wide lens: calmer than before? Zoomed in too much?
+- Stack, slowed clip, LOG. The export matches the preview.
 
-HDR EXPORT (má vypadat jako náhled)
-- Chroma Key, VHS, měkký ořez, vyříznutá postava, Převrátit barvy.
+AUDIO FX (INSTEAD OF AUTOTUNE)
+- Tap effects on and off, stack them, change the Order. Echo rings on over a cut.
+- A long song, a Stack, a video layer, Apply to. The export sounds the same.
 
-OSTATNÍ OPRAVY
-- Moje: importuj fotku, zavři appku a otevři. Zůstane.
-- LOG video jako vrstva: stejný dotaz jako u klipu.
-- Bombo: průvodci Přechody a Tracking až do konce.
+ADJUST ON LOG FOOTAGE
+- Blown window or sky, Exposure down: it comes back. Dark shot up: it doesn't burn out.
+- Apple Log in 4K: playback and export.
 
-ICLOUD (DVĚ ZAŘÍZENÍ SE STEJNÝM BUILDEM)
-- Uprav stejný projekt v letadle na obou, pak je po jednom připoj. Mají zůstat obě verze, jedna s názvem zařízení a časem.
-- Chybí projekt nebo klip, nebo se kopie množí? Pošli screenshot Domů z obou.
+START AND END WITH ANYTHING
+- Drag a text before the first clip and a GIF past the last one, then back.
+- Empty project on Home: start with a text. Export a video that starts with a title.
 
-SONY S-LOG3 (JEŠTĚ NEVYZKOUŠENÉ)
-- Přidej ze Souborů původní záběr z A7 V. Přehraje ho iPhone? Když ne, má přijít zpráva, ne černý klip. Napiš, co se stalo.
-- Appka má poznat S-Log3 a nabídnout převod. Po něm přirozená pleť, obloha bez pruhů.
+ALSO
+- Stack any two things. A cross only closes, a check means your changes hold.
+- Mac project with more timelines: edit it here, the others stay on the Mac.
+- Remove silence keeps every caption word. The end card keeps its own volume.
+- Cancel a 4K export halfway and start it again.

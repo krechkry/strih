@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: 1.5.2 a opravy z Macu ve `v1.6` (iOS 1.6 01)
+- Celá `v1.5` (1.5.2, jak šla k Applu, opravy 40 až 48) je sloučená do `v1.6`. V každém konfliktu zůstaly opravy obou stran.
+- **Zvuk se čte na jednom místě:** hotový soubor s efekty (Audio FX) nebo vyčištěnou řečí, když jde otevřít, jinak původní zvuk. Sdílené stopy z 1.5.2 platí i pro zvuky s efekty, dozvuk má dál vlastní stopy. Hledání poškozených souborů zkouší i hotové zvuky s efekty, vadný se smaže a vyrobí znovu.
+- **Úprava, která doběhne po zavření projektu,** se uloží podle pravidel 1.6 (prázdná místa, počítání Úprav na LOG záběrech). Hledání logu u starých projektů po zavření projektu už nic neukládá, jinak by přepsalo novější úpravy.
+- **Z Macu převzato:** export, který nedrží zaseknutý enkodér, vlastní hlasitost závěrečné karty, titulky po Odstranit ticho, konec věty a začátek další u jednořádkových titulků (i na Androidu).
+- **Věc přilepená na Macu k videu na vyšší stopě se hýbe i na iPhonu.** Telefon takový klip dál kreslí jako obyčejnou vrstvu a klip z Macu v ní nechá beze změny, jen ho umí přečíst pro výpočet dráhy (`Bombocut/Model/LayerClip.swift`, na Macu má tenhle soubor vlastní, delší verzi). Když má taková vrstva sama Tracking, může přilepená věc sedět o kousek jinak než na Macu, protože telefon drží sledování uvnitř obrazu vrstvy.
+- **Rozmazání pohybem z Macu se nepřenáší,** napřed se musí změřit na telefonu.
+- **Štítek NOVÉ v 1.6 mají jen Stabilizace a Audio FX.** Obojí jde vyzkoušet jedním ťuknutím na vybraném klipu. Křížky, ikony, Úpravy na LOG a timeline, která začíná čímkoliv, jsou změny něčeho, co už bylo, štítek podle pravidla nemají.
+
 ## 2026-12-24: Projekt s víc timelinami z Macu na iPhonu (iOS 1.6 05)
 - Mac 2.0 umí v jednom projektu víc timelin. Společný kód (`Bombocut/Model/Timelines.swift`, pole `timelines`) je teď i v `v1.6`, převzatý z `mac-native` (e3d6054e, f9984426).
 - **iPhone ukazuje a upravuje jen první timeline.** Ostatní nese s sebou beze změny, i přes úpravy, Zpět, duplikování a uložení. V seznamu projektů je řádek "Další timeliny na Macu: 2".
