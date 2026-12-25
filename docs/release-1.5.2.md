@@ -1,9 +1,10 @@
 # Release 1.5.2
 
-Stav (2026-12-24):
+Stav (2026-12-25):
+- [x] Build 2612250343 v TestFlightu (z `v1.5` na 8570f71b, 2026-12-25): proti 2612242107 navíc štítek NEW / NOVÉ u nových funkcí (48). CI na tom commitu zelené: iPhone, Tests, Android, Parity
 - [x] Build 2612242107 v TestFlightu (z `v1.5` na 7f3c55a3, 2026-12-24): proti 2612232116 navíc oprava náhledu, který nejde přehrát (47), hlasitost klipů a čtyři opravy prvního spuštění (46)
 - [x] CI zelené na 7f3c55a3: iPhone, Tests, Android
-- [x] Verze 1.5.2 založená v App Store Connect: build 2612242107, promo text, What's New a popis pro cs, en-US, en-GB, en-AU, poznámka pro App Review. S novým buildem zpětně přečteno a sedí. Neodesláno
+- [x] Verze 1.5.2 založená v App Store Connect: build 2612250343, promo text, What's New a popis pro cs, en-US, en-GB, en-AU, poznámka pro App Review. S novým buildem zpětně přečteno a sedí. Neodesláno
 - [x] Vydání po schválení je ruční (jako u 1.5), aby se web podpory změnil ve stejnou chvíli
 - [ ] Krystof: vyzkoušet build na iPhonu
 - [ ] Krystof: Add for Review, Submit
