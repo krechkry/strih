@@ -81,39 +81,97 @@ final class SubjectPickTests: XCTestCase {
 
     // MARK: Holding it
 
-    /// A subject that shakes with the hand and slowly goes to the side.
-    private func shaking(_ hold: Bool?) -> Tracking {
+    /// Where the subject is at a moment: it shakes with the hand and slowly goes to the side.
+    private func real(_ t: Double) -> (x: Double, y: Double) {
+        let x: Double = 0.55 + 0.03 * sin(t * 9) + 0.01 * t
+        let y: Double = 0.34 + 0.04 * sin(t * 7)
+        return (x, y)
+    }
+
+    /// Footage of so many frames a second, tracked on every frame, or on every second one when it is fast.
+    private func shaking(_ hold: SubjectHold?, fps: Double = 30) -> Tracking {
         var samples: [TrackSample] = []
-        for i in 0..<180 {
-            let t = Double(i) / 30
-            let x: Double = 0.55 + 0.03 * sin(t * 9) + 0.01 * t, y: Double = 0.34 + 0.04 * sin(t * 7)
-            samples.append(TrackSample(t: t, x: x, y: y, w: 0.2, h: 0.2))
+        let every = fps > 45 ? 2 : 1
+        for i in stride(from: 0, to: Int(6 * fps), by: every) {
+            let t = Double(i) / fps, p = real(t)
+            samples.append(TrackSample(t: t, x: p.x, y: p.y, w: 0.2, h: 0.2))
         }
-        var tr = Tracking(samples: samples, mode: .inPlace, smooth: hold == true ? 0 : 0.5, anchor: 2, noBorders: true)
+        var tr = Tracking(samples: samples, mode: .inPlace, smooth: hold != nil ? 0 : 0.5, anchor: 2, noBorders: true)
         tr.hold = hold
         return tr
     }
 
-    /// Where the subject is on the finished picture (1080 x 1920, y down), and the frame of the footage around it.
-    private func finished(_ tr: Tracking, at t: Double) throws -> (at: CGPoint, frame: CGRect) {
-        let size = CGSize(width: 1080, height: 1920), b = try XCTUnwrap(tr.box(at: t)), c = try XCTUnwrap(tr.curve())
-        let p = FrameCompositor.placement(source: size, fill: false, transform: ClipTransform(), stab: nil, follow: c.follow(at: t), in: size)
-        let q = CGPoint(x: b.x * 1080, y: (1 - b.y) * 1920).applying(p.place)
-        return (CGPoint(x: q.x, y: 1920 - q.y), CGRect(origin: .zero, size: size).applying(p.place))
+    /// Where a place of the footage is on the finished picture (y down), and the frame of the footage around it.
+    private func finished(_ tr: Tracking, _ p: (x: Double, y: Double), at t: Double, footage: CGSize = CGSize(width: 1080, height: 1920)) throws -> (at: CGPoint, frame: CGRect) {
+        let size = CGSize(width: 1080, height: 1920), c = try XCTUnwrap(tr.curve())
+        let m = FrameCompositor.placement(source: footage, fill: false, transform: ClipTransform(), stab: nil, follow: c.follow(at: t), in: size)
+        let q = CGPoint(x: p.x * Double(footage.width), y: (1 - p.y) * Double(footage.height)).applying(m.place)
+        return (CGPoint(x: q.x, y: 1920 - q.y), CGRect(origin: .zero, size: footage).applying(m.place))
     }
 
     func testThePickedSubjectStandsStill() throws {
-        let tr = shaking(true)
-        let place = try finished(tr, at: 2)
+        let tr = shaking(SubjectHold(frame: 1.0 / 30))
+        let place = try finished(tr, real(2), at: 2)
         XCTAssertEqual(place.at.x, 0.55 * 1080, accuracy: 60, "near where it was picked")
         XCTAssertEqual(place.at.y, 0.34 * 1920, accuracy: 60)
         XCTAssertLessThan(place.frame.width / 1080, 1.35, "the smallest zoom that hides the edges")
         for i in 1..<179 {
-            let f = try finished(tr, at: Double(i) / 30)
+            let t = Double(i) / 30
+            let f = try finished(tr, real(t), at: t)
             XCTAssertEqual(f.at.x, place.at.x, accuracy: 3, "frame \(i)")
             XCTAssertEqual(f.at.y, place.at.y, accuracy: 3, "frame \(i)")
-            XCTAssertTrue(f.frame.minX < 0.5 && f.frame.minY < 0.5 && f.frame.maxX > 1079.5 && f.frame.maxY > 1919.5, "no edge shows, frame \(i)")
+            XCTAssertTrue(covers(f.frame), "no edge shows, frame \(i)")
         }
+    }
+
+    private func covers(_ r: CGRect) -> Bool { r.minX < 0.5 && r.minY < 0.5 && r.maxX > 1079.5 && r.maxY > 1919.5 }
+
+    /// The picture on screen is the last frame that started: 24 and 60 frames a second in a video of 30, slow motion, a
+    /// clip cut in the middle of a frame. The subject stands still on that very frame.
+    func testItStandsStillWhateverTheFrameRates() throws {
+        for fps in [24.0, 25, 30, 60] {
+            let tr = shaking(SubjectHold(frame: 1 / fps), fps: fps)
+            let place = try finished(tr, real(2), at: 2)
+            for (step, from) in [(1.0 / 30, 0.0), (1.0 / 60, 0), (0.5 / 30, 0), (1.0 / 30, 0.017)] {
+                for i in 3..<150 {
+                    let t = from + Double(i) * step
+                    let shown = ((t * fps) + 1e-4).rounded(.down) / fps
+                    let f = try finished(tr, real(shown), at: t)
+                    XCTAssertEqual(f.at.x, place.at.x, accuracy: 4.5, "\(fps) fps, \(t) s")
+                    XCTAssertEqual(f.at.y, place.at.y, accuracy: 4.5, "\(fps) fps, \(t) s")
+                }
+            }
+        }
+    }
+
+    /// A wide clip in a tall video: it has to grow over three times to fill it.
+    func testAWideClipFillsATallVideo() throws {
+        let tr = shaking(SubjectHold(frame: 1.0 / 30)), wide = CGSize(width: 1920, height: 1080)
+        let place = try finished(tr, real(2), at: 2, footage: wide)
+        for i in 1..<179 {
+            let t = Double(i) / 30, f = try finished(tr, real(t), at: t, footage: wide)
+            XCTAssertTrue(covers(f.frame), "frame \(i): \(f.frame)")
+            XCTAssertEqual(f.at.x, place.at.x, accuracy: 12, "frame \(i)")
+        }
+    }
+
+    /// In a Stack the subject is somewhere else after a cut: the last frame before it and the first one after it keep
+    /// their own places.
+    func testACutInAStackIsNotSmoothedOver() throws {
+        var tr = shaking(SubjectHold(cuts: [3]))
+        for i in tr.samples.indices {
+            tr.samples[i].x = tr.samples[i].t < 3 - 1e-6 ? 0.35 : 0.55
+            tr.samples[i].y = 0.5
+        }
+        let c = try XCTUnwrap(tr.curve())
+        for (t, x) in [(2.9, 0.35), (2.967, 0.35), (2.99, 0.35), (3.0, 0.55), (3.03, 0.55)] { XCTAssertEqual(c.at(t).x, x, accuracy: 1e-9, "\(t) s") }
+    }
+
+    /// Track has its own ways with the same subject: centered is centered.
+    func testKeepCenteredStillCenters() throws {
+        var tr = shaking(SubjectHold(frame: 1.0 / 30))
+        tr.mode = .center
+        XCTAssertEqual(try finished(tr, real(2), at: 2).at.x, 540, accuracy: 3)
     }
 
     /// What was picked before (or by Track) is drawn as it was.
@@ -121,11 +179,27 @@ final class SubjectPickTests: XCTestCase {
         let old = shaking(nil), c = try XCTUnwrap(old.curve())
         XCTAssertNil(c.follow(at: 1).hold)
         // the numbers of the first build of 1.6 (and of 1.5)
-        let f = try finished(old, at: 3)
+        let f = try finished(old, real(3), at: 3)
         let span = c.span, zoom = max(1 / (1 - 2 * min(span.x, 0.33)), 1 / (1 - 2 * min(span.y, 0.33)))
         XCTAssertEqual(f.frame.width / 1080, zoom, accuracy: 1e-6)
-        let saved = try ProjectCoder.decode(Tracking.self, from: ProjectCoder.encode(shaking(true)))
-        XCTAssertEqual(saved.hold, true)
+        let saved = try ProjectCoder.decode(Tracking.self, from: ProjectCoder.encode(shaking(SubjectHold(frame: 0.04, cuts: [1]))))
+        XCTAssertEqual(saved.hold, SubjectHold(frame: 0.04, cuts: [1]))
+    }
+
+    /// A subject picked in an older version: tapping the lit mode again changes nothing.
+    func testTappingTheModeAgainChangesNothing() throws {
+        var p = Project(name: "Old")
+        var c = Clip(mediaFile: "none.mov", sourceDuration: 6)
+        c.aspect = 9.0 / 16
+        c.tracking = shaking(nil)
+        p.clips = [c]
+        let m = EditorModel(project: p, store: ProjectStore(persist: false))
+        model = m
+        m.selectedClipID = c.id
+        XCTAssertTrue(m.holdsSubject)
+        XCTAssertTrue(m.setStabWay(.subject))
+        XCTAssertEqual(m.project.clips[0].tracking, c.tracking)
+        XCTAssertFalse(m.canUndo)
     }
 
     private func tearDownWindow() async throws {

@@ -240,6 +240,18 @@ enum FollowMode: String, Codable, CaseIterable {
     }
 }
 
+/// What holding a subject still needs to know besides where it is.
+struct SubjectHold: Codable, Hashable {
+    var extra = Extra()
+    /// Seconds one frame of the footage lasts (nil: not known yet, or a composed picture that has none of its own).
+    var frame: Double?
+    /// A Stack: where one shot ends and the next one starts, on its time.
+    var cuts: [Double]?
+
+    /// The cut after a up to b.
+    func cut(_ a: Double, _ b: Double) -> Double? { cuts?.first { $0 > a + 1e-6 && $0 <= b + 1e-6 } }
+}
+
 struct Tracking: Codable, Hashable {
     var extra = Extra()
     var samples: [TrackSample]
@@ -253,15 +265,14 @@ struct Tracking: Codable, Hashable {
     /// Stabilize > On subject since 25 December 2026: the subject really stands still. Its shake is followed frame by frame
     /// (`smooth` 0) and the zoom that hides the edges goes around it. nil: as before, which followed only its slow moves
     /// and zoomed around the middle of the picture, so it went on shaking.
-    var hold: Bool?
+    var hold: SubjectHold?
 
     /// Smoothed subject centers, ready for the compositor.
     func curve() -> TrackCurve? {
         guard mode != .off, samples.count > 1 else { return nil }
         let n = samples.count
         let dt = max((samples[n - 1].t - samples[0].t) / Double(n - 1), 1.0 / 120)
-        let glued = hold == true
-        let radius = min(n - 1, Int((((glued ? 0 : 0.05) + smooth * 0.7) / dt).rounded()))
+        let radius = min(n - 1, Int((((hold != nil ? 0 : 0.05) + smooth * 0.7) / dt).rounded()))
         var xs = [Double](repeating: 0, count: n), ys = [Double](repeating: 0, count: n)
         var sizes = [Double](repeating: 0, count: retain == nil ? 0 : n)
         for i in 0..<n {
@@ -278,17 +289,26 @@ struct Tracking: Codable, Hashable {
             // the box's size (smoothed in log, so the zoom eases as evenly in as out)
             if retain != nil { sizes[i] = exp(ss / c / 2) }
         }
-        if glued && radius == 0 {
-            // only what trembles from one frame to the next (the tracker's own), not the hand
+        if let hold, radius == 0 {
+            // only what trembles from one frame to the next (the tracker's own), not the hand, and never over a cut
             for i in 0..<n {
-                let a = samples[max(i - 1, 0)], b = samples[i], c = samples[min(i + 1, n - 1)]
+                let b = samples[i]
+                let a = i > 0 && hold.cut(samples[i - 1].t, b.t) == nil ? samples[i - 1] : b
+                let c = i < n - 1 && hold.cut(b.t, samples[i + 1].t) == nil ? samples[i + 1] : b
                 xs[i] = (a.x + 2 * b.x + c.x) / 4
                 ys[i] = (a.y + 2 * b.y + c.y) / 4
+            }
+            // (its size by itself trembles more: as smooth as ever)
+            let wide = min(n - 1, max(1, Int((0.05 / dt).rounded())))
+            for i in sizes.indices {
+                var ss = 0.0
+                for k in -wide...wide { let q = samples[min(max(i + k, 0), n - 1)]; ss += log(max(q.w * q.h, 1e-6)) }
+                sizes[i] = exp(ss / Double(2 * wide + 1) / 2)
             }
         }
         var curve = TrackCurve(t: samples.map(\.t), x: xs, y: ys, mode: mode, anchor: anchor ?? samples[0].t,
                                noBorders: noBorders ?? false)
-        curve.hold = glued
+        curve.hold = hold
         if let r = retain {
             curve.size = sizes
             curve.retain = true
@@ -325,7 +345,7 @@ struct TrackCurve: Hashable {
     private(set) var spanX = 0.0
     private(set) var spanY = 0.0
     /// The subject stands still (`Tracking.hold`); between which places of the footage it goes.
-    var hold = false
+    var hold: SubjectHold?
     private(set) var low = SIMD2<Double>(0.5, 0.5), high = SIMD2<Double>(0.5, 0.5)
 
     func withSpan() -> TrackCurve {
@@ -333,15 +353,17 @@ struct TrackCurve: Hashable {
         let ref = mode == .center ? (x: 0.5, y: 0.5) : start
         c.spanX = x.map { abs($0 - ref.x) }.max() ?? 0
         c.spanY = y.map { abs($0 - ref.y) }.max() ?? 0
-        if hold, let x0 = x.min(), let x1 = x.max(), let y0 = y.min(), let y1 = y.max() {
+        if hold != nil, let x0 = x.min(), let x1 = x.max(), let y0 = y.min(), let y1 = y.max() {
             c.low = SIMD2(x0, y0)
             c.high = SIMD2(x1, y1)
         }
         return c
     }
 
-    func at(_ s: Double) -> (x: Double, y: Double) {
+    /// `between`: the picture isn't a frame of the footage but one made between two (smooth slow motion).
+    func at(_ s: Double, between: Bool = false) -> (x: Double, y: Double) {
         guard let first = t.first, let last = t.last else { return (0.5, 0.5) }
+        if let hold { return held(s, hold, between: between) }
         if s <= first { return (x[0], y[0]) }
         if s >= last { return (x[x.count - 1], y[y.count - 1]) }
         var lo = 0, hi = t.count - 1
@@ -351,6 +373,25 @@ struct TrackCurve: Hashable {
         }
         let f = (s - t[lo]) / max(t[hi] - t[lo], 1e-9)
         return (x[lo] + (x[hi] - x[lo]) * f, y[lo] + (y[hi] - y[lo]) * f)
+    }
+
+    /// The place on the frame that is on screen at time s, which a video shows until its next one starts. A bit later or
+    /// sooner is another moment of the shake: the subject would tremble whenever the two don't fall together (24 frames a
+    /// second in a video of 30, slow motion).
+    private func held(_ s: Double, _ hold: SubjectHold, between: Bool) -> (x: Double, y: Double) {
+        let now = StabCurve.shown(s) + 1e-7
+        var lo = 0, hi = t.count - 1
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            if t[mid] <= now { lo = mid } else { hi = mid - 1 }
+        }
+        guard now > t[lo], lo + 1 < t.count else { return (x[lo], y[lo]) }
+        var at = s
+        // (fast footage is tracked on every second frame or so: the frames between are found by its rate)
+        if let frame = hold.frame, frame > 1e-4, !between { at = t[lo] + ((now - t[lo]) / frame + 0.002).rounded(.down) * frame }
+        if let cut = hold.cut(t[lo], t[lo + 1]) { return at < cut - 1e-6 ? (x[lo], y[lo]) : (x[lo + 1], y[lo + 1]) }
+        let f = min(max((at - t[lo]) / max(t[lo + 1] - t[lo], 1e-9), 0), 1)
+        return (x[lo] + (x[lo + 1] - x[lo]) * f, y[lo] + (y[lo + 1] - y[lo]) * f)
     }
 
     var start: (x: Double, y: Double) { at(anchor) }
@@ -369,13 +410,13 @@ struct TrackCurve: Hashable {
     }
 
     /// Everything the compositor needs at source time s.
-    func follow(at s: Double) -> Follow {
+    func follow(at s: Double, between: Bool = false) -> Follow {
         var grow = 0.0
         if retain, refSize > 0 {
             let now = sizeAt(s)
             grow = now > 0 ? min(max(refSize / now, 0.25), 4) : 1
         }
-        return (at(s), start, mode, noBorders && !retain, span, grow, hold ? (low, high) : nil)
+        return (at(s, between: between), start, mode, noBorders && !retain, span, grow, hold != nil ? (low, high) : nil)
     }
 }
 

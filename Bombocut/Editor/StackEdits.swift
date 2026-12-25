@@ -149,8 +149,10 @@ extension EditorModel {
         let length = t.end - t.start
         let forStab = stabilizeOnSubject
         stabilizeOnSubject = false
-        let mode: FollowMode = forStab ? .inPlace : (st.tracking?.mode ?? .center)
-        let smooth = forStab && st.tracking?.hold != true ? 0 : st.tracking?.smooth ?? 0.5
+        // (picked again in the Track panel, a subject that is held stays held)
+        let hold = forStab || holdsSubject
+        let mode: FollowMode = hold ? .inPlace : (st.tracking?.mode ?? .center)
+        let smooth = hold && st.tracking?.hold == nil ? 0 : st.tracking?.smooth ?? 0.5
         let snapshot = project
         let cuts = Analyzer.stackCuts(project, id)
         analysis = AnalysisState(title: "Tracking", progress: 0)
@@ -168,9 +170,9 @@ extension EditorModel {
                     guard let j = project.stacks.firstIndex(where: { $0.id == id }) else { return }
                     mutateLook {
                         $0.stacks[j].tracking = Tracking(samples: samples, mode: mode == .off ? .center : mode,
-                                                         smooth: smooth, anchor: anchor, noBorders: forStab ? true : nil)
-                        if forStab {
-                            $0.stacks[j].tracking?.hold = true
+                                                         smooth: smooth, anchor: anchor, noBorders: hold ? true : nil)
+                        if hold {
+                            $0.stacks[j].tracking?.hold = SubjectHold(cuts: cuts)
                             $0.stacks[j].stabilization?.use(.subject)
                         }
                     }

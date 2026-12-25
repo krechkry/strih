@@ -498,6 +498,8 @@ struct TrackFix: Equatable {
         var mode: FollowMode
         var smooth: Double
         var forStab: Bool
+        /// The subject stands still (`Tracking.hold`): picked for Stabilize, or again for a subject that already does.
+        var hold = false
     }
     struct Lost: Equatable {
         var t: Double          // source time

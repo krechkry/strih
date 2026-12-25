@@ -140,7 +140,8 @@ struct StabilizeSheet: View {
             chip("Constant zoom", on: !set.movingZoom) { change { $0.steady.movingZoom = false } }
             chip("Moving zoom", on: set.movingZoom) { change { $0.steady.movingZoom = true } }
         }
-        let wobbles = st.motion?.wobbles ?? false, byHand = st.motion?.byHand
+        // (a Stack's picture is composed, it has no lines of its own; the first build of 1.6 didn't write that down)
+        let wobbles = st.motion?.wobbles ?? false, byHand = model.selectedStackIndex != nil && !wobbles ? nil : st.motion?.byHand
         HStack {
             Image(systemName: "water.waves").font(.body.weight(.semibold)).frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
@@ -176,7 +177,7 @@ struct StabilizeSheet: View {
                 BSlider(value: Binding(get: { tr.smooth }, set: { v in model.editTracking { $0.smooth = v } }), in: 0...1,
                         onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
                     .tint(Theme.accent)
-                    .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = $0.hold == true ? 0 : 0.5 }; model.liveEditEnded() }
+                    .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = $0.hold != nil ? 0 : 0.5 }; model.liveEditEnded() }
             }
         }
         buttons(again: "Pick again", "viewfinder", { model.startSubjectStabilization() }, remove: { model.removeSubjectStabilization() })

@@ -278,6 +278,13 @@ enum Media {
         return (range.duration.seconds, CGSize(width: abs(r.width), height: abs(r.height)))
     }
 
+    /// Seconds one frame of a video lasts.
+    static func frameSeconds(_ url: URL) async -> Double? {
+        guard let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first,
+              let rate = try? await track.load(.nominalFrameRate), rate > 1 else { return nil }
+        return 1 / Double(rate)
+    }
+
     /// Turns imported files into clips. Returns the clips and the shape of the first video.
     /// `work` / `rows`: the checklist row of each url, told when it is read and how it went.
     static func makeClips(from urls: [URL], work: WorkSteps? = nil, rows: [Int]? = nil) async -> (clips: [Clip], firstSize: CGSize?) {
