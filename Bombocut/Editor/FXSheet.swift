@@ -179,6 +179,8 @@ struct FXSheet: View {
     @State private var renamingStack: SavedFXStack?
     @State private var stackName = ""
     @Environment(\.panelHeight) private var panelHeight
+    /// The NEW labels on the tiles.
+    var news = NewLabels()
 
     var body: some View {
         ScrollView {
@@ -241,12 +243,18 @@ struct FXSheet: View {
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
                                 ForEach(kinds) { k in
                                     let n = on.firstIndex { $0.kind == k }
-                                    LibraryTile(title: k.title, selected: n != nil, pick: { pick(k, on: n != nil) },
+                                    LibraryTile(title: k.title, selected: n != nil,
+                                                pick: {
+                                                    news.tapped(.effect(k))
+                                                    pick(k, on: n != nil)
+                                                },
                                                 adjust: {
+                                                    news.tapped(.effect(k))
                                                     model.focusFX(k)
                                                     adjusting = true
                                                 },
                                                 badge: on.count > 1 ? n.map { $0 + 1 } : nil,
+                                                isNew: news.shows(.effect(k)),
                                                 liked: favorites.contains(k.favoriteID),
                                                 toggleLike: { toggle(k.favoriteID) }) {
                                         FXPreview(kind: k)

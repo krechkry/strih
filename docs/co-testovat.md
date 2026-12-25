@@ -1,6 +1,6 @@
 # Co testovat
 
-1.5.2 (beta). Oproti 1.5.1 z App Store: nový začátek appky, Wiggle a Textura papíru, Sony S-Log3, uložené sady efektů, Vrstva úprav, VHS, maska prstem, zoom náhledu, výběr klipů tažením, GIFy v kategoriích a hodně oprav.
+1.5.2 (beta). Oproti 1.5.1 z App Store: nový začátek appky, Wiggle a Textura papíru, Sony S-Log3, uložené sady efektů, Vrstva úprav, VHS, maska prstem, zoom náhledu, GIFy v kategoriích a hodně oprav.
 
 NOVÉ: ZAČÁTEK
 U tebe se po aktualizaci nesmí změnit nic: Domů hned, stejný režim, iCloud přepínače, jak byly.
@@ -11,8 +11,11 @@ Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
 - Zavři okno Applu, pak ho potvrď. I v letadle.
 
+NOVÉ: ŠTÍTEK NOVÉ
+- Lišta: Efekty a GIFy, uvnitř novinky. Ťuknutím zmizí, po 3 spuštěních všechny. Šipka NOVÉ na kraji k nim dojede.
+
 NÁHLED, KTERÝ NEŠEL PŘEHRÁT
-- Projekt s 20 a víc videi jako vrstvami, za sebou i přes sebe, k tomu GIFy a zvuky. Play od začátku i zprostředka, odejdi z appky a zpět. Hraje pořád.
+- Projekt s 20 a víc videi jako vrstvami, k tomu GIFy a zvuky. Play od začátku i zprostředka, odejdi z appky a zpět. Hraje pořád.
 - Exportuj ho: stejné jako náhled.
 - Když se zastaví, pošli screenshot i s malým písmem.
 
@@ -30,14 +33,13 @@ NOVÉ: WIGGLE JAKO STOP MOTION
 - Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.
 - Úpravy > Držet snímky: 1 skáče nejrychleji, 12 stojí nejdéle. Úplně vlevo plyne jako dřív.
 - Spolu se Stop motion skáčou naráz. Export: skoky jako v náhledu.
-- Projekt nebo sada, kde už Wiggle byl, zůstane plynulý.
 
 NOVÉ: TEXTURA PAPÍRU
 - Efekty > Textura papíru na světlý klip: Čistý, Použitý, Špinavý. Ztmavnou jen skvrny a záhyby.
 - Náhodné otočení 0 a maximum: nikde nesmí být vidět roh nebo hrana papíru.
 - Držet snímky úplně vlevo: pořád stejný papír, i po Rozdělit a Odstranit ticho.
 - Na textu, GIFu a vyříznuté postavě je papír jen na nich.
-- Export, i HDR: stejné skvrny jako v náhledu. Na černé papír vidět není, to je správně.
+- Export, i HDR: stejné skvrny jako v náhledu.
 
 NOVÉ: BARVY FOTEK A GIFŮ (jen nově přidané)
 - Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách porovnej s originálem. Totéž GIF.

@@ -115,6 +115,8 @@ targets:
       - path: Bombocut/Engine
         excludes: [Voiceover.swift, SongListen.swift, RoboShazam.swift]
       - path: Bombocut/Model
+        # (the NEW labels belong to the iPhone's editor)
+        excludes: [WhatsNew.swift]
       - path: Bombocut/Import
       - path: Bombocut/App/Basics.swift
       - path: Bombocut/App/WorkSteps.swift

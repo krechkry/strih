@@ -329,6 +329,17 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Do mobilu projde nejvíc 30 MB na soubor, proto má export velikost `mobile`: HEVC, podle délky 720p, 540p nebo 360p. Dlouhé video radši po částech.
 - Co smí model, se kontroluje dvakrát: na začátku a těsně před zápisem. Důvod: člověk ho může zastavit, když úprava už běží.
 - Záběry z cizího disku můžou zůstat na něm: projekt má jen odkazy a videa jdou do zadané složky. Důvod: 90 GB materiálu se na Mac nevejde a na disk klienta se nic zapisovat nemá.
+
+## 2026-12-24: Štítek NEW u nových funkcí (iOS 1.5.2 48)
+- **Krystof vybral variantu A, malou limetkovou kapsli** ("je to clean"). Má lákat k vyzkoušení a nesmí připomínat placenou funkci: žádná zlatá, korunka, hvězdička ani zámek, nic nebliká.
+- **Štítek dostanou jen funkce, které jde vyzkoušet.** Nikdy logo, vzhled, drobná úprava UI ani oprava. Seznam se drží krátký, je na jednom místě (`WhatsNew.releases`) a další verze v něm jen přidá řádek.
+- **Zmizí po ťuknutí**, lišta a dlaždice zvlášť, nejpozději po 3 spuštěních, při kterých se otevřel editor. Každá verze počítá znovu. Vše jen v telefonu.
+- **Kdo aktualizoval, vidí jen novinky své verze. Nový člověk i ty z předchozího updatu**, ať je vidět, že BOMBOCUT dostává updaty. Nový je ten, kdo prošel úvodem 1.5.2 (`introSeen`) a ještě nebyl v editoru.
+- **Verze bez řádku v seznamu neukáže nic.** Platí to i pro opravnou 1.5.3: kdo má štítky z 1.5.2 rozkoukané, tomu po ní zmizí.
+- **Šipka na kraji lišty má vlastní místo**, nástroje pod ní nejsou schované, jen je lišta o kousek užší. Ukáže se, jen když je novinka vpravo mimo obrazovku a žádná jiná není vidět.
+- **V GIFech má štítek kategorie Základní, ne každý GIF.** Číslo pořadí na dlaždici efektu má před štítkem přednost.
+- V Bombově cvičném projektu, během průvodce, na starém Macu a na obrázcích pro App Store štítky nejsou.
+
 ## 2026-12-24: Nové první spuštění projité živě v simulátoru (iOS 1.5.2 46)
 - **Proč v simulátoru:** Krystofův Apple účet už 7 dní měl, na jeho iPhonu se nový začátek neukáže. Zkoušelo se Release sestavení, nákupy přes `Bombocut.storekit`.
 - **Bez internetu se appka na ceny ptá potichu.** Nedostupný App Store se hlásí, jen když někdo opravdu kupuje, obnovuje nákup nebo otevře stránku s koupí. Dřív hláška počkala a vyskočila na stránce Export.
