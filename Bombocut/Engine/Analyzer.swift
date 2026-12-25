@@ -342,7 +342,7 @@ enum Analyzer {
     /// Follows the subject inside `box` (normalized, top-left origin, picked at source time `anchor`)
     /// forward to t1 and backward to t0.
     static func track(file: String, from t0: Double, to t1: Double, anchor: Double, box: CGRect, memory: Int = 60,
-                      method: TrackMethod = .fast,
+                      method: TrackMethod = .smart,
                       progress: @escaping @Sendable (Double) -> Void,
                       isCancelled: @escaping @Sendable () -> Bool) async throws -> [TrackSample] {
         try await track(.file(file), from: t0, to: t1, anchor: anchor, box: box, memory: memory, method: method,
@@ -352,7 +352,8 @@ enum Analyzer {
     /// `cuts`: times where the picture cuts to another shot: the subject is looked for again there.
     /// `memory`: how many frames of the subject's looks the Precise tracker keeps to find it again.
     static func track(_ source: Source, from t0: Double, to t1: Double, anchor: Double, box: CGRect, cuts: [Double] = [],
-                      memory: Int = 60, method: TrackMethod = .fast,
+                      memory: Int = 60, method: TrackMethod = .smart,
+                      live: @escaping @Sendable (Double, CGRect, TrackLook?) -> Void = { _, _, _ in },
                       progress: @escaping @Sendable (Double) -> Void,
                       isCancelled: @escaping @Sendable () -> Bool) async throws -> [TrackSample] {
         func crossed(_ a: Double, _ b: Double) -> Bool {
@@ -367,48 +368,71 @@ enum Analyzer {
         let fwdLen = max(t1 - anchor, 0)
         let maxSide = method.maxSide
 
+        func shown(_ s: TrackSample, _ f: SubjectFollower) {
+            live(s.t, CGRect(x: s.x - s.w / 2, y: s.y - s.h / 2, width: s.w, height: s.h), f.shown)
+        }
+
         // forward
-        var forward: [TrackSample] = []
-        let f = method.follower(box: start, memory: memory)
+        var forward: [TrackSample] = [], held: [Bool] = []
+        var f: SubjectFollower?
         if fwdLen > 0.02 {
             var lastT = anchor
             try await readFrames(source, from: anchor, to: t1, maxSide: maxSide, rate: 30, isCancelled: isCancelled) { t, cg in
-                if forward.isEmpty {
+                let first = f == nil
+                let g = f ?? method.follower(box: start, memory: memory, size: CGSize(width: cg.width, height: cg.height))
+                f = g
+                if first {
                     forward.append(sample(t, start))
-                    _ = f.step(cg)   // primes the tracker on the first frame
+                    held.append(false)
+                    _ = g.step(cg)   // primes the tracker on the first frame
                     lastT = t
+                    shown(forward[0], g)
                     return
                 }
-                if crossed(lastT, t) { f.cut(cg) }
+                if crossed(lastT, t) { g.cut(cg) }
                 lastT = t
-                forward.append(sample(t, f.step(cg)))
+                forward.append(sample(t, g.step(cg)))
+                held.append(g.holding)
+                shown(forward[forward.count - 1], g)
                 progress(min(1, (t - anchor) / total))
             }
+            TrackSample.bridge(&forward, held)
         }
 
         // backward, one short chunk at a time (frames are read forward, tracked in reverse)
         var backward: [TrackSample] = []
         if anchor - t0 > 0.02 {
-            let b = method.follower(box: start, memory: memory)
+            held = []
+            var b: SubjectFollower?
             var lastBack = anchor
             var chunkEnd = anchor
             let chunk = 1.0
             while chunkEnd - t0 > 0.01 {
                 let chunkStart = max(t0, chunkEnd - chunk)
                 var frames: [(Double, CGImage)] = []
-                try await readFrames(source, from: chunkStart, to: chunkEnd, maxSide: maxSide, rate: 30,
+                // the picked frame itself too, the first time: the tracker learns the subject on it
+                let first = b == nil
+                try await readFrames(source, from: chunkStart, to: chunkEnd + (first ? 0.05 : 0), maxSide: maxSide, rate: 30,
                                      isCancelled: isCancelled) { t, cg in
-                    if t < chunkEnd - 1e-3 { frames.append((t, cg)) }
+                    if t < chunkEnd - 1e-3 { frames.append((t, cg)) } else if first, b == nil {
+                        b = method.follower(box: start, memory: memory, size: CGSize(width: cg.width, height: cg.height))
+                        _ = b?.step(cg)
+                    }
                 }
                 for (t, cg) in frames.reversed() {
                     if isCancelled() { throw CancellationError() }
-                    if crossed(t, lastBack) { b.cut(cg) }
+                    let g = b ?? method.follower(box: start, memory: memory, size: CGSize(width: cg.width, height: cg.height))
+                    b = g
+                    if crossed(t, lastBack) { g.cut(cg) }
                     lastBack = t
-                    backward.append(sample(t, b.step(cg)))
+                    backward.append(sample(t, g.step(cg)))
+                    held.append(g.holding)
+                    shown(backward[backward.count - 1], g)
                 }
                 progress(min(1, (fwdLen + anchor - chunkStart) / total))
                 chunkEnd = chunkStart
             }
+            TrackSample.bridge(&backward, held)
         }
         progress(1)
         let all = (backward + forward).sorted { $0.t < $1.t }
@@ -431,7 +455,7 @@ extension Analyzer {
     /// and `lostAt` says where to fix it. `live` gets every followed frame (time, box), for the preview to show.
     static func trackRun(file: String, from: Double, to: Double, box: CGRect, memory: Int, method: TrackMethod,
                          stopWhenLost: Bool,
-                         live: @escaping @Sendable (Double, CGRect) -> Void,
+                         live: @escaping @Sendable (Double, CGRect, TrackLook?) -> Void,
                          progress: @escaping @Sendable (Double) -> Void,
                          isCancelled: @escaping @Sendable () -> Bool) async throws -> TrackRun {
         let start = CGRect(x: box.minX, y: 1 - box.maxY, width: box.width, height: box.height)   // Vision coordinates
@@ -439,27 +463,29 @@ extension Analyzer {
             TrackSample(t: t, x: Double(r.midX), y: Double(1 - r.midY), w: Double(r.width), h: Double(r.height))
         }
         func rect(_ s: TrackSample) -> CGRect { CGRect(x: s.x - s.w / 2, y: s.y - s.h / 2, width: s.w, height: s.h) }
-        func report(_ s: TrackSample) { live(s.t, rect(s)) }
         // the subject's colors: a box that slides onto something of another color is lost, however alike it
         // looks in grey
         var colors: ColorPrint?
         var colorMiss = 0
         let total = max(abs(to - from), 0.01)
-        let f = method.follower(box: start, memory: memory)
-        var out: [TrackSample] = []
+        var follower: SubjectFollower?
+        var out: [TrackSample] = [], held: [Bool] = []
         struct Lost: Error {}
         var lostAt: Double?
         /// One frame: false = stop here, the subject is gone.
         func take(_ t: Double, _ cg: CGImage) -> Bool {
+            let f = follower ?? method.follower(box: start, memory: memory, size: CGSize(width: cg.width, height: cg.height))
+            follower = f
             let b = f.step(cg)
             if out.isEmpty {
                 out.append(sample(t, start))   // the picked frame keeps the picked box
             } else {
                 out.append(sample(t, b))
             }
-            report(out[out.count - 1])
+            held.append(f.holding)
+            live(t, rect(out[out.count - 1]), f.shown)
             progress(min(1, abs(t - from) / total))
-            if let now = ColorPrint(cg, box: rect(out[out.count - 1])) {
+            if f.watchColors, let now = ColorPrint(cg, box: rect(out[out.count - 1])) {
                 if let ref = colors {
                     let like = ref.likeness(now)
                     if like < 0.4 { colorMiss += 1 } else { colorMiss = 0 }
@@ -468,9 +494,9 @@ extension Analyzer {
                     colors = now
                 }
             }
-            // lost: Vision gave up for 8 frames in a row, or the colors were clearly not the subject's for 6
-            if stopWhenLost && (f.lostFrames >= 8 || colorMiss >= 6) {
-                let drop = min(max(f.lostFrames >= 8 ? f.lostFrames : 0, colorMiss >= 6 ? colorMiss : 0), out.count - 1)
+            // lost: not found for too long (`patience`), or the colors were clearly not the subject's for 6 frames
+            if stopWhenLost && (f.lostFrames >= f.patience || colorMiss >= 6) {
+                let drop = min(max(f.lostFrames >= f.patience ? f.lostFrames : 0, colorMiss >= 6 ? colorMiss : 0), out.count - 1)
                 lostAt = out[out.count - drop].t
                 out.removeLast(drop)
                 return false
@@ -502,6 +528,12 @@ extension Analyzer {
                 chunkEnd = chunkStart
             }
         }
+        // still not found where the clip ends: that is lost too
+        if stopWhenLost, lostAt == nil, let f = follower, f.lostFrames >= 8, out.count > f.lostFrames {
+            lostAt = out[out.count - f.lostFrames].t
+            out.removeLast(f.lostFrames)
+        }
+        TrackSample.bridge(&out, held)
         progress(1)
         return TrackRun(samples: out.sorted { $0.t < $1.t }, lostAt: lostAt)
     }
@@ -1024,7 +1056,9 @@ final class PatchFollower {
 extension Analyzer {
     /// Follows the patch in `box` (normalized, top-left origin, picked at source time `anchor`): where its middle
     /// goes, how it turns and how it grows, forward to t1 and backward to t0 (an overlay sticks to it).
+    /// `live` gets every followed frame, for the preview to show.
     static func pin(file: String, from t0: Double, to t1: Double, anchor: Double, box: CGRect,
+                    live: @escaping @Sendable (Double, TrackLook) -> Void = { _, _ in },
                     progress: @escaping @Sendable (Double) -> Void,
                     isCancelled: @escaping @Sendable () -> Bool) async throws -> [PinSample] {
         let total = max(t1 - t0, 0.01)
@@ -1032,25 +1066,30 @@ extension Analyzer {
         let maxSide: CGFloat = 640
 
         // forward (its first frame is the picked one)
-        var forward: [PinSample] = []
-        var follower: PatchFollower?
+        var forward: [PinSample] = [], held: [Bool] = []
+        var follower: SmartFollower?
         try await readFrames(file: file, from: anchor, to: max(t1, anchor + 0.05), maxSide: maxSide, rate: 30,
                              isCancelled: isCancelled) { t, cg in
             if follower == nil {
-                follower = PatchFollower(box: box, size: CGSize(width: cg.width, height: cg.height))
+                follower = SmartFollower(box: box, size: CGSize(width: cg.width, height: cg.height))
             }
             guard let f = follower else { return }
             if !forward.isEmpty && t > t1 + 1e-3 { return }
             f.step(cg)
-            forward.append(f.sample(t))
+            forward.append(f.pin(t))
+            held.append(f.holding)
+            live(t, f.look)
             progress(min(1, (t - anchor) / total))
         }
+
+        PinSample.bridge(&forward, held)
 
         // backward, one short chunk at a time (frames are read forward, followed in reverse),
         // starting again from the picked frame
         var backward: [PinSample] = []
         if anchor - t0 > 0.02 {
-            var back: PatchFollower?
+            held = []
+            var back: SmartFollower?
             var chunkEnd = anchor
             let chunk = 1.0
             var first = true
@@ -1065,7 +1104,7 @@ extension Analyzer {
                 if first {
                     first = false
                     guard let s = seed ?? frames.last?.1 else { break }
-                    let b = PatchFollower(box: box, size: CGSize(width: s.width, height: s.height))
+                    let b = SmartFollower(box: box, size: CGSize(width: s.width, height: s.height))
                     b.step(s)
                     back = b
                 }
@@ -1073,15 +1112,117 @@ extension Analyzer {
                 for (t, cg) in frames.reversed() {
                     if isCancelled() { throw CancellationError() }
                     b.step(cg)
-                    backward.append(b.sample(t))
+                    backward.append(b.pin(t))
+                    held.append(b.holding)
+                    live(t, b.look)
                 }
                 progress(min(1, (fwdLen + anchor - chunkStart) / total))
                 chunkEnd = chunkStart
             }
+            PinSample.bridge(&backward, held)
         }
         progress(1)
         let all = (backward + forward).sorted { $0.t < $1.t }
         guard all.count > 1 else { throw CompositionBuilder.err("Could not follow that point.") }
         return all
+    }
+}
+
+// MARK: What the tracker would hold on to
+
+/// What the tracker sees in a picked box, before it starts (iOS 1.6 06).
+struct TrackProbe: Equatable {
+    /// The parts of a face the points sit on.
+    enum Part: String { case eyes, brows, nose, mouth, beard, hair }
+    var look: TrackLook
+    /// Spots too weak to rely on (`TrackLook.Spot.id`).
+    var weak: Set<Int>
+    /// Firm corners in the box.
+    var firm: Int
+    /// For a face: where most of its points are, most first.
+    var parts: [Part]
+
+    /// Nothing to hold on to: smooth, and nothing that stands out as a whole either.
+    var smooth: Bool { look.kind == .surface && firm < SmartFollower.enough }
+}
+
+extension Analyzer {
+    /// The tracker's first look at `box` (normalized, top-left origin), on the very frame it will start from.
+    static func probe(_ source: Source, at t: Double, box: CGRect) async throws -> TrackProbe {
+        probe(try await frame(source, at: t, maxSide: 640), box: box)
+    }
+
+    static func probe(_ cg: CGImage, box: CGRect) -> TrackProbe {
+        let f = SmartFollower(box: box, size: CGSize(width: cg.width, height: cg.height))
+        f.step(cg)
+        let look = f.look
+        return TrackProbe(look: look, weak: f.weak, firm: f.firm, parts: look.kind == .face ? parts(cg, look) : [])
+    }
+
+    private static func parts(_ cg: CGImage, _ look: TrackLook) -> [TrackProbe.Part] {
+        let r = VNDetectFaceLandmarksRequest()
+        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([r])
+        let c = look.center
+        func far(_ f: VNFaceObservation) -> CGFloat { hypot(f.boundingBox.midX - c.x, 1 - f.boundingBox.midY - c.y) }
+        guard let f = (r.results ?? []).min(by: { far($0) < far($1) }), let l = f.landmarks else { return [] }
+        let b = f.boundingBox
+        // in face heights, so near and far faces are alike
+        let aspect = CGFloat(cg.width) / CGFloat(cg.height)
+        func points(_ g: VNFaceLandmarkRegion2D?) -> [CGPoint] {
+            (g?.normalizedPoints ?? []).map { CGPoint(x: b.minX + $0.x * b.width, y: 1 - b.minY - $0.y * b.height) }
+        }
+        let groups: [(TrackProbe.Part, [CGPoint])] = [
+            (.eyes, points(l.leftEye) + points(l.rightEye)), (.brows, points(l.leftEyebrow) + points(l.rightEyebrow)),
+            (.nose, points(l.nose)), (.mouth, points(l.outerLips)),
+        ]
+        let lips = groups[3].1.map(\.y).min() ?? 1, brow = groups[1].1.map(\.y).min() ?? 0
+        var n: [TrackProbe.Part: Int] = [:]
+        for s in look.spots {
+            var best: (TrackProbe.Part?, CGFloat) = (nil, 0.09)
+            for (part, all) in groups {
+                for p in all {
+                    let d = hypot((p.x - s.x) * aspect, p.y - s.y) / max(b.height, 0.01)
+                    if d < best.1 { best = (part, d) }
+                }
+            }
+            if let p = best.0 { n[p, default: 0] += 1 } else if s.y > lips { n[.beard, default: 0] += 1 } else if s.y < brow { n[.hair, default: 0] += 1 }
+        }
+        return n.filter { $0.value > 1 }.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }.map(\.key)
+    }
+}
+
+// MARK: Frames it was covered on
+
+/// Goes straight from the last sure place to the next one over frames where the subject was covered (`held`), so
+/// nothing stands still and then jumps. At either end there is nothing to go to: those stay.
+private func bridged<S>(_ all: inout [S], _ held: [Bool], time: (S) -> Double, mix: (S, S, S, Double) -> S) {
+    var k = 0
+    let n = min(all.count, held.count)
+    while k < n {
+        guard held[k] else { k += 1; continue }
+        var e = k
+        while e < n, held[e] { e += 1 }
+        if k > 0, e < n {
+            let a = all[k - 1], b = all[e]
+            let len = time(b) - time(a)
+            if abs(len) > 1e-6 { for i in k..<e { all[i] = mix(all[i], a, b, (time(all[i]) - time(a)) / len) } }
+        }
+        k = e
+    }
+}
+
+extension TrackSample {
+    static func bridge(_ all: inout [TrackSample], _ held: [Bool]) {
+        bridged(&all, held, time: \.t) { s, a, b, u in
+            TrackSample(t: s.t, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: a.w + (b.w - a.w) * u, h: a.h + (b.h - a.h) * u)
+        }
+    }
+}
+
+extension PinSample {
+    static func bridge(_ all: inout [PinSample], _ held: [Bool]) {
+        bridged(&all, held, time: \.t) { s, a, b, u in
+            PinSample(t: s.t, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, a: a.a + (b.a - a.a) * u, z: a.z + (b.z - a.z) * u)
+        }
     }
 }

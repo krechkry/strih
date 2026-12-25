@@ -1116,6 +1116,7 @@ struct TrackSheet: View {
             .buttonStyle(.plain)
             .foregroundStyle(.white)
             if let tr = model.editedTracking {
+                TrackResult(model: model)
                 Text("Follow").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 HStack(spacing: 8) {
                     ForEach(FollowMode.allCases, id: \.self) { m in
@@ -1187,6 +1188,7 @@ struct OverlayTrackSheet: View {
         PanelStack(spacing: 18, span: 1) {
             Text("Track").font(.title3.weight(.heavy))
             if let i = model.selectedOverlayIndex, let pin = model.project.overlays[i].pin {
+                TrackResult(model: model)
                 Text("Follow").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 HStack(spacing: 8) {
                     chip("Position", on: pin.position) { model.setPinFollows(position: !pin.position) }

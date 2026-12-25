@@ -66,8 +66,6 @@ struct PreviewArea: View {
                         layer(canvas) { selectionBox(canvas) }
                         layer(canvas) { stackBox(canvas) }
                         layer(canvas) { overlayBox(canvas) }
-                        layer(canvas) { trackedBox(canvas) }
-                        layer(canvas) { pinnedPoint(canvas) }
                         layer(canvas) { frameGuides(canvas) }
                         layer(canvas) { safeZoneLayer(canvas) }
                         layer(canvas) { captionBox(canvas) }
@@ -182,9 +180,19 @@ struct PreviewArea: View {
             layer(canvas) { anchorCross(canvas) }
         }
         if model.autoZoomPanelOpen && !model.isPlaying && model.analysis == nil { autoZoomLayer(canvas) }
+        if (model.trackPanelOpen || model.pinPanelOpen) && !model.isPlaying && model.analysis == nil && !model.trackPick
+            && model.live == nil && model.trimView == nil {
+            // the Track panel: the path around the playhead, and the points on this frame
+            layer(canvas) {
+                PlayheadReader(clock: model.clock) { _ in
+                    if let s = model.trackPanelScene(canvas) { TrackMarks(scene: s.scene, map: s.map) }
+                }
+            }
+            .allowsHitTesting(false)
+        }
         if let a = model.analysis {
             layer(canvas) {
-                if let b = model.trackLiveBox { trackingLive(a, box: b) } else { analysisOverlay(a) }
+                if model.trackingLive { trackingLive(a, canvas) } else { analysisOverlay(a) }
             }
             .helperAnchor(HelperAnchor.editorWorking)
         }
@@ -779,43 +787,6 @@ struct PreviewArea: View {
             .concatenating(t.onCanvas(bw, bh, canvas: canvas))
     }
 
-    /// The tracked subject, shown while the clip is selected and paused.
-    /// The point a pinned overlay follows, while its Track panel is open and paused.
-    @ViewBuilder
-    private func pinnedPoint(_ canvas: CGSize) -> some View {
-        if model.pinPanelOpen, !model.isPlaying, !model.trackPick, let i = model.selectedOverlayIndex,
-           model.project.overlays[i].pin != nil, let path = OverlayStore.shared.pinPath(model.project.overlays[i].id),
-           let first = path.t.first, let last = path.t.last,
-           model.currentTime >= first - 0.01, model.currentTime <= last + 0.01 {
-            let p = path.at(model.currentTime)
-            let x = canvas.width * CGFloat(0.5 + p.x)
-            let y = canvas.height * CGFloat(0.5 + p.y)
-            ZStack {
-                Circle().stroke(Theme.accent, lineWidth: 2).frame(width: 22, height: 22)
-                Circle().fill(Theme.accent).frame(width: 5, height: 5)
-            }
-            .position(x: x, y: y)
-            .allowsHitTesting(false)
-        }
-    }
-
-    @ViewBuilder
-    private func trackedBox(_ canvas: CGSize) -> some View {
-        if model.trackPanelOpen, let i = model.selectedIndex, !model.isPlaying, model.trimView == nil, model.live == nil, !model.trackPick,
-           let tr = model.project.clips[i].tracking, model.playheadInSelected,
-           let b = tr.box(at: model.sourceTime(i)) {
-            let m = model.sourceToCanvas(i, canvas: canvas)
-            Path { p in
-                let r = CGRect(x: b.x - b.w / 2, y: b.y - b.h / 2, width: b.w, height: b.h)
-                p.addLines([CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY),
-                            CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)].map { $0.applying(m) })
-                p.closeSubpath()
-            }
-            .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-            .allowsHitTesting(false)
-        }
-    }
-
     // MARK: Picking the subject to track
 
 
@@ -827,6 +798,10 @@ struct PreviewArea: View {
                 .overlay(Theme.accent.opacity(model.pickPhase == .select ? 0.12 : 0))
                 .contentShape(Rectangle())
                 .gesture(pickGesture(canvas))
+            if model.pickPhase == .adjust, let p = model.trackProbe, let map = model.pickMap(canvas) {
+                // what it will hold on to
+                TrackMarks(scene: TrackScene(look: p.look, weak: p.weak, picking: true), map: map)
+            }
             if let r = model.pickRect, r.width > 2 {
                 pickBox(r)
             } else if model.pickPhase == .select {
@@ -932,6 +907,8 @@ struct PreviewArea: View {
                         n = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
                     }
                     model.pickRect = n
+                    // the box is moving: what was in it says nothing about where it is now
+                    if model.trackProbe != nil { model.trackProbe = nil }
                 }
             }
             .onEnded { v in
@@ -943,11 +920,13 @@ struct PreviewArea: View {
                         r = CGRect(x: v.location.x - 10, y: v.location.y - 10, width: 20, height: 20)
                     }
                     model.pickRect = r
-                    model.detectSubject(rough: r, canvas: canvas) { found in model.pickRect = found }
+                    model.detectSubject(rough: r, canvas: canvas) { found in model.pickRect = found; model.probePick() }
                 case .adjust:
                     // a fresh rough box drawn while adjusting: find the subject again
                     if case .draw? = grab, let r = model.pickRect, r.width > 14, r.height > 14 {
-                        model.detectSubject(rough: r, canvas: canvas) { found in model.pickRect = found }
+                        model.detectSubject(rough: r, canvas: canvas) { found in model.pickRect = found; model.probePick() }
+                    } else {
+                        model.probePick()
                     }
                 case .detecting:
                     break
@@ -1755,18 +1734,24 @@ struct PreviewArea: View {
         .allowsHitTesting(false)
     }
 
-    /// Tracking: the frame being followed shows with its box, the progress sits small at the bottom.
-    private func trackingLive(_ a: AnalysisState, box b: CGRect) -> some View {
-        ZStack(alignment: .bottom) {
-            Rectangle()
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.5, dash: [8, 5]))
-                .background(Theme.accent.opacity(0.1))
-                .frame(width: b.width, height: b.height)
-                .position(x: b.midX, y: b.midY)
-                .allowsHitTesting(false)
+    /// Tracking: the frame being followed shows with what the tracker has on it, the progress sits small at the bottom.
+    private func trackingLive(_ a: AnalysisState, _ canvas: CGSize) -> some View {
+        let sure = model.trackLiveLook?.sure ?? true
+        let covered = model.trackLiveLook.map { !$0.sure && $0.used == 0 && !$0.boxOnly } ?? false
+        return ZStack(alignment: .bottom) {
+            Color.clear   // the progress sits at the bottom from the start
+            if let scene = model.trackLiveScene, let live = model.trackLiveTrace, let map = model.trackMap(live.target, canvas) {
+                TrackMarks(scene: scene, map: map)
+            }
             HStack(spacing: 12) {
-                Text(loc(a.title) + " \(Int(a.progress * 100)) %").font(.subheadline.weight(.bold).monospacedDigit())
-                ProgressView(value: a.progress).tint(Theme.accent).frame(width: 90)
+                if !sure {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(TrackMarks.unsure)
+                }
+                Text(verbatim: (sure ? loc(a.title) : loc(covered ? "Covered, looking for it" : "Not sure")) + " \(Int(a.progress * 100)) %")
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                ProgressView(value: a.progress).tint(sure ? Theme.accent : TrackMarks.unsure).frame(width: sure ? 90 : 50)
                 Button { model.cancelAnalysis() } label: {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
                         .frame(width: 28, height: 28)

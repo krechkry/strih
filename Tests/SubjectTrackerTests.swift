@@ -51,13 +51,13 @@ final class SubjectTrackerTests: XCTestCase {
         XCTAssertEqual(TrackMemory.frames, 200)
     }
 
-    func testMethodIsRememberedAndFastByDefault() {
+    func testItDecidesByItselfWhateverIsStored() {
         UserDefaults.standard.removeObject(forKey: TrackMethod.key)
-        XCTAssertEqual(TrackMethod.current, .fast)
-        // Apple's tracker only for now, whatever is stored
+        XCTAssertEqual(TrackMethod.current, .smart)
         UserDefaults.standard.set("precise", forKey: TrackMethod.key)
-        XCTAssertEqual(TrackMethod.current, .fast)
-        XCTAssertTrue(TrackMethod.precise.follower(box: CGRect(x: 0.4, y: 0.4, width: 0.2, height: 0.2), memory: 50) is PlanarFollower)
+        XCTAssertEqual(TrackMethod.current, .smart)
+        XCTAssertTrue(TrackMethod.precise.follower(box: CGRect(x: 0.4, y: 0.4, width: 0.2, height: 0.2), memory: 50,
+                                                        size: CGSize(width: 320, height: 240)) is PlanarFollower)
         UserDefaults.standard.removeObject(forKey: TrackMethod.key)
     }
 

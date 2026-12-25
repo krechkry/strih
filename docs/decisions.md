@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: Tracking ukazuje, co dělá, a sám si vybírá (iOS 1.6 06)
+- **Vzhled A, body a stopy** (Krystof ze tří návrhů, další byly lupa a síť). Kreslí se jen to, co tracker použil. Střed oblasti nemá značku, protože to není sledovaný bod.
+- **Jeden tracker pro všechno místo dvou.** Podle toho, co je v rámečku, jede podle bodů, nebo podle rámečku z Vision. Tabulka, jak vybírá, a všechna čísla: [tracking.md](tracking.md).
+- **Celá postava jede podle rámečku i u vrstev.** Body u chodícího člověka zůstávaly na pozadí (61 % mimo, rámeček 3 %). Cena: na postavě, která skoro stojí, je vrstva o něco méně přesná a netočí se s ní.
+- **Ruční přepínač Auto / Objekt / Body není,** měření neukázalo, že je potřeba.
+- **Ztracený objekt se napřed hledá 45 snímků,** teprve pak appka chce opravu. Snímky pod zakrytím se doplní rovně.
+- **Formát projektu se nemění** a nic se nepřepočítává. Body a nejistá místa si appka pamatuje jen do vypnutí.
+- Bez nového modelu, vše jsou nástroje Applu v telefonu a vlastní výpočet.
+
 ## 2026-12-25: 1.5.2 a opravy z Macu ve `v1.6` (iOS 1.6 01)
 - Celá `v1.5` (1.5.2, jak šla k Applu, opravy 40 až 48) je sloučená do `v1.6`. V každém konfliktu zůstaly opravy obou stran.
 - **Zvuk se čte na jednom místě:** hotový soubor s efekty (Audio FX) nebo vyčištěnou řečí, když jde otevřít, jinak původní zvuk. Sdílené stopy z 1.5.2 platí i pro zvuky s efekty, dozvuk má dál vlastní stopy. Hledání poškozených souborů zkouší i hotové zvuky s efekty, vadný se smaže a vyrobí znovu.

@@ -37,6 +37,9 @@ NEW IN 1.6
 - Remove silence keeps every word in the captions, also one that starts a little before its sound.
 - One-row captions no longer put the end of a sentence and the start of the next one together.
 - New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
+- Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
+- Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
+- The Track panel shows your clip with the uncertain places marked. Tap one to check it. Projects you have already tracked stay as they are.
 
 CS
 NOVINKY V 1.6
@@ -69,6 +72,9 @@ NOVINKY V 1.6
 - Odstranit ticho nechá v titulcích každé slovo, i to, které začíná kousek před svým zvukem.
 - Titulky na jeden řádek už nespojí konec věty se začátkem další.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
+- Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
+- Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
+- Panel Tracking ukáže klip s vyznačenými nejistými místy. Ťukni na ně a zkontroluj je. Co už máš otrackované, zůstane, jak je.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

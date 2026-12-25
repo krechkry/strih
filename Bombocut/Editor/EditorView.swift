@@ -122,7 +122,7 @@ struct EditorView: View {
         case .adjust: return 470
         case .captions: return 420
         case .stabilize: return 440
-        case .track: return 360
+        case .track: return model.trackResult == nil ? 360 : 500
         case .overlay: return 430
         case .mask: return 540
         case .chromaKey: return 470
@@ -137,7 +137,7 @@ struct EditorView: View {
         case .autoZoom: return 470
         case .crop: return 500
         case .filters: return 500
-        case .overlayTrack: return 330
+        case .overlayTrack: return model.trackResult == nil ? 330 : 470
         case .silence: return 600
         case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
@@ -450,7 +450,11 @@ struct EditorView: View {
     private func clipHandlers<V: View>(_ v: V) -> some View {
         v
         .onChange(of: model.trackPick) { _, on in
-            if on { sheet = .trackPick } else if sheet == .trackPick { sheet = nil }
+            if on { sheet = .trackPick } else if sheet == .trackPick, !model.trackingLive { sheet = nil }
+        }
+        // while it tracks, the picking panel stays and shows how it goes
+        .onChange(of: model.trackingLive) { _, on in
+            if !on, sheet == .trackPick, !model.trackPick { sheet = nil }
         }
         .onChange(of: model.selectedStackID) { _, id in stackDeselected(id) }
         .onChange(of: model.openTransitionPanel) { _, open in
@@ -508,6 +512,8 @@ struct EditorView: View {
         model.autoZoomPanelOpen = s == .autoZoom
         model.audioFXPanelOpen = s == .audioFX
         model.transformPanelOpen = s == .crop
+        // closed while it tracks: the X there is Cancel
+        if s == nil, model.trackingLive, model.analysis != nil { model.cancelAnalysis() }
         // the picking panel swiped away: picking ends
         if s != .trackPick && model.trackPick { model.cancelTrackPick() }
         if s != .mask && model.maskPaint { model.finishPaint() }
@@ -2430,11 +2436,21 @@ private struct TrackPickPanel: View {
     private var choosing: Bool { trackMethodsShown && model.pickPhase == .adjust && model.pinPickOverlay == nil }
 
     var body: some View {
+        if model.trackingLive { TrackLivePanel(model: model) } else if model.trackPick { picking } else { Color.clear }
+    }
+
+    private var picking: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(loc(model.pickHint))
-                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            if model.trackFix == nil, model.pickPhase == .adjust, let p = model.trackProbe {
+                // what the box has in it for the tracker
+                TrackKindRow(look: p.look, probe: p)
+                TrackLegend(look: p.look, picking: true)
+            } else {
+                Text(loc(model.pickHint))
+                    .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if choosing && trackMethodsShown { methodSection.helperAnchor(HelperAnchor.panelTrackMethod) }
             Spacer(minLength: 0)
             HStack(spacing: 10) {

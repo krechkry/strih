@@ -2,6 +2,286 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Object: face": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekt: obličej"
+          }
+        }
+      }
+    },
+    "Object: person or animal": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekt: postava nebo zvíře"
+          }
+        }
+      }
+    },
+    "Object: a thing that stands out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekt: věc, která vyčnívá"
+          }
+        }
+      }
+    },
+    "Points: a spot in the picture": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body: místo v obraze"
+          }
+        }
+      }
+    },
+    "Smooth spot, nothing to hold on to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hladké místo, není se čeho chytit"
+          }
+        }
+      }
+    },
+    "Firm points: %lld. Make the box bigger or pick an edge.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pevné body: %lld. Zvětši rámeček nebo vyber hranu."
+          }
+        }
+      }
+    },
+    "It bends and walks, so a box follows it, not points": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hýbe se a ohýbá, proto ho sleduje rámeček, ne body"
+          }
+        }
+      }
+    },
+    "Too smooth for points, so a box follows it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na body je moc hladké, proto ho sleduje rámeček"
+          }
+        }
+      }
+    },
+    "Holds on to: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drží se: %@"
+          }
+        }
+      }
+    },
+    "No clear object here, so it goes by the points": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekt tu není jasný, jedu podle bodů"
+          }
+        }
+      }
+    },
+    "The points are only on it, not on the background": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body jsou jen na něm, ne na pozadí"
+          }
+        }
+      }
+    },
+    "eyes": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oči"
+          }
+        }
+      }
+    },
+    "eyebrows": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "obočí"
+          }
+        }
+      }
+    },
+    "nose": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nos"
+          }
+        }
+      }
+    },
+    "mouth": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ústa"
+          }
+        }
+      }
+    },
+    "chin": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brada"
+          }
+        }
+      }
+    },
+    "hairline": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "linie vlasů"
+          }
+        }
+      }
+    },
+    "holds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "drží"
+          }
+        }
+      }
+    },
+    "weak": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slabý"
+          }
+        }
+      }
+    },
+    "let go": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zahozený"
+          }
+        }
+      }
+    },
+    "where it went": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kudy bod šel"
+          }
+        }
+      }
+    },
+    "points hold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bodů drží"
+          }
+        }
+      }
+    },
+    "Box only": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen rámeček"
+          }
+        }
+      }
+    },
+    "no points here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tady bez bodů"
+          }
+        }
+      }
+    },
+    "It held all the way": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drželo celou dobu"
+          }
+        }
+      }
+    },
+    "Uncertain places: %lld. Tap them to check.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejistá místa: %lld. Ťukni na ně a zkontroluj."
+          }
+        }
+      }
+    },
+    "Covered, looking for it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakryté, hledám"
+          }
+        }
+      }
+    },
+    "Not sure": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejisté"
+          }
+        }
+      }
+    },
     "The GIF at %@ is damaged, so it's left out. Add it again.": {
       "localizations": {
         "cs": {

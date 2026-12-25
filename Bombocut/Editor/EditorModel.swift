@@ -3002,11 +3002,19 @@ final class EditorModel: ObservableObject {
     /// Tracking stopped where it lost the subject: the box is fixed on that frame (stepping frame by frame if
     /// needed), then Continue tracks on from there the way it was going. Other places it was lost come after.
     @Published var trackFix: TrackFix?
-    /// While tracking: the box on the frame being followed (preview canvas points), the preview shows that frame.
-    @Published var trackLiveBox: CGRect?
-    private var lastLive = Date.distantPast
+    /// While tracking: what the tracker has on the frame being followed, the preview shows that frame (TrackView).
+    @Published var trackLiveLook: TrackLook?
+    @Published var trackLiveTrace: LiveTrack?
+    @Published var trackingLive = false
+    var lastLive = Date.distantPast
+    /// Finished trackings by clip, Stack or overlay, while the app runs.
+    var trackTraces: [UUID: TrackTrace] = [:]
+    var trackProbes: [UUID: TrackProbe] = [:]
+    /// What the tracker would hold on to in the picked box.
+    @Published var trackProbe: TrackProbe?
+    var probeTask: Task<Void, Never>?
     /// The player's size while picking. When it changes (the panel grows once a subject is picked and the video
-    /// gets smaller), the picked box and the live box scale with it, so they stay on the subject.
+    /// gets smaller), the picked box scales with it, so it stays on the subject.
     var pickCanvas: CGSize = .zero {
         didSet {
             guard oldValue.width > 0, oldValue.height > 0, pickCanvas.width > 0, pickCanvas != oldValue else { return }
@@ -3015,7 +3023,6 @@ final class EditorModel: ObservableObject {
                 CGRect(x: r.minX * kx, y: r.minY * ky, width: r.width * kx, height: r.height * ky)
             }
             if let r = pickRect { pickRect = scaled(r) }
-            if let r = trackLiveBox { trackLiveBox = scaled(r) }
         }
     }
 
@@ -3073,6 +3080,8 @@ final class EditorModel: ObservableObject {
         pinPickOverlay = nil
         if OverlayStore.shared.hidden != nil { OverlayStore.shared.hidden = nil; refreshFrame() }
         detectTask?.cancel()
+        probeTask?.cancel()
+        trackProbe = nil
         trackPick = false
         pickPhase = .select
     }
@@ -3246,7 +3255,7 @@ final class EditorModel: ObservableObject {
         let file = c.mediaFile
         let lo = c.inPoint, hi = c.outPoint
         analysis = AnalysisState(title: "Tracking", progress: 0)
-        trackLiveBox = nil
+        beginTrackLive(.clip(id), owner: id, file: file, range: lo...max(hi, lo), at: anchor, fresh: fresh)
         analysisTask = Task {
             let flag = CancelFlag()
             // the way not tracked yet has started: the progress and Cancel are its own now
@@ -3265,7 +3274,9 @@ final class EditorModel: ObservableObject {
                         let run = try await Task.detached(priority: .userInitiated) {
                             try await Analyzer.trackRun(file: file, from: anchor, to: fwd ? hi : lo, box: box, memory: memory,
                                                         method: method, stopWhenLost: true,
-                                                        live: { t, b in Task { @MainActor in self.trackLive(clip: id, source: t, box: b) } },
+                                                        live: { t, _, look in
+                                                            if let look { Task { @MainActor in self.trackLive(t, look) } }
+                                                        },
                                                         progress: { f in
                                                             Task { @MainActor in self.analysis?.progress = (Double(k) + f) * share }
                                                         },
@@ -3298,7 +3309,7 @@ final class EditorModel: ObservableObject {
                     let lost = runs.compactMap { r in r.1.lostAt.map { TrackFix.Lost(t: $0, forward: r.0) } } + skipped + pending
                     analysis = nil
                     analysisTask = nil
-                    trackLiveBox = nil
+                    defer { if !handedOn { endTrackLive() } }
                     if let first = lost.first, let start = first.box {
                         // nothing to fix: the way not tracked yet, from where it was picked
                         handedOn = true
@@ -3307,6 +3318,8 @@ final class EditorModel: ObservableObject {
                         return
                     }
                     if let first = lost.first {
+                        // past the lost frame it followed nothing: that part of the trace says nothing
+                        trackTraces[id]?.forget(first.forward ? first.t...max(hi, first.t) : min(lo, first.t)...first.t)
                         fixTracking(clip: id, at: first, rest: Array(lost.dropFirst()), settings: settings)
                     } else {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -3314,24 +3327,15 @@ final class EditorModel: ObservableObject {
                     }
                     return
                 } catch {
+                    trackLiveFailed()
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
                 }
             } onCancel: { flag.set() }
             guard !handedOn else { return }
             analysis = nil
             analysisTask = nil
-            trackLiveBox = nil
+            endTrackLive()
         }
-    }
-
-    /// While tracking: the preview goes to the frame being followed and shows its box (a dozen times a second).
-    private func trackLive(clip id: UUID, source t: Double, box: CGRect) {
-        guard analysis != nil, Date().timeIntervalSince(lastLive) > 0.08,
-              let i = project.clips.firstIndex(where: { $0.id == id }) else { return }
-        lastLive = Date()
-        let c = project.clips[i]
-        scrubFrame(to: project.clipStarts[i] + c.retime.local(atSource: t))
-        if pickCanvas.width > 0 { trackLiveBox = sourceRectToCanvas(box, clip: i, canvas: pickCanvas) }
     }
 
     /// The tracker lost the subject at `at`: the playhead goes there with the last good box to fix.
@@ -3362,6 +3366,7 @@ final class EditorModel: ObservableObject {
             tr.samples = (tr.samples.filter { abs($0.t - t) > 0.5 / 30 } + [manual]).sorted { $0.t < $1.t }
             p.clips[i].tracking = tr
         }
+        trackTraces[fix.clipID]?.forget((t - 0.5 / 30)...(t + 0.5 / 30))
         let c = project.clips[i]
         let next = min(max(currentTime + Double(by) / Self.fps, project.clipStarts[i]), project.clipStarts[i] + c.duration - 0.001)
         scrub(to: onFrame(next))
@@ -3398,7 +3403,6 @@ final class EditorModel: ObservableObject {
         trackPick = false
         pickPhase = .select
         pinPickOverlay = nil
-        OverlayStore.shared.hidden = nil
         let o = project.overlays[oi]
         let c = project.clips[i]
         let cs = project.clipStarts[i]
@@ -3411,15 +3415,20 @@ final class EditorModel: ObservableObject {
         let keep = o.pin
         let pickTime = currentTime
         analysis = AnalysisState(title: "Tracking", progress: 0)
+        beginTrackLive(.clip(c.id), owner: oid, file: c.mediaFile, range: t0...t1, at: anchor, fresh: true)
         analysisTask = Task {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
                     let samples = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.pin(file: c.mediaFile, from: t0, to: t1, anchor: anchor, box: box, progress: { f in
+                        try await Analyzer.pin(file: c.mediaFile, from: t0, to: t1, anchor: anchor, box: box, live: { t, look in
+                            Task { @MainActor in self.trackLive(t, look) }
+                        }, progress: { f in
                             Task { @MainActor in self.analysis?.progress = f }
                         }, isCancelled: { flag.isSet })
                     }.value
+                    // back on the picked frame, the overlay in sight again
+                    pinTrackEnded(at: pickTime)
                     guard let j = project.overlays.firstIndex(where: { $0.id == oid }) else { return }
                     var pin = OverlayPin(media: c.mediaFile, ref: anchor, samples: samples, box: box.size)
                     if let keep { pin.position = keep.position; pin.rotation = keep.rotation; pin.scale = keep.scale }
@@ -3434,12 +3443,23 @@ final class EditorModel: ObservableObject {
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     requestedPanel = .overlayTrack
                 } catch {
+                    pinTrackEnded(at: pickTime)
+                    trackLiveFailed()
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
                 }
             } onCancel: { flag.set() }
             analysis = nil
             analysisTask = nil
+            endTrackLive()
         }
+    }
+
+    /// The overlay was hidden while its point was followed, so the points could be seen.
+    private func pinTrackEnded(at t: Double) {
+        guard OverlayStore.shared.hidden != nil else { return }
+        OverlayStore.shared.hidden = nil
+        scrub(to: t)
+        refreshFrame()
     }
 
     /// Gaps already tracked (or tried) for pinned overlays, so an edit never asks twice for the same part.

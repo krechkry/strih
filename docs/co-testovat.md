@@ -30,6 +30,11 @@ TIMELINE ZAČÍNÁ A KONČÍ ČÍMKOLIV
 - Rychle přitáhni text na začátek: nic se nesmí posunout.
 - Exportuj video, které začíná titulem a končí GIFem.
 
+TRACKING
+- Orámuj obličej: vidíš body a čeho se drží? Pak věc, celou postavu a hladkou zeď.
+- Ruka přes obličej, otočení do profilu, tma. Najde ho zase? Jak dlouho to trvá?
+- V panelu ťukni na šrafované místo. Text přilepený na logo, Cenzura oblasti.
+
 DALŠÍ
 - Seskupit dvě věci: klip a text, dva GIFy.
 - Křížek jen zavře, fajfka znamená, že změny platí.
@@ -64,6 +69,9 @@ ADJUST ON LOG FOOTAGE
 START AND END WITH ANYTHING
 - Drag a text before the first clip and a GIF past the last one, then back.
 - Empty project on Home: start with a text. Export a video that starts with a title.
+
+TRACKING
+- Box a face, a thing, a whole person, a wall. Hand over the face, dark shot, text on a logo.
 
 ALSO
 - Stack any two things. A cross only closes, a check means your changes hold.
