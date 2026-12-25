@@ -45,7 +45,7 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Závěrečná karta hraje vlastní hlasitostí (Mac 2.0 15, 2026-12-24): samostatný commit na `mac-native` (`CompositionBuilder`), do `v1.5` a `v1.6` ještě nepřenesený
 - [x] Zvuk jako na iPhonu (Mac 2.0 15, 2026-12-24), pro build 6: Nahrát hlas, BPM a Beaty, Audio FX, Knihovna zvuků s kategoriemi, Vylepšit hlas, rychlost a pozpátku u zvuku, Auto mix s opravou, co slyšel. Popis: [docs/mac-native.md](mac-native.md), část Zvuk
 - [ ] Nahrát hlas vyzkoušet se skutečným mikrofonem: otázka systému na povolení, jestli nahrávka sedí na obraz, sluchátka a Bluetooth, odpojení mikrofonu uprostřed
-- [ ] Odstranit ticho: Sloučit do Stacku, až budou na Macu skupiny
+- [x] Odstranit ticho: přepínač Sloučit do skupiny na Macu (Mac 2.0 13, 2026-12-25), pro build 6
 - [ ] Auto mix (společné s iPhonem): klip, ve kterém je skoro ticho (asi minus 60 LUFS), se bere jako atmosféra a zesílí se tak, že všechno ostatní jde o desítky dB dolů. V exportu to srovná cílová hlasitost, v náhledu je video tiché (našel Mac 2.0 15)
 - [ ] Editor klíčových snímků s grafem (jako v Blenderu) a předělání vyhlazení pohybu: Krystof řekl "zatím to nech být", nestavět, dokud o to nepožádá
 - [x] Ucelenější okno (Mac 2.0 03, 2026-12-24): lišta ikon jako na iPhonu, menu podle skupin, Najít funkci, vlastní klávesy a načtení z DaVinci, řazení a filtr záběrů, okno přes celou plochu, nástroje z iPhonu (zmrazit, duplikovat, pozpátku, ořez, Chroma Key, maska, klíčové snímky, křivka rychlosti, motion blur, odstranit ticho, Slip, vrstva úprav, GIFy). Pravidla jsou v [docs/mac-native.md](mac-native.md), část Okno.
@@ -54,7 +54,7 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Okno po buildu 2 (Mac 2.0 03, 2026-12-24), pro build 4: pravý panel se záložkami a jen s tím, co na klipu je, Prolnutí pro každý klip, zpět a znovu u Play, In a Out jako závorky, přepínače v liště se jménem. Popis: [docs/mac-native.md](mac-native.md), Okno
 - [ ] Build 3 nebo 4 vyzkoušet na MacBooku: otevřít projekt, který byl v buildu 2 černý. Kdyby povolení chybělo, stačí tlačítko Povolit složku v proužku nahoře.
 - [ ] Vyzkoušet se skutečným externím diskem: vytáhnout za přehrávání, připojit zpátky (zatím jen s obrazem disku)
-- [ ] Další nástroje z iPhonu do okna, podle užitku: voiceover, BPM, skupiny, sledování
+- [ ] Další nástroje z iPhonu do okna, podle užitku: sledování (nahrání hlasu, BPM a skupiny už jsou)
 - [x] Titulky na jeden krátký řádek drží konec věty a začátek další zvlášť ("Krištof" / "Dneska jdeme"), i na Androidu (Mac 2.0 16, 2026-12-25). Do `v1.5` a `v1.6` přenést commity se jménem "Captions: one-row lines keep" a "Parity fixture of the captions"
 - [ ] Popisky "Vignette" a "Grain" zůstávají v češtině anglicky, i na iPhonu
 - [ ] iPhone: režim prolnutí "Add" se česky jmenuje "Přidat", má být "Sečíst" (katalog textů, našel Mac 2.0 03)
