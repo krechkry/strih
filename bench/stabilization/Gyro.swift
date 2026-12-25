@@ -37,6 +37,7 @@ func moments(_ c: Clip, _ g: StabMotion) {
 func rulers(_ c: Clip, _ g: StabMotion, _ sets: [(String, SteadySettings)]) {
     let n = c.t.count, A = c.motion.aspect, dt = (c.t[n - 1] - c.t[0]) / Double(n - 1), name = c.url.deletingPathExtension().lastPathComponent
     guard let r = c.motion.rescued(by: g) else { print(name, "nejde slozit"); return }
+    print("LEA \(name) \(GyroMotion.leaves(g, in: c.motion, without: r.lost).map { String(format: "%.2f", $0) } ?? "nil") ztraceno \(r.lost.count) z \(n)")
     let p = measured(c.motion), q = measured(g), mix = measured(r.motion)
     func s(_ x: Result) -> String {
         let a = Scorer.score(x, frames: n, dt: dt, aspect: A, follow: p), b = Scorer.score(x, frames: n, dt: dt, aspect: A, follow: q), m = Scorer.score(x, frames: n, dt: dt, aspect: A, follow: mix)

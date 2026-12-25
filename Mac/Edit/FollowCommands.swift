@@ -171,25 +171,42 @@ extension EditInput {
             if let focal, !GyroLens.range.contains(focal) { throw EditError("\"focal\" is in millimetres, from 3 to 1200") }
             if word != nil, way == nil || way == .subject { throw EditError("\"mode\" is auto, perspective, flat, shift or tripod") }
             var out: [EditCommand] = []
-            for c in try await clips(x) {
+            let list = try await clips(x)
+            /// What can't be done on one of many is only said, the others go on.
+            func sorry(_ t: String) throws { if list.count > 1 { notes.append(t) } else { throw EditError(t) } }
+            for c in list {
                 if off { out.append(.steady(clip: c, nil)); continue }
                 guard let clip = now.clipAnywhere(c), !clip.still else { throw EditError("a picture that doesn't move doesn't shake") }
+                // (all that can be known before the long measuring is said before it)
+                let there = await GyroCamera.of(clip), file = GyroFile(clip), was = clip.stabilization.flatMap { $0.isNew ? $0 : nil }
+                var by = by, focal = focal, swap = was
+                let ready = by != nil && focal == nil && swap?.take(by!) == true
+                if by != nil || focal != nil, !ready {
+                    if there == nil || file == nil {
+                        if by == .gyro || focal != nil { try sorry("the footage of \(doc.name(c)) has no gyro (only Sony cameras are read), or its file isn't here now. Leave \"by\" and \"focal\" out") }
+                        (by, focal) = (nil, nil)
+                    } else if there!.advice == .impossible, by == .gyro {
+                        try sorry("the gyro can't be used on \(doc.name(c)): \(there!.why) Use \"by\":\"auto\"")
+                        by = .auto
+                    }
+                    if focal != nil, there?.needsFocal != true {
+                        try sorry("the lens of \(doc.name(c)) wrote its focal length itself, leave \"focal\" out")
+                        focal = nil
+                    }
+                }
                 var st: Stabilization
-                if let was = clip.stabilization, was.isNew { st = was } else {
+                if let was { st = ready ? swap! : was } else {
                     let meter = Patience.meter
                     let m = try await Analyzer.cameraMotion(.file(clip.mediaFile), from: clip.inPoint, to: clip.outPoint, progress: { meter?.tell($0, "measuring the shake") }, isCancelled: { Task.isCancelled })
                     st = Stabilization(m, like: clip.stabilization)
-                    if by == nil, focal == nil, let f = GyroFile(clip), await GyroCamera.of(clip) != nil { st = (try? await SteadyBy.add(f, to: st, by: .auto)) ?? st }
                 }
-                if by != nil || focal != nil {
-                    guard let f = GyroFile(clip), let camera = await GyroCamera.of(clip) else {
-                        throw EditError("the footage of \(doc.name(c)) has no gyro (only Sony cameras are read), or its file isn't here now. Leave \"by\" and \"focal\" out")
+                if let file, there != nil, !ready, was == nil || by != nil || focal != nil {
+                    let want = by ?? st.gyro?.by ?? .auto, before = st
+                    if was == nil, by == nil, focal == nil { st = (try? await SteadyBy.add(file, to: st, by: want, typed: st.gyro?.typed)) ?? st } else {
+                        st = try await SteadyBy.add(file, to: st, by: want, typed: focal ?? st.gyro?.typed)
+                        if let focal { GyroLens.last = focal }
+                        if want == .gyro, st.gyro?.by != .gyro { try sorry("the gyro can't be used on \(doc.name(c)), it goes \(st.gyroNote ?? "by the picture"). Use \"by\":\"auto\""); if was != nil { st = before } }
                     }
-                    if focal != nil, !camera.needsFocal { throw EditError("the lens of \(doc.name(c)) wrote its focal length itself, leave \"focal\" out") }
-                    let want = by ?? st.gyroRecord?.by ?? .auto
-                    if focal != nil || !st.take(want) { st = try await SteadyBy.add(f, to: st, by: want, typed: focal ?? st.gyro?.typed) }
-                    if let focal { GyroLens.last = focal }
-                    if want == .gyro, st.gyro?.by != .gyro { throw EditError("the gyro can't be used on \(doc.name(c)): \(st.gyroNote ?? camera.why). Use \"by\":\"auto\"") }
                 }
                 if let t = st.gyroNote { notes.append("\(doc.name(c)) goes \(t)") }
                 if let way { st.steady.way = way }

@@ -83,60 +83,73 @@ enum SteadyBy {
         case still       // the camera hardly moved
         case differs     // the gyro doesn't go with this picture
         case focal       // the lens didn't write its focal length and the picture doesn't tell it
+        case brief       // too short a clip to line them up
         case gone        // there were no notes, or the file wasn't there
     }
 
     /// Puts the camera's gyro next to a clip measured from the picture. `typed`: millimetres somebody gave for the lens.
     /// The file is read here, nothing is measured from the picture again, so it takes a moment.
-    static func add(_ f: GyroFile, to st: Stabilization, by: SteadyGyro.By, typed: Double? = nil) async throws -> Stabilization {
+    static func add(_ f: GyroFile, to st: Stabilization, by: SteadyGyro.By, typed: Double? = nil, stopped: @Sendable () -> Bool = { Task.isCancelled }) async throws -> Stabilization {
         guard let picture = st.byPicture, let (shown, _, sure) = picture.frames else { throw EditError(L("The clip has to be measured first.", "Klip se musí nejdřív změřit.")) }
         guard FileManager.default.isReadableFile(atPath: f.url.path) else {
             throw EditError(L("The original of this clip isn't here now. Connect its disk and try again.", "Originál tohohle klipu tu teď není. Připoj jeho disk a zkus to znovu."))
         }
-        var out = st
-        func plain(_ why: Why, _ g: SteadyGyro = SteadyGyro()) -> Stabilization {
-            var g = g
-            (g.by, g.why, g.other, g.lost, g.lostMoves, g.lostSure) = (by == .gyro ? .auto : by, why.rawValue, nil, nil, nil, nil)
-            g.typed = typed
+        func check() throws { if stopped() { throw CancellationError() } }
+        var note = SteadyGyro(by: by, typed: typed)
+        note.found = st.gyroRecord?.found
+        /// By the picture alone, and why.
+        func plain(_ why: Why) -> Stabilization {
+            var out = st, g = note
+            (g.by, g.why, g.made) = (by == .gyro ? .auto : by, why.rawValue, picture.mark)
             out.put(picture)
-            g.made = picture.mark
             out.gyro = g
             return out
         }
-        let pad = 0.3
-        let camera: SonyMotion
-        do { camera = try SonyMotion(url: f.url, part: max(0, f.from - pad)...f.to + pad) } catch { return plain(.gone) }
-        let advice = GyroAdvice(camera)
-        if advice.answer == .impossible { return plain(.silent) }
-        if advice.answer == .notRecommended, by != .gyro { return plain(.still) }
-
         let asset = AVURLAsset(url: f.url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { return plain(.gone) }
         let (turned, rate) = try await track.load(.preferredTransform, .nominalFrameRate)
-        // where the frames of the analysis are in the camera's file (`Reverser` lays the last frame at 0)
+        // Where the frames of the analysis are in the camera's file (`Reverser` lays the last frame at 0). All of them: a clip
+        // that was trimmed or cut since keeps the whole analysis.
         let frame = 1 / Double(rate > 0 ? rate : 30)
         let own = f.end.map { e in shown.map { e - frame - $0 } } ?? shown
+        guard let first = own.min(), let last = own.max() else { return plain(.gone) }
+        let camera: SonyMotion
+        do { camera = try SonyMotion(url: f.url, part: max(0, first - 0.1)...max(0, last) + 0.1) } catch { return plain(.gone) }
+        try check()
+        let advice = GyroAdvice(camera)
+        if advice.answer == .impossible { return plain(.silent) }
+        if advice.answer == .notRecommended, by != .gyro { return plain(.still) }
+        if !advice.needsFocal { note.typed = nil }
+        guard shown.count > 12 else { return plain(.brief) }
         guard let g = GyroMotion(camera, times: own, orientation: FrameCompositor.orientation(for: turned), backwards: f.end != nil) else { return plain(.differs) }
-        guard var fit = g.fit(to: picture, typed: advice.needsFocal ? typed : nil) else { return plain(advice.needsFocal && typed == nil ? .focal : .differs) }
-        var n = SteadyGyro(by: by)
-        n.found = fit.focal ?? st.gyroRecord?.found
-        n.typed = advice.needsFocal ? typed : nil
+        guard var fit = g.fit(to: picture, typed: note.typed) else { return plain(advice.needsFocal && typed == nil ? .focal : .differs) }
+        try check()
         if let mm = fit.focal {
+            note.found = mm
             // the same lens as the last time, most likely
-            if let was = GyroLens.last, abs(was / mm - 1) < (fit.focalSure ? 0.15 : 0.5), let again = g.fit(to: picture, typed: was) { (fit, n.typed) = (again, was) }
-            else if !fit.focalSure { var r = plain(.focal, n); r.gyro?.found = nil; return r }
+            if let was = GyroLens.last, abs(was / mm - 1) < (fit.focalSure ? 0.15 : 0.5), let again = g.fit(to: picture, typed: was) { (fit, note.typed) = (again, was) }
+            else if !fit.focalSure { note.found = nil; return plain(.focal) }
         }
         let gyro = g.analysis(fit.options, cuts: picture.cuts, shown: shown)
-        guard let mixed = picture.rescued(by: gyro) else { return plain(.differs, n) }
-        // they part on many frames that the picture is sure of: something moved that the camera didn't write down
-        let against = mixed.lost.filter { sure[$0] > 0.5 }.count
-        if by != .gyro, Double(against) > 0.35 * Double(sure.count) { return plain(.differs, n) }
-        n.other = gyro
-        n.why = (mixed.lost.isEmpty ? Why.enough : .helped).rawValue
+        try check()
+        guard let mixed = picture.rescued(by: gyro), let now = mixed.motion.frames else { return plain(.differs) }
+        // They part on many frames that the picture is sure of, or the quick shake isn't the same one: something moved that
+        // the camera didn't write down, or its clock isn't the video's (slow motion made in the camera).
+        let against = mixed.lost.filter { sure[$0] > 0.5 }.count, left = GyroMotion.leaves(gyro, in: picture, without: mixed.lost)
+        let differs = Double(against) > 0.35 * Double(sure.count) || left.map { $0 > 0.6 } ?? false
+        if differs, by != .gyro { return plain(.differs) }
+        var out = st
         out.put(picture)
-        n.made = picture.mark
-        out.gyro = n
-        out.take(by)
+        note.why = (differs ? Why.differs : mixed.lost.isEmpty ? .enough : .helped).rawValue
+        note.made = picture.mark
+        if !differs, !mixed.lost.isEmpty {
+            note.lost = mixed.lost
+            note.lostMoves = StabMotion.pack(mixed.lost.map { now.moves[$0] })
+            note.lostSure = StabMotion.pack(mixed.lost.map { now.sure[$0] })
+            note.mixed = false
+        }
+        out.gyro = note
+        if by == .gyro { out.goByGyro(gyro) } else { out.take(by) }
         return out
     }
 }
@@ -150,79 +163,83 @@ extension Stabilization {
         guard let m = motion else { return nil }
         guard let g = gyroRecord else { return m.isGyro ? nil : m }
         if m.isGyro { return g.other }
-        guard let lost = g.lost, !lost.isEmpty, let moves = StabMotion.unpack(g.lostMoves, 8), let sure = g.lostSure.flatMap({ Data(base64Encoded: $0) }),
-              moves.count == lost.count, sure.count == lost.count, var f = m.frames else { return m }
-        for (k, i) in lost.enumerated() where f.moves.indices.contains(i) { f.moves[i] = moves[k]; f.sure[i] = Double(sure[k]) / 255 }
-        return StabMotion(aspect: m.aspect, t: f.t, moves: f.moves, sure: f.sure.map { $0 + 1e-6 }, cuts: m.cuts, readout: m.readout, guess: m.guess)
-    }
-    /// What the gyro alone says, when it was put next to the picture.
-    var byGyro: StabMotion? {
-        guard let m = motion else { return nil }
-        return m.isGyro ? m : gyroRecord?.other.flatMap { $0.isGyro ? $0 : nil }
+        return g.mixed == true ? m.swapping(g)?.motion : m
     }
     /// How many frames the gyro helps on now.
-    var helped: Int { motion?.isGyro == true ? 0 : gyroRecord?.lost?.count ?? 0 }
-
-    /// What it goes by, for a model. Nil: footage without a gyro.
-    var gyroNote: String? {
-        guard let g = gyroRecord else { return motion?.isGyro == true ? "by the gyro" : nil }
-        let lens = g.typed.map { ", lens \($0.short) mm" } ?? g.found.map { ", lens \($0.short) mm by the picture" } ?? ""
-        if g.by == .gyro { return "by the gyro alone" + lens }
-        if helped > 0 { return "by the picture, by the gyro on \(helped) frames where the picture got lost" + lens }
-        let why: String = switch g.why.flatMap(SteadyBy.Why.init) {
-        case .helped: ", in quick moves it gets lost and \"by\":\"auto\" would use the gyro there"
-        case .enough: ", it was measured well all the way"
-        case .silent: ", the gyro can't be used: the lens or the sensor moved and the camera didn't write how"
-        case .still: ", the camera hardly moved"
-        case .differs: ", the gyro doesn't match it"
-        case .focal: ", for the gyro say \"focal\", the lens didn't write it"
-        case .gone, nil: ""
-        }
-        return "by the picture" + why
-    }
+    var helped: Int { motion?.isGyro != true && gyroRecord?.mixed == true ? gyro?.lost?.count ?? 0 : 0 }
 
     fileprivate mutating func put(_ m: StabMotion) {
         guard motion != m else { return }
         motion = m
         path = m.plainPath()
     }
+    fileprivate mutating func goByGyro(_ m: StabMotion) {
+        guard m.isGyro, let picture = byPicture, var g = gyroRecord, take(.picture) else { return }
+        (g.lost, g.lostMoves, g.lostSure, g.mixed) = (gyro?.lost, gyro?.lostMoves, gyro?.lostSure, gyro?.mixed)
+        (g.by, g.other, g.made) = (.gyro, picture, m.mark)
+        put(m)
+        gyro = g
+    }
 
-    /// By the gyro, by the picture, or the better of them. Everything is there already: false when it isn't.
+    /// By the picture, or by the better of the two, when that is only a change of places. False: the gyro has to be read
+    /// (`SteadyBy.add`). That is so for the gyro alone too: its analysis is long and quick to get, so a project keeps it only
+    /// while it is in use.
     @discardableResult
     mutating func take(_ by: SteadyGyro.By) -> Bool {
         guard var g = gyroRecord, let picture = byPicture else { return false }
-        let gyro = byGyro
-        if by == .gyro, gyro == nil { return false }
-        g.by = by
-        (g.lost, g.lostMoves, g.lostSure) = (nil, nil, nil)
+        if by == .gyro { return motion?.isGyro == true }
         var now = picture
-        switch by {
-        case .gyro: (now, g.other) = (gyro!, picture)
-        case .picture: g.other = gyro
-        case .auto:
-            g.other = gyro
-            if let gyro, let mixed = picture.rescued(by: gyro), !mixed.lost.isEmpty, let f = picture.frames {
-                now = mixed.motion
-                g.lost = mixed.lost
-                g.lostMoves = StabMotion.pack(mixed.lost.map { f.moves[$0] })
-                g.lostSure = Data(mixed.lost.map { UInt8((min(max(f.sure[$0], 0), 1) * 255).rounded()) }).base64EncodedString()
-            }
-        }
+        if motion?.isGyro != true, g.mixed == true, let back = motion?.swapping(g) { g = back.record }
+        if by == .auto, let there = picture.swapping(g) { (now, g) = there }
+        (g.by, g.other) = (by, nil)
         put(now)
         g.made = now.mark
-        self.gyro = g
+        gyro = g
         return true
+    }
+
+    /// What it goes by, for a model. Nil: footage without a gyro.
+    var gyroNote: String? {
+        guard let g = gyroRecord else { return motion?.isGyro == true ? "by the gyro" : nil }
+        let lens = g.typed.map { ", lens \($0.short) mm" } ?? g.found.map { ", lens \($0.short) mm by the picture" } ?? "", why = g.why.flatMap(SteadyBy.Why.init)
+        if g.by == .gyro { return "by the gyro alone" + (why == .differs ? ", which doesn't match the picture" : "") + lens }
+        if helped > 0 { return "by the picture, by the gyro on \(Tongue.count(helped, ("frame", "frames"), ("frame", "frames", "frames"))) where the picture got lost" + lens }
+        let text: String = switch why {
+        case .helped: ", in quick moves it gets lost and \"by\":\"auto\" would use the gyro there"
+        case .enough: ", it was measured well all the way"
+        case .silent: ", the gyro can't be used: the lens or the sensor moved and the camera didn't write how"
+        case .still: ", the camera hardly moved"
+        case .differs: ", the gyro doesn't match it"
+        case .focal: ", for the gyro say \"focal\", the lens didn't write it"
+        case .brief: ", the clip is too short for the gyro"
+        case .gone, nil: ""
+        }
+        return "by the picture" + text
     }
 }
 
-private extension StabMotion {
-    static func pack(_ v: [StabVec]) -> String { v.flatMap { x in (0..<8).map { Float(x[$0]) } }.withUnsafeBufferPointer { Data(buffer: $0) }.base64EncodedString() }
-    static func unpack(_ s: String?, _ ways: Int) -> [StabVec]? {
-        guard let d = s.flatMap({ Data(base64Encoded: $0) }), d.count % (ways * 4) == 0 else { return nil }
+extension StabMotion {
+    /// The frames of the record change places with those of this analysis. Nil: there are none.
+    fileprivate func swapping(_ g: SteadyGyro) -> (motion: StabMotion, record: SteadyGyro)? {
+        guard let lost = g.lost, !lost.isEmpty, let moves = Self.ways(g.lostMoves), let certain = Self.shares(g.lostSure), moves.count == lost.count, certain.count == lost.count,
+              var f = frames, lost.allSatisfy(f.moves.indices.contains) else { return nil }
+        var g = g
+        (g.lostMoves, g.lostSure, g.mixed) = (Self.pack(lost.map { f.moves[$0] }), Self.pack(lost.map { f.sure[$0] }), g.mixed != true)
+        for (k, i) in lost.enumerated() { (f.moves[i], f.sure[i]) = (moves[k], certain[k]) }
+        // (a hair more, so what is a whole byte stays the same one)
+        var m = StabMotion(aspect: aspect, t: f.t, moves: f.moves, sure: f.sure.map { $0 + 1e-6 }, cuts: cuts, readout: readout, guess: guess)
+        m.extra = extra
+        return (m, g)
+    }
+    fileprivate static func pack(_ v: [StabVec]) -> String { v.flatMap { x in (0..<8).map { Float(x[$0]) } }.withUnsafeBufferPointer { Data(buffer: $0) }.base64EncodedString() }
+    fileprivate static func pack(_ v: [Double]) -> String { Data(v.map { UInt8((min(max($0, 0), 1) * 255).rounded()) }).base64EncodedString() }
+    private static func shares(_ s: String?) -> [Double]? { s.flatMap { Data(base64Encoded: $0) }.map { $0.map { Double($0) / 255 } } }
+    private static func ways(_ s: String?) -> [StabVec]? {
+        guard let d = s.flatMap({ Data(base64Encoded: $0) }), d.count % 32 == 0 else { return nil }
         return d.withUnsafeBytes { r in
-            (0..<d.count / (ways * 4)).map { i in
+            (0..<d.count / 32).map { i in
                 var v = StabVec()
-                for j in 0..<ways { let x = Double(r.loadUnaligned(fromByteOffset: (i * ways + j) * 4, as: Float.self)); v[j] = x.isFinite ? x : 0 }
+                for j in 0..<8 { let x = Double(r.loadUnaligned(fromByteOffset: (i * 8 + j) * 4, as: Float.self)); v[j] = x.isFinite ? x : 0 }
                 return v
             }
         }

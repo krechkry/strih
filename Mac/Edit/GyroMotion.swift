@@ -28,6 +28,9 @@ struct GyroMotion {
     /// Seconds of the file for each frame of the analysis, and which frame of the gyro it is.
     let t: [Double]
     private let at: [Int]
+    /// Frames the camera wrote something about. The odd one without it (a damaged packet, one frame more at the end) goes
+    /// on like its neighbours.
+    private let known: [Bool]
     let orientation: CGImagePropertyOrientation
     /// The analysis is of a copy that plays backwards.
     let backwards: Bool
@@ -37,18 +40,22 @@ struct GyroMotion {
     init?(_ motion: SonyMotion, times: [Double], orientation: CGImagePropertyOrientation = .up, backwards: Bool = false) {
         guard times.count > 12, motion.frames.count > 12, motion.fps > 1, motion.width > 0, motion.height > 0 else { return nil }
         let own = motion.frames.map(\.time)
-        var found: [Int] = []
+        var found: [Int] = [], near: [Bool] = []
         for t in times {
             var lo = 0, hi = own.count - 1
             while lo < hi { let m = (lo + hi) / 2; if own[m] < t { lo = m + 1 } else { hi = m } }
             if lo > 0, abs(own[lo - 1] - t) < abs(own[lo] - t) { lo -= 1 }
-            // (a frame the camera wrote nothing about, or another clock)
-            guard abs(own[lo] - t) < 0.4 / motion.fps else { return nil }
             found.append(lo)
+            near.append(abs(own[lo] - t) < 0.4 / motion.fps)
         }
+        // (a reversed copy shows its first frame from 0, wherever between two frames the clip was cut)
+        if backwards, near.count > 1, near[1], found[1] + 1 < own.count { (found[0], near[0]) = (found[1] + 1, true) }
+        // another clock, or another file
+        guard near.count(where: { !$0 }) <= max(2, near.count / 50) else { return nil }
         self.motion = motion
         t = times
         at = found
+        known = near
         self.orientation = orientation
         self.backwards = backwards
         let turned = orientation == .left || orientation == .right
@@ -126,7 +133,9 @@ struct GyroMotion {
     /// The analysis from the gyro. `like`: the one from the picture, its cuts hold here too.
     func analysis(_ o: CameraPath.Options, cuts: [Int] = [], shown: [Double]? = nil) -> StabMotion {
         let path = CameraPath(motion, o), basis = StabBasis(aspect: aspect), times = shown ?? t
-        let own = moves(path, basis), sure = [Double](repeating: 1, count: t.count)
+        var own = moves(path, basis)
+        let sure = t.indices.map { known[$0] && ($0 == 0 || known[$0 - 1]) ? 1.0 : 0 }
+        SteadyMeasure.fill(&own, sure, cuts)
         var m = StabMotion(aspect: aspect, t: times, moves: own, sure: sure, cuts: cuts, readout: readout)
         // The picture's moves have in them what reading line by line adds, and `curve` takes that away again. So it is put
         // in here: the moves that, straightened, are the camera's own.
@@ -162,7 +171,7 @@ struct GyroMotion {
             .map { basis.strengths(camera.matrix($0)) }
         // frames that can be compared: measured, not the first of a shot, not the same exposure written twice
         let first = Set(shots.map(\.lowerBound))
-        let good = raw.indices.filter { i in !first.contains(i) && sure[i] > 0.25 && at[i] != at[i - 1] && apart(i) > 0.5 / motion.fps }
+        let good = raw.indices.filter { i in !first.contains(i) && sure[i] > 0.25 && known[i] && known[i - 1] && at[i] != at[i - 1] && apart(i) > 0.5 / motion.fps }
         guard good.count > 12 else { return nil }
         let written = motion.frames.contains { $0.focal != nil }
         // (measured on 59 clips with a manual 9 mm: the shortest swings tell the focal length best, there the camera turns
@@ -248,6 +257,24 @@ struct GyroMotion {
         }
     }
 
+    /// How much of the quick shake `own` leaves in the picture's, without the frames where the picture got lost. Nil: there
+    /// is too little of it to tell.
+    static func leaves(_ own: StabMotion, in picture: StabMotion, without lost: [Int]) -> Double? {
+        guard let (t, p, _) = picture.frames, let (_, g, _) = own.frames, p.count == g.count, p.count > 12 else { return nil }
+        let gone = Set(lost), reach = max(2, Int((0.12 / max((t[t.count - 1] - t[0]) / Double(t.count - 1), 1e-3)).rounded()))
+        // from frame to frame, less what is slow
+        func quick(_ v: [StabVec]) -> [StabVec] {
+            var sums = [StabVec()]
+            for (i, x) in v.enumerated() { sums.append(sums[i].plus(gone.contains(i) ? StabVec() : x.first(3))) }
+            return v.indices.map { i in let a = max(0, i - reach), b = min(v.count, i + reach + 1); return v[i].first(3).minus(sums[b].minus(sums[a]).times(1 / Double(b - a))) }
+        }
+        let a = quick(p), b = quick(p.indices.map { p[$0].minus(g[$0]) })
+        var all = 0.0, left = 0.0, n = 0.0
+        for i in p.indices where !gone.contains(i) && !(max(0, i - reach)...min(p.count - 1, i + reach)).contains(where: gone.contains) { all += pow(a[i].size, 2); left += pow(b[i].size, 2); n += 1 }
+        guard n > 12, (all / n).squareRoot() * 1080 > 0.6 else { return nil }
+        return (left / all).squareRoot()
+    }
+
     /// How much nine places of the picture swing around their calm way, less what `own` explains.
     private func swing(_ seen: [StabVec], _ sure: [Double], _ shots: [Range<Int>], _ own: [StabVec]?) -> (all: Double, quick: Double) {
         let basis = StabBasis(aspect: aspect)
@@ -292,7 +319,7 @@ extension StabMotion {
     /// in front of the lens. Everywhere else the picture is the better one, it also sees that the camera travels.
     /// `lost`: which frames those are (none: nothing changed). Nil: they don't belong together.
     func rescued(by g: StabMotion) -> (motion: StabMotion, lost: [Int])? {
-        guard let (t, p, sure) = frames, let (_, own, _) = g.frames, own.count == p.count, p.count > 12 else { return nil }
+        guard let (t, p, sure) = frames, let (_, own, theirs) = g.frames, own.count == p.count, p.count > 12 else { return nil }
         let n = p.count, starts = Set(shots(n).map(\.lowerBound))
         let d = p.indices.map { p[$0].minus(own[$0]) }
         func step(_ i: Int) -> Double { i > 0 ? max(t[i] - t[i - 1], 1e-3) : 1 }
@@ -320,12 +347,12 @@ extension StabMotion {
             good = p.indices.map { !starts.contains($0) && sure[$0] > 0.2 && far($0, calm[$0]) < 1 }
         }
         var share = [Double](repeating: 0, count: n)
-        for i in 0..<n where !starts.contains(i) {
+        for i in 0..<n where !starts.contains(i) && theirs[i] > 0.5 {
             share[i] = sure[i] <= 0.2 ? 1 : min(max((far(i, calm[i]) - 1) / 0.6, 0), 1)
         }
         // (the tracker finds its feet again a frame later)
         let wide = share.indices.map { i in max(share[i], i > 0 ? share[i - 1] * 0.6 : 0, i < n - 1 ? share[i + 1] * 0.6 : 0) }
-        share = share.indices.map { starts.contains($0) ? 0 : wide[$0] }
+        share = share.indices.map { starts.contains($0) || theirs[$0] <= 0.5 ? 0 : wide[$0] }
         let lost = share.indices.filter { share[$0] > 0.05 }
         guard !lost.isEmpty else { return (self, []) }
         var m = p, s = sure

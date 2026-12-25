@@ -427,8 +427,52 @@ Vzor je 1.5.2 a 1.6, nastavení mají stejné rozsahy a výchozí hodnoty. Co se
 - **Porovnání s iPhonem** (25. 12. 2026): 16 efektů, 18 filtrů a 19 posuvníků barev vykreslených kódem 1.5.2 v simulátoru a kódem Macu vyšlo stejně. Zopakovat jde testem `EffectShotsTests` (`EFFECT_SHOTS` složka, `EFFECT_MEDIA` video).
 - **Oblíbené a kategorie** (`Shelf.swift`): řádek nad filtry, efekty i přechody. Srdíčko je na dlaždici po najetí myší. Vlastní kategorie filtrů se zakládají pravým tlačítkem na filtru.
 - **LOG** (`LogQuestion.swift`): u Apple Log a S-Log3 se appka při přidání jednou zeptá na všechny záběry najednou. Odpověď si drží záběr, takže platí pro každý klip z něj. Změní se v Nastavení. Barvy pak počítají přímo s LOG daty.
-- **Stabilizace** (Úpravy, `Steady.swift`): první klik rovnou začne měřit na pozadí a jde dál pracovat. Šest režimů, Síla, Hladkost, Největší zoom, stálý nebo plynulý zoom, oprava vlnění. Posuvníky už nic znovu neměří. Gyro z FX30 v ní není.
+- **Stabilizace** (Úpravy, `Steady.swift`): první klik rovnou začne měřit na pozadí a jde dál pracovat. Šest režimů, Síla, Hladkost, Největší zoom, stálý nebo plynulý zoom, oprava vlnění. Posuvníky už nic znovu neměří. U záběrů ze Sony se dá vybrat, jestli jet podle obrazu, nebo podle gyra kamery: část Stabilizace podle gyra.
 - **Vodítka** (vedle přiblížení obrazu, `Guides.swift`): třetiny, zlatý řez, středy, bezpečné okraje a rámeček jiného tvaru videa. Do exportu nejdou.
 - **Uložit výřez** (Maska): člověk jako video s průhledností nebo černobílá maska pro jinou appku.
 - **Claude**: `track`, `stick`, `area`, `crop`, `steady` (`Mac/Edit/FollowCommands.swift`), místa v obraze říká v částech obrazu videa, takže se nejdřív podívá na snímek.
 
+## Stabilizace podle gyra (2026-12-25)
+Kamery Sony si do souboru píšou, jak se hýbaly. Appka to přečte a v panelu Stabilizace přibude řádek **Podle čeho: Automaticky, Gyro, Obraz**. Klip bez gyra (iPhone, jiné kamery, hotové video) ho nemá. Čtečka a výpočet: [Mac/Gyro/README.md](../Mac/Gyro/README.md).
+
+**Co která volba dělá**
+- **Automaticky** (výchozí): jede podle obrazu. Na snímcích, kde se obraz ztratil (švih, silné rozmazání, zakrytý objektiv), vezme pohyb z gyra. Když se obraz neztratil, vyjde přesně totéž co Obraz.
+- **Gyro**: jen natočení kamery. O chůzi neví, takže blízké věci se dál hýbou.
+- **Obraz**: jako dřív.
+
+**Štítek Gyro a jedna věta proč**
+| Štítek | Kdy |
+|---|---|
+| Doporučeno | před měřením: kamera zapsala všechno, co se hýbalo. Po měření: obraz se někde ztratil a gyro tam pomohlo |
+| Není potřeba | obraz se změřil dobře celý, nebo kamera stála |
+| Nejde | objektiv nebo čip stabilizoval a pohyb v souboru chybí, gyro na obraz nesedí, nebo se nepoznalo ohnisko |
+
+**Jak to počítá** (`Mac/Edit/GyroMotion.swift`, `SteadyByGyro.swift`)
+- Obraz se měří vždycky, na pozadí. Podle něj appka najde nulu gyra a u ručního objektivu ohnisko. Přepnutí na druhou volbu obraz znovu neměří, u Gyra se jen za chvilku přečtou zápisky kamery.
+- **Pojistka:** když rychlé chvění z gyra nesedí s obrazem (zbude ho přes 60 %, nebo se rozejdou na víc než třetině snímků), Automaticky gyro nepoužije a štítek řekne Nejde. Na 75 dobrých klipech zbude nejvíc 45 %, na 13 s mlčícím objektivem většinou přes 80 %. Chytí to i záběry, které v zápisech vypadají v pořádku.
+- Gyro se převede na stejný záznam, jaký dělá měření obrazu (`StabMotion`). Režimy, Síla, Hladkost, Největší zoom, stálý i plynulý zoom a kreslení jsou proto jeden kód, náhled i export jsou stejné.
+- Jak se obraz pohnul během čtení řádků, ví gyro přesně. Je to v nepovinném poli `StabMotion.within`.
+- **Ohnisko:** objektiv, který ho nezapíše, má políčko v milimetrech. Prázdné = pozná se z obrazu (59 klipů s 9 mm: vyšlo 7,9 až 10,1, u 43 do 5 %). Napsané číslo si appka pamatuje a použije u dalšího klipu, když se od obrazu neliší o víc než 15 %.
+- **Na objekt** jde vždycky podle obrazu, celá Skupina taky. Panel to řekne. Jednotlivý klip ve skupině gyro mít může.
+- **Pozpátku** hraje kopii bez gyra, čte se proto originál a pohyb se obrátí. Lehká kopie pro přehrávání se na měření nepoužívá nikdy.
+- **Chybí originál** (odpojený disk): co je změřené, hraje a exportuje se dál. Změřit znovu nebo přepnout na Gyro nejde a appka řekne proč.
+
+**Co je v projektu a co udělá iPhone**
+- `Stabilization.motion` je vždycky ta analýza, podle které se kreslí. V nepovinném `Stabilization.gyro` je, co si člověk vybral a proč to tak vyšlo, u Automaticky ještě pár vyměněných snímků, u Gyra naměřený obraz. Pohyb z gyra se jinak neukládá, z originálu je hned zpátky.
+- iPhone 1.6 kreslí podle `motion`. `within` nezná, takže vlnění řádků dopočítá po svém, rozdíl je do 3 bodů z 1080 (test `testOlderVersionsDrawItToo`). 1.5.2 a Android jedou podle staré dráhy `path`, jako u každé nové stabilizace. Neznámá pole nechají všechny být.
+- Když iPhone klip změří znovu, platí jeho měření a Mac pozná, že starý záznam o gyru už k němu nepatří.
+- Starší projekty se nemění. Klip stabilizovaný dřív ukazuje Obraz, dokud si člověk nevybere jinak.
+
+**Změřeno: gyro proti obrazu** (body z 1080, výchozí nastavení, prostřední klip, body v obraze sledované nezávisle na obou)
+| Záběry z FX30 | Klipů | Otřes: originál | Obraz | Gyro | Automaticky | Trhnutí: obraz | Gyro | Automaticky |
+|---|---|---|---|---|---|---|---|---|
+| Ruční 9 mm, Standard | 43 | 10,4 | 4,8 | 5,2 | 4,8 | 0,41 | 0,56 | 0,41 |
+| Ruční 9 mm, Active | 16 | 13,1 | 5,8 | 6,1 | 5,8 | 0,23 | 0,36 | 0,23 |
+| 16,5 mm, Standard | 1 | 20,3 | 6,2 | 7,1 | 6,2 | 0,15 | 0,55 | 0,15 |
+| 18-105 G, Active | 14 | 43,7 | 35,0 | 37,8 | 36,1 | 0,69 | 0,75 | 0,69 |
+| 18-105 G, vypnuto | 1 | 31,6 | 13,8 | 14,9 | 13,8 | 0,92 | 1,14 | 0,92 |
+| **Dohromady** | **75** | **13,6** | **6,2** | **6,9** | **6,2** | **0,39** | **0,54** | **0,39** |
+
+- **Obraz vychází o kousek líp než samotné gyro** (menší otřes na 58 ze 75 klipů). Gyro neví, že kamera jde, a nechá v obraze jemné chvění. Proto Automaticky bere obraz.
+- Gyro pomůže tam, kde se obraz ztratí: 11 klipů ze 75, dohromady 216 snímků. Jsou to švihy (hlavně na konci záběru) a chvíle, kdy kamera míří na holou stěnu nebo podlahu a obraz se nemá čeho chytit. Ze stejného důvodu se tam nedá spolehlivě změřit ani výsledek, zisk je jen dopočítaný z gyra.
+- Sony 18-105 G ve Standard (235 z 310 klipů v materiálu) gyro použít nejde, objektiv svůj pohyb nezapisuje.

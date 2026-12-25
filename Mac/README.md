@@ -11,6 +11,7 @@ Větev `mac-native` (z `v1.5`). Je tu nová Mac appka (`Mac/App`) a pod ní spol
 - `Mac/Footage/` rozbor záběrů: co je vidět, co je slyšet, co kdo říká.
 - `Mac/Edit/` vrstva příkazů, návrhy, zámky, ukládání, kontrola, snímky, export a propojení s modelem.
 - `Mac/App/` appka: start a projekty, střih, titulky, export, Claude v okně, nastavení. Okno nemění projekt bokem, každá změna jde přes `Mac/Edit` (`Session.change`).
+- `Mac/Gyro/` čtečka gyra z kamer Sony (balíček `SonyMotion`) a měřicí program k ní.
 - `Mac/Tool/` program bez okna `bombocut-edit`.
 - `Mac/edit.sh` ten samý program bez hledání: když se kód změnil, postaví ho, a rovnou ho spustí.
 - `Mac/Gyro/` samostatná čtečka pohybu kamery ze Sony a měření pro stabilizaci. V appce zapojená není ([README](Gyro/README.md)).
@@ -89,6 +90,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Edit/Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
 | `Edit/Shelf.swift` | složky a jména záběrů projektu, bez okna |
 | `Edit/Organizing.swift` | nástroj `organize` pro model |
+| `Edit/GyroMotion.swift`, `SteadyByGyro.swift` | stabilizace podle gyra: převod na záznam stabilizace, nula a ohnisko podle obrazu, výběr mezi gyrem a obrazem |
 | `Edit/Always.swift` | co je po ruce ve všech projektech: GIFy a šipky appky, seznam Moje věci, průhledná loga |
 | `Edit/EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov, podmínky) |
 | `Edit/DocText.swift` | projekt převedený na text |

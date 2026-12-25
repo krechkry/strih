@@ -2,6 +2,17 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: Mac 2.0, stabilizace podle gyra v appce (Mac / 2.0 / 18, build 7)
+Krystof: "Okej tak to zkus do Mac zatím". Jen Mac, na iPhone ne.
+- **Automaticky jede podle obrazu a gyro bere jen na snímcích, kde se obraz ztratil.** Nový motor z obrazu je na záběrech z FX30 o kousek lepší než samotné gyro (75 klipů, zbude 6,2 bodu otřesu proti 6,9). Gyro neví o chůzi. Kdyby Automaticky vybíralo celý klip, přišlo by buď o obraz, nebo o záchranu ve švihu.
+- Obraz se měří i u volby Gyro. Podle něj se najde nula gyra a ohnisko ručního objektivu, a přepnutí na druhou volbu je pak hned.
+- Gyro se převádí na stejný záznam jako měření obrazu, žádné druhé kreslení. iPhone takový klip nakreslí, i když o gyru neví.
+- Napsané ohnisko se použije u dalších klipů, jen když sedí na obraz. Kdo vymění objektiv, nemusí nic mazat.
+- Štítek po měření mluví o výsledku, ne o kameře: "Není potřeba", když obraz stačil. Doporučovat gyro, které nic nezlepší, by mátlo.
+- Klipy stabilizované dřív zůstanou podle obrazu, dokud si člověk nevybere jinak.
+- Společný kód s iPhonem: dvě nepovinná pole (`StabMotion.within`, `Stabilization.gyro`) a soubor `Model/SteadyGyro.swift`. Bez nich je uložený projekt do písmene stejný.
+- Z `v1.6` převzaté opravy stabilizace z druhého buildu: měření při chůzi, vlnění, Hladkost 15, Na objekt drží pevně.
+
 ## 2026-12-25: Mac 2.0, společné jádro, export a HDR (Mac / 2.0 / 12, build 6)
 - `v1.5` a `v1.6` jsou v `mac-native` celé. Kde se verze potkaly, platí pravidla iPhonu a Mac k nim přidá svoje (klipy na vyšších stopách, víc kamer).
 - HDR je zaškrtávátko, ne čtvrtá volba: platí pro všechny velikosti a nikdo ho nemusí hledat ve vlastním nastavení.

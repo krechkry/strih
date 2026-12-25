@@ -12,7 +12,8 @@ struct SteadySource: View {
     /// A Stack with footage that has a gyro in it.
     @State private var inside = false
 
-    private var files: [GyroFile?] { clips.map { $0.clip.flatMap(GyroFile.init) } }
+    private struct Key: Hashable { var id: UUID, file: GyroFile? }
+    private var keys: [Key] { clips.map { Key(id: $0.id, file: $0.clip.flatMap(GyroFile.init)) } }
     var body: some View {
         let some = clips.filter { cameras[$0.id] != nil }
         VStack(alignment: .leading, spacing: 6) {
@@ -22,7 +23,7 @@ struct SteadySource: View {
                 note(L("A Stack is stabilized by its picture. By the gyro only a single clip can be.", "Skupina se stabilizuje podle obrazu. Podle gyra jde jen jednotlivý klip."))
             } else if let one = some.first { rows(one, some) }
         }
-        .task(id: files) { await look() }
+        .task(id: keys) { await look() }
     }
 
     private func look() async {
@@ -53,15 +54,15 @@ struct SteadySource: View {
                     .padding(.horizontal, 7).frame(height: 18).background(Capsule().fill(x.good ? Ink.lime : Ink.raised))
                 Spacer(minLength: 0)
             }.accessibilityElement(children: .combine)
-            note(st?.motion?.isGyro == true ? L("It goes by the turning of the camera alone. When you walk, near things still move.", "Jede se jen podle natočení kamery. Při chůzi se blízké věci dál hýbou.") : x.why)
-            if can, k.needsFocal { LensRow(typed: st?.gyro?.typed ?? (st == nil ? GyroLens.last : nil), found: st?.gyro?.found) { s.steadyLens($0, ids) } }
+            note(st?.motion?.isGyro == true && st?.gyroRecord?.why != SteadyBy.Why.differs.rawValue ? L("It goes by the turning of the camera alone. When you walk, near things still move.", "Jede se jen podle natočení kamery. Při chůzi se blízké věci dál hýbou.") : x.why)
+            if can, k.needsFocal { LensRow(typed: st == nil ? s.steady.wants[one.id].map(\.typed) ?? GyroLens.last : st?.gyro?.typed, found: st?.gyro?.found) { s.steadyLens($0, ids) } }
             if !k.about.isEmpty { Text(k.about).font(.system(size: 11)).foregroundStyle(Ink.faint).lineLimit(1).truncationMode(.tail).help(k.about) }
         } else if some.count < clips.count || some.contains(where: { cameras[$0.id]!.advice == .impossible }) {
             note(L("Clips without a gyro that can be used go by the picture.", "Klipy, u kterých gyro použít nejde, zůstanou podle obrazu."))
         }
     }
     private func now(_ c: Steered) -> SteadyGyro.By {
-        guard let st = c.stabilization, st.isNew else { return s.steady.wants[c.id] ?? .auto }
+        guard let st = c.stabilization, st.isNew else { return s.steady.wants[c.id]?.by ?? .auto }
         return st.gyroRecord?.by ?? .picture
     }
     private func note(_ t: String) -> some View { Text(t).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
@@ -78,10 +79,12 @@ struct SteadySource: View {
         switch st?.gyroRecord?.why.flatMap(SteadyBy.Why.init) {
         case .helped where st?.gyroRecord?.by == .auto:
             let n = st?.helped ?? 0
-            return (yes, L("The picture got lost on \(n) frames, the gyro is used there.", "Obraz se ztratil na \(Tongue.count(n, ("", ""), ("snímku", "snímcích", "snímcích"))), tam se použilo gyro."), true)
+            return (yes, L("The picture got lost on \(Tongue.count(n, ("frame", "frames"), ("", "", ""))), the gyro is used there.", "Obraz se ztratil na \(Tongue.count(n, ("", ""), ("snímku", "snímcích", "snímcích"))), tam se použilo gyro."), true)
         case .helped: return (yes, L("In quick moves the picture gets lost and the gyro doesn't.", "V rychlém pohybu se obraz ztrácí, gyro ne."), true)
         case .enough: return (idle, L("The picture was measured well all the way, the gyro has nothing to improve.", "Obraz se změřil dobře celý, gyro nemá co zlepšit."), false)
+        case .differs where st?.motion?.isGyro == true: return (no, L("The gyro doesn't match this picture. See if the picture alone isn't calmer.", "Gyro na tenhle obraz nesedí. Zkus, jestli není klidnější Obraz."), false)
         case .differs: return (no, L("The gyro doesn't match this picture.", "Gyro na tenhle obraz nesedí.") + picture, false)
+        case .brief: return (idle, L("The clip is too short to line the gyro up.", "Klip je moc krátký, gyro se nemá podle čeho srovnat."), false)
         case .focal: return (no, L("The lens didn't write its focal length and the picture doesn't tell it. Type it in.", "Objektiv nezapsal ohnisko a z obrazu se nepoznalo. Napiš ho."), false)
         case .silent, .gone: return (no, L("The gyro can't be used on this clip.", "Gyro u tohohle klipu použít nejde.") + picture, false)
         case .still: return (idle, L("The camera hardly moved.", "Kamera se skoro nehýbala."), false)

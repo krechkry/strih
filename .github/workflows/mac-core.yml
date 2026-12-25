@@ -45,6 +45,9 @@ jobs:
           echo "::notice title=Tests::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
           exit $FAILED
 
+      - name: Gyro package
+        run: swift test --package-path Mac/Gyro
+
       - name: Build the app
         run: |
           xcodebuild -project Bombocut.xcodeproj -scheme BombocutMac -configuration Release \

@@ -200,32 +200,32 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertEqual(now[20], bad.frames!.moves[20])
     }
 
-    func testChangingWhatItGoesBy() throws {
-        let m = camera(120, 1920, 1080, swing: true), g = try XCTUnwrap(GyroMotion(m, times: m.frames.map(\.time)))
-        let gyro = g.analysis(options())
-        var f = picture(gyro).frames!
-        for i in 42..<49 { f.moves[i] = StabVec(); f.sure[i] = 0.61 }
-        let bad = StabMotion(aspect: gyro.aspect, t: f.t, moves: f.moves, sure: f.sure, cuts: [], readout: [0, 0], guess: [0, -0.008])
-        var st = Stabilization(bad)
-        XCTAssertFalse(st.take(.auto), "nothing is known of a gyro yet")
-        st.gyro = SteadyGyro(by: .picture, why: SteadyBy.Why.helped.rawValue, other: gyro, made: bad.mark)
-        XCTAssertTrue(st.take(.auto))
+    /// Going there and back changes nothing on the way, and a project keeps only what can't be read again quickly.
+    func testChangingWhatItGoesBy() async throws {
+        let c = clip(try await film(110, blind: 50..<56), 110.0 / 30), f = try XCTUnwrap(GyroFile(c)), plain = try await measured(c), bad = try XCTUnwrap(plain.motion)
+        var untold = plain
+        XCTAssertFalse(untold.take(.auto), "nothing is known of a gyro yet")
+        var st = try await SteadyBy.add(f, to: plain, by: .auto)
         XCTAssertGreaterThan(st.helped, 4)
         XCTAssertNotEqual(st.motion, bad)
         XCTAssertFalse(st.motion!.isGyro)
+        XCTAssertNil(st.gyro?.other)
         XCTAssertEqual(st.byPicture, bad, "what the picture said is kept")
-        XCTAssertEqual(st.byGyro, gyro)
         let mixed = st
-        XCTAssertTrue(st.take(.gyro))
-        XCTAssertEqual(st.motion, gyro)
-        XCTAssertEqual(st.byPicture, bad)
-        XCTAssertEqual(st.path, gyro.plainPath())
         XCTAssertTrue(st.take(.picture))
         XCTAssertEqual(st.motion, bad)
-        XCTAssertEqual(st.byGyro, gyro)
+        XCTAssertEqual(st.path, plain.path)
         XCTAssertEqual(st.helped, 0)
         XCTAssertTrue(st.take(.auto))
         XCTAssertEqual(st, mixed)
+        XCTAssertFalse(st.take(.gyro), "that one is read again")
+        XCTAssertEqual(st, mixed)
+        var alone = try await SteadyBy.add(f, to: st, by: .gyro)
+        XCTAssertTrue(alone.motion!.isGyro)
+        XCTAssertEqual(alone.byPicture, bad)
+        XCTAssertEqual(alone.path, alone.motion!.plainPath())
+        XCTAssertTrue(alone.take(.auto))
+        XCTAssertEqual(alone, mixed)
 
         // through a file, also one that an app without this code has saved (it keeps what it doesn't know)
         let file = try ProjectCoder.encode(st)
@@ -235,11 +235,42 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertEqual(try ProjectCoder.decode(Stabilization.self, from: ProjectCoder.encode(older)), st)
         // a phone measured it again: the record is there, but no longer true
         var again = st
-        again.motion = picture(gyro, noise: 0.0003)
+        again.motion = StabMotion(aspect: bad.aspect, t: bad.frames!.t, moves: bad.frames!.moves.map { $0.times(1.01) }, sure: bad.frames!.sure, cuts: [], readout: bad.readout)
         XCTAssertNil(again.gyroRecord)
-        XCTAssertFalse(again.take(.gyro))
+        XCTAssertFalse(again.take(.auto))
         XCTAssertEqual(again.byPicture, again.motion)
+        // measured again here: what the person wanted stays, what came out goes
+        st.gyro?.typed = 35
+        let new = Stabilization(bad, like: st)
+        XCTAssertEqual(new.gyro, SteadyGyro(by: .auto, typed: 35))
     }
+
+    /// A clip that was cut since it was measured keeps the whole analysis, and all of it finds its gyro.
+    func testATrimmedClip() async throws {
+        var c = clip(try await film(110, blind: 50..<56), 110.0 / 30)
+        let plain = try await measured(c)
+        (c.inPoint, c.outPoint) = (1.4, 2.1)
+        let st = try await SteadyBy.add(try XCTUnwrap(GyroFile(c)), to: plain, by: .gyro)
+        XCTAssertTrue(st.motion!.isGyro, st.gyro?.why ?? "")
+    }
+
+    /// Another movement than the one written down (a file put together from two): the picture is taken, and the gyro alone
+    /// only when somebody insists.
+    func testAGyroThatDoesNotBelong() async throws {
+        let one = try await film(90, swing: true), c = clip(one, 3), plain = try await measured(c)
+        var f = plain.motion!.frames!
+        for i in f.moves.indices { f.moves[i] = f.moves[i].times(-1) }
+        let wrong = Stabilization(StabMotion(aspect: plain.motion!.aspect, t: f.t, moves: f.moves, sure: f.sure, cuts: [], readout: plain.motion!.readout)), file = try XCTUnwrap(GyroFile(c))
+        let st = try await SteadyBy.add(file, to: wrong, by: .auto)
+        XCTAssertEqual(st.gyro?.why, SteadyBy.Why.differs.rawValue)
+        XCTAssertEqual(st.motion, wrong.motion)
+        var own = try await SteadyBy.add(file, to: wrong, by: .gyro)
+        XCTAssertTrue(own.motion!.isGyro)
+        XCTAssertEqual(own.gyro?.why, SteadyBy.Why.differs.rawValue)
+        XCTAssertTrue(own.take(.auto))
+        XCTAssertEqual(own.motion, wrong.motion, "automatic doesn't mix it in")
+    }
+
     /// `Stabilization` as the iPhone app 1.6 has it.
     private struct OlderStabilization: Codable {
         struct Motion: Codable { var extra = Extra(); var aspect: Double; var times: String; var moves: String; var sure: String; var cuts: [Int]; var readout: [Double]; var guess: [Double]? }
@@ -340,8 +371,7 @@ final class GyroSteadyTests: XCTestCase {
             let plain = try await measured(c), st = try await SteadyBy.add(f, to: plain, by: .auto)
             XCTAssertEqual(st.gyroRecord?.why, SteadyBy.Why.enough.rawValue, "turned \(turned), helped \(st.helped)")
             XCTAssertEqual(st.motion, plain.motion, "a picture measured well stays")
-            var by = st
-            XCTAssertTrue(by.take(.gyro))
+            let by = try await SteadyBy.add(f, to: st, by: .gyro)
             XCTAssertTrue(by.motion!.isGyro)
             // both take the same shake out
             let a = plain.motion!.frames!.moves, b = by.motion!.frames!.moves
@@ -384,24 +414,27 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertTrue(st.gyroNote?.contains("can't") == true)
     }
 
-    /// The reversed copy has no gyro of its own, the original's is used.
+    /// The reversed copy has no gyro of its own, the original's is used, wherever between two frames the clip was cut.
     func testAReversedClip() async throws {
-        let forward = clip(try await film(90), 3)
-        let copy = try await Reverser.reverse(Paths.mediaURL(forward.mediaFile), from: forward.inPoint, to: forward.outPoint) { _ in }
-        made.append(copy.lastPathComponent)
-        let length = try await AVURLAsset(url: copy).load(.duration).seconds
-        let c = forward.reversing(to: copy.lastPathComponent, length: length), f = try XCTUnwrap(GyroFile(c))
-        XCTAssertEqual(f.file, forward.mediaFile)
-        let there = await GyroCamera.of(c)
-        XCTAssertNotNil(there)
-        let plain = try await measured(c)
-        var st = try await SteadyBy.add(f, to: plain, by: .auto)
-        XCTAssertEqual(st.gyroRecord?.why, SteadyBy.Why.enough.rawValue)
-        XCTAssertTrue(st.take(.gyro))
-        let a = plain.motion!.frames!.moves, b = st.motion!.frames!.moves
-        var off = 0.0, all = 0.0
-        for i in 3..<a.count - 3 { off += pow(a[i].minus(b[i]).first(3).size, 2); all += pow(a[i].first(3).size, 2) }
-        XCTAssertLessThan((off / all).squareRoot(), 0.12)
+        let file = try await film(90)
+        for out in [2.9, 2.9 + 0.5 / 30, 2.9 + 0.8 / 30] {
+            var forward = clip(file, 3)
+            forward.outPoint = out
+            let copy = try await Reverser.reverse(Paths.mediaURL(forward.mediaFile), from: forward.inPoint, to: forward.outPoint) { _ in }
+            made.append(copy.lastPathComponent)
+            let length = try await AVURLAsset(url: copy).load(.duration).seconds
+            let c = forward.reversing(to: copy.lastPathComponent, length: length), f = try XCTUnwrap(GyroFile(c))
+            XCTAssertEqual(f.file, forward.mediaFile)
+            let there = await GyroCamera.of(c)
+            XCTAssertNotNil(there)
+            let plain = try await measured(c), whole = try await SteadyBy.add(f, to: plain, by: .auto), st = try await SteadyBy.add(f, to: whole, by: .gyro)
+            XCTAssertEqual(whole.gyroRecord?.why, SteadyBy.Why.enough.rawValue, "out \(out)")
+            XCTAssertTrue(st.motion!.isGyro)
+            let a = plain.motion!.frames!.moves, b = st.motion!.frames!.moves
+            var off = 0.0, all = 0.0
+            for i in 3..<a.count - 3 { off += pow(a[i].minus(b[i]).first(3).size, 2); all += pow(a[i].first(3).size, 2) }
+            XCTAssertLessThan((off / all).squareRoot(), 0.12, "out \(out)")
+        }
     }
 
     // MARK: Drawn
@@ -497,8 +530,19 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertNil(camera)
         do { _ = try await SteadyBy.add(f, to: st, by: .gyro); XCTFail("no file") } catch { XCTAssertTrue(error is EditError) }
         var by = st
-        XCTAssertTrue(by.take(.gyro))
+        XCTAssertTrue(by.take(.picture))
         XCTAssertNotNil(by.motion?.curve(SteadySettings()))
+    }
+
+    /// A packet that can't be read and a frame more than there are packets are no reason to give up.
+    func testNotesWithAHole() throws {
+        var m = camera(120, 1920, 1080)
+        let times = m.frames.map(\.time) + [4.0], whole = try XCTUnwrap(GyroMotion(m, times: m.frames.map(\.time))).analysis(options())
+        m.frames.remove(at: 60)
+        let g = try XCTUnwrap(GyroMotion(m, times: times)), a = g.analysis(options())
+        XCTAssertEqual(a.frames!.t.count, 121)
+        for i in [59, 60, 61, 62, 100] { XCTAssertLessThan(a.frames!.moves[i].minus(whole.frames!.moves[i]).size * 1080, 4, "frame \(i)") }
+        XCTAssertNil(GyroMotion(m, times: m.frames.map { $0.time * 1.5 }))
     }
 
     /// The words a model says, and what it reads back.

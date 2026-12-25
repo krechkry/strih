@@ -11,20 +11,27 @@ struct SteadyGyro: Codable, Hashable {
     var by = By.auto
     /// Why it came out like that, for the panel (`SteadyBy.Why` on the Mac).
     var why: String?
-    /// The analysis that isn't in use now (the gyro's when the clip goes by the picture, and the other way round), so
-    /// changing `by` measures nothing again.
+    /// While the clip goes by the gyro alone: what was measured from the picture, so going back measures nothing again.
     var other: StabMotion?
-    /// Automatic goes by the picture and takes the gyro's moves where the picture got lost: those frames, and what the
-    /// picture itself said there (packed like `StabMotion.moves` and `sure`).
+    /// Automatic goes by the picture and takes the gyro's moves where the picture got lost. Those frames, and what isn't in
+    /// use on them now (`mixed`: the picture's own moves, else the gyro's), packed like `StabMotion.moves` and `sure`.
     var lost: [Int]?
     var lostMoves: String?
     var lostSure: String?
+    var mixed: Bool?
     /// Which `Stabilization.motion` all this belongs to. A phone that measured the clip again keeps this record, but it
     /// is no longer true then.
     var made: String?
     /// Millimetres somebody typed for a lens that doesn't write its focal length, and those the picture says.
     var typed: Double?
     var found: Double?
+
+    /// What stays when the clip is measured again: what the person said, not what came out.
+    var wish: SteadyGyro {
+        var g = SteadyGyro(by: by, typed: typed)
+        g.extra = extra
+        return g
+    }
 }
 
 extension StabMotion {

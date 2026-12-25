@@ -1,10 +1,10 @@
 # Gyro ze Sony: čtečka a měření
 
-Malý samostatný balíček (Mac / 2.0 / 04, 2026-12-23). Přečte z MP4 od Sony, jak se kamera hýbala, řekne, jestli má smysl klip podle toho stabilizovat, a změří, jak dobře to sedí na obraz. **Do appky zapojený není**, nic z něj se nepřibaluje.
+Malý samostatný balíček (Mac / 2.0 / 04, 2026-12-23). Přečte z MP4 od Sony, jak se kamera hýbala, řekne, jestli má smysl klip podle toho stabilizovat, a změří, jak dobře to sedí na obraz. **Čtečka `SonyMotion` je od 2026-12-25 v Mac appce** (Mac / 2.0 / 18), měřicí program `gyro-check` ne. Co s tím appka dělá a jak si gyro stojí proti obrazu: [docs/mac-native.md](../../docs/mac-native.md), Stabilizace podle gyra.
 
 Gyro v Bombocutu bude na tomhle vlastním výpočtu, Gyroflow se nepřibaluje. Schválil Krystof 2026-12-23 (`docs/decisions.md`). Přímé srovnání s Gyroflow vyšlo nastejno, je níž.
 
-- `Sources/SonyMotion/` čtečka a výpočet, tohle jednou použije appka. Žádné závislosti.
+- `Sources/SonyMotion/` čtečka a výpočet, tohle používá appka. Žádné závislosti.
 - `Sources/gyro-check/` měření, tabulky a ukázky, jen pro nás.
 - `Tests/` zkoušky na vymyšlených datech, žádné záběry nepotřebují.
 
@@ -18,7 +18,7 @@ cd Mac/Gyro && swift test
 cd Mac/Gyro && swift build -c release && $(swift build -c release --show-bin-path)/gyro-check
 ```
 
-Druhý příkaz vypíše, co program umí. GitHub tenhle balíček sám nestaví ani nezkouší.
+Druhý příkaz vypíše, co program umí. Na GitHubu testy pouští "Native Mac core".
 
 ## Musí být stabilizace čipu vypnutá? Ne
 Kamera pohyb čipu zapisuje a výpočet ho umí odečíst. Vadí něco jiného: **objektiv, který stabilizuje sám a svůj pohyb nezapíše.**
@@ -120,7 +120,8 @@ Objektiv bez zapsaného ohniska je dál doporučený, jen si appka o ohnisko ře
 
 Zkouška na všech 310 klipech: **75 doporučeno** (44 Standard, 30 Active, 1 vypnuto, u 59 se musí zadat ohnisko), **235 nejde** (všechno 18-105 G ve Standard), 0 není potřeba. Všech 75 doporučených je změřených proti obrazu a u všech se obraz zlepšil. Ze 235 zamítnutých je změřených 13: u 11 gyro rychlé chvění nezlepšilo nebo zhoršilo, u jednoho pomohlo o 15 % a jen u jednoho víc (zbylo 44 %). Šest hotových exportů bez dat dostalo správně "nejde".
 
-### Návrh pro panel Stabilizace (zapojí se až s novým motorem)
+### Návrh pro panel Stabilizace
+Takhle to bylo navržené, appka se liší v jednom: Automaticky nevybírá pro celý klip, ale po snímcích (obraz, a gyro tam, kde se obraz ztratí). Platí `docs/mac-native.md`.
 - Volba "Podle čeho": **Automaticky** (výchozí), Gyro, Obraz. Automaticky vezme to, co vrátí `GyroAdvice.use`. Stabilizace samotná zůstává vypnutá, dokud ji člověk nezapne.
 - Štítek vedle volby Gyro: Doporučeno (zelený), Není potřeba, Nejde (šedé, volba Gyro nejde vybrat).
 - Pod tím jedna věta, proč, například "Stabilizoval i objektiv a jeho pohyb v souboru chybí. Použij stabilizaci z obrazu."
@@ -141,7 +142,7 @@ Popis značek je z `telemetry-parser` (MIT / Apache 2.0). Kód Gyroflow (GPLv3) 
 - 60 fps s uzávěrkou 1/50: kamera každou expozici zapíše dvakrát, obraz je ve skutečnosti 30 fps. Pozná se podle `start`, který se střídá.
 - `e300` je 1 u jediného klipu s vypnutou stabilizací, jinak 0.
 
-## Pro hotovou funkci
+## Pro hotovou funkci (hotovo, `Mac/Edit/GyroMotion.swift` a `SteadyByGyro.swift`)
 1. Zeptat se `GyroAdvice`. Když gyro nejde, vzít motor z obrazu.
 2. Nulu gyra a ohnisko ručního objektivu srovnat podle motoru z obrazu, stačí pár vteřin.
 3. Klidnou dráhu hledat pro **obraz** (tělo a čip dohromady), ne pro tělo. Když dojde ořez, hladit na tom místě míň, ne se vracet k původnímu obrazu, otřes by se vrátil.

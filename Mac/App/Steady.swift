@@ -10,8 +10,8 @@ final class SteadyWork {
     fileprivate(set) var part: [UUID: Double] = [:]
     @ObservationIgnored fileprivate var stops: [UUID: Following.Stop] = [:]
     @ObservationIgnored fileprivate var last: Task<Void, Never>?
-    /// What a clip that isn't measured yet should go by, once somebody said it.
-    var wants: [UUID: SteadyGyro.By] = [:]
+    /// What a clip that isn't measured yet should go by and through which lens it was shot, once somebody said it.
+    var wants: [UUID: SteadyGyro] = [:]
     func isOn(_ ids: Set<UUID>) -> Bool { ids.contains { part[$0] != nil } }
     func stop(_ ids: Set<UUID>) { for id in ids { stops[id]?.set(); part[id] = nil; stops[id] = nil } }
 }
@@ -19,34 +19,36 @@ final class SteadyWork {
 extension Session {
     /// One clip after another, in the background: the picture, and next to it the gyro of a camera that writes it down.
     func measureShake(_ ids: Set<UUID>) {
-        shakeWork(ids) { [self] c, stop, tell in
+        shakeWork(ids, frees: true) { [self] c, stop, tell in
             let m = try await Task.detached(priority: .userInitiated) { try await Analyzer.cameraMotion(c.source, from: c.from, to: c.to, cuts: c.cuts, progress: tell, isCancelled: { stop.isSet }) }.value
-            var made = Stabilization(m)
+            let was = p.steered(c.id)?.stabilization, wish = was?.gyro ?? steady.wants[c.id], plain = Stabilization(m, like: was)
+            var made = plain
             if let clip = c.clip, let f = GyroFile(clip), await GyroCamera.of(clip) != nil {
-                let was = p.steered(c.id)?.stabilization?.gyro, by = steady.wants[c.id] ?? was?.by ?? .auto, plain = made
                 // (a disk that went away meanwhile: the picture is measured, that is enough)
-                made = await Task.detached(priority: .userInitiated) { try? await SteadyBy.add(f, to: plain, by: by, typed: was?.typed) }.value ?? plain
+                made = await Task.detached(priority: .userInitiated) { try? await SteadyBy.add(f, to: plain, by: wish?.by ?? .auto, typed: wish?.typed, stopped: { stop.isSet }) }.value ?? plain
             }
-            return { [made] st in
+            steady.wants[c.id] = nil
+            return ({ [made] st in
                 var n = Stabilization(m, like: st)
                 (n.motion, n.path, n.gyro) = (made.motion, made.path, made.gyro)
                 st = n
-            }
+            }, nil)
         }
     }
     /// The gyro put next to what is measured already. Only the camera's notes are read, that is quick.
-    private func readGyro(_ ids: Set<UUID>, by: SteadyGyro.By, typed: Double??) {
-        shakeWork(ids) { [self] c, _, tell in
-            guard let clip = c.clip, let f = GyroFile(clip), let st = c.stabilization, st.isNew else { return { _ in } }
+    private func readGyro(_ ids: Set<UUID>, by: SteadyGyro.By?, typed: Double??) {
+        shakeWork(ids, frees: false) { [self] c, stop, tell in
+            guard let clip = c.clip, let f = GyroFile(clip), let st = p.steered(c.id)?.stabilization, st.isNew else { return ({ _ in }, nil) }
             tell(0.6)
-            let mm = typed ?? st.gyro?.typed
-            let made = try await Task.detached(priority: .userInitiated) { try await SteadyBy.add(f, to: st, by: by, typed: mm) }.value
-            if by == .gyro, made.gyro?.by != .gyro, clip.id == picked.first { Desk.shared.say(SteadySource.says(made, await GyroCamera.of(clip)).why, bad: true) }
+            let mm = typed ?? st.gyro?.typed, by = by ?? st.gyro?.by ?? .auto
+            let made = try await Task.detached(priority: .userInitiated) { try await SteadyBy.add(f, to: st, by: by, typed: mm, stopped: { stop.isSet }) }.value
+            let sorry = by == .gyro && made.gyro?.by != .gyro ? SteadySource.says(made, await GyroCamera.of(clip)).why : nil
             // (a slider may have moved meanwhile)
-            return { [made] st in if st?.isNew == true { (st!.motion, st!.path, st!.gyro) = (made.motion, made.path, made.gyro) } }
+            return ({ [made] st in if st?.isNew == true { (st!.motion, st!.path, st!.gyro) = (made.motion, made.path, made.gyro) } }, sorry)
         }
     }
-    private func shakeWork(_ ids: Set<UUID>, _ go: @escaping @MainActor (Steered, Following.Stop, @escaping @Sendable (Double) -> Void) async throws -> ((inout Stabilization?) -> Void)) {
+    /// `frees`: something held in its place by Stabilize is let go. What goes gives back the change, and what to say after it.
+    private func shakeWork(_ ids: Set<UUID>, frees: Bool, _ go: @escaping @MainActor (Steered, Following.Stop, @escaping @Sendable (Double) -> Void) async throws -> ((inout Stabilization?) -> Void, String?)) {
         for c in ids.compactMap({ p.steered($0) }).sorted(by: { $0.seen($0.from) < $1.seen($1.from) }) where steady.part[c.id] == nil {
             let id = c.id, stop = Following.Stop(), work = steady, before = work.last
             (work.part[id], work.stops[id]) = (0, stop)
@@ -55,34 +57,40 @@ extension Session {
                 defer { if work.stops[id] === stop { (work.part[id], work.stops[id]) = (nil, nil) } }
                 guard !stop.isSet else { return }
                 do {
-                    let put = try await go(c, stop) { f in Task { @MainActor in if work.stops[id] === stop { work.part[id] = f } } }
+                    let (put, sorry) = try await go(c, stop) { f in Task { @MainActor in if work.stops[id] === stop { work.part[id] = f } } }
                     await exported()
                     guard !stop.isSet else { return }
                     change(Tool.steady.name, still: true) { q in
-                        let held = q.steered(id)?.holds == true
+                        let held = frees && q.steered(id)?.holds == true
                         q.steer([id]) { st, t in
                             put(&st)
                             if held { t?.mode = .off }
                         }
                     }
+                    if let sorry { Desk.shared.say(sorry, bad: true) }
                 } catch { if !(error is CancellationError), !stop.isSet { Desk.shared.say(inWords(error), bad: true) } }
             }
         }
     }
     /// By the gyro, by the picture or by the better of them. What is measured already only changes places.
     func steadyBy(_ by: SteadyGyro.By, _ ids: Set<UUID>) {
-        let some = ids.compactMap { p.steered($0) }.filter { $0.clip.flatMap(GyroFile.init) != nil }
-        for c in some { steady.wants[c.id] = by }
-        let new = some.filter { $0.stabilization?.isNew == true }, done = new.filter { c in var st = c.stabilization; return st!.take(by) }
-        if !done.isEmpty { change(Tool.steady.name, still: true) { q in q.steer(Set(done.map(\.id))) { st, _ in _ = st?.take(by) } } }
-        // (measured by a phone or before the gyro was here: by the picture it goes already)
-        let rest = Set(new.filter { c in !done.contains { $0.id == c.id } && !(by == .picture && c.stabilization?.gyroRecord == nil) }.map(\.id))
+        let some = ids.compactMap { p.steered($0) }.filter { !$0.holds && $0.clip.flatMap(GyroFile.init) != nil }
+        var made: [UUID: Stabilization] = [:], rest: Set<UUID> = []
+        for c in some {
+            guard var st = c.stabilization, st.isNew else { steady.wants[c.id, default: SteadyGyro(typed: GyroLens.last)].by = by; continue }
+            // (measured by a phone or before the gyro was here: by the picture it goes already)
+            if st.take(by) { made[c.id] = st } else if by != .picture { rest.insert(c.id) }
+        }
+        if !made.isEmpty { change(Tool.steady.name, still: true) { q in for (id, n) in made { q.steer([id]) { st, _ in (st?.motion, st?.gyro) = (n.motion, n.gyro); st?.path = n.path } } } }
         if !rest.isEmpty { readGyro(rest, by: by, typed: nil) }
     }
     /// Millimetres of a lens that doesn't write them. nil: what the picture says. The next clips begin with it.
     func steadyLens(_ mm: Double?, _ ids: Set<UUID>) {
-        GyroLens.last = mm.map { GyroLens.range.clamp($0) }
-        for id in ids { if let st = p.steered(id)?.stabilization, st.isNew { readGyro([id], by: st.gyro?.by ?? .auto, typed: .some(GyroLens.last)) } }
+        let mm = mm.map { GyroLens.range.clamp($0) }
+        GyroLens.last = mm
+        let done = ids.filter { p.steered($0)?.stabilization?.isNew == true }
+        for id in ids.subtracting(done) { steady.wants[id, default: SteadyGyro()].typed = mm }
+        if !done.isEmpty { readGyro(done, by: nil, typed: .some(mm)) }
     }
 
     func steadyWay(_ w: StabWay, _ ids: Set<UUID>) {
