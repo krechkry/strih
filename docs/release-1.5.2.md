@@ -11,7 +11,7 @@ Stav (2026-12-25):
 - [ ] Po schválení: Krystof klikne Release, Claude ve stejnou chvíli dá na `main` nový web podpory a zásady soukromí (stačí `docs/index.html` a `docs/privacy.html` z `v1.5`, v zásadách nastavit datum vydání)
 - Celé sloučení `v1.5` do `main` vydání nebrzdí. Zkouška 2026-12-24: kolize v `Speech.swift`, `CaptionSoundTests.swift` (stejná oprava titulků udělaná v obou větvích), `tf-what-to-test.py` a v dokumentaci, potřebuje vlastní práci
 
-Screenshoty, klíčová slova a adresy zůstávají z 1.5.1. Názvy nákupů se nemění.
+Screenshoty a adresy zůstávají z 1.5.1. Klíčová slova jsou nová, viz níže. Názvy nákupů se nemění.
 
 ## Promo text (max 170 znaků)
 
@@ -24,6 +24,22 @@ CS:
 ```promo-cs
 NOVĚ: Wiggle, Textura papíru a VHS jako z kazety, kreslené GIFy, Sony S-Log3, Knihovna zvuků, automatická cenzura a efekty přes sebe. Platíš jednou, bez předplatného.
 ```
+
+## Klíčová slova (max 100 znaků, změna 2026-12-25)
+
+Bez slov z názvu a podtitulu, bez opakování, bez jmen konkurence. Vybraná podle našeptávače App Storu a síly konkurence: malá appka má šanci u konkrétních věcí (remove silence, blur face, chroma key, captions), ne u "video editor". USA čte jen en-US. Austrálie čte en-AU i en-GB, proto má en-AU jiná slova. Háčky a čárky nevadí.
+
+- en-US: `captions,subtitles,silence,remover,blur,face,green,screen,chroma,key,beat,sync,keyframe,merge,trim`
+- en-GB: `captions,subtitles,silence,remover,blur,face,green,screen,chroma,key,beat,sync,keyframe,merge,trim`
+- en-AU: `slow,motion,reverse,speed,ramp,translate,offline,cut,crop,vhs,gif,lut,colour,grading,transitions`
+- cs: `střih,stříhání,videa,titulky,přechody,zpomalení,úprava,upravit,spojit,efekty,filtry,stabilizace,film`
+
+Předtím (1.5.1, kdyby se vracelo):
+
+- en-US: `video,edit,captions,offline,cut,edit,slow motion,keyframe,transition,stabilize,mask,tracking,4k`
+- en-GB: `subtitles,captions,offline,cut,trim,slow motion,keyframe,transition,stabilise,mask,tracking,4k`
+- en-AU: `lut,filters,colour grading,montage,vlog,speed ramp,motion blur,noise removal,translate,crop,avchd`
+- cs: `editor,editace,stříhání,zpomalení,keyframe,přechody,stabilizace,maska,tracking,4k,film,titulky,ceske`
 
 ## What's New (max 4000 znaků)
 
