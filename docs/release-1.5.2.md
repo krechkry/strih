@@ -20,11 +20,11 @@ EN:
 NEW: Real tape VHS, Wiggle, Paper Texture, hand-drawn GIFs, Sony S-Log3, Sound Library, automatic face/body censor and stackable effects. Pay once, no subscription.
 ```
 
-Krystofovo znění, stejné pro USA, Británii i Austrálii, česky podle něj (2026-12-25).
+Krystofovo znění, stejné pro USA, Británii i Austrálii. České znění je taky jeho (2026-12-25).
 
 CS:
 ```promo-cs
-NOVĚ: VHS z kazety, Wiggle, Textura papíru, kreslené GIFy, Sony S-Log3, Knihovna zvuků, autocenzura obličeje/těla, efekty přes sebe. Platíš jednou, bez předplatného.
+NOVĚ: VHS efekt, Wiggle, Textura papíru, kreslené GIFy, S-Log3, Knihovna zvuků, autocenzura obličeje/těla, vrstvení efektů. Týden zdarma, platíš jednou, bez předplatného.
 ```
 
 ## Klíčová slova (max 100 znaků, změna 2026-12-25)
