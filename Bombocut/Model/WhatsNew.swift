@@ -36,6 +36,8 @@ final class WhatsNew: ObservableObject {
     /// interface or fixes. Keep it short, when everything is new nothing is. Something inside a panel also needs the
     /// tool that opens the panel. A version without a row shows no labels at all.
     nonisolated static let releases: [Release] = [
+        // (both are tools of a selected clip)
+        Release(version: "1.6", things: [.tool("Stabilize"), .tool("Audio FX")]),
         Release(version: "1.5.2", things: [
             .tool("Effects"), .effect(.wiggle), .effect(.paper), .effect(.gaussianBlur), .effect(.invertColor),
             .tool("GIFs"), .gifs(GifLibrary.basics),

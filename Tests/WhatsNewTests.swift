@@ -145,7 +145,9 @@ final class WhatsNewTests: XCTestCase {
 
     func testTheListPointsAtRealFeatures() {
         let bar: Set = ["Split", "Adjustment", "Text", "Stack", "Overlay", "GIFs", "Add sound", "Sound library", "Voiceover",
-                        "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background", "Effects"]
+                        "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background", "Effects",
+                        // of a selected clip
+                        "Stabilize", "Audio FX"]
         XCTAssertEqual(Set(WhatsNew.releases.map(\.version)).count, WhatsNew.releases.count)
         for r in WhatsNew.releases {
             XCTAssertFalse(r.things.isEmpty, r.version)
@@ -161,6 +163,8 @@ final class WhatsNewTests: XCTestCase {
         }
         XCTAssertEqual(WhatsNew.things("1.5.2", newcomer: false, in: WhatsNew.releases).count, 7)
         XCTAssertEqual(WhatsNew.things("1.5.2", newcomer: true, in: WhatsNew.releases).count, 12)
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: false, in: WhatsNew.releases), [.tool("Stabilize"), .tool("Audio FX")])
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 9)
         XCTAssertTrue(WhatsNew.things("1.5.1", newcomer: true, in: WhatsNew.releases).isEmpty)
     }
 
