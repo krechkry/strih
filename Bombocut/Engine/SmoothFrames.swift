@@ -70,9 +70,11 @@ final class SmoothFrames: @unchecked Sendable {
 
     // MARK: A preview that moves (the Mac)
 
-    /// Whether the preview draws with `QuickMotion` while it plays or is scrubbed. The iPhone doesn't yet.
+    /// Whether the preview draws with `QuickMotion` while it plays or is scrubbed. The iPhone doesn't yet. A Mac without
+    /// Apple's engine (before macOS 26) blends frames in the export, which plays as it is: the preview shows the same.
     static let hasQuick: Bool = {
         #if os(macOS)
+        guard #available(macOS 26.0, *), VTMotionBlurConfiguration.isSupported, VTFrameRateConversionConfiguration.isSupported else { return false }
         return QuickMotion.shared != nil
         #else
         return false
