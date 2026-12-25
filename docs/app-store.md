@@ -4,7 +4,7 @@
 
 Aktuální texty (popis, klíčová slova, promo text EN + CS) zatím žijí v claude.ai Projektu Bombocut. Až se zkopírují do `BOMBOCUT/project-docs/`, patří sem.
 
-Pravidlo: s každou odeslanou verzí dodat App Store promo text EN + CS a krátký blok "NEW IN 1.x" (viz [changelog.md](changelog.md)).
+Pravidlo: s každou odeslanou verzí dodat App Store promo text EN + CS a krátký blok "NEW IN 1.x" (viz [changelog.md](changelog.md)). Promo text vždycky vyjmenuje nové funkce (Krystof, 2026-12-25), ne jen cenu a zkušební dobu.
 
 ## Nahrání z Mac Studia (`upload.sh`)
 
@@ -177,9 +177,9 @@ Popis v App Storu, odstavec o placení (dnešní "PAY ONCE / ZAPLATÍŠ JEDNOU" 
 
 Promo text (limit 170 znaků):
 
-> Your first video is free, then 7 days with everything. No subscription, no ads. You pay once, or not at all.
+> NEW: Wiggle, Paper Texture and real tape VHS, hand-drawn GIFs, Sony S-Log3, Sound Library, automatic censor and stackable effects. Pay once, no subscription.
 
-> První video zdarma, potom 7 dní se vším. Žádné předplatné, žádné reklamy. Zaplatíš jednou, nebo vůbec.
+> NOVĚ: Wiggle, Textura papíru a VHS jako z kazety, kreslené GIFy, Sony S-Log3, Knihovna zvuků, automatická cenzura a efekty přes sebe. Platíš jednou, bez předplatného.
 
 Web podpory (`docs/index.html`) je přepsaný ve `v1.5`. Na web jde, až se soubor dostane na `main` (udělat ve chvíli vydání 1.5.2). Název nákupu "7-day Free Trial" v App Store Connect zůstává, tak ho Apple chce.
 

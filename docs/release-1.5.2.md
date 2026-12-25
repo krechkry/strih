@@ -17,12 +17,12 @@ Screenshoty, klíčová slova a adresy zůstávají z 1.5.1. Názvy nákupů se 
 
 EN:
 ```promo-en
-Your first video is free, then 7 days with everything. No subscription, no ads. You pay once, or not at all.
+NEW: Wiggle, Paper Texture and real tape VHS, hand-drawn GIFs, Sony S-Log3, Sound Library, automatic censor and stackable effects. Pay once, no subscription.
 ```
 
 CS:
 ```promo-cs
-První video zdarma, potom 7 dní se vším. Žádné předplatné, žádné reklamy. Zaplatíš jednou, nebo vůbec.
+NOVĚ: Wiggle, Textura papíru a VHS jako z kazety, kreslené GIFy, Sony S-Log3, Knihovna zvuků, automatická cenzura a efekty přes sebe. Platíš jednou, bez předplatného.
 ```
 
 ## What's New (max 4000 znaků)
