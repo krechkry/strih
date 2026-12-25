@@ -102,9 +102,10 @@ final class SubjectPickTests: XCTestCase {
     }
 
     /// Where a place of the footage is on the finished picture (y down), and the frame of the footage around it.
-    private func finished(_ tr: Tracking, _ p: (x: Double, y: Double), at t: Double, footage: CGSize = CGSize(width: 1080, height: 1920)) throws -> (at: CGPoint, frame: CGRect) {
+    private func finished(_ tr: Tracking, _ p: (x: Double, y: Double), at t: Double, footage: CGSize = CGSize(width: 1080, height: 1920),
+                          placed: ClipTransform = ClipTransform()) throws -> (at: CGPoint, frame: CGRect) {
         let size = CGSize(width: 1080, height: 1920), c = try XCTUnwrap(tr.curve())
-        let m = FrameCompositor.placement(source: footage, fill: false, transform: ClipTransform(), stab: nil, follow: c.follow(at: t), in: size)
+        let m = FrameCompositor.placement(source: footage, fill: false, transform: placed, stab: nil, follow: c.follow(at: t), in: size)
         let q = CGPoint(x: p.x * Double(footage.width), y: (1 - p.y) * Double(footage.height)).applying(m.place)
         return (CGPoint(x: q.x, y: 1920 - q.y), CGRect(origin: .zero, size: footage).applying(m.place))
     }
@@ -144,14 +145,24 @@ final class SubjectPickTests: XCTestCase {
         }
     }
 
-    /// A wide clip in a tall video: it has to grow over three times to fill it.
-    func testAWideClipFillsATallVideo() throws {
+    /// A wide clip in a tall video, as it is and made to fill it (Fill keeps that as the clip's own size): the picture that
+    /// holds the subject always covers the clip's own frame, and with that the whole video when the clip does.
+    func testAWideClipKeepsItsFrame() throws {
         let tr = shaking(SubjectHold(frame: 1.0 / 30)), wide = CGSize(width: 1920, height: 1080)
-        let place = try finished(tr, real(2), at: 2, footage: wide)
-        for i in 1..<179 {
-            let t = Double(i) / 30, f = try finished(tr, real(t), at: t, footage: wide)
-            XCTAssertTrue(covers(f.frame), "frame \(i): \(f.frame)")
-            XCTAssertEqual(f.at.x, place.at.x, accuracy: 12, "frame \(i)")
+        var filled = ClipTransform()
+        filled.scale = 1920.0 / 607.5
+        for t in [ClipTransform(), filled] {
+            let own = CGRect(origin: .zero, size: wide).applying(FrameCompositor.placement(source: wide, fill: false, transform: t, stab: nil, follow: nil, in: CGSize(width: 1080, height: 1920)).place)
+            let place = try finished(tr, real(2), at: 2, footage: wide, placed: t)
+            // a tenth to a third more, not three times
+            XCTAssertLessThan(place.frame.width, own.width * 1.35)
+            for i in 1..<179 {
+                let s = Double(i) / 30, f = try finished(tr, real(s), at: s, footage: wide, placed: t)
+                XCTAssertTrue(f.frame.insetBy(dx: -0.5, dy: -0.5).contains(own), "frame \(i): \(f.frame)")
+                if t.scale > 1 { XCTAssertTrue(covers(f.frame), "frame \(i)") }
+                XCTAssertEqual(f.at.x, place.at.x, accuracy: 4 * t.scale, "frame \(i)")
+                XCTAssertEqual(f.at.y, place.at.y, accuracy: 4 * t.scale, "frame \(i)")
+            }
         }
     }
 

@@ -1013,16 +1013,16 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let p = placement(source: CGSize(width: w, height: h), fill: fill, transform: t, stab: stab, follow: follow,
                           flip: flip, desqueeze: desqueeze, in: size)
         if let stab { img = steadied(img, stab, CGSize(width: w, height: h)) }
-        if let window = p.window {
-            // a held subject: its picture fills the canvas, and that finished picture is what gets smaller, moved and turned
-            img = img.transformed(by: p.place.concatenating(window.inverted())).cropped(to: CGRect(origin: .zero, size: size))
-            if t.has3D { return turned(img, place: window, t, anchor: anchorInSource(size, t, flip: (1, 1)), in: size) }
-            return img.transformed(by: window)
+        var onto = p.place
+        if let held = p.held {
+            // a held subject: moved and zoomed inside the clip's own frame, and that finished picture goes on the canvas
+            img = img.transformed(by: held.inside).cropped(to: CGRect(x: 0, y: 0, width: w, height: h))
+            onto = held.frame
         }
         if t.has3D {
-            return turned(img, place: p.place, t, anchor: anchorInSource(CGSize(width: w, height: h), t, flip: flip), in: size)
+            return turned(img, place: onto, t, anchor: anchorInSource(CGSize(width: w, height: h), t, flip: flip), in: size)
         }
-        return img.transformed(by: p.place)
+        return img.transformed(by: onto)
     }
 
     /// The upright picture (its corner at 0, 0) without the shake, inside its own frame.
@@ -1063,19 +1063,19 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
 
     /// The two transforms of `place` (Core Image coordinates: y-up, source pixels -> output pixels).
     /// `stab` moves and zooms the upright source (it is then cropped to the source rect; the picture itself goes through
-    /// `steadied`, exactly), `place` puts it on the canvas. `window`: only with a held subject (`Tracking.hold`), where the
-    /// clip's own size, place and turn put the canvas its picture fills: outside of it nothing of the picture shows.
+    /// `steadied`, exactly), `place` puts it on the canvas. `held`: only with a held subject (`Tracking.hold`), the two steps
+    /// `place` is made of: `inside` moves and zooms the picture in the clip's own frame (nothing of it shows outside), and
+    /// `frame` puts that frame on the canvas, like any other clip.
     static func placement(source: CGSize, fill: Bool, transform t: ClipTransform,
                           stab: StabPose?,
                           follow: Follow?,
                           flip: (x: CGFloat, y: CGFloat) = (1, 1),
                           desqueeze: CGFloat = 1,
-                          in size: CGSize) -> (stab: CGAffineTransform, place: CGAffineTransform, window: CGAffineTransform?) {
-        if let f = follow, f.hold != nil, f.fill, f.mode == .inPlace, stab == nil, !t.isIdentity {
-            let still = placement(source: source, fill: fill, transform: ClipTransform(), stab: nil, follow: follow, flip: flip,
-                                  desqueeze: desqueeze, in: size).place
-            let window = placement(source: size, fill: false, transform: t, stab: nil, follow: nil, in: size).place
-            return (.identity, still.concatenating(window), window)
+                          in size: CGSize) -> (stab: CGAffineTransform, place: CGAffineTransform, held: (inside: CGAffineTransform, frame: CGAffineTransform)?) {
+        if let f = follow, f.hold != nil, f.fill, f.mode == .inPlace, stab == nil {
+            let inside = following(.identity, stab: nil, source: source, follow: follow, in: source)
+            let frame = placement(source: source, fill: fill, transform: t, stab: nil, follow: nil, flip: flip, desqueeze: desqueeze, in: size).place
+            return (.identity, inside.concatenating(frame), (inside, frame))
         }
         let w = source.width, h = source.height
         // an anamorphic picture is fitted as wide as it really is (its pixels are squeezed `desqueeze` times)

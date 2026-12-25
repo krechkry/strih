@@ -63,7 +63,10 @@ enum SteadyRenderer {
         o.a = clamp(o.a, 0.0, 1.0);
         // nothing past the footage's own edge (a pixel over it is only rounding)
         vec2 past = clamp(min(x, size.xy - x) + 1.5, 0.0, 1.0);
-        return o * past.x * past.y;
+        // nor out of the frame, whoever asks for it (the crop after this makes the edge itself, smooth when it is turned)
+        vec2 d = destCoord();
+        vec2 out_ = step(vec2(-2.0), min(d, size.xy - d));
+        return o * past.x * past.y * out_.x * out_.y;
     }
     """)
 }

@@ -3141,7 +3141,7 @@ final class EditorModel: ObservableObject {
         stabilizeOnSubject = trackPick
     }
 
-    /// The Stabilize panel is on a subject: the tracking holds it in its place and fills the canvas.
+    /// The Stabilize panel is on a subject: the tracking holds it in its place and fills the clip's frame.
     var holdsSubject: Bool {
         guard let tr = editedTracking, tr.mode == .inPlace, tr.noBorders == true else { return false }
         return editedStabilization.map { $0.way == .subject } ?? true
