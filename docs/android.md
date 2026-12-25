@@ -209,6 +209,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - **Zkoušeno v emulátoru:** projekt s mezerami jako z Macu (délka, počet klipů, nic nechybí), výběr a zavření mezery, vytažení textu před první klip prstem, export do souboru (titul na pozadí, pak klipy).
 
 ## Převzít z iOS 1.6: drobnosti z Macu (2026-12-25)
+- [ ] Stabilizace Na objekt: Android objekt drží postaru (vyhlazená dráha, zoom kolem středu). Nové držení je v iOS `FrameCompositor.following` a `Tracking.curve` (`hold`), pole nese s sebou.
 - Na Androidu už je: konec věty a začátek další u jednořádkových titulků nejsou spolu (`CaptionCutter.kt`, `CaptionSentencesTest`).
 - Ověřit a případně převzít: titulky po Odstranit ticho (slovo, které začíná kousek v pauze, zůstane, `CaptionPauses.swift`), vlastní hlasitost závěrečné karty (`CompositionBuilder.swift`), věc přilepená na Macu k videu na vyšší stopě (`Pin.swift`, `LayerClip.swift`).
 

@@ -150,7 +150,7 @@ extension EditorModel {
         let forStab = stabilizeOnSubject
         stabilizeOnSubject = false
         let mode: FollowMode = forStab ? .inPlace : (st.tracking?.mode ?? .center)
-        let smooth = st.tracking?.smooth ?? 0.5
+        let smooth = forStab && st.tracking?.hold != true ? 0 : st.tracking?.smooth ?? 0.5
         let snapshot = project
         let cuts = Analyzer.stackCuts(project, id)
         analysis = AnalysisState(title: "Tracking", progress: 0)
@@ -169,7 +169,10 @@ extension EditorModel {
                     mutateLook {
                         $0.stacks[j].tracking = Tracking(samples: samples, mode: mode == .off ? .center : mode,
                                                          smooth: smooth, anchor: anchor, noBorders: forStab ? true : nil)
-                        if forStab { $0.stacks[j].stabilization?.use(.subject) }
+                        if forStab {
+                            $0.stacks[j].tracking?.hold = true
+                            $0.stacks[j].stabilization?.use(.subject)
+                        }
                     }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     if forStab { openStabilizeSheet = true } else { openTrackSheet = true }

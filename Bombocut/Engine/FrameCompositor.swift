@@ -975,7 +975,22 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 return (stab?.moved(p, source) ?? p).applying(m)
             }
             let now = onCanvas(f.now.x, f.now.y)
-            let target = f.mode == .center ? CGPoint(x: size.width / 2, y: size.height / 2) : onCanvas(f.start.x, f.start.y)
+            var target = f.mode == .center ? CGPoint(x: size.width / 2, y: size.height / 2) : onCanvas(f.start.x, f.start.y)
+            var held: CGFloat?
+            if let hold = f.hold, f.fill {
+                // it stands still through the whole clip: the smallest zoom that hides the edges wherever it goes in the
+                // footage, and the place nearest to where it was picked that this zoom allows
+                let r = CGRect(x: 0, y: 0, width: w, height: h).applying(m)
+                let ways = [onCanvas(hold.low.x, hold.low.y), onCanvas(hold.high.x, hold.low.y),
+                            onCanvas(hold.low.x, hold.high.y), onCanvas(hold.high.x, hold.high.y)]
+                let x0 = ways.map(\.x).min()!, x1 = ways.map(\.x).max()!, y0 = ways.map(\.y).min()!, y1 = ways.map(\.y).max()!
+                let need = max(size.width / max(r.width - (x1 - x0), 1e-6), size.height / max(r.height - (y1 - y0), 1e-6))
+                let k = min(max(need, 1), 3)
+                func place(_ want: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat { from <= to ? min(max(want, from), to) : (from + to) / 2 }
+                target = CGPoint(x: place(target.x, size.width - k * (r.maxX - x1), k * (x0 - r.minX)),
+                                 y: place(target.y, size.height - k * (r.maxY - y1), k * (y0 - r.minY)))
+                held = k
+            }
             m = m.concatenating(CGAffineTransform(translationX: target.x - now.x, y: target.y - now.y))
 
             if f.grow > 0 {
@@ -1000,11 +1015,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 let sx = min(f.span.x, 0.33), sy = min(f.span.y, 0.33)
                 let need = max(size.width / max(r.width * (1 - 2 * sx), 1e-6),
                                size.height / max(r.height * (1 - 2 * sy), 1e-6))
-                let k: CGFloat = max(cover, need, 1)
+                let k: CGFloat = held ?? max(cover, need, 1), at = held == nil ? CGPoint(x: cx, y: cy) : target
                 if k > 1.0001 {
-                    m = m.concatenating(CGAffineTransform(translationX: -cx, y: -cy))
+                    m = m.concatenating(CGAffineTransform(translationX: -at.x, y: -at.y))
                         .concatenating(CGAffineTransform(scaleX: k, y: k))
-                        .concatenating(CGAffineTransform(translationX: cx, y: cy))
+                        .concatenating(CGAffineTransform(translationX: at.x, y: at.y))
                     r = CGRect(x: 0, y: 0, width: w, height: h).applying(m)
                 }
                 var dx: CGFloat = 0, dy: CGFloat = 0

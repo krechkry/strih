@@ -11,7 +11,8 @@ NEW IN 1.6
 - New stabilizer. It follows every frame of your footage, holds the camera steady or lets it glide in a straight, calm move, and no longer lets go in the middle of a big shake. Panning, walking and orbits stay the way you shot them.
 - Modes for different shots: Automatic picks one for you, Perspective is the best for most handheld shots, No perspective and Shift only for shots that lean or bend, Tripod for a camera that stood still, and On subject keeps a person or a thing in its place.
 - Strength, Calmness and Max zoom sliders (up to 50 %), and the zoom can stay constant or move slowly with the shot. Changing any of it needs no new analysis.
-- Fix wobble straightens the jelly look of quick moves.
+- Fix wobble straightens the jelly look of quick moves. When it isn't found by itself, you can turn it on by hand.
+- On subject: tap a person or a thing and it stays in its place, the rest of the picture moves around it.
 - LOG footage is measured properly too.
 - The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
@@ -43,7 +44,8 @@ NOVINKY V 1.6
 - Nová stabilizace. Sleduje každý snímek záběru, drží kameru na místě nebo ji nechá plynule jet rovně a už nepovolí uprostřed velkého otřesu. Panning, chůze a orbit zůstanou, jak jsi je natočil.
 - Režimy pro různé záběry: Automaticky vybere sama, Perspektiva je nejlepší pro většinu záběrů z ruky, Bez perspektivy a Jen posun na záběry, které se naklání nebo ohýbají, Stativ pro kameru, která stála, a Na objekt drží člověka nebo věc na místě.
 - Posuvníky Síla, Hladkost a Max. přiblížení (až 50 %), zoom může být stálý, nebo se pomalu měnit se záběrem. Nic z toho nepotřebuje novou analýzu.
-- Opravit vlnění narovná rosolovitý obraz při rychlých pohybech.
+- Opravit vlnění narovná rosolovitý obraz při rychlých pohybech. Když se samo nenajde, zapneš ho ručně.
+- Na objekt: ťukni na člověka nebo věc a zůstane na místě, zbytek obrazu se hýbe kolem.
 - Pořádně se měří i LOG záběry.
 - Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.

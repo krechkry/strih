@@ -3023,6 +3023,7 @@ final class EditorModel: ObservableObject {
     var pickHint: String {
         switch pickPhase {
         case .select:
+            if stabilizeOnSubject { return "Tap a person or a thing, or box it. It stays in its place, the rest of the picture moves around it." }
             guard let o = pinPickOverlay else { return "Tap or roughly box the subject" }
             // Track on an adjustment layer moves its drawn area
             return project.overlays.first { $0.id == o }?.isAdjustment == true
@@ -3197,6 +3198,8 @@ final class EditorModel: ObservableObject {
             tr?.mode = .inPlace
             tr?.noBorders = true
             tr?.retain = nil
+            // (tracked for something else: from now on it stands still)
+            if tr?.hold != true { tr?.hold = true; tr?.smooth = 0 }
         }
         return true
     }
@@ -3229,7 +3232,7 @@ final class EditorModel: ObservableObject {
         let forStab = stabilizeOnSubject
         stabilizeOnSubject = false
         let settings = TrackFix.Settings(mode: forStab ? .inPlace : (c.tracking?.mode ?? .center),
-                                         smooth: c.tracking?.smooth ?? 0.5, forStab: forStab)
+                                         smooth: forStab && c.tracking?.hold != true ? 0 : c.tracking?.smooth ?? 0.5, forStab: forStab)
         runTrackPasses(clip: i, anchor: anchor, box: box, forward: [true, false], settings: settings, pending: [], fresh: true)
     }
 
@@ -3292,7 +3295,10 @@ final class EditorModel: ObservableObject {
                             p.clips[j].tracking = Tracking(samples: all, mode: settings.mode == .off ? .center : settings.mode,
                                                            smooth: settings.smooth, anchor: anchor,
                                                            noBorders: settings.forStab ? true : nil)
-                            if settings.forStab { p.clips[j].stabilization?.use(.subject) }
+                            if settings.forStab {
+                                p.clips[j].tracking?.hold = true
+                                p.clips[j].stabilization?.use(.subject)
+                            }
                         }
                     }
                     let lost = runs.compactMap { r in r.1.lostAt.map { TrackFix.Lost(t: $0, forward: r.0) } } + skipped + pending

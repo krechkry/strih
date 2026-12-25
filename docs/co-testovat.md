@@ -6,6 +6,12 @@ NEJDŘÍV
 - Otevři starší projekty: vypadají, zní a trvají stejně jako v 1.5.2, i export.
 - Vyber klip: Stabilizace a Audio FX mají štítek NOVÉ, ťuknutím zmizí.
 
+STABILIZACE, OPRAVY OD PRVNÍHO BUILDU
+- Klip z první cesty: Analyzovat znovu. Stromy se nemají houpat proti cestě a vlnění se má najít.
+- Když se nenajde, zapni Opravit vlnění ručně.
+- Hladkost začíná na 15. Porovnej s 30 a 50, co je nejlepší?
+- Na objekt: ťukni na věc, dej Sledovat. Zůstane na místě.
+
 STABILIZACE
 - Klip z ruky > Stabilizace. Jak dlouho to měří a hřeje telefon?
 - Přepni Automaticky, Perspektiva, Jen posun, Stativ, Na objekt. Za přehrávání hýbej Silou, Hladkostí a Max. přiblížením.

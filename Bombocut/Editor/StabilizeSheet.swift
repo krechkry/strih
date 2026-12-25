@@ -35,6 +35,7 @@ struct StabilizeSheet: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.white)
+                        note("Tap a person or a thing in the picture and it stays in its place, the rest moves around it.")
                     }
                 }
             }
@@ -64,9 +65,9 @@ struct StabilizeSheet: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    private func pick(_ way: StabWay) {
-        if !model.setStabWay(way) { dismiss() }
-    }
+    /// Picking a subject takes this panel's place by itself. (Closed here as well, the picking ended before it began and
+    /// nothing happened, iOS 1.6 build 2612251155.)
+    private func pick(_ way: StabWay) { _ = model.setStabWay(way) }
 
     /// One change that is one undo step.
     private func change(_ c: @escaping (inout Stabilization) -> Void) {
@@ -91,8 +92,11 @@ struct StabilizeSheet: View {
     }
 
     private func modes(_ now: StabWay) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-            ForEach(StabWay.allCases, id: \.self) { w in chip(w.title, on: now == w) { pick(w) } }
+        VStack(alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(StabWay.allCases, id: \.self) { w in chip(w.title, on: now == w) { pick(w) } }
+            }
+            if now != .subject { note("On subject: tap a person or a thing in the picture and it stays in its place.") }
         }
     }
 
@@ -136,24 +140,29 @@ struct StabilizeSheet: View {
             chip("Constant zoom", on: !set.movingZoom) { change { $0.steady.movingZoom = false } }
             chip("Moving zoom", on: set.movingZoom) { change { $0.steady.movingZoom = true } }
         }
-        let wobbles = st.motion?.readout.contains { $0 != 0 } ?? false
+        let wobbles = st.motion?.wobbles ?? false, byHand = st.motion?.byHand
         HStack {
             Image(systemName: "water.waves").font(.body.weight(.semibold)).frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Fix wobble").font(.body.weight(.semibold))
-                Text(loc(wobbles ? "Straightens the jelly look of quick moves" : "No wobble found in this shot"))
+                Text(loc(wobbles ? "Straightens the jelly look of quick moves" : byHand != nil ? "Not found by itself, try turning it on" : "No wobble found in this shot"))
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer()
-            Toggle("", isOn: Binding(get: { wobbles && set.fixWobble }, set: { on in change { $0.steady.fixWobble = on } }))
+            Toggle("", isOn: Binding(get: { wobbles && set.fixWobble }, set: { on in
+                change { st in
+                    st.steady.fixWobble = on
+                    if on, let byHand { st.motion?.readout = byHand }
+                }
+            }))
                 .labelsHidden().tint(Theme.accent)
                 .accessibilityLabel(loc("Fix wobble"))
         }
         .padding(.horizontal, 14).frame(height: 56)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-        .disabled(!wobbles)
-        .opacity(wobbles ? 1 : 0.55)
+        .disabled(byHand == nil)
+        .opacity(byHand == nil ? 0.55 : 1)
         buttons(again: "Analyze again", "arrow.clockwise", { model.analyzeStabilization(); dismiss() }, remove: { model.removeStabilization() })
     }
 
@@ -167,10 +176,10 @@ struct StabilizeSheet: View {
                 BSlider(value: Binding(get: { tr.smooth }, set: { v in model.editTracking { $0.smooth = v } }), in: 0...1,
                         onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
                     .tint(Theme.accent)
-                    .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = 0.5 }; model.liveEditEnded() }
+                    .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = $0.hold == true ? 0 : 0.5 }; model.liveEditEnded() }
             }
         }
-        buttons(again: "Pick again", "viewfinder", { model.startSubjectStabilization(); dismiss() }, remove: { model.removeSubjectStabilization() })
+        buttons(again: "Pick again", "viewfinder", { model.startSubjectStabilization() }, remove: { model.removeSubjectStabilization() })
     }
 
     // MARK: Analyzed before 1.6

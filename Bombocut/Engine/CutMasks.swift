@@ -31,7 +31,8 @@ struct CutMaskKey: Hashable {
             crop = s.crop(atSource: source)
             stab = s.stab?.pose(at: source)
             let f = s.track?.follow(at: source)
-            follow = f.map { [$0.now.x, $0.now.y, $0.start.x, $0.start.y, $0.fill ? 1 : 0, $0.span.x, $0.span.y, $0.grow] } ?? []
+            follow = f.map { [$0.now.x, $0.now.y, $0.start.x, $0.start.y, $0.fill ? 1 : 0, $0.span.x, $0.span.y, $0.grow]
+                + ($0.hold.map { [$0.low.x, $0.low.y, $0.high.x, $0.high.y] } ?? []) } ?? []
             followMode = f?.mode
             if s.anim.isNone {
                 anim = []

@@ -580,6 +580,10 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
 - [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Zadání, jak to funguje, čísla a slabá místa: [stabilizace.md](stabilizace.md)
   - [x] Nový motor z obrazu a panel s režimy na iPhonu (iOS 1.6 01, 2026-12-23, na `v1.6`). Šest srovnávacích videí je v `assets/nahledy/stabilizace-2026-12/` (mimo git). Celá sada testů, parity i build na `v1.6` prošly na GitHubu 2026-12-23
   - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, jestli výchozí zoom do 25 % není moc, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
+  - [x] Opravy po prvním testu na iPhonu (2026-12-25): stromy se při chůzi nehoupou, vlnění se pozná nebo jde zapnout ručně, výchozí Hladkost 15, Na objekt se dá vybrat a opravdu drží. Srovnání: `assets/nahledy/stabilizace-2026-12/oprava-1-cesta.mp4` a `oprava-2-rybnik.mp4` (mimo git)
+  - [ ] Krystof: v dalším buildu 1.6 u klipu z první cesty dát Analyzovat znovu (bez toho se nic nezmění) a porovnat Hladkost 15, 30 a 50. Na objekt na záběru s rybníkem
+  - [ ] Gyro z Blackmagic Camera: podívat se do stop a metadat originálu, až ho Krystof pošle
+  - [ ] Po sloučení nového sledování (iOS 1.6 06) přeměřit Na objekt, má být ještě klidnější
   - [ ] Změřit čas a paměť na skutečném iPhonu (zatím jen Mac Studio a simulátor)
   - [ ] Srovnání s DaVinci na stejných záběrech (nikdo zatím nedělal)
   - [ ] Chůze se širokáčem: na 16 ze 74 přeměřených záběrů zbylo otřesu o něco víc než dřív (cukání je menší na 71). Možný další krok i čísla jsou v stabilizace.md, část Čísla. Nejdřív se na to podívat okem na iPhonu

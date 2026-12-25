@@ -23,7 +23,7 @@ Názory na DaVinci proti gyru (diskuse DPReview, jen úryvky z hledání): DaVin
 
 ## Motor A: jak funguje (iOS / 1.6 / 01, 2026-12-23, na `v1.6`)
 
-**Měření** (`Engine/SteadyTracker.swift`, `SteadyReader.swift`): každý snímek, obraz 960 bodů, LOG se před měřením roztáhne na plný kontrast. Body se drží vzoru z klíčového snímku, takže se chyba nesčítá snímek po snímku. Z bodů se počítá pohyb s perspektivou, lidé a věci, které se hýbou jinak než pozadí, vypadnou. Rolling shutter (jak dlouho čip čte snímek) se pozná z toho, jak se obraz zkosí, když kamera změní rychlost. Když si jím motor není jistý, nechá nulu a nic nerovná. Snímky, které jsou v záběru dvakrát (24 v 30, dlouhá závěrka u 60 fps), pozná a rychlost počítá jen ze skutečných.
+**Měření** (`Engine/SteadyTracker.swift`, `SteadyReader.swift`): každý snímek, obraz 960 bodů, LOG se před měřením roztáhne na plný kontrast. Body se hledají podle vzoru z klíčového snímku, takže se chyba nesčítá snímek po snímku. Pohyb s perspektivou se počítá z toho, kam se posunuly od minulého snímku (od 2026-12-25, viz [níž](#co-ukázal-první-build-na-iphonu-2026-12-25)). Počítá se dvakrát: přísně (lidé a věci, které se hýbou jinak než pozadí, vypadnou) a pro celý obraz stejně. Pro každý záběr se vezme ten, po kterém je obraz klidnější ve všech místech. Rolling shutter (jak dlouho čip čte snímek) se pozná z toho, jak se obraz zkosí, když kamera změní rychlost. Zkosení jsou dvě a každé samo dá odpověď: platí, jen když se shodnou. Když ne, nic se nerovná a vlnění jde zapnout ručně. Snímky, které jsou v záběru dvakrát (24 v 30, dlouhá závěrka u 60 fps), pozná a rychlost počítá jen ze skutečných.
 
 **Dráha** (`Model/SteadyCurve.swift`, `SteadyPath.swift`): představa je tuhá napnutá struna v tunelu. Tunel je v každém okamžiku tak široký, kolik oprava smí, aby nebyl vidět okraj. Struna v něm drží co nejrovněji a ohne se, jen když musí, proto oprava uprostřed otřesu nezeslábne. Tvar obrazu (zoom, zkosení, náklon) se uklidňuje zvlášť a předem, aby se obraz neohýbal jen kvůli místu.
 
@@ -64,12 +64,45 @@ Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otře
 - **Na 16 ze 74 záběrů zbylo otřesu o něco víc než dřív.** Většinou je to chůze se širokáčem: nová drží vzdálené věci, dřívější průměrovala blízké i vzdálené. Obojí naráz jedna oprava na snímek neumí. Na 3 záběrech je o něco víc škubání (dva jsou skoro nehybné a jde o zlomky bodu).
 - **Měření pohybu proti gyru:** rozdíl je typicky 2 body na snímek (desetina záběrů pod 0.6, desetina nad 4.8), u klipů v Active 0.8. Je v tom i posun blízkých věcí, o kterém gyro neví, takže to není čistá chyba motoru. Dřív tu stálo 0.3 až 1.5, to platilo pro menší a lehčí vzorek a po jednotlivých složkách pohybu.
 - **Doba čtení čipu:** motor ji pozná na 51 ze 74 záběrů, většinou 9 až 17 ms, opravdu je 14 až 16 ms. Vlnění se tak narovná z větší části. Na zbylých 23 nechá obraz být. Tam by nepomohla ani správná hodnota: rozdíl proti gyru je s ní i bez ní stejný (2.5 bodu).
-- **Zkoušeno a nepoužito:** měření, které bere ohled i na body mírně mimo hlavní rovinu (`fitMove`, `scale` nejmíň 3 body místo 0.45). Na 20 záběrech asi o 7 % míň otřesu, na některých ale víc, a lidé v záběru by ho víc strhávali. Případný další krok pro chůzi se širokáčem.
+- (Tabulky výš jsou z prvního buildu. Novější čísla jsou v další části.)
 - S DaVinci zatím nikdo neporovnal.
+
+### Co ukázal první build na iPhonu (2026-12-25)
+Krystof natočil sestřih z ruky při chůzi (iPhone na výšku, Blackmagic Camera, bez vnitřní stabilizace) a napsal, že obraz strašně vlní a appka tvrdí, že žádné vlnění není.
+
+- **To, co viděl, nebylo řádkové čtení, ale moje měření.** Klíčový snímek byl starý i několik vteřin. Při chůzi se mezitím všechno mimo jednu rovinu posune, body na stromech tak vypadaly jako pohybující se věci a pohyb se počítal jen z cesty. Stromy se pak proti cestě houpaly. Důkaz: řádkové čtení 0 až 14 ms na obrazu nezmění nic měřitelného, kdežto jiné měření ano.
+- **Řádkové čtení tam přitom je,** 7,6 ms na výšku obrazu, jen ho práh "6krát nad šumem" zahodil. Při chůzi je šum velký.
+
+| Krystofův první záběr, prvních 5 s, Hladkost 50 | První build | Teď |
+|---|---|---|
+| zbylý otřes, průměr přes celý obraz | 2.6 | 2.0 |
+| zbylý otřes v nejhorším místě (větve vlevo nahoře) | 4.8 | 3.0 |
+| škubání | 0.61 | 0.36 |
+| vlnění poznané na záběrech | 2 ze 4 | 3 ze 4, čtvrtý jde zapnout ručně |
+
+| 74 záběrů z FX30, prostřední hodnoty, Hladkost 50 | První build | Teď |
+|---|---|---|
+| rychlé vlnění uvnitř obrazu | 0.29 | 0.21 (lepší na většině záběrů, u samotného nového měření 61 ze 74) |
+| škubání | 0.29 | 0.23 |
+| otřes | 1.70 | 1.57 |
+| doba čtení čipu poznaná správně / špatně | 51 / 1 | 50 / 0 |
+
+- Falešné nálezy: na umělých záběrech bez vlnění si ho pravidlo vymyslí v méně než 1 ze 100. Mírnější varianta našla o pár záběrů víc, ale vymýšlela si ve 3 ze 100, proto není.
+- **Výchozí Hladkost je 15** (Krystof: 50 je "hrozně moc, spíš bych to viděl tak na 15"). Co to dělá, prostřední hodnoty ze 74 záběrů:
+
+| | Originál | Dřív (1.5.2) | Hladkost 15 | Hladkost 30 | Hladkost 50 |
+|---|---|---|---|---|---|
+| otřes | 6.4 | 2.1 | 3.0 | 2.3 | 1.6 |
+| škubání | 1.3 | 1.1 | 0.25 | 0.25 | 0.23 |
+| zoom | | 8 % | 5 % | 6 % | 10 % |
+
+- S 15 je zoom poloviční a kamera se hýbe volněji, ale zbude dvakrát víc otřesu než s 50 a na 55 ze 74 záběrů i víc než s 1.5.2. Nejvíc je to znát při chůzi: na Krystofově první cestě 8.0 místo 1.8, a zoom tam stejně zůstane na 25 %. Cuká pořád mnohem míň než 1.5.2.
+- **Na objekt nedržel nikdy, ani v 1.5.** Dráha objektu se vyhlazovala přes 0,8 s, takže otřes ruky nesledoval, a zoom šel kolem středu obrazu a objekt odsouval. Na záběru s rybníkem: v originálu se keřík houpal o 110 bodů (z 1920), dřív o 90, teď o 10. Zoom 65 %. Zbylých 10 je nepřesnost sledování (rychlá metoda), pomoct má nové sledování z iOS 1.6 06.
 
 ### Kde je to slabé
 - Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Panel to napíše oranžově, pomůže větší Max zoom (jde do 50 %).
-- Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane. Motor drží vzdálené věci, blízké se proto někdy hýbou víc než dřív.
+- Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane. Od 2026-12-25 je menší a rozložené po celém obraze.
+- Prudké švenky uprostřed chůze: tam se obraz pořád pohne víc, než zoom dovolí.
 - Hodně přiblížený záběr s velkým pohybem (tři klipy ze 74): pohyb je mnohem větší než povolený zoom, otřes nezmenší dřívější ani nová, nová jen cuká asi o polovinu míň.
 - Snímky rozmazané prudkým trhnutím: obraz se srovná, rozmazání zůstane.
 - Detail jen se svislými pruhy nebo prázdná stěna: není podle čeho měřit.
@@ -87,7 +120,7 @@ Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otře
 `bench/stabilization/build.sh` sestaví `stabbench` (jen Mac, není v appce): `synth` umělé záběry se známým otřesem, `clip` skutečný klip (s `--truth` proti gyru, s `--far` kolik se chvějí vzdálené věci podle gyra, s `--blind` z hotového obrazu), `video` srovnání vedle sebe. Záběry ani čísla z klientských klipů do gitu nepatří.
 
 ### Pro Android
-`shared/parity/stabilizer.json` (píše `ParityFixtures.testWriteStabilizer`): matematika, uložený záznam, řešení dráhy, všechny režimy, kreslení jednotlivých bodů a měření na umělém obrazu. Matematika je schválně v obyčejných číslech bez knihoven Applu, aby šla přepsat řádek po řádku. `android/` zatím beze změny: projekt z 1.6 otevře a stabilizuje postaru.
+`shared/parity/stabilizer.json` (píše `ParityFixtures.testWriteStabilizer`): matematika, uložený záznam, řešení dráhy, všechny režimy, kreslení jednotlivých bodů a měření na umělém obrazu. Matematika je schválně v obyčejných číslech bez knihoven Applu, aby šla přepsat řádek po řádku. `android/` zatím beze změny: projekt z 1.6 otevře a stabilizuje postaru. Nová pole od 2026-12-25: `motion.guess` (odhad čtení čipu pro ruční zapnutí, `[0, 0]` = není co rovnat) a `tracking.hold` (objekt opravdu stojí, viz `FrameCompositor.following`). Android je nese s sebou a objekt drží postaru.
 
 ## Zadání A: nový motor z obrazu (iPhone, Mac, Android), hotové pro iPhone
 - **Měření:** všechny snímky, větší obraz (vyzkoušet 960 bodů), body sledované přes víc snímků, ne jen mezi dvěma sousedy (Zamknout pak neujíždí). LOG před měřením zkontrastnit. Perspektiva (homografie) a odhad rolling shutteru po řádcích.
