@@ -41,6 +41,7 @@ Poslední aktualizace: 2026-12-25 (1.5.2 připravená v App Store Connect, neode
 - [ ] Android a Mac 2.0: stejný štítek NEW (nestavět, dokud o to Krystof nepožádá). Pravidla jsou v [decisions.md](decisions.md) 2026-12-24, seznam novinek ale musí být vlastní podle toho, co je na dané platformě opravdu nové
 - [ ] Při sloučení do `v1.6`: přidat nahoru do `WhatsNew.releases` řádek pro 1.6, jinak 1.6 neukáže žádný štítek
 - [ ] Zkouška buildu na iPhonu (Krystof), hlavně projekt s 20 a víc vrstvami s videem
+- [x] Věta v zásadách soukromí o údajích v mailu podpoře schválená (Krystof, 2026-12-25)
 - [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli nový web podpory a zásady soukromí na `main`, stačí `docs/index.html` a `docs/privacy.html` s datem vydání (Claude)
 - [ ] Po vydání: `v1.5` do `v1.6` a první TestFlight 1.6
 - [x] Hlasitost klipů neujíždí k hlasitosti dalšího klipu (iOS 1.5.2 47, stará chyba, náhled i export, `ClipVolumeTests`)

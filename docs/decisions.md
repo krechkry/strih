@@ -32,7 +32,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Export nic nevynechá potichu:** před exportem appka otevře všechny soubory a zeptá se ("Něco bude chybět": Přesto exportovat / Zrušit). Pozná neotevíratelné soubory i soubory useknuté uprostřed. Zvuk vadný uprostřed export zastaví a pojmenuje. Obraz vadný uprostřed (ne useknutý) se dopředu poznat nedá, to by trvalo skoro jako export: obraz v tom místě stojí a video se vyexportuje. Když ho předtím našel náhled, export ho hlásí taky.
 - **Pod hláškou o náhledu je malým písmem řádek pro podporu:** verze, typ iPhonu, iOS, číslo chyby Applu, počet stop, klipů a vrstev. Stačí screenshot.
 - **Hlasitost klipů** (stará chyba, našla se cestou): iOS mezi dvěma nastavenými hlasitostmi na jedné stopě plynule přejíždí. Klip teď svou hlasitost drží až do konce (`ClipVolumeTests`). Vrstvy a zvuky to mají ošetřené od sdílení stop.
-- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají, na webu ta věta zatím není: potřebuje Krystofovo schválení a spolu s vydáním 1.5.2 na `main`.
+- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají. Větu Krystof schválil 2026-12-25, na web (`main`) jde ve chvíli vydání 1.5.2.
 
 ## 2026-12-24: Podpisový klíč pro Android
 - Krystof schválil vytvoření. Hlavní klíč bude držet Google (Play App Signing), my máme jen nahrávací klíč na Mac Studiu mimo repo, druhá kopie patří do Krystofova správce hesel. CI klíč nedostane.
