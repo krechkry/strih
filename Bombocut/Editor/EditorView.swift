@@ -335,6 +335,8 @@ struct EditorView: View {
     @Environment(\.helperPractice) private var practice
     /// The tools with the NEW label that the bar has now (`WhatsNew`).
     @State private var newTools: [NewToolSpot] = []
+    /// Where the bottom bar was left for each kind of thing.
+    @State private var toolMemory = ToolBarMemory()
 
     var body: some View {
         keyHandlers(audioHandlers(importDialogs(touchLayers(editor))))
@@ -1054,11 +1056,12 @@ struct EditorView: View {
     }
 
     private var toolScroller: some View {
-        ScrollViewReader { scroller in
-        ScrollView(.horizontal, showsIndicators: false) {
             // Every device: tools sorted into their color groups (`ToolGroups.swift`, Krystof 2026-12-05), the
             // Mac also draws a faint line between groups. Not the voiceover, slip and pick bars, own small rows.
-            ToolRow(grouped: model.voiceover == nil && model.slip == nil && model.pick == nil, lines: Device.mac) {
+            // Split of what's selected stays on the left, the others go under it (Krystof 2026-12-25).
+            ToolRow(kind: smallBar == nil ? toolbarKind : nil, memory: toolMemory,
+                    grouped: model.voiceover == nil && model.slip == nil && model.pick == nil, lines: Device.mac,
+                    pinned: toolbarKind == "none" ? nil : "Split") {
                 if let vo = model.voiceover {
                     VoiceoverBar(model: model, state: vo)
                 } else if model.slip != nil {
@@ -1272,16 +1275,10 @@ struct EditorView: View {
                     ToolButton(icon: "square.fill.on.square", label: "Background") { sheet = .background }
                 }
             }
-            .padding(.horizontal, 10)
-        }
-        // the Helper points at a tool further along the bar: the bar scrolls to it
-        .onReceive(HelperRouter.shared.reveals) { id in
-            guard id.hasPrefix("tool.") else { return }
-            withAnimation(.snappy(duration: 0.4)) { scroller.scrollTo(id, anchor: .center) }
-        }
-        }
-        // a new selection starts the bar from its left end, never where the last one was scrolled to
-        .id(toolbarKey)
+            // another kind of thing: a bar of its own, where that one was left. From a clip straight to another clip it
+            // stays where it is.
+            .id(smallBar ?? toolbarKind)
+            .onChange(of: toolbarKind, initial: true) { _, kind in toolMemory.selected(kind) }
     }
 
     /// A selected empty place on the main track (iOS 1.6 05): it closes, or something goes over it.
@@ -1368,16 +1365,24 @@ struct EditorView: View {
         }
     }
 
-    /// What the bottom bar is showing tools for.
-    private var toolbarKey: String {
-        let ids: [UUID?] = [model.selectedClipID, model.selectedStackID, model.selectedOverlayID, model.selectedAudioID]
-        let sel = ids.map { $0?.uuidString ?? "-" }.joined(separator: "|")
-        var flags: [String] = []
-        if model.captionsSelected { flags.append("cap") }
-        if model.slip != nil { flags.append("slip") }
-        if model.pick != nil { flags.append("pick") }
-        if model.voiceover != nil { flags.append("vo") }
-        return ([sel] + flags).joined(separator: "|")
+    /// What kind of thing is selected, in the order the bar asks for it: each has tools of its own.
+    private var toolbarKind: String {
+        if model.selectedAudioIndex != nil { return "sound" }
+        if let i = model.selectedOverlayIndex {
+            let o = model.project.overlays[i]
+            return o.isAdjustment ? "adjustment" : o.isText ? "text" : "layer"
+        }
+        if model.captionsSelected, model.project.captions != nil { return "captions" }
+        if let k = model.selectedStackIndex { return model.project.stacks[k].isLayersOnly ? "layerStack" : "stack" }
+        if model.selectedGap != nil { return "gap" }
+        return model.selectedIndex != nil ? "clip" : "none"
+    }
+
+    /// The voiceover, Slip and picking have a small bar of their own for a while.
+    private var smallBar: String? {
+        if model.voiceover != nil { return "voiceover" }
+        if model.slip != nil { return "slip" }
+        return model.pick != nil ? "pick" : nil
     }
 
     /// Transform (2D and 3D) or Crop: the same panel, Crop on its own.
