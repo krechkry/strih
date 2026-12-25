@@ -99,6 +99,18 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [ ] iPhone a Android: FluidAudio má v sobě fastcluster (BSD), jeho licenční text v appce chybí, na Macu už je
 - [ ] Poznat stejného člověka na víc záběrech: nástroje od Applu nestačí (změřeno), cizí model by schválil Krystof
 
+**Gyro pro stabilizaci** (Mac 2.0 04, 2026-12-23, větev `claude/mac-20-04-gyro-830b98`, nesloučeno, v appce zatím nic): [Mac/Gyro/README.md](../Mac/Gyro/README.md).
+- [x] Čtečka pohybu ze Sony a měření proti obrazu, 28 klipů z FX30
+- [x] Stabilizace čipu vypnutá být nemusí, vadí objektiv, který stabilizuje sám a nezapíše to (18-105 G ve Standard)
+- [x] Čtyři ukázky vedle originálu a přesná data pro nový motor z obrazu (iOS / 1.6 / 01), obojí mimo git v `assets/`
+- [x] Rozhodnuto: vlastní výpočet v Swiftu, Gyroflow se nepřibaluje ([decisions.md](decisions.md))
+- [x] Ruční širokáč 9 mm, 59 klipů: funguje ve Standard i v Active, oprava překreslených rohů v Active
+- [x] Doporučení pro appku (`GyroAdvice`): doporučeno / není potřeba / nejde a proč, zkouška na 310 klipech, návrh panelu
+- [x] Srovnání s Gyroflow 1.7.1 na 21 klipech: výsledek je stejný (zbude 10,3 % proti 10,7 % otřesu), vlastní výpočet zůstává
+- [ ] Nápad ze srovnání, až bude hotový nový motor: po gyru dočistit zbytek podle obrazu. Na širokáči to ubere asi třetinu rychlého chvění
+- [ ] Zkušební záběr od Krystofa: stejná chůze vypnuto, Standard, Active (18-105 G, 60 fps, závěrka 1/125)
+- [ ] Zapojit do appky i s doporučením v panelu Stabilizace, až bude hotový nový motor (1.6)
+
 ## 1.5 (větev `v1.5`)
 
 **1.5 je venku v App Store** (vydaná 2026-12-19, build 2612180920). Další opravy 1.5 jdou na `v1.5`, novinky do 1.6. Magic Mask je schovaná, vrátit v 1.6.

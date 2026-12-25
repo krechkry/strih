@@ -280,6 +280,31 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Tlačítko z iPhonu "Kopírovat jako překrytí" se na Macu jmenuje "Kopie nad klip". Krystof nechce v timeline slovo překrytí, ikona a místo v liště zůstaly.
 - Na macOS 15 appka na motion blur a plynulé zpomalení spadla (našel to test v CI): systém tam ještě neumí odpovědět, jestli je umí. Tam se teď použije jednodušší výpočet, na macOS 26 a novějším a na iPhonu se nemění nic.
 
+## 2026-12-23: Náš výpočet gyra proti Gyroflow (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`)
+- Krystof se ptal, jestli je vlastní výpočet stejně dobrý jako Gyroflow, nebo kompromis ("Ano, stáhni Gyroflow a porovnej to"). Změřeno na 21 klipech z FX30: **je stejný.** Z otřesu zbude u nás 10,3 %, u Gyroflow 10,7 %, hotová videa se liší o desetiny pixelu 4K obrazu.
+- **Vlastní výpočet zůstává, Gyroflow se nepřibaluje.** Kvalitu by nepřidal, objektiv, který svůj pohyb nezapíše, neumí ani on.
+- Navíc má dorovnání zbytku podle obrazu. Na širokáči pomáhá (rychlé chvění asi o třetinu méně, 2 klipy), na dlouhém ohnisku skoro ne. U nás to půjde složit z gyra a motoru z obrazu, až bude motor hotový. Zapsané v roadmap jako nápad.
+- Ze srovnání vzešla jedna oprava u nás: když kamera zkreslení objektivu sama neopravila, bere se celá tabulka objektivu.
+- Z kódu Gyroflow nic převzaté ani čtené není. Čísla a nastavení: `Mac/Gyro/README.md`.
+
+## 2026-12-23: Gyro na ručním širokáči a kdy ho doporučit (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`)
+- Krystof čekal, že s ručním 9 mm bude gyro fungovat ve Standard a v Active ne. Změřeno na všech 59 klipech: **funguje v obojím.** Zbude 20 % otřesu ve Standard a 23 % v Active, z toho chyba výpočtu 5 a 9 %, zbytek je posun blízkých věcí při chůzi. Pohyb čipu je totiž v obou režimech zapsaný.
+- V Active kamera obraz navíc překresluje v rozích a nikam to nenapíše. Výpočet to teď opravuje sám, bez opravy by byla chyba na širokáči dvojnásobná.
+- **O gyru nerozhoduje název režimu, ale co je v souboru zapsané.** Doporučeno: stabilizace vypnutá, nebo stabilizoval jen čip. Nejde: objektiv stabilizoval a mlčí, chybí pohyb čipu, chybí gyro. Není potřeba: kamera stála. Na 310 klipech 75 doporučeno, 235 nejde.
+- Když gyro nejde, appka použije stabilizaci z obrazu. Výchozí volba je Automaticky, ruční objektiv si řekne o ohnisko. Návrh panelu je v `Mac/Gyro/README.md`, zapojí se až s novým motorem.
+
+## 2026-12-23: Gyro ze Sony, test stabilizace čipu (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`)
+- Krystof: "tuším že jo, ale ověř že je to podmínka." Změřeno na 28 klipech z FX30 proti obrazu: **stabilizace čipu vypnutá být nemusí.** Kamera pohyb čipu zapisuje a po jeho odečtení zbude z otřesu na dlouhém konci 3 až 9 %, stejně jako s vypnutou stabilizací (10 %). Bez dat o čipu by zbylo 43 až 91 %.
+- Podmínka je jiná: objektiv nesmí stabilizovat sám. 18-105 G ve Standard to dělá a svůj pohyb nezapíše, gyro tam obraz nezlepší nebo zhorší (zbude 49 až 224 %). S tímhle objektivem tedy Active nebo vypnuto. Objektiv bez vlastní stabilizace jde v čemkoli.
+- Appka to pozná ze souboru sama a u takového klipu má použít motor z obrazu, člověk nic nenastavuje.
+- **Vlastní výpočet v Swiftu, Gyroflow se nepřibaluje. Schválil Krystof 2026-12-23** ("vlastní"). Důvody:
+  - Pro Sony už funguje, je to pár set řádků bez závislostí. Hledání klidné dráhy a kreslení po řádcích dělá stejně nový motor z obrazu.
+  - `gyroflow_core` je v Rustu bez hotového napojení na Swift: vlastní obal, Rust na Macu i v CI, asi 15 až 19 MB navíc na každý typ procesoru, připnutá verze z gitu bez záruky, že se nezmění.
+  - Licence: GPLv3 s povolením pro App Store (dnes v pořádku), uvnitř navíc LGPL. Kdyby se kód Bombocutu někdy zavřel, muselo by jádro pryč. Vlastní čtečka vychází jen z popisu v `telemetry-parser` (MIT / Apache 2.0).
+  - Mlčící objektiv by nevyřešil ani Gyroflow, ta data v souboru prostě nejsou.
+  - Obráceně by to vyšlo, kdyby měl Bombocut umět hodně kamer naráz (GoPro, DJI, Insta360, RED, Canon). I pak jde nejdřív zkusit přidat jejich čtení podle `telemetry-parser`.
+- Tohle mění doporučení v `docs/stabilizace.md` na `v1.5` (tam bylo přibalit jádro Gyroflow). Upravuje INBOX.
+
 ## 2026-12-23: Mac 2.0, návrh okna (Mac / 2.0 / 03)
 - Směr podle Krystofa: jednoduché projekty hotové rychle, silné titulky, přepis, klipy z rozhovorů a Claude, který stříhá sám. Celá appka od zapnutí, ne jen střih. Popis v `docs/mac-native.md`.
 - Návrh prošel dvěma nezávislými kritiky (člověk, který nikdy nestříhal, a střihač z Resolve). Podle nich:
