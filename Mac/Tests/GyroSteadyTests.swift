@@ -574,63 +574,116 @@ final class GyroSteadyTests: XCTestCase {
 }
 
 /// Puts the movement of a camera into a movie the way Sony does it: a track of small packets beside the picture.
+/// (Piece by piece: GitHub's older compiler gives up on long sums.)
 enum SonyFile {
-    private static func be<T: FixedWidthInteger>(_ v: T) -> [UInt8] { withUnsafeBytes(of: v.bigEndian) { Array($0) } }
-    private static func box(_ kind: String, _ body: [UInt8]) -> [UInt8] { be(UInt32(body.count + 8)) + Array(kind.utf8) + body }
+    /// Bytes put together one number after another, the big end first.
+    private struct Bytes {
+        var all: [UInt8] = []
+        mutating func put<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.bigEndian) { all.append(contentsOf: $0) } }
+        mutating func words(_ v: [UInt32]) { for x in v { put(x) } }
+        mutating func shorts(_ v: [UInt16]) { for x in v { put(x) } }
+        mutating func text(_ t: String) { all.append(contentsOf: Array(t.utf8)) }
+        /// A box of an MP4: how long, what it is, what is in it.
+        mutating func box(_ kind: String, _ go: (inout Bytes) -> Void) {
+            var inner = Bytes()
+            go(&inner)
+            put(UInt32(inner.all.count + 8))
+            text(kind)
+            all.append(contentsOf: inner.all)
+        }
+        /// A tag of a packet.
+        mutating func tag(_ t: UInt16, _ go: (inout Bytes) -> Void) {
+            var inner = Bytes()
+            go(&inner)
+            put(t)
+            put(UInt16(inner.all.count))
+            all.append(contentsOf: inner.all)
+        }
+        mutating func micro(_ t: UInt16, _ seconds: Double) { let v = Int32(seconds * 1_000_000); tag(t) { $0.put(v) } }
+    }
 
     private static func packet(_ f: SonyMotion.Frame, silent: Bool) -> [UInt8] {
-        var out = be(UInt16(0x001C)) + [UInt8](repeating: 0, count: 26)
-        func add(_ tag: UInt16, _ body: [UInt8]) { out += be(tag) + be(UInt16(body.count)) + body }
-        add(0xE300, [UInt8(silent ? 0 : 1)])
-        add(0xE405, be(UInt16(6192)) + be(UInt16(4128)))
-        add(0xE406, be(Int32(1_000_000_000)))
-        add(0xE407, be(UInt16(3700)) + be(UInt16(3700)))
-        add(0xE409, be(UInt32(0)) + be(UInt32(322)))
-        add(0xE40A, be(UInt32(6192)) + be(UInt32(3483)))
-        add(0xE40B, be(Int32(1_000_000)))
-        add(0xE40C, be(Int32(f.start * 1e6)))
-        add(0xE40D, be(Int32(f.exposure * 1e6)))
-        add(0xE40E, be(Int32(f.readout * 1e6)))
-        if let mm = f.focal { add(0xE410, be(Int32(0)) + be(Int32(0)) + be(Int32(mm * 1e6))) }
-        add(0xE416, be(silent ? UInt32(0xFFFF_FFFF) : 0) + be(UInt32(16)))
-        add(0xE435, be(Int32(f.gyroRate)))
-        add(0xE436, be(Int32(1_000_000)))
-        add(0xE437, be(Int32(f.gyroOffset * 1e6)))
-        add(0xE439, be(Float(65.5).bitPattern))   // steps in a degree a second
-        add(0xE43A, be(UInt16(0x420)))
-        add(0xE43B, be(UInt32(f.gyro.count)) + be(UInt32(6)) + f.gyro.flatMap { g in [g.x, g.y, g.z].flatMap { be(Int16(($0 * 180 / .pi * 65.5).rounded())) } })
-        return out
+        var b = Bytes()
+        b.put(UInt16(0x001C))
+        b.all.append(contentsOf: [UInt8](repeating: 0, count: 26))
+        b.tag(0xE300) { $0.put(UInt8(silent ? 0 : 1)) }
+        b.tag(0xE405) { $0.shorts([6192, 4128]) }
+        b.tag(0xE406) { $0.put(Int32(1_000_000_000)) }
+        b.tag(0xE407) { $0.shorts([3700, 3700]) }
+        b.tag(0xE409) { $0.words([0, 322]) }
+        b.tag(0xE40A) { $0.words([6192, 3483]) }
+        b.tag(0xE40B) { $0.put(Int32(1_000_000)) }
+        b.micro(0xE40C, f.start)
+        b.micro(0xE40D, f.exposure)
+        b.micro(0xE40E, f.readout)
+        if let mm = f.focal {
+            let v = UInt32(mm * 1_000_000)
+            b.tag(0xE410) { $0.words([0, 0, v]) }
+        }
+        b.tag(0xE416) { $0.words([silent ? 0xFFFF_FFFF : 0, 16]) }
+        b.tag(0xE435) { $0.put(Int32(f.gyroRate)) }
+        b.tag(0xE436) { $0.put(Int32(1_000_000)) }
+        b.micro(0xE437, f.gyroOffset)
+        b.tag(0xE439) { $0.put(Float(65.5).bitPattern) }   // steps in a degree a second
+        b.tag(0xE43A) { $0.put(UInt16(0x420)) }
+        b.tag(0xE43B) { t in
+            t.words([UInt32(f.gyro.count), 6])
+            for g in f.gyro {
+                for k in 0..<3 {
+                    let steps: Double = g[k] * 180 / Double.pi * 65.5
+                    t.put(Int16(steps.rounded()))
+                }
+            }
+        }
+        return b.all
     }
 
     static func add(_ m: SonyMotion, silent: Bool, to from: URL, into: URL) throws {
-        var file = [UInt8](try Data(contentsOf: from))
-        func size(_ i: Int) -> Int { file[i..<i + 4].reduce(0) { $0 << 8 | Int($1) } }
+        var file = Bytes(all: [UInt8](try Data(contentsOf: from)))
+        func number(_ at: Int, _ bytes: Int) -> Int {
+            var v = 0
+            for i in 0..<bytes { v = v << 8 | Int(file.all[at + i]) }
+            return v
+        }
         var at = 0, moov: Range<Int>?
-        while at + 8 <= file.count {
-            var n = size(at)
-            if n == 1 { n = file[(at + 8)..<(at + 16)].reduce(0) { $0 << 8 | Int($1) } }
-            if n == 0 { n = file.count - at }
-            if String(decoding: file[(at + 4)..<(at + 8)], as: UTF8.self) == "moov" { moov = at..<at + n }
+        while at + 8 <= file.all.count {
+            var n = number(at, 4)
+            if n == 1 { n = number(at + 8, 8) }
+            if n == 0 { n = file.all.count - at }
+            if String(decoding: file.all[(at + 4)..<(at + 8)], as: UTF8.self) == "moov" { moov = at..<at + n }
             at += n
         }
         guard let moov else { throw CocoaError(.fileReadCorruptFile) }
-        let index = Array(file[(moov.lowerBound + 8)..<moov.upperBound])
-        file.replaceSubrange((moov.lowerBound + 4)..<(moov.lowerBound + 8), with: Array("free".utf8))
-        let packets = m.frames.map { packet($0, silent: silent) }, start = file.count + 8, scale = 30_000
-        file += box("mdat", packets.flatMap { $0 })
-        let long = UInt32(packets.count * scale / 30)
-        let entry = box("rtmd", [0, 0, 0, 0, 0, 0] + be(UInt16(1)))
-        let table = box("stsd", be(UInt32(0)) + be(UInt32(1)) + entry)
-            + box("stts", be(UInt32(0)) + be(UInt32(1)) + be(UInt32(packets.count)) + be(UInt32(scale / 30)))
-            + box("stsc", be(UInt32(0)) + be(UInt32(1)) + be(UInt32(1)) + be(UInt32(packets.count)) + be(UInt32(1)))
-            + box("stsz", be(UInt32(0)) + be(UInt32(0)) + be(UInt32(packets.count)) + packets.flatMap { be(UInt32($0.count)) })
-            + box("stco", be(UInt32(0)) + be(UInt32(1)) + be(UInt32(start)))
-        let one = be(UInt32(0x10000)), none = be(UInt32(0)), matrix = one + none + none + none + one + none + none + none + be(UInt32(0x4000_0000))
-        let head = box("tkhd", be(UInt32(1)) + none + none + be(UInt32(77)) + none + be(long / 50) + none + none + none + none + matrix + none + none)
-        let inner = box("minf", box("nmhd", none) + box("dinf", box("dref", none + be(UInt32(1)) + box("url ", be(UInt32(1))))) + box("stbl", table))
-        let media = box("mdia", box("mdhd", none + none + none + be(UInt32(scale)) + be(long) + [0x55, 0xC4, 0, 0])
-            + box("hdlr", none + none + Array("meta".utf8) + none + none + none + [0]) + inner)
-        file += box("moov", index + box("trak", head + media))
-        try Data(file).write(to: into)
+        let index = Array(file.all[(moov.lowerBound + 8)..<moov.upperBound]), name = moov.lowerBound + 4
+        file.all.replaceSubrange(name..<name + 4, with: Array("free".utf8))
+        let packets = m.frames.map { packet($0, silent: silent) }
+        let start = UInt32(file.all.count + 8), count = UInt32(packets.count), step: UInt32 = 1000, long = count * step
+        file.box("mdat") { for p in packets { $0.all.append(contentsOf: p) } }
+        file.box("moov") { v in
+            v.all.append(contentsOf: index)
+            v.box("trak") { trak in
+                trak.box("tkhd") { h in
+                    h.words([1, 0, 0, 77, 0, long / 50, 0, 0, 0, 0])
+                    h.words([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x4000_0000])
+                    h.words([0, 0])
+                }
+                trak.box("mdia") { mdia in
+                    mdia.box("mdhd") { h in h.words([0, 0, 0, 30_000, long]); h.shorts([0x55C4, 0]) }
+                    mdia.box("hdlr") { h in h.words([0, 0]); h.text("meta"); h.words([0, 0, 0]); h.put(UInt8(0)) }
+                    mdia.box("minf") { minf in
+                        minf.box("nmhd") { $0.words([0]) }
+                        minf.box("dinf") { d in d.box("dref") { r in r.words([0, 1]); r.box("url ") { $0.words([1]) } } }
+                        minf.box("stbl") { t in
+                            t.box("stsd") { s in s.words([0, 1]); s.box("rtmd") { e in e.shorts([0, 0, 0, 1]) } }
+                            t.box("stts") { $0.words([0, 1, count, step]) }
+                            t.box("stsc") { $0.words([0, 1, 1, count, 1]) }
+                            t.box("stsz") { s in s.words([0, 0, count]); for p in packets { s.put(UInt32(p.count)) } }
+                            t.box("stco") { $0.words([0, 1, start]) }
+                        }
+                    }
+                }
+            }
+        }
+        try Data(file.all).write(to: into)
     }
 }
