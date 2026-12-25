@@ -192,6 +192,22 @@ case "gyro":
     if args.contains("--moments") { moments(c, g); break }
     let some = sets.filter { (option("sets") ?? "auto").components(separatedBy: ",").contains($0.0) }
     if args.contains("--rulers") { rulers(c, g, some); break }
+    if let out = option("film"), let r = picture.rescued(by: g) {
+        // original, by the picture, by the gyro, the better of them
+        let x = SteadySettings(), part = (Double(option("start") ?? "") ?? 0)...(Double(option("stop") ?? "") ?? .infinity)
+        film(c, to: URL(fileURLWithPath: out), log: args.contains("--log"), label: "", sets: [("Podle obrazu", x), ("Podle gyra", x), ("Automaticky", x)], by: [picture, g, r.motion], span: part)
+        break
+    }
+    if let dir = option("flow") {
+        var l = [untouched(c.t.count)]
+        for (name, set) in some {
+            if let k = picture.curve(set) { l.append(after(k, name: "obraz " + name)) }
+            if let k = g.curve(set) { l.append(after(k, name: "gyro " + name)) }
+            if let r = picture.rescued(by: g), let k = r.motion.curve(set) { l.append(after(k, name: "spolu " + name)) }
+        }
+        flows(c, URL(fileURLWithPath: dir).appendingPathComponent(u.deletingPathExtension().lastPathComponent + ".flow"), l)
+        break
+    }
     var l = [untouched(c.t.count)]
     for (name, set) in sets where (option("sets") ?? "auto").components(separatedBy: ",").contains(name) {
         if let k = picture.curve(set) { l.append(after(k, name: "obraz " + name + " " + k.way.rawValue)) }

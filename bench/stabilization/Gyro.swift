@@ -47,3 +47,61 @@ func rulers(_ c: Clip, _ g: StabMotion, _ sets: [(String, SteadySettings)]) {
         for (w, m) in [("obraz", c.motion!), ("gyro", g), ("spolu", r.motion)] { if let v = m.curve(set) { print("RUL \(name) \(k.replacingOccurrences(of: " ", with: "_")) \(w) :", s(after(v)), v.way.rawValue, String(format: "%.0f%%", v.pressed * 100)) } }
     }
 }
+
+/// The third judge: points followed on their own by `gyro-check flow` (full size, there and back), nothing of it comes from
+/// the stabilizer's tracker or from the gyro. px of 1080. `lost`: pairs of frames where even it found too little.
+func flows(_ c: Clip, _ file: URL, _ list: [Result]) {
+    guard let d = try? Data(contentsOf: file) else { print("neni", file.path); return }
+    var at = 0, pairs: [[(a: (x: Double, y: Double), b: (x: Double, y: Double))]] = []
+    let W = 3840.0, H = 2160.0, n = c.t.count, dt = (c.t[n - 1] - c.t[0]) / Double(n - 1), A = c.motion.aspect
+    func f(_ o: Int) -> Double { Double(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: Float.self) }) }
+    while at + 4 <= d.count {
+        let k = Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: at, as: Int32.self) })
+        at += 4
+        pairs.append((0..<k).map { i in let o = at + i * 16
+            return ((x: (f(o) + 0.5 - W / 2) / H, y: (H / 2 - f(o + 4) - 0.5) / H), (x: (f(o + 8) + 0.5 - W / 2) / H, y: (H / 2 - f(o + 12) - 0.5) / H)) })
+        at += k * 16
+    }
+    let m = min(n, pairs.count + 1), name = c.url.deletingPathExtension().lastPathComponent
+    for r in list {
+        var step = [(Double, Double, Double, Double)?](repeating: nil, count: m)
+        step.withUnsafeMutableBufferPointer { s in
+            let o = UncheckedBox(s)
+            DispatchQueue.concurrentPerform(iterations: m - 1) { k in
+                let i = k + 1
+                var p: [(x: Double, y: Double, dx: Double, dy: Double)] = []
+                for q in pairs[k] {
+                    let u = r.target(i - 1, q.a), v = r.target(i, q.b)
+                    if abs(v.x) < A / 2, abs(v.y) < 0.5 { p.append((v.x, v.y, v.x - u.x, v.y - u.y)) }
+                }
+                guard p.count >= 20 else { return }
+                var fit = (Blind.median(p.map(\.dx)), Blind.median(p.map(\.dy)), 0.0, 0.0)   // shift, turn, zoom
+                for _ in 0..<12 {
+                    let off = p.map { hypot($0.dx - fit.0 + fit.2 * $0.y - fit.3 * $0.x, $0.dy - fit.1 - fit.2 * $0.x - fit.3 * $0.y) }, s = max(Blind.median(off) * 1.5, 1e-5)
+                    var M = [Double](repeating: 0, count: 16), b = [0.0, 0, 0, 0]
+                    for (j, e) in off.enumerated() {
+                        let w0 = 1 / (1 + e * e / (s * s)), w = w0 * w0, x = p[j].x, y = p[j].y
+                        for (row, z) in [([1, 0, -y, x], p[j].dx), ([0, 1, x, y], p[j].dy)] { for g in 0..<4 { b[g] += w * row[g] * z; for h in 0..<4 { M[g * 4 + h] += w * row[g] * row[h] } } }
+                    }
+                    for g in 0..<4 { let q = 1 / max(M[g * 5], 1e-18); for h in 0..<4 { M[g * 4 + h] *= q }; b[g] *= q; for l in 0..<4 where l != g { let z = M[l * 4 + g]; for h in 0..<4 { M[l * 4 + h] -= z * M[g * 4 + h] }; b[l] -= z * b[g] } }
+                    fit = (b[0], b[1], b[2], b[3])
+                }
+                o.value[i] = fit
+            }
+        }
+        let bad = step.dropFirst().filter { $0 == nil }.count
+        // over a hole it goes on evenly
+        var last = (0.0, 0.0, 0.0, 0.0)
+        let whole = step.map { s -> (Double, Double, Double, Double) in if let s { last = s }; return last }
+        var hi = 0.0, je = 0.0, count = 0.0, jumps = 0.0, worst: [Double] = []
+        for y in [-0.36, 0, 0.36] { for x in [-0.36 * A, 0, 0.36 * A] {
+            var px = [0.0], py = [0.0]
+            for i in 1..<m { let s = whole[i]; px.append(px[i - 1] + s.0 - s.2 * y + s.3 * x); py.append(py[i - 1] + s.1 + s.2 * x + s.3 * y) }
+            let sx = Scorer.smooth(px, dt), sy = Scorer.smooth(py, dt)
+            for i in 0..<m { hi += pow(px[i] - sx[i], 2) + pow(py[i] - sy[i], 2); count += 1 }
+            for i in 2..<m where step[i] != nil && step[i - 1] != nil { let e = hypot(px[i] - 2 * px[i - 1] + px[i - 2], py[i] - 2 * py[i - 1] + py[i - 2]); je += e * e; jumps += 1; worst.append(e) }
+        } }
+        worst.sort()
+        print("FLO \(name) \(r.name.replacingOccurrences(of: " ", with: "_")) :" + String(format: " otres %7.2f trhnuti %6.2f p99 %6.2f median %5.3f diry %d", (hi / count).squareRoot() * 1080, (je / max(jumps, 1)).squareRoot() * 1080, worst[worst.count * 99 / 100] * 1080, worst[worst.count / 2] * 1080, bad))
+    }
+}

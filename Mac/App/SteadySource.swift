@@ -48,12 +48,12 @@ struct SteadySource: View {
         if clips.count == 1 {
             let x = Self.says(st, k)
             HStack(spacing: 6) {
-                if !can { Text("Gyro").font(.system(size: 12.5)).foregroundStyle(Ink.soft) }
+                Text("Gyro").font(.system(size: 12.5)).foregroundStyle(Ink.soft)
                 Text(x.label).font(.system(size: 11, weight: .semibold)).foregroundStyle(x.good ? Ink.onLime : Ink.soft)
                     .padding(.horizontal, 7).frame(height: 18).background(Capsule().fill(x.good ? Ink.lime : Ink.raised))
                 Spacer(minLength: 0)
             }.accessibilityElement(children: .combine)
-            note(x.why)
+            note(st?.motion?.isGyro == true ? L("It goes by the turning of the camera alone. When you walk, near things still move.", "Jede se jen podle natočení kamery. Při chůzi se blízké věci dál hýbou.") : x.why)
             if can, k.needsFocal { LensRow(typed: st?.gyro?.typed ?? (st == nil ? GyroLens.last : nil), found: st?.gyro?.found) { s.steadyLens($0, ids) } }
             if !k.about.isEmpty { Text(k.about).font(.system(size: 11)).foregroundStyle(Ink.faint).lineLimit(1).truncationMode(.tail).help(k.about) }
         } else if some.count < clips.count || some.contains(where: { cameras[$0.id]!.advice == .impossible }) {

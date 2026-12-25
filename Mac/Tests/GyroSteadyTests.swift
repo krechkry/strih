@@ -404,6 +404,89 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertLessThan((off / all).squareRoot(), 0.12)
     }
 
+    // MARK: Drawn
+
+    /// How much the finished picture of a project shakes, measured from its frames as an export makes them.
+    @MainActor private func shake(_ p: Project) async throws -> Double {
+        LookStore.shared.clear()
+        StackStore.shared.update(p)
+        CaptionStore.shared.update(p.captionTracks)
+        OverlayStore.shared.update(p)
+        let size = CGSize(width: 384, height: 216), built = try await CompositionBuilder.build(project: p, renderSize: size, fps: 30), reader = try AVAssetReader(asset: built.composition)
+        let out = AVAssetReaderVideoCompositionOutput(videoTracks: try await built.composition.loadTracks(withMediaType: .video), videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        out.videoComposition = built.videoComposition
+        reader.add(out)
+        XCTAssertTrue(reader.startReading())
+        var plane = SteadyReader.Plane()
+        let m = SteadyMeasure(w: 384, h: 216)
+        while let sb = out.copyNextSampleBuffer() {
+            guard let px = CMSampleBufferGetImageBuffer(sb) else { continue }
+            m.add(sb.presentationTimeStamp.seconds) { _ = plane.load(px, w: 384, h: 216); plane.write(to: $0, .up) }
+        }
+        let moves = try XCTUnwrap(m.finish(lines: false).frames).moves
+        XCTAssertGreaterThan(moves.count, 50)
+        var sum = 0.0
+        for i in 3..<moves.count - 2 { sum += pow(moves[i].minus(moves[i - 1]).first(3).size, 2) }
+        return (sum / Double(moves.count)).squareRoot() * 1080
+    }
+
+    /// The gyro's analysis is drawn like any other: a clip, slowed down, backwards, over another video, in a Stack.
+    @MainActor func testDrawnEverywhere() async throws {
+        let c = clip(try await film(90), 3)
+        func gyro(_ c: Clip) async throws -> Stabilization {
+            var st = try await SteadyBy.add(try XCTUnwrap(GyroFile(c)), to: try await measured(c), by: .gyro)
+            XCTAssertTrue(st.motion!.isGyro)
+            st.steady.calm = 0.5
+            return st
+        }
+        func project(_ c: Clip) -> Project { var p = Project(name: "Gyro"); p.clips = [c]; p.canvas = Canvas(ratioW: 16, ratioH: 9); return p }
+        let st = try await gyro(c), shaky = try await shake(project(c))
+        XCTAssertGreaterThan(shaky, 5)
+        var x = c
+        x.stabilization = st
+        let calm = try await shake(project(x))
+        XCTAssertLessThan(calm, shaky * 0.25, "a clip")
+
+        (x.speed, x.stabilization) = (0.5, nil)
+        let slow = try await shake(project(x))
+        x.stabilization = st
+        let slowCalm = try await shake(project(x))
+        XCTAssertLessThan(slowCalm, slow * 0.35, "slowed down")
+
+        // cut in two, each half goes by its own part of the same analysis
+        x.speed = 1
+        var y = x
+        (y.id, x.outPoint, y.inPoint) = (UUID(), 1.5, 1.5)
+        var p = project(x)
+        p.clips.append(y)
+        let halves = try await shake(p)
+        XCTAssertLessThan(halves, shaky * 0.3, "cut in two")
+        var stack = ClipStack(clipIDs: p.clips.map(\.id))
+        stack.opacity = 0.9
+        p.stacks = [stack]
+        let stacked = try await shake(p)
+        XCTAssertLessThan(stacked, shaky * 0.3, "in a Stack")
+        StackStore.shared.update(Project(name: "none"))
+
+        let copy = try await Reverser.reverse(Paths.mediaURL(c.mediaFile), from: c.inPoint, to: c.outPoint) { _ in }
+        made.append(copy.lastPathComponent)
+        let length = try await AVURLAsset(url: copy).load(.duration).seconds
+        var back = c.reversing(to: copy.lastPathComponent, length: length)
+        back.stabilization = try await gyro(back)
+        let backwards = try await shake(project(back))
+        XCTAssertLessThan(backwards, shaky * 0.25, "backwards")
+
+        var layer = Overlay(kind: .video(file: c.mediaFile, sourceDuration: 3, inPoint: c.inPoint), start: 0, duration: c.outPoint - c.inPoint)
+        layer.aspect = 16.0 / 9
+        layer.transform.scale = Double(1 / layer.baseFraction(canvasAspect: 16.0 / 9).width)
+        layer.stabilization = st
+        var over = project(c)
+        over.overlays = [layer]
+        let above = try await shake(over)
+        XCTAssertLessThan(above, shaky * 0.25, "a video layer")
+        OverlayStore.shared.update(Project(name: "none"))
+    }
+
     /// The disk with the original is away: what is measured stays and says so, nothing breaks.
     func testWithoutTheOriginal() async throws {
         let c = clip(try await film(60), 2), f = try XCTUnwrap(GyroFile(c)), st = try await SteadyBy.add(f, to: try await measured(c), by: .auto)
