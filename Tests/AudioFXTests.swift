@@ -111,7 +111,7 @@ final class AudioFXTests: XCTestCase {
     func testNoEffectChangesNothing() {
         let x = speech(seconds: 1), r = speech(seconds: 1, hz: 200)
         XCTAssertEqual(AudioFX.render(x, r, rate: rate, chain: []).l, x)
-        let idle = AudioFXKind.allCases.map { AudioFXItem($0, amount: $0 == .pitch ? 0.5 : 0) }
+        let idle = AudioFXKind.allCases.map { AudioFXItem($0, amount: $0.rest) }
         let y = AudioFX.render(x, r, rate: rate, chain: idle, range: 1000..<9000)
         XCTAssertEqual(y.l, Array(x[1000..<9000]))
         XCTAssertEqual(y.r, Array(r[1000..<9000]))
@@ -146,9 +146,9 @@ final class AudioFXTests: XCTestCase {
     /// A smooth tone stays smooth all the way, over the end of the clip into the tail too.
     func testNoClicksInside() {
         let x = (0..<96_000).map { Float(0.3 * sin(2 * .pi * 220 * Double($0) / rate)) }
-        for kind in [AudioFXKind.echo, .reverb, .pitch, .underwater, .wall, .tape, .orbit, .fan, .brake] {
-            // no bubbles, no hiss: only the tone
-            let second = [.underwater, .tape].contains(kind) ? 0 : kind.defaults.second
+        for kind in [AudioFXKind.echo, .reverb, .pitch, .underwater, .wall, .tape, .orbit, .fan, .brake, .pan] {
+            // no hiss: only the tone
+            let second = kind == .tape ? 0 : kind.defaults.second
             let y = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind, second: second)], range: 9_055..<70_055)
             XCTAssertLessThan(corner(y.l), 0.012, "\(kind)")
             XCTAssertLessThan(corner(y.r), 0.012, "\(kind)")
@@ -199,7 +199,7 @@ final class AudioFXTests: XCTestCase {
     /// had gone through at once, the others (a voice put together again, noise) as loud, as long and without a click.
     func testLongSoundInPiecesIsTheSameSound() {
         let l = speech(seconds: 52, level: 0.03), r = speech(seconds: 52, hz: 131, level: 0.025)
-        let same: Set<AudioFXKind> = [.fried, .echo, .reverb, .phone, .megaphone, .underwater, .wall, .orbit, .fan, .stutter, .brake]
+        let same: Set<AudioFXKind> = [.fried, .echo, .reverb, .phone, .megaphone, .underwater, .wall, .orbit, .fan, .stutter, .brake, .pan]
         for kind in AudioFXKind.allCases {
             let item = AudioFXItem(kind)
             FXTape.whole = 1000
@@ -221,8 +221,8 @@ final class AudioFXTests: XCTestCase {
     /// Where two pieces meet there is no click, not even in a tone that never pauses.
     func testNoClickBetweenThePieces() {
         let x = (0..<Int(52 * rate)).map { Float(0.3 * sin(2 * .pi * 220 * Double($0) / rate)) }
-        for kind in [AudioFXKind.echo, .reverb, .pitch, .underwater, .wall, .tape, .orbit, .fan] {
-            let y = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind, second: [.underwater, .tape].contains(kind) ? 0 : nil)])
+        for kind in [AudioFXKind.echo, .reverb, .pitch, .underwater, .wall, .tape, .orbit, .fan, .pan] {
+            let y = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind, second: kind == .tape ? 0 : nil)])
             XCTAssertLessThan(corner(y.l), 0.012, "\(kind)")
             XCTAssertLessThan(corner(y.r), 0.012, "\(kind)")
         }
@@ -301,7 +301,8 @@ final class AudioFXTests: XCTestCase {
             let y = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind, amount: 1)])
             // every second of it still has sound (the brake ends in silence, that is the point)
             for s in 0..<(kind == .brake ? 1 : 4) {
-                let part = Array(y.l[(s * 48_000)..<((s + 1) * 48_000)])
+                // (Panning all the way over: only the right ear hears it)
+                let part = Array((kind == .pan ? y.r : y.l)[(s * 48_000)..<((s + 1) * 48_000)])
                 XCTAssertGreaterThan(Loudness.of(part, part) ?? -99, -45, "\(kind) second \(s)")
             }
         }
@@ -361,6 +362,102 @@ final class AudioFXTests: XCTestCase {
         }
         XCTAssertGreaterThan(side(circle * 0.25), 4, "right after a quarter")
         XCTAssertLessThan(side(circle * 0.75), -4, "left after three quarters")
+    }
+
+    /// How much louder the right side is than the left one, in dB.
+    private func right(_ s: FXSound) -> Double {
+        func power(_ x: [Float]) -> Double { x[0..<s.body].reduce(0.0) { $0 + Double($1) * Double($1) } + 1e-12 }
+        return 10 * log10(power(s.r) / power(s.l))
+    }
+
+    /// Panning: a mono sound goes to the side the slider says, all the way over only one ear hears it, and the middle
+    /// is the sound as it is.
+    func testPanningGoesToItsSide() {
+        let x = speech(seconds: 3)
+        func at(_ amount: Double) -> FXSound { AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(.pan, amount: amount)]) }
+        XCTAssertGreaterThan(right(at(AudioFXKind.pan.defaults.amount)), 9, "heard at once after a tap")
+        XCTAssertEqual(right(at(0.2)), -right(at(0.8)), accuracy: 0.05, "both sides alike")
+        XCTAssertGreaterThan(right(at(0.9)), right(at(0.7)) + 3)
+        let l = at(0)
+        XCTAssertGreaterThan(Loudness.of(l)!, Loudness.of(x, x)! - 0.3)
+        XCTAssertLessThan(l.r.map { abs($0) }.max()!, 1e-6)
+        XCTAssertEqual(at(0.5).l, x)
+    }
+
+    /// In a stereo sound nothing gets lost: what was only on the left is heard on the right.
+    func testPanningKeepsBothSidesOfAStereoSound() {
+        let n = 96_000
+        let low = (0..<n).map { Float(0.2 * sin(2 * .pi * 300 * Double($0) / rate)) }
+        let high = (0..<n).map { Float(0.2 * sin(2 * .pi * 1900 * Double($0) / rate)) }
+        let y = AudioFX.render(low, high, rate: rate, chain: [AudioFXItem(.pan, amount: 1)])
+        func tone(_ x: [Float], _ hz: Double) -> Double {
+            var a = 0.0, b = 0.0
+            for i in 20_000..<68_000 { a += Double(x[i]) * sin(2 * .pi * hz * Double(i) / rate); b += Double(x[i]) * cos(2 * .pi * hz * Double(i) / rate) }
+            return (a * a + b * b).squareRoot() / 24_000
+        }
+        XCTAssertEqual(tone(y.r, 300), tone(y.r, 1900), accuracy: 0.01)
+        XCTAssertGreaterThan(tone(y.r, 300), 0.15)
+        XCTAssertLessThan(tone(y.l, 1900), 1e-4)
+    }
+
+    /// Panning with every other effect, before it and after it: the sound stays on its side (a phone or a megaphone
+    /// alone would put it back in the middle).
+    func testPanningWorksInAnyOrder() {
+        let x = speech(seconds: 6, level: 0.03)
+        let pan = AudioFXItem(.pan, amount: 0.95)
+        for kind in AudioFXKind.allCases where kind != .pan {
+            let alone = right(AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind)]))
+            for chain in [[pan, AudioFXItem(kind)], [AudioFXItem(kind), pan]] {
+                let y = AudioFX.render(x, x, rate: rate, chain: chain)
+                XCTAssertGreaterThan(right(y) - alone, 5, "\(chain.map(\.name))")
+                XCTAssertEqual(Loudness.of(y)!, Loudness.of(x, x)!, accuracy: kind == .brake ? 2 : 0.6, "\(chain.map(\.name))")
+            }
+        }
+        // the other effects keep the order they were put in
+        let chain = [AudioFXItem(.echo), pan, AudioFXItem(.reverb), AudioFXItem(.phone), AudioFXItem(.wall)]
+        XCTAssertEqual(AudioFX.panned(chain).map(\.name), ["echo", "reverb", "phone", "pan", "wall"])
+        let calm = [pan, AudioFXItem(.wall)]
+        XCTAssertEqual(AudioFX.panned(calm), calm)
+    }
+
+    /// Power cut at the end is what the first 1.6 build made; at the start it is the same thing the other way round.
+    func testPowerCutAtTheStart() {
+        let x = speech(seconds: 4), n = x.count
+        func cut(_ x: [Float], _ place: Brake.Place) -> FXSound {
+            AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(.brake, amount: 0.5, second: place.rawValue)])
+        }
+        let end = cut(x, .end), start = cut(x, .start), both = cut(x, .both)
+        let d = Int(Brake.seconds(0.5) * rate)
+        for i in stride(from: 300, to: n - d, by: 101) { XCTAssertEqual(end.l[i], x[i], accuracy: 1e-6) }
+        for i in stride(from: d, to: n - 300, by: 101) { XCTAssertEqual(start.l[i], x[i], accuracy: 1e-6) }
+        for i in stride(from: 0, to: d, by: 7) { XCTAssertEqual(both.l[i], start.l[i], accuracy: 1e-6) }
+        for i in stride(from: d, to: n, by: 101) { XCTAssertEqual(both.l[i], end.l[i], accuracy: 1e-6) }
+        // the mirror: a sound played backwards, stopped at its end and turned round again
+        let back = cut([0] + x.dropFirst().reversed(), .end).l
+        for i in stride(from: 300, to: d, by: 7) { XCTAssertEqual(start.l[i], back[n - i], accuracy: 1e-5, "\(i)") }
+        XCTAssertLessThan(start.l[0..<200].map { abs($0) }.max()!, 0.01, "from silence")
+        XCTAssertLessThan(end.l[(n - 200)..<n].map { abs($0) }.max()!, 0.01, "to silence")
+        // a clip shorter than both of them together, and one out of a long file
+        let short = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(.brake, amount: 1, second: 1)], range: 10_000..<60_000)
+        XCTAssertEqual(short.body, 50_000)
+        XCTAssertTrue(finite(short))
+        XCTAssertGreaterThan(short.peak, 0.05)
+        let long = speech(seconds: 45, level: 0.03)
+        let y = AudioFX.render(long, long, rate: rate, chain: [AudioFXItem(.brake, second: 1)])
+        XCTAssertEqual(y.body, long.count)
+        XCTAssertEqual(y.l[20 * 48_000], long[20 * 48_000], accuracy: 1e-6)
+    }
+
+    /// What the first 1.6 build saved: One note was a slider, Underwater had bubbles, Power cut only the end.
+    func testSettingsOfTheFirstBuild() throws {
+        let file = Data(#"[{"kind":"robot","amount":0.8,"second":0.6},{"kind":"robot","amount":0.8,"second":0.5},{"kind":"underwater","amount":0.7,"second":0.4},{"kind":"brake","amount":0.5,"second":0},{"kind":"brake","amount":0.5}]"#.utf8)
+        let old = try ProjectCoder.decode([AudioFXItem].self, from: file)
+        XCTAssertEqual(old.map(\.b), [1, 0, 0, 0, 0])
+        XCTAssertEqual(old.suffix(2).map { Brake.Place($0.b) }, [.end, .end])
+        for p in Brake.Place.allCases { XCTAssertEqual(Brake.Place(AudioFXItem(.brake, second: p.rawValue).b), p) }
+        let x = speech(seconds: 2)
+        XCTAssertEqual(AudioFX.render(x, x, rate: rate, chain: [old[2]]).l,
+                       AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(.underwater, amount: 0.7, second: 0)]).l, "no bubbles")
     }
 
     func testStutterLosesNoSync() {

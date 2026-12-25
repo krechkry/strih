@@ -1699,8 +1699,8 @@
     "cs": "Pod vodou"
    },
    "text": {
-    "en": "Muffled and wavy, like under the water, with bubbles.",
-    "cs": "Tlumené a vlní se, jako pod vodou, s bublinami."
+    "en": "Muffled and wavy, like under the water.",
+    "cs": "Tlumené a vlní se, jako pod vodou."
    },
    "where": {
     "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -1881,8 +1881,34 @@
     "cs": "Výpadek proudu"
    },
    "text": {
-    "en": "The power goes out: at the end the sound slows down to a stop.",
-    "cs": "Výpadek proudu: na konci se zvuk zpomalí a zastaví."
+    "en": "The power goes out: at the end the sound slows down to a stop. Or it comes back on: the sound starts from a stop and gets up to speed. Or both.",
+    "cs": "Výpadek proudu: na konci se zvuk zpomalí a zastaví. Nebo proud naskočí: zvuk se na začátku rozjede ze stání. Nebo obojí."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.panning",
+   "kind": "effect",
+   "title": {
+    "en": "Panning",
+    "cs": "Panning"
+   },
+   "text": {
+    "en": "Moves the sound to the left or right ear, for example the party behind the left wall. Pan, stereo, balance.",
+    "cs": "Přesune zvuk do levého nebo pravého ucha, třeba párty za zdí vlevo. Panorama, stereo, balance, vlevo a vpravo."
    },
    "where": {
     "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",

@@ -182,7 +182,7 @@ EFFECTS = {
                     "Vyšší nebo hlubší hlas, až o oktávu, ve stejné rychlosti. Přirozeně: zůstane to stejný člověk. Změna hlasu."),
     "Phone": ("An old telephone line.", "Stará telefonní linka."),
     "Megaphone": ("A megaphone, Street adds the houses answering.", "Megafon, Ulice přidá ozvěnu od domů."),
-    "Underwater": ("Muffled and wavy, like under the water, with bubbles.", "Tlumené a vlní se, jako pod vodou, s bublinami."),
+    "Underwater": ("Muffled and wavy, like under the water.", "Tlumené a vlní se, jako pod vodou."),
     "Next door": ("The party next door: only the bass comes through the wall.", "Párty u sousedů: přes zeď projdou jen basy."),
     "Robot": ("A metallic robot voice. One note holds it on a single tone.", "Kovový hlas robota. Jeden tón ho drží na jedné výšce."),
     "Cassette": ("An old tape: it wobbles, hisses and drops out now and then.", "Stará kazeta: kolísá, šumí a občas vypadne."),
@@ -190,8 +190,10 @@ EFFECTS = {
     "Fan": ("Talking into a fan.", "Mluvení do větráku."),
     "Stutter": ("The starts of words get stuck and repeat, the sound stays in time.",
                 "Začátky slov se zaseknou a opakují, zvuk zůstane v čase."),
-    "Power cut": ("The power goes out: at the end the sound slows down to a stop.",
-                  "Výpadek proudu: na konci se zvuk zpomalí a zastaví."),
+    "Power cut": ("The power goes out: at the end the sound slows down to a stop. Or it comes back on: the sound starts from a stop and gets up to speed. Or both.",
+                  "Výpadek proudu: na konci se zvuk zpomalí a zastaví. Nebo proud naskočí: zvuk se na začátku rozjede ze stání. Nebo obojí."),
+    "Panning": ("Moves the sound to the left or right ear, for example the party behind the left wall. Pan, stereo, balance.",
+                "Přesune zvuk do levého nebo pravého ucha, třeba párty za zdí vlevo. Panorama, stereo, balance, vlevo a vpravo."),
 }
 # Where a tool is found when the bar isn't the main way to it.
 WHERE = {

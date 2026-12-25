@@ -99,7 +99,8 @@ final class AudioFXAppTests: XCTestCase {
     func testBomboFindsEffects() {
         for (q, id) in [("autotune", "effect.autotune"), ("echo", "effect.echo"), ("ozvěna", "effect.echo"), ("reverb", "effect.reverb"),
                         ("telefon", "effect.phone"), ("robot", "effect.robot"), ("komár", "effect.mosquito"), ("bzučák", "effect.buzzer"),
-                        ("větrák", "effect.fan"), ("8D", "effect.8d"), ("pod vodou", "effect.underwater")] {
+                        ("větrák", "effect.fan"), ("8D", "effect.8d"), ("pod vodou", "effect.underwater"),
+                        ("panning", "effect.panning"), ("vpravo", "effect.panning")] {
             let found = HelperKnowledge.search(q).prefix(3)
             XCTAssertTrue(found.contains { $0.id == id }, "\(q): \(found.map(\.id))")
         }
@@ -222,7 +223,70 @@ final class AudioFXAppTests: XCTestCase {
         XCTAssertEqual(Double(try XCTUnwrap(layer.firstIndex { abs($0) > 0.05 })) / 48_000, 1.5, accuracy: 0.03)
     }
 
+    /// Panning goes to its side in the preview and in the export, from a mono and a stereo file, on a sound, a clip and a
+    /// video layer, behind the wall too.
+    func testPanningIsHeardOnItsSide() async throws {
+        let picture = try await movie(seconds: 2)
+        let settings = ExportSettings(width: 180, height: 320, fps: 30, bitrateMbps: 1, hevc: false)
+        let tone = { (t: Double) in 0.2 * sin(2 * .pi * 200 * t) }
+        func check(_ p: Project, _ what: String) async throws {
+            await SpeechCleanup.shared.prepare(p)
+            let b = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 180, height: 320), fps: 30, preview: true)
+            let seen = try await sides(b.composition, mix: b.audioMix)
+            let out = try await sides(AVURLAsset(url: try await Exporter().export(project: p, settings: settings) { _ in }), mix: nil)
+            for (l, r) in [seen, out] {
+                XCTAssertGreaterThan(level(r, 0.4, 1.6), 0.02, what)
+                XCTAssertGreaterThan(level(r, 0.4, 1.6), 3 * level(l, 0.4, 1.6), what)
+            }
+            XCTAssertEqual(level(out.r, 0.4, 1.6), level(seen.r, 0.4, 1.6), accuracy: 0.02, what)
+        }
+        var p = Project(name: "Sides")
+        p.clips = [Clip(mediaFile: picture, sourceDuration: 2)]
+        for channels in [1, 2] {
+            var a = AudioItem(file: try sound(seconds: 2, channels: channels, tone), name: "Tone", sourceDuration: 2, start: 0, duration: 2)
+            for chain in [[AudioFXItem(.pan)], [AudioFXItem(.pan), AudioFXItem(.wall)], [AudioFXItem(.wall), AudioFXItem(.pan)]] {
+                a.audioFX = chain
+                p.audio = [a]
+                try await check(p, "\(channels) \(chain.map(\.name))")
+            }
+        }
+        // a video that has the tone in it, as a clip and as a layer
+        p.audio[0].audioFX = nil
+        let file = try await Exporter().export(project: p, settings: settings) { _ in }
+        let video = "audiofx-\(UUID().uuidString).mp4"
+        try FileManager.default.copyItem(at: file, to: Paths.mediaURL(video))
+        made.append(video)
+        p.audio = []
+        var c = Clip(mediaFile: video, sourceDuration: 2)
+        c.audioFX = [AudioFXItem(.pan)]
+        p.clips = [c]
+        try await check(p, "clip")
+        p.clips = [Clip(mediaFile: picture, sourceDuration: 2)]
+        var o = Overlay(kind: .video(file: video, sourceDuration: 2, inPoint: 0), start: 0, duration: 2)
+        o.volume = 1
+        o.audioFX = c.audioFX
+        p.overlays = [o]
+        try await check(p, "layer")
+    }
+
     // MARK: The panel
+
+    /// What the sliders, the switch and the choice say.
+    func testWhatThePanelSays() {
+        XCTAssertNil(AudioFXKind.underwater.secondTitle, "no bubbles")
+        XCTAssertNil(AudioFXKind.robot.secondTitle)
+        XCTAssertNotNil(AudioFXKind.robot.switchTitle)
+        XCTAssertEqual(AudioFXKind.pan.amountText(0.5), "0")
+        XCTAssertTrue(AudioFXKind.pan.amountText(0).contains("100"))
+        XCTAssertNotEqual(AudioFXKind.pan.amountText(0), AudioFXKind.pan.amountText(1))
+        XCTAssertEqual(Set(Brake.Place.allCases.map(\.title)).count, 3)
+        XCTAssertEqual(Set(Brake.Place.allCases.map(\.note)).count, 3)
+        // kept for the next time the way it plays
+        let was = AudioFXMemory.last(.brake)
+        defer { AudioFXMemory.keep(was) }
+        AudioFXMemory.keep(AudioFXItem(.brake, amount: 0.3, second: Brake.Place.start.rawValue))
+        XCTAssertEqual(Brake.Place(AudioFXMemory.last(.brake).b), .start)
+    }
 
     @MainActor
     func testPanelChangesOneUndoStepAtATime() {
@@ -328,10 +392,10 @@ final class AudioFXAppTests: XCTestCase {
         return name
     }
 
-    private func sound(seconds: Int, _ f: (Double) -> Double) throws -> String {
+    private func sound(seconds: Int, channels: Int = 2, _ f: (Double) -> Double) throws -> String {
         let name = "audiofx-\(UUID().uuidString).caf"
         made.append(name)
-        let fmt = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+        let fmt = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: AVAudioChannelCount(channels)))
         let file = try AVAudioFile(forWriting: Paths.mediaURL(name), settings: fmt.settings)
         let n = seconds * 48_000
         let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(n)))
@@ -339,8 +403,7 @@ final class AudioFXAppTests: XCTestCase {
         let data = try XCTUnwrap(buf.floatChannelData)
         for i in 0..<n {
             let v = Float(f(Double(i) / 48_000))
-            data[0][i] = v
-            data[1][i] = v
+            for c in 0..<channels { data[c][i] = v }
         }
         try file.write(from: buf)
         return name
@@ -353,7 +416,10 @@ final class AudioFXAppTests: XCTestCase {
         return try await samples(b.composition, mix: b.audioMix)
     }
 
-    private func samples(_ asset: AVAsset, mix: AVAudioMix?) async throws -> [Float] {
+    private func samples(_ asset: AVAsset, mix: AVAudioMix?) async throws -> [Float] { try await sides(asset, mix: mix).l }
+
+    /// Both sides.
+    private func sides(_ asset: AVAsset, mix: AVAudioMix?) async throws -> (l: [Float], r: [Float]) {
         let tracks = try await asset.loadTracks(withMediaType: .audio)
         let r = try AVAssetReader(asset: asset)
         let o = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: [
@@ -363,18 +429,21 @@ final class AudioFXAppTests: XCTestCase {
         o.audioMix = mix
         r.add(o)
         XCTAssertTrue(r.startReading())
-        var out: [Float] = []
+        var out: [Float] = [], right: [Float] = []
         while let sb = o.copyNextSampleBuffer() {
             guard let block = sb.dataBuffer else { continue }
             let at = Int((sb.presentationTimeStamp.seconds * 48_000).rounded())
-            if at > out.count { out += [Float](repeating: 0, count: at - out.count) }
+            if at > out.count {
+                let gap = [Float](repeating: 0, count: at - out.count)
+                out += gap; right += gap
+            }
             var data = [Float](repeating: 0, count: CMBlockBufferGetDataLength(block) / 4)
             data.withUnsafeMutableBytes { raw in
                 _ = CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: raw.count, destination: raw.baseAddress!)
             }
-            for i in stride(from: 0, to: data.count, by: 2) { out.append(data[i]) }
+            for i in stride(from: 0, to: data.count, by: 2) { out.append(data[i]); right.append(data[i + 1]) }
         }
-        return out
+        return (out, right)
     }
 
     /// The loudness (RMS) between two seconds.

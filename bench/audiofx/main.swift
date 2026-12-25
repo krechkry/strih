@@ -69,6 +69,8 @@ let samples: [(file: String, say: String, fx: AudioFXItem)] = [
     ("19-vetrak", "Větrák", AudioFXItem(.fan)),
     ("20-koktani", "Koktání", AudioFXItem(.stutter)),
     ("21-vypadek-proudu", "Výpadek proudu", AudioFXItem(.brake, amount: 0.65)),
+    ("22-vypadek-nabeh", "Výpadek proudu, náběh", AudioFXItem(.brake, amount: 0.65, second: Brake.Place.start.rawValue)),
+    ("23-panning", "Panning", AudioFXItem(.pan)),
 ]
 
 func said(_ text: String, voice: String = "Zuzana") throws -> Sound {
