@@ -688,7 +688,7 @@ final class Helper: ObservableObject {
     // MARK: The first time
 
     /// The first time the app opens (and once after the update that brought the Helper, for everyone), the
-    /// home screen tour starts by itself. Waits until nothing is open over home (the iCloud page, a sheet).
+    /// home screen tour starts by itself. Waits until nothing is open over home (a sheet).
     func welcomeIfDue() async {
         guard HelperWelcome.due, Demo.mode == nil else { return }
         try? await Task.sleep(for: .seconds(1.2))

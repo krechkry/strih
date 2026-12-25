@@ -374,6 +374,7 @@ enum ProjectFile {
                 made.append(job.dest)
                 let crc = try archive.extract(job.entry, to: job.dest, progress: step)
                 if crc != job.entry.checksum { throw Failure.notAProject }
+                Media.justCame(job.dest)
             }
         } catch {
             for u in made { try? fm.removeItem(at: u) }

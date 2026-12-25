@@ -74,7 +74,7 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
             if let n = l.nextTrackID { ids.append(NSNumber(value: n)) }
         }
         if let f = cut?.stillTrackID { ids.append(NSNumber(value: f)) }
-        ids += overlayTracks.values.map { NSNumber(value: $0.trackID) }
+        ids += Set(overlayTracks.values.map(\.trackID)).sorted().map { NSNumber(value: $0) }
         self.requiredSourceTrackIDs = ids
         super.init()
     }
@@ -87,6 +87,13 @@ struct BuiltComposition {
     let duration: Double
     /// Where the end card starts (the end of the last clip), when there is one.
     var cardStart: Double? = nil
+    /// Clips, layers and sounds whose file is here but can't be opened (a stand-in plays instead of the clips).
+    var unopened: [UUID] = []
+    /// Video layers a lighter preview leaves out.
+    var layersLeftOut = 0
+
+    var videoTracks: Int { composition.tracks(withMediaType: .video).count }
+    var soundTracks: Int { composition.tracks(withMediaType: .audio).count }
 }
 
 enum CompositionBuilder {
@@ -170,6 +177,65 @@ enum CompositionBuilder {
         }
     }
 
+    /// Tracks for video layers and for sounds, shared by the ones that never meet. With a track each, the player kept
+    /// decoded frames ready for every one of them, playing or not: 60 short layers one after another held 1.2 GB
+    /// (45 MB without them), more than an iPhone gives, and the preview died again and again (1.5.1).
+    private final class SharedTracks {
+        /// Seconds of nothing between two on one track. Layers right after each other take turns on two tracks, so one
+        /// never shows the other's frame at the seam, and the next one's decoder has time to get ready.
+        static let rest = 0.25
+
+        private let comp: AVMutableComposition
+        private let media: AVMediaType
+        private let share: Bool
+        /// At most this many tracks (nil: as many as it takes).
+        private let most: Int?
+        private var open: [(kind: String, track: AVMutableCompositionTrack)] = []
+
+        init(_ comp: AVMutableComposition, _ media: AVMediaType, share: Bool, most: Int? = nil) {
+            self.comp = comp
+            self.media = media
+            self.share = share
+            self.most = most
+        }
+
+        /// A track free from `start` on, and from when it is (zero: a new one). Ask in the order of the starts. Only
+        /// the same `kind` of footage or sound shares, so a decoder never has to change format on the way; nil kind:
+        /// always a track of its own. nil: no more tracks to give.
+        func track(_ kind: String?, from start: CMTime) -> (track: AVMutableCompositionTrack, free: CMTime)? {
+            let rest = CompositionBuilder.time(Self.rest)
+            if share, let kind, let t = open.first(where: { $0.kind == kind && $0.track.timeRange.end + rest <= start })?.track {
+                return (t, t.timeRange.end)
+            }
+            if let most, open.count >= most { return nil }
+            guard let t = comp.addMutableTrack(withMediaType: media, preferredTrackID: kCMPersistentTrackID_Invalid) else { return nil }
+            open.append((kind ?? "own \(t.trackID)", t))
+            return (t, .zero)
+        }
+
+        /// Nothing could be put on it: a track with nothing else goes away.
+        func giveBack(_ t: AVMutableCompositionTrack) {
+            guard t.segments.allSatisfy(\.isEmpty) else { return }
+            open.removeAll { $0.track === t }
+            comp.removeTrack(t)
+        }
+    }
+
+    /// Footage that can follow other footage on one track: the same codec, see-through or not, the same colors.
+    private static func kind(_ formats: [CMFormatDescription]) -> String {
+        guard let f = formats.first else { return "" }
+        let alpha = CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_ContainsAlphaChannel) as? Bool ?? false
+        let curve = CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_TransferFunction) as? String ?? ""
+        return "\(CMFormatDescriptionGetMediaSubType(f)) \(alpha) \(CameraVideo(f).bits) \(curve)"
+    }
+
+    /// Sound that can follow other sound on one track: the same codec, sample rate and channels, turned up the same
+    /// (the boost past 0 dB is per track).
+    private static func kind(_ formats: [CMFormatDescription], boost: Double) -> String {
+        let d = formats.first.flatMap { CMAudioFormatDescriptionGetStreamBasicDescription($0)?.pointee }
+        return "\(d?.mFormatID ?? 0) \(d?.mSampleRate ?? 0) \(d?.mChannelsPerFrame ?? 0) \(Int((boost * 10_000).rounded()))"
+    }
+
     /// Where a clip landed in the composition.
     private struct Placed {
         let start: CMTime
@@ -235,12 +301,17 @@ enum CompositionBuilder {
         }
     }
 
-    /// The sound of a clip whose next clip doesn't come in over it sinks to silence at its end.
-    private static func fadeOut(_ q: Placed) {
-        guard q.fade.out > 0.01, case let (params, vol)? = q.audio else { return }
+    /// The end of a clip's sound when the next clip doesn't come in over it: it sinks to silence (its fade out), or
+    /// keeps its volume to the last moment. The volume is set at the end too: between two set volumes iOS slides from
+    /// one to the other the whole way, so a clip faded towards the volume of the next one on its track.
+    private static func finish(_ q: Placed) {
+        guard case let (params, vol)? = q.audio else { return }
         let from = max(q.end - time(q.fade.out), q.rampedUntil, q.start)
-        guard q.end > from else { return }
-        params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
+        if q.fade.out > 0.01, q.end > from {
+            params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
+        } else {
+            params.setVolume(vol, at: q.end)
+        }
     }
 
     /// How much wider than tall one pixel of the file shows (1: square). Anamorphic footage can carry it in the
@@ -261,9 +332,41 @@ enum CompositionBuilder {
         abs(t.b) > 0.5 ? 1 / pixelAspect : pixelAspect
     }
 
+    /// The preview's light copy of a media file (nil: it has none, or a bad one).
+    private static func lightCopy(_ file: String) -> URL? {
+        Proxies.ready(file).flatMap { DamagedMedia.isLeftOut($0, .picture) ? nil : $0 }
+    }
+
+    /// The video track to read, from the preview's light copy when it opens (a bad copy is thrown away).
+    private static func picture(_ asset: AVURLAsset, light: URL?) async throws -> (asset: AVURLAsset, track: AVAssetTrack)? {
+        if let light {
+            let copy = AVURLAsset(url: light)
+            do {
+                if let t = try await copy.loadTracks(withMediaType: .video).first { return (copy, t) }
+                DamagedMedia.throwAway(light, .picture)
+            } catch {
+                if DamagedMedia.isDamage(error) { DamagedMedia.throwAway(light, .picture) }
+            }
+        }
+        return try await asset.loadTracks(withMediaType: .video).first.map { (asset, $0) }
+    }
+
+    /// The sound to read: `made` (cleaned-up speech, the sound with its effects) when it opens, else the file's own.
+    private static func sound(_ asset: AVURLAsset, made: SoundFile?) async -> (asset: AVURLAsset, track: AVAssetTrack, made: SoundFile?)? {
+        if let made, !DamagedMedia.isLeftOut(made.url, .sound) {
+            let file = AVURLAsset(url: made.url)
+            if let t = await AudioPick.track(file) { return (file, t, made) }
+        }
+        guard !DamagedMedia.isLeftOut(asset.url, .sound) else { return nil }
+        return await AudioPick.track(asset).map { (asset, $0, nil) }
+    }
+
+    /// The most video tracks a lighter preview (`light`, when the full one keeps dying) gives to video layers.
+    static let lightLayers = 4
+
     static func build(project: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
                       endCard: Bool = false, light: Bool = false, bare: Bool = false,
-                      hdr: Bool = false) async throws -> BuiltComposition {
+                      hdr: Bool = false, sharing: Bool = true) async throws -> BuiltComposition {
         let comp = AVMutableComposition()
         let lanes = [Lane(comp), Lane(comp)]
         var stackVolume: [UUID: Double] = [:]
@@ -294,8 +397,8 @@ enum CompositionBuilder {
         func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane l: Int, cut: CutTransition?,
                    lead: Double = 0, trail: Double = 0) async throws -> Placed? {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
-            let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { AVURLAsset(url: $0) } ?? asset) : asset
-            guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
+            guard let (videoAsset, src) = try await Self.picture(asset, light: preview ? Self.lightCopy(clip.mediaFile) : nil)
+            else { return nil }
             let (prefTransform, srcRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
                                                                                      .nominalFrameRate, .formatDescriptions)
             // anamorphic footage whose file says its pixels are wider than tall: the preview's light copy has square
@@ -306,17 +409,15 @@ enum CompositionBuilder {
             rateTime[Int((fps * 100).rounded()), default: 0] += clip.duration
             let ln = lanes[l]
             let vTrack = try ln.videoTrack()
-            let aux = clip.needsNeighbours
+            let aux = clip.needsNeighbours && !(preview && light)
             let neighbours: (prev: AVMutableCompositionTrack?, next: AVMutableCompositionTrack?) =
                 aux ? ln.neighbourTracks() : (nil, nil)
             // cleaned-up speech or the sound with its effects, once made, plays instead of the video's own sound
-            let made = SpeechCleanup.sound(clip.soundSource)
-            let soundAsset: AVAsset = made.map { AVURLAsset(url: $0.url) } ?? asset
             // a muted clip (or one in a muted Stack) puts no sound in at all, like muted layers and sounds: a volume
             // of 0 in the mix alone sometimes still let it play (retimed tracks, live edits)
             let heard = !clip.isOff && clip.volume * (stackVolume[clip.id] ?? 1) > 0.001
-            var srcAudio: AVAssetTrack? = nil
-            if heard { srcAudio = await AudioPick.track(soundAsset) }
+            let sound = heard ? await Self.sound(asset, made: SpeechCleanup.sound(clip.soundSource)) : nil
+            let srcAudio = sound?.track, made = sound?.made
             let audioTime = try await srcAudio?.load(.timeRange)
             let audioRange = audioTime.map { made?.stands($0) ?? $0 }, audioOffset = made?.offset ?? .zero
             // a clip in a Stack: the Stack's volume on top of its own; past 0 dB the track's tap does the rest
@@ -417,6 +518,7 @@ enum CompositionBuilder {
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
+            withExtendedLifetime(sound) {}
             var out = Placed(start: start, end: cursor, layer: layer, cut: cut, footage: (videoAsset, src, srcRange),
                              audio: hadAudio ? audioOut.map { ($0.1, gain.mix) } : nil)
             if hadAudio, let srcAudio, let audioTime, let rest = made?.tail(audioTime), let last = clip.retime.segs.last {
@@ -426,15 +528,18 @@ enum CompositionBuilder {
             return out
         }
 
+        var unopened: [UUID] = []
         for (k, original) in project.clips.enumerated() {
             // a clip whose video isn't on this device plays a stand-in as long as itself (nothing else moves)
             var clip = original
-            var url = Paths.mediaURL(original.mediaFile)
-            if MissingClip.isMissing(original), let stand = await MissingClip.url() {
+            var asset = AVURLAsset(url: Paths.mediaURL(original.mediaFile))
+            // (nor does one whose file is here but broken: it used to take the whole preview with it)
+            let missing = MissingClip.isMissing(original), broken = missing ? false : await DamagedMedia.wontOpen(asset)
+            if missing || broken, let stand = await MissingClip.url() {
                 clip = MissingClip.standIn(for: original, file: stand.lastPathComponent)
-                url = stand
+                asset = AVURLAsset(url: stand)
+                if broken { unopened.append(original.id) }
             }
-            let asset = AVURLAsset(url: url)
             var start = placed.last?.end ?? .zero
             var cut: CutTransition? = nil
             let shape = project.cutShape(k)
@@ -461,7 +566,7 @@ enum CompositionBuilder {
             }
             p.rampedUntil = p.start
             // nothing comes in over the clip before: its own fade out plays to its end
-            if cut == nil, let before = placed.last { fadeOut(before) }
+            if cut == nil, let before = placed.last { finish(before) }
             // sound: the clip coming in fades up while the one before fades down (or its own fade in)
             if case let (params, vol)? = p.audio {
                 if cut != nil, p.start < (placed.last?.end ?? .zero) {
@@ -481,7 +586,7 @@ enum CompositionBuilder {
             }
             placed.append(p)
         }
-        if let last = placed.last { fadeOut(last) }
+        if let last = placed.last { finish(last) }
         let contentEnd = placed.last?.end ?? .zero
         // echoes and reverbs ring on under the clip that follows, unless their clip faded out by its end
         let tails = Tails(comp)
@@ -508,17 +613,44 @@ enum CompositionBuilder {
 
         guard !placed.isEmpty else { throw err("Nothing to play.") }
 
-        // Video overlays: one muted track each, placed at the overlay's time.
+        // Video overlays: muted, placed at the overlay's time, in the order they start (layers that never meet share
+        // a track; what is drawn on top of what doesn't go by the tracks).
         var overlayTracks: [UUID: OverlayTrack] = [:]
-        var overlayAudio: [AVAudioMixInputParameters] = []
-        for o in project.overlays {
+        let layerTracks = SharedTracks(comp, .video, share: sharing, most: preview && light ? lightLayers : nil)
+        var layersLeftOut = 0
+        let soundTracks = SharedTracks(comp, .audio, share: sharing)
+        /// The mix of each sound track, by its ID, and the volume its last sound ends at.
+        var soundMix: [CMPersistentTrackID: (params: AVMutableAudioMixInputParameters, last: Float)] = [:]
+        /// The mix of a track one more sound goes on, and from when its volume can be set (the sound before it is
+        /// over). `ends`: the volume this sound ends at.
+        func mix(_ track: AVMutableCompositionTrack, free: CMTime, boost: Double, ends: Float) -> (AVMutableAudioMixInputParameters, CMTime) {
+            if let (p, last) = soundMix[track.trackID] {
+                // the sound before keeps its volume until it is over: between two set volumes iOS slides from one to
+                // the other the whole way, so a quiet sound turned down the one before it
+                p.setVolume(last, at: free + time(SharedTracks.rest / 4))
+                soundMix[track.trackID] = (p, ends)
+                return (p, free + time(SharedTracks.rest / 2))
+            }
+            let p = AVMutableAudioMixInputParameters(track: track)
+            p.audioTimePitchAlgorithm = .spectral
+            p.audioTapProcessor = GainTap.make(gain: boost)
+            soundMix[track.trackID] = (p, ends)
+            return (p, .zero)
+        }
+        for o in project.overlays.sorted(by: { $0.start < $1.start }) {
+            if case .image(let file) = o.kind, !o.isOff, DamagedMedia.pictureWontOpen(Paths.mediaURL(file)) { unopened.append(o.id) }
             guard case .video(let file, _, let inPoint) = o.kind, !o.isOff, o.start < contentEnd.seconds else { continue }
             let asset = AVURLAsset(url: Paths.mediaURL(file))
-            let videoAsset = preview ? (Proxies.ready(file).map { AVURLAsset(url: $0) } ?? asset) : asset
-            guard let src = try? await videoAsset.loadTracks(withMediaType: .video).first,
-                  let loaded = try? await src.load(.preferredTransform, .timeRange, .formatDescriptions),
-                  let track = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+            if await DamagedMedia.wontOpen(asset) { unopened.append(o.id); continue }
+            guard !DamagedMedia.isLeftOut(asset.url, .picture),
+                  let (videoAsset, src) = try? await Self.picture(asset, light: preview ? Self.lightCopy(file) : nil),
+                  let loaded = try? await src.load(.preferredTransform, .timeRange, .formatDescriptions)
             else { continue }
+            defer { withExtendedLifetime(videoAsset) {} }
+            guard let track = layerTracks.track(Self.kind(loaded.2), from: time(o.start))?.track else {
+                layersLeftOut += 1
+                continue
+            }
             let (pref, range, formats) = loaded
             let par = Self.pixelAspect(formats)
             look(at: formats)
@@ -548,8 +680,9 @@ enum CompositionBuilder {
                 return any
             }
             // its sound, with Autotune and effects once they are made
-            let made = SpeechCleanup.sound(project.soundSource(o, end: projectEnd))
-            let soundAsset = made.map { AVURLAsset(url: $0.url) } ?? asset
+            let sound = o.volume > 0.001 ? await Self.sound(asset, made: SpeechCleanup.sound(project.soundSource(o, end: projectEnd))) : nil
+            defer { withExtendedLifetime(sound) {} }
+            let made = sound?.made
             let gain = GainTap.split(o.volume)
             /// What rings on after the layer, played at `stretch` timeline seconds per second of it.
             func ring(_ a: AVAssetTrack, _ range: CMTimeRange, at: CMTime, stretch: Double) {
@@ -560,12 +693,13 @@ enum CompositionBuilder {
                 // a speed curve (copied from a clip): the same segments as the clip, from the overlay's in point
                 var audioSrc: AVAssetTrack?
                 var audioTime: CMTimeRange?
-                if o.volume > 0.001, let a = await AudioPick.track(soundAsset) {
+                if o.volume > 0.001, let a = sound?.track {
                     audioSrc = a
                     audioTime = try? await a.load(.timeRange)
                 }
                 let audioRange = audioTime.map { made?.stands($0) ?? $0 }, audioOffset = made?.offset ?? .zero
-                let aTrack = audioSrc != nil ? comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) : nil
+                // (retimed sound never shares a track, see `Lane.audioTracks`)
+                let aTrack = audioSrc != nil ? soundTracks.track(nil, from: time(o.start))?.track : nil
                 let off = rt.local(atSource: inPoint)
                 let len = min(o.duration, rt.outDuration - off, contentEnd.seconds - o.start)
                 var cursor = time(o.start)
@@ -606,17 +740,15 @@ enum CompositionBuilder {
                     if steps != nil { any = holdFrames(len) }
                 }
                 if any {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
+                                                       from: time(o.start), pixelAspect: par)
                 } else {
-                    comp.removeTrack(track)
+                    layerTracks.giveBack(track)
                 }
                 if let aTrack {
                     if any && anyAudio {
-                        let p = AVMutableAudioMixInputParameters(track: aTrack)
-                        p.audioTimePitchAlgorithm = .spectral
-                        p.setVolume(gain.mix, at: .zero)
-                        p.audioTapProcessor = GainTap.make(gain: gain.boost)
-                        overlayAudio.append(p)
+                        let (p, from) = mix(aTrack, free: .zero, boost: gain.boost, ends: gain.mix)
+                        p.setVolume(gain.mix, at: from)
                         if let audioSrc, let audioTime { ring(audioSrc, audioTime, at: cursor, stretch: stretch) }
                     } else {
                         comp.removeTrack(aTrack)
@@ -627,27 +759,30 @@ enum CompositionBuilder {
             // at its speed, the overlay plays `len` timeline seconds of `len × speed` source seconds
             let speed = min(max(o.speed, 0.05), 100)
             let len = min(o.duration, (range.duration.seconds - inPoint) / speed, contentEnd.seconds - o.start)
-            guard len > 0.04 else { comp.removeTrack(track); continue }
+            guard len > 0.04 else { layerTracks.giveBack(track); continue }
             let r = CMTimeRange(start: time(inPoint), duration: time(len * speed)).intersection(range)
             let outLen = time(r.duration.seconds / speed)
             if steps != nil {
                 if holdFrames(min(len, r.duration.seconds / speed)) {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
+                                                       from: time(o.start), pixelAspect: par)
                 } else {
-                    comp.removeTrack(track)
+                    layerTracks.giveBack(track)
                     continue
                 }
             } else if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
-                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
+                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
+                                                   from: time(o.start), pixelAspect: par)
             } else {
-                comp.removeTrack(track)
+                layerTracks.giveBack(track)
                 continue
             }
-            // its sound, on its own track so its volume is separate (pitch kept when sped up or slowed down)
-            if o.volume > 0.001, let a = await AudioPick.track(soundAsset),
-               let whole = try? await a.load(.timeRange),
-               let at = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            // its sound, never on a track with another one playing, so its volume is separate (pitch kept when sped up
+            // or slowed down; retimed sound never shares a track, see `Lane.audioTracks`)
+            if o.volume > 0.001, let a = sound?.track,
+               let (whole, formats) = try? await a.load(.timeRange, .formatDescriptions),
+               let (at, free) = soundTracks.track(abs(speed - 1) > 0.001 ? nil : Self.kind(formats, boost: gain.boost), from: time(o.start)) {
                 let rr = r.intersection(made?.stands(whole) ?? whole)
                 let startAt = time(o.start + (rr.start - r.start).seconds / speed)
                 if rr.duration.seconds > 0.01,
@@ -655,44 +790,44 @@ enum CompositionBuilder {
                     if abs(speed - 1) > 0.001 {
                         at.scaleTimeRange(CMTimeRange(start: startAt, duration: rr.duration), toDuration: time(rr.duration.seconds / speed))
                     }
-                    let p = AVMutableAudioMixInputParameters(track: at)
-                    p.audioTimePitchAlgorithm = .spectral
-                    p.setVolume(gain.mix, at: .zero)
-                    p.audioTapProcessor = GainTap.make(gain: gain.boost)
-                    overlayAudio.append(p)
+                    let (p, from) = mix(at, free: free, boost: gain.boost, ends: gain.mix)
+                    p.setVolume(gain.mix, at: from)
                     ring(a, whole, at: startAt + time(rr.duration.seconds / speed), stretch: 1 / speed)
                 } else {
-                    comp.removeTrack(at)
+                    soundTracks.giveBack(at)
                 }
             }
         }
 
-        // Sound on the audio lane: one track each (own volume), cut at the end of the video.
-        for a in project.audio where !a.isOff && a.start < contentEnd.seconds - 0.02 && a.volume > 0.001 {
+        // Sound on the audio lane: its own volume, cut at the end of the video (sounds that never meet share a track).
+        let sounds = SharedTracks(comp, .audio, share: sharing)
+        for a in project.audio.sorted(by: { $0.start < $1.start })
+        where !a.isOff && a.start < contentEnd.seconds - 0.02 && a.volume > 0.001 {
+            // up to 0 dB in the mix (with its fades and ducks), louder than that through the track's tap
+            let (vol, boost) = GainTap.split(a.volume)
             // cleaned speech or the sound with its effects when it has them and they're made
-            let made = SpeechCleanup.sound(project.soundSource(a, end: projectEnd))
-            let asset = AVURLAsset(url: made?.url ?? Paths.mediaURL(a.file))
-            guard let src = await AudioPick.track(asset),
-                  let whole = try? await src.load(.timeRange),
-                  let track = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+            let file = AVURLAsset(url: Paths.mediaURL(a.file))
+            guard let (asset, src, made) = await Self.sound(file, made: SpeechCleanup.sound(project.soundSource(a, end: projectEnd))) else {
+                if await DamagedMedia.wontOpen(file) { unopened.append(a.id) }
+                continue
+            }
+            guard let (whole, formats) = try? await src.load(.timeRange, .formatDescriptions),
+                  let (track, free) = sounds.track(abs(a.speed - 1) > 0.001 ? nil : Self.kind(formats, boost: boost), from: time(a.start))
             else { continue }
+            defer { withExtendedLifetime(asset) {} }
             let len = min(a.duration, contentEnd.seconds - a.start)
             let r = CMTimeRange(start: time(a.inPoint), duration: time(len * a.speed)).intersection(made?.stands(whole) ?? whole)
             let inFile = CMTimeRange(start: r.start - (made?.offset ?? .zero), duration: r.duration)
             guard r.duration.seconds > 0.01, (try? track.insertTimeRange(inFile, of: src, at: time(a.start))) != nil else {
-                comp.removeTrack(track)
+                sounds.giveBack(track)
                 continue
             }
             if abs(a.speed - 1) > 0.001 {
                 track.scaleTimeRange(CMTimeRange(start: time(a.start), duration: r.duration), toDuration: time(r.duration.seconds / a.speed))
             }
-            let p = AVMutableAudioMixInputParameters(track: track)
-            p.audioTimePitchAlgorithm = .spectral
             // fades: in from its start, out to its end (or where the video ends, if that comes first)
-            // up to 0 dB in the mix (with its fades and ducks), louder than that through the track's tap
-            let (vol, boost) = GainTap.split(a.volume)
-            p.audioTapProcessor = GainTap.make(gain: boost)
             let f = a.fades
+            let (p, from0) = mix(track, free: free, boost: boost, ends: f.out > 0.01 ? 0 : vol)
             let s0 = time(a.start)
             let e0 = time(a.start + min(a.duration, r.duration.seconds / max(a.speed, 0.01), len))
             /// What rings on after it, as loud as the sound was at its end.
@@ -704,24 +839,22 @@ enum CompositionBuilder {
             if let duck = project.autoMix?.duck(for: a.id), !duck.spans.isEmpty {
                 let pts = VolumeEnvelope.points(start: s0.seconds, end: e0.seconds, volume: Double(vol),
                                                 fadeIn: f.in, fadeOut: f.out, ducks: duck.spans, depthDB: duck.depthDB)
-                Self.applyEnvelope(pts, to: p)
-                overlayAudio.append(p)
+                Self.applyEnvelope(pts, to: p, from: from0)
                 ring(Float(pts.last?.v ?? 0))
                 continue
             }
             var rampEnd = s0
             if f.in > 0.01 {
                 rampEnd = min(s0 + time(f.in), e0)
-                p.setVolume(0, at: .zero)
+                p.setVolume(0, at: from0)
                 p.setVolumeRamp(fromStartVolume: 0, toEndVolume: vol, timeRange: CMTimeRange(start: s0, end: rampEnd))
             } else {
-                p.setVolume(vol, at: .zero)
+                p.setVolume(vol, at: from0)
             }
             if f.out > 0.01 {
                 let from = max(e0 - time(f.out), rampEnd)
                 if e0 > from { p.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: e0)) }
             }
-            overlayAudio.append(p)
             ring(vol)
         }
 
@@ -732,8 +865,8 @@ enum CompositionBuilder {
                 if track.segments.contains(where: { !$0.isEmpty }) { mixParams.append(p) } else { comp.removeTrack(track) }
             }
         }
-        let mix = AVMutableAudioMix()
-        mix.inputParameters = mixParams + overlayAudio + tails.params
+        let audioMix = AVMutableAudioMix()
+        audioMix.inputParameters = mixParams + tails.params + soundMix.sorted { $0.key < $1.key }.map(\.value.params)
 
         // Instructions must cover the whole composition without gaps: each clip alone, and both clips
         // while one comes in over the other.
@@ -805,8 +938,8 @@ enum CompositionBuilder {
             vc.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
         }
 
-        return BuiltComposition(composition: comp, videoComposition: vc, audioMix: mix, duration: cursor.seconds,
-                                cardStart: cardStart)
+        return BuiltComposition(composition: comp, videoComposition: vc, audioMix: audioMix, duration: cursor.seconds,
+                                cardStart: cardStart, unopened: unopened, layersLeftOut: layersLeftOut)
     }
 
     /// The preview's frame rate: the rate most of the footage was shot at, at most 30 (24 fps footage plays
@@ -819,9 +952,10 @@ enum CompositionBuilder {
     }
 
     /// Breakpoints (time, volume) as volume ramps between neighbours; flat stretches need nothing.
-    static func applyEnvelope(_ pts: [(t: Double, v: Double)], to p: AVMutableAudioMixInputParameters) {
+    /// `from`: when the track is its own (a sound before it on the same track keeps its volume until then).
+    static func applyEnvelope(_ pts: [(t: Double, v: Double)], to p: AVMutableAudioMixInputParameters, from: CMTime = .zero) {
         guard let first = pts.first else { return }
-        p.setVolume(Float(first.v), at: .zero)
+        p.setVolume(Float(first.v), at: from)
         for k in pts.indices.dropFirst() {
             let a = pts[k - 1], b = pts[k]
             guard b.t - a.t > 0.0005 else { continue }

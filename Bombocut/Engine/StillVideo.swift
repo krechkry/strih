@@ -35,18 +35,21 @@ enum StillVideo {
         guard let ui = UIImage(contentsOfFile: url.path), let cg = upright(ui) else {
             throw NSError(domain: "Bombocut", code: 3, userInfo: [NSLocalizedDescriptionKey: loc("This picture can't be opened.")])
         }
-        return try await make(from: cg)
+        return try await make(from: cg, shot: await RecordedDate.found(in: url))
     }
 
     /// A still video holding `image` (already upright). `dest`: where it goes (a new file in Media otherwise).
+    /// `shot`: when the picture was taken, written in the file (the VHS date reads it, `RecordedDate`; the photo itself
+    /// is not kept, and a movie without it says it was made today).
     /// `deep`: in 10 bits, for a freeze frame of log footage: a LUT stretches it so far that 8 bits show steps.
-    static func make(from image: CGImage, to dest: URL? = nil, deep: Bool = false) async throws -> URL {
+    static func make(from image: CGImage, to dest: URL? = nil, shot: Date? = nil, deep: Bool = false) async throws -> URL {
         let w0 = CGFloat(image.width), h0 = CGFloat(image.height)
         let k = min(1, maxSide / max(w0, h0))
         let w = max(2, Int((w0 * k / 2).rounded()) * 2), h = max(2, Int((h0 * k / 2).rounded()) * 2)
         Paths.ensure()
         let out = dest ?? Paths.mediaURL("still-" + UUID().uuidString + ".mov")
         let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
+        if let shot { writer.metadata = [RecordedDate.stamp(shot)] }
         // HEVC above H.264's 4096 limit; both are hardware encoded
         let codec: AVVideoCodecType = max(w, h) > 4096 ? .hevc : .h264
         var compression: [String: Any] = [

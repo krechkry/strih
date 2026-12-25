@@ -84,6 +84,16 @@ final class ExportRangeTests: XCTestCase {
         XCTAssertTrue(ExportRange(start: 1, end: 1.001).frames(frameDuration: 1.0 / 30) == (30, 31))
     }
 
+    /// In on a cut that isn't on a frame of the export: the part starts with the first frame of the clip after the cut
+    /// (the nearest one was the last frame of the clip before, or of the video before the end card).
+    func testPartNeverStartsBeforeTheCut() throws {
+        XCTAssertEqual(ExportRange(start: 3.71, end: 9).frames(frameDuration: 1.0 / 30).first, 112, "3.733, not 3.7")
+        XCTAssertEqual(ExportRange(start: 1, end: 3.71).frames(frameDuration: 1.0 / 30).end, 112, "3.7 is still the clip before")
+        let fd = CMTime(value: 1, timescale: 30)
+        let p = try XCTUnwrap(ExportPlan.make(range: ExportRange(start: 2, end: 4), total: 11.01, cardStart: 10.01, frameDuration: fd))
+        XCTAssertGreaterThanOrEqual(p.segments[1].source.start.seconds, 10.01 - 1e-4)
+    }
+
     func testPlanPutsTheEndCardAfterThePart() throws {
         let fd = CMTime(value: 1, timescale: 30)
         XCTAssertNil(ExportPlan.make(range: nil, total: 17.1, cardStart: 16.1, frameDuration: fd))

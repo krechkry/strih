@@ -113,10 +113,20 @@ extension EditorModel {
         }
         fxFocus = nil
         if fitting != fxValue(in: project, t) { mutateLook { self.storeFX(in: &$0, t, fitting) } }
+        findStackEyes()
         if fitting.count < s.effects.count {
             showToast(loc("Some effects of this stack don't work here and were left out."))
         }
         UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    /// A Censor Bar from a saved stack: the eyes of this footage are looked for right away. Until its
+    /// settings were opened it covered nobody, without a word (audit 1.5.2).
+    private func findStackEyes() {
+        guard selectedFXs.contains(where: { $0.kind == .censorBar }) else { return }
+        fxFocus = .censorBar
+        if censorFootage != nil, censorEyeState != .ready { analyzeCensorEyes() }
+        fxFocus = nil
     }
 
     /// The one being adjusted, changed in the stack.
@@ -169,6 +179,8 @@ struct FXSheet: View {
     @State private var renamingStack: SavedFXStack?
     @State private var stackName = ""
     @Environment(\.panelHeight) private var panelHeight
+    /// The NEW labels on the tiles.
+    var news = NewLabels()
 
     var body: some View {
         ScrollView {
@@ -194,6 +206,7 @@ struct FXSheet: View {
                         case .gaussianBlur: GaussianBlurControls(model: model, g: fx.gaussianSettings)
                         case .invertColor: InvertColorControls(model: model, v: fx.invertSettings)
                         case .wiggle: WiggleControls(model: model, w: fx.wiggleSettings)
+                        case .paper: PaperControls(model: model, p: fx.paperSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))
@@ -230,12 +243,18 @@ struct FXSheet: View {
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
                                 ForEach(kinds) { k in
                                     let n = on.firstIndex { $0.kind == k }
-                                    LibraryTile(title: k.title, selected: n != nil, pick: { pick(k, on: n != nil) },
+                                    LibraryTile(title: k.title, selected: n != nil,
+                                                pick: {
+                                                    news.tapped(.effect(k))
+                                                    pick(k, on: n != nil)
+                                                },
                                                 adjust: {
+                                                    news.tapped(.effect(k))
                                                     model.focusFX(k)
                                                     adjusting = true
                                                 },
                                                 badge: on.count > 1 ? n.map { $0 + 1 } : nil,
+                                                isNew: news.shows(.effect(k)),
                                                 liked: favorites.contains(k.favoriteID),
                                                 toggleLike: { toggle(k.favoriteID) }) {
                                         FXPreview(kind: k)

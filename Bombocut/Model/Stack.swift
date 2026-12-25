@@ -79,6 +79,8 @@ struct ClipStack: Codable, Hashable, Identifiable {
     }
 
     var blurAmount: Double { motionBlurOn ? motionBlur : 0 }
+    /// Its clips last or sound different because of it: one coming in or going out means building the video again.
+    var changesSound: Bool { abs(speed - 1) > 1e-6 || abs(volume - 1) > 0.001 || fadeIn > 0 || fadeOut > 0 }
 
     /// A Stack made of texts, pictures, videos and adjustment layers only, no clips (iOS 1.5 24, Krystof
     /// 2026-12-15: "Chci moct udělat Stack jen z overlays / texts"). It sits in the layer lanes, its time is the

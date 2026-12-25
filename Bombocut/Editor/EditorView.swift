@@ -333,9 +333,12 @@ struct EditorView: View {
 
     /// This is Bombo's practice editor, over the user's own (`HelperSandbox`).
     @Environment(\.helperPractice) private var practice
+    /// The tools with the NEW label that the bar has now (`WhatsNew`).
+    @State private var newTools: [NewToolSpot] = []
 
     var body: some View {
         keyHandlers(audioHandlers(importDialogs(touchLayers(editor))))
+            .onAppear { if !practice { WhatsNew.shared.editorOpened() } }
             // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits.
             // Only the editor in front takes it (the user's own waits under Bombo's practice project)
             .onReceive(HelperRouter.shared.requests) { r in
@@ -972,15 +975,25 @@ struct EditorView: View {
     }
 
     private var toolbar: some View {
-        HStack(spacing: 0) {
+        let new = NewToolSpot.arrow(newTools)
+        return HStack(spacing: 0) {
             toolScroller
+                .onPreferenceChange(NewToolSpots.self) { newTools = $0 }
                 .helperAnchor(HelperAnchor.editorTools)
+            // a new tool further along the bar: a place of its own, so it covers neither a tool nor the bin
+            if let new {
+                NewToolArrow { HelperRouter.shared.reveal(HelperAnchor.tool(new)) }
+                    .padding(.leading, 6)
+                    .padding(.trailing, 8)
+                    .background(alignment: .leading) { toolFade }
+                    .transition(.opacity)
+            }
             if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
                     .frame(width: 44, height: 44)
                     .padding(.leading, 6)
                     .padding(.trailing, 14)
-                    .background(alignment: .leading) { toolFade }
+                    .background(alignment: .leading) { if new == nil { toolFade } }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
             if let finish = finishSelection {
@@ -995,7 +1008,7 @@ struct EditorView: View {
                 }
                     .padding(.leading, 6)
                     .padding(.trailing, 14)
-                    .background(alignment: .leading) { toolFade }
+                    .background(alignment: .leading) { if new == nil { toolFade } }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
@@ -1005,6 +1018,7 @@ struct EditorView: View {
         .animation(.easeOut(duration: 0.15), value: model.selectedClipID)
         .animation(.easeOut(duration: 0.15), value: finishSelection == nil)
         .animation(.easeOut(duration: 0.15), value: clipboard.hasContent)
+        .animation(.easeOut(duration: 0.15), value: new)
     }
 
     /// The tools scroll under a soft edge left of a pinned button.
@@ -1765,7 +1779,9 @@ struct EditorView: View {
     private func importPickedFiles(_ picked: [URL]) async {
         adding = true
         work = Media.importSteps(picked)
-        defer { adding = false; convertStatus = nil; work = nil }
+        // (converting old camera files takes minutes)
+        KeepAwake.begin()
+        defer { adding = false; convertStatus = nil; work = nil; KeepAwake.end() }
         let steps = work
         let r = await Media.importFiles(picked, work: steps)
         let (clips, _) = await Media.makeClips(from: r.urls, work: steps, rows: r.rows)
@@ -1787,7 +1803,7 @@ struct EditorView: View {
         var urls: [URL] = [], rows: [Int] = []
         for (k, item) in items.enumerated() {
             w.working(k, loc("Copying into BOMBOCUT…"))
-            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
+            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos"), why: loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
         model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
@@ -2159,10 +2175,14 @@ struct ToolButton: View {
     let icon: String
     let label: String
     var tint: Color = .white
+    var news = NewLabels()
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { ToolLabel(icon: icon, label: label, tint: tint) }
+        Button {
+            news.tapped(.tool(label))
+            action()
+        } label: { ToolLabel(icon: icon, label: label, tint: tint) }
             .buttonStyle(.plain)
             // iPad pointer: the tool lights up under it
             .hoverEffect(.highlight)
@@ -2175,6 +2195,7 @@ struct ToolLabel: View {
     let icon: String
     let label: String
     var tint: Color = .white
+    var news = NewLabels()
     @Environment(\.isEnabled) private var enabled
 
     /// Not an SF Symbol: the Adjust sliders between two clip edge handles (an adjustment layer).
@@ -2228,6 +2249,7 @@ struct ToolLabel: View {
         .padding(.top, 8)
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
         .frame(width: 66, height: 60, alignment: .top)
+        .overlay { if news.shows(.tool(label)) { NewToolMark(tool: label) } }
         .contentShape(Rectangle())
         // the Helper finds every tool by its English label ("tool.Speed"), and scrolls the bar to it
         .helperAnchor(HelperAnchor.tool(label))

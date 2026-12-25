@@ -18,7 +18,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Gaussian Blur (iOS 1.5.2, Krystof 2026-12-21): a plain soft blur, see GaussianBlurFX.swift
     // Invert Color (iOS 1.5.2, Krystof 2026-12-21): the colors' negative, see InvertColorFX.swift
     // Wiggle (iOS 1.5.2 37, Krystof 2026-12-22): the picture moved by a smooth noise, see WiggleFX.swift
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle
+    // Paper Texture (iOS 1.5.2 45, Krystof 2026-12-23): the flaws of real paper in Multiply, see PaperFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle, paper
 
     var id: String { rawValue }
 
@@ -39,6 +40,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .gaussianBlur: return "Gaussian Blur"
         case .invertColor: return "Invert Color"
         case .wiggle: return "Wiggle"
+        case .paper: return "Paper Texture"
         }
     }
 
@@ -59,6 +61,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .gaussianBlur: return "drop.halffull"
         case .invertColor: return "circle.righthalf.filled"
         case .wiggle: return "water.waves"
+        case .paper: return "newspaper"
         }
     }
 }
@@ -83,7 +86,7 @@ extension FXKind {
     /// Shutter hold the clip's frames) or a cut-out shape (the shadows: a whole frame has no edge to cast one).
     var onWholeFrame: Bool {
         switch self {
-        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle: return true
+        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .paper: return true
         case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
         }
     }
@@ -381,9 +384,10 @@ struct ClipFX: Codable, Hashable {
     var gaussian: GaussianBlurFX?
     var invert: InvertColorFX?
     var wiggle: WiggleFX?
+    var paper: PaperFX?
 
     enum CodingKeys: String, CodingKey {
-        case extra, kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle
+        case extra, kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle, paper
     }
 
     init(from d: Decoder) throws {
@@ -406,6 +410,7 @@ struct ClipFX: Codable, Hashable {
         gaussian = try? c.decodeIfPresent(GaussianBlurFX.self, forKey: .gaussian)
         invert = try? c.decodeIfPresent(InvertColorFX.self, forKey: .invert)
         wiggle = try? c.decodeIfPresent(WiggleFX.self, forKey: .wiggle)
+        paper = try? c.decodeIfPresent(PaperFX.self, forKey: .paper)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -415,11 +420,12 @@ struct ClipFX: Codable, Hashable {
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
          contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil, lens: LensBlurFX? = nil,
-         helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil, invert: InvertColorFX? = nil, wiggle: WiggleFX? = nil) {
+         helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil, invert: InvertColorFX? = nil, wiggle: WiggleFX? = nil,
+         paper: PaperFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
         self.lowQuality = lowQuality; self.lens = lens; self.helios = helios; self.gaussian = gaussian
-        self.invert = invert; self.wiggle = wiggle
+        self.invert = invert; self.wiggle = wiggle; self.paper = paper
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -440,7 +446,8 @@ struct ClipFX: Codable, Hashable {
         case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
         case .gaussianBlur: fx.gaussian = FXMemory.load(GaussianBlurFX.self, kind) ?? GaussianBlurFX()
         case .invertColor: fx.invert = FXMemory.load(InvertColorFX.self, kind) ?? InvertColorFX()
-        case .wiggle: fx.wiggle = FXMemory.load(WiggleFX.self, kind) ?? WiggleFX()
+        case .wiggle: fx.wiggle = WiggleFX.last ?? WiggleFX()
+        case .paper: fx.paper = FXMemory.load(PaperFX.self, kind) ?? PaperFX()
         }
         return fx
     }
@@ -463,6 +470,7 @@ struct ClipFX: Codable, Hashable {
         case .gaussianBlur: return ClipFX(kind: kind, gaussian: GaussianBlurFX())
         case .invertColor: return ClipFX(kind: kind, invert: InvertColorFX())
         case .wiggle: return ClipFX(kind: kind, wiggle: WiggleFX())
+        case .paper: return ClipFX(kind: kind, paper: PaperFX())
         }
     }
 
@@ -480,6 +488,13 @@ struct ClipFX: Codable, Hashable {
     }
 
     var isCensor: Bool { kind == .censor || kind == .censorBar }
+    /// Made for a whole picture: see-through parts come out of it filled (the others keep them see-through).
+    var fillsFrame: Bool {
+        switch kind {
+        case .vhs, .dadcam, .lowQuality, .lensBlur, .helios: return true
+        default: return false
+        }
+    }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
     var shadowSettings: DropShadowFX { shadow ?? DropShadowFX() }
     var stopMotionSettings: StopMotionFX { stopMotion ?? StopMotionFX() }
@@ -503,7 +518,8 @@ struct ClipFX: Codable, Hashable {
     var heliosSettings: HeliosFX { helios ?? HeliosFX() }
     var gaussianSettings: GaussianBlurFX { gaussian ?? GaussianBlurFX() }
     var invertSettings: InvertColorFX { invert ?? InvertColorFX() }
-    var wiggleSettings: WiggleFX { wiggle ?? WiggleFX() }
+    var wiggleSettings: WiggleFX { wiggle ?? WiggleFX(hold: 0) }   // (none saved: as before Hold frames)
+    var paperSettings: PaperFX { paper ?? PaperFX() }
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
@@ -531,6 +547,7 @@ struct ClipFX: Codable, Hashable {
         case .gaussianBlur: FXMemory.save(gaussianSettings, kind)
         case .invertColor: FXMemory.save(invertSettings, kind)
         case .wiggle: FXMemory.save(wiggleSettings, kind)
+        case .paper: FXMemory.save(paperSettings, kind)
         }
     }
 }
@@ -575,7 +592,7 @@ enum FXStack {
         case .censor, .censorBar, .lowQuality: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
         case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
-        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor, .wiggle: return 1
+        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor, .wiggle, .paper: return 1
         }
     }
 
@@ -612,6 +629,14 @@ enum FXMemory {
     static func load<T: Decodable>(_ type: T.Type, _ kind: FXKind) -> T? {
         guard let d = UserDefaults.standard.data(forKey: key(kind)) else { return nil }
         return try? JSONDecoder().decode(T.self, from: d)
+    }
+
+    /// Whether the settings kept for this effect say anything about `field` (ones from an older version don't know
+    /// a newer slider).
+    static func has(_ field: String, _ kind: FXKind) -> Bool {
+        guard let d = UserDefaults.standard.data(forKey: key(kind)),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return false }
+        return o[field] != nil
     }
 
     static func save<T: Encodable>(_ value: T, _ kind: FXKind) {

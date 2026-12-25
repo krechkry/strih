@@ -136,6 +136,125 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Stack** se měří z hotového složeného obrazu a bez rovnání vlnění, protože každý klip v něm má jinou kameru.
 - **Kód bez vlastních početních znamének:** matice a síly stabilizátoru se sčítají a násobí pojmenovanými funkcemi (`plus`, `minus`, `times`), ne přes `+ - *`. Každé vlastní znaménko totiž zpomalí překladač u všech součtů v celé appce a starší překladač na GitHubu pak vzdal i cizí testy. Výsledky jsou na bit stejné.
 
+## 2026-12-24: Štítek NEW u nových funkcí (iOS 1.5.2 48)
+- **Krystof vybral variantu A, malou limetkovou kapsli** ("je to clean"). Má lákat k vyzkoušení a nesmí připomínat placenou funkci: žádná zlatá, korunka, hvězdička ani zámek, nic nebliká.
+- **Štítek dostanou jen funkce, které jde vyzkoušet.** Nikdy logo, vzhled, drobná úprava UI ani oprava. Seznam se drží krátký, je na jednom místě (`WhatsNew.releases`) a další verze v něm jen přidá řádek.
+- **Zmizí po ťuknutí**, lišta a dlaždice zvlášť, nejpozději po 3 spuštěních, při kterých se otevřel editor. Každá verze počítá znovu. Vše jen v telefonu.
+- **Kdo aktualizoval, vidí jen novinky své verze. Nový člověk i ty z předchozího updatu**, ať je vidět, že BOMBOCUT dostává updaty. Nový je ten, kdo prošel úvodem 1.5.2 (`introSeen`) a ještě nebyl v editoru.
+- **Verze bez řádku v seznamu neukáže nic.** Platí to i pro opravnou 1.5.3: kdo má štítky z 1.5.2 rozkoukané, tomu po ní zmizí.
+- **Šipka na kraji lišty má vlastní místo**, nástroje pod ní nejsou schované, jen je lišta o kousek užší. Ukáže se, jen když je novinka vpravo mimo obrazovku a žádná jiná není vidět.
+- **V GIFech má štítek kategorie Základní, ne každý GIF.** Číslo pořadí na dlaždici efektu má před štítkem přednost.
+- V Bombově cvičném projektu, během průvodce, na starém Macu a na obrázcích pro App Store štítky nejsou.
+
+## 2026-12-24: Nové první spuštění projité živě v simulátoru (iOS 1.5.2 46)
+- **Proč v simulátoru:** Krystofův Apple účet už 7 dní měl, na jeho iPhonu se nový začátek neukáže. Zkoušelo se Release sestavení, nákupy přes `Bombocut.storekit`.
+- **Bez internetu se appka na ceny ptá potichu.** Nedostupný App Store se hlásí, jen když někdo opravdu kupuje, obnovuje nákup nebo otevře stránku s koupí. Dřív hláška počkala a vyskočila na stránce Export.
+- **Cena na Domů se nikdy neuřízne**, radši se na dva řádky zalomí počet dní. "Koupit za 24..." místo 249 Kč byla lež.
+- **Závěrečná karta na stránce Export je jedno pole** (vypínač, čára, tlačítko koupě), jak bylo zamýšlené od začátku. Prázdný proužek mezi nimi byla chyba, ne vzhled.
+- **Výpadek spojení při koupi se říká slovy**, ne číslem chyby.
+- Texty se neměnily. Co by stálo za úpravu, je v roadmapě.
+
+## 2026-12-24: Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení od uživatele 1.5.1)
+- **Co víme:** pokusem se povedlo náhled zastavit napořád, i po restartu appky, dvěma způsoby. Poškozený soubor v projektu (zvuk, který jde otevřít, ale má uvnitř vadná data, nebo klip, který nejde otevřít vůbec) a vadná lehká kopie klipu. Každé další Play skončilo stejně.
+- **Co je jen podezření:** přesný text "Náhled nejde přehrát" se v simulátoru vyvolat nepovedl. Appka ho píše, když iOS třikrát za sebou restartuje přehrávací služby. Nejpravděpodobnější cesta k tomu je paměť: 60 krátkých vrstev s videem za sebou drželo 1,2 GB. Kolik snese iPhone, změřené není.
+- **Vrstvy a zvuky, které se nepotkají, sdílí stopu** (`SharedTracks`). Stejných 60 vrstev bere 96 MB. Sdílí jen věci stejného formátu s mezerou aspoň čtvrt sekundy. Zrychlené a zpomalené zvuky mají dál vlastní stopu, protože sdílená mění jejich zvuk. Obraz je na snímek stejný jako dřív v náhledu, v exportu i v HDR exportu: přechody, Stack s rychlostí, rychlost a keyframy na vrstvě, průhledné vrstvy (GIF, vyříznutá postava) i vrstvy přes sebe o vlásek. Zvuk taky, kromě míst, kde ho iOS pokaždé smíchá trochu jinak i beze změny: konce zrychlených zvuků a první chvilka prolínačky (`SharedTracksTests`, `SharedTracksScenesTests`). Projekt se nemění.
+- **Poškozený soubor se hledá, až když se náhled zastaví** (`DamagedMedia`), ne při každém otevření: čtení všech souborů by u velkých projektů trvalo minuty. Za vadný se bere, jen když selže dvakrát po sobě.
+- **Vynechaný soubor si appka pamatuje jen do zavření** a do projektu nic nezapisuje. Stejný soubor přidaný znovu hraje.
+- **Z telefonu se maže jen lehká kopie nebo vyčištěná řeč, které si appka vyrobila sama.** Soubory od uživatele nikdy.
+- **Klip s vadným místem uprostřed se nevynechává**, zbytek je v pořádku: appka řekne číslo klipu a čas.
+- **Lehčí náhled** (menší obraz, nejvýš 4 vrstvy s videem naráz, bez plynulého zpomalení) přijde, až když plný umírá dokola. Do zavření projektu, export je vždycky celý.
+- **Export nic nevynechá potichu:** před exportem appka otevře všechny soubory a zeptá se ("Něco bude chybět": Přesto exportovat / Zrušit). Pozná neotevíratelné soubory i soubory useknuté uprostřed. Zvuk vadný uprostřed export zastaví a pojmenuje. Obraz vadný uprostřed (ne useknutý) se dopředu poznat nedá, to by trvalo skoro jako export: obraz v tom místě stojí a video se vyexportuje. Když ho předtím našel náhled, export ho hlásí taky.
+- **Pod hláškou o náhledu je malým písmem řádek pro podporu:** verze, typ iPhonu, iOS, číslo chyby Applu, počet stop, klipů a vrstev. Stačí screenshot.
+- **Hlasitost klipů** (stará chyba, našla se cestou): iOS mezi dvěma nastavenými hlasitostmi na jedné stopě plynule přejíždí. Klip teď svou hlasitost drží až do konce (`ClipVolumeTests`). Vrstvy a zvuky to mají ošetřené od sdílení stop.
+- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají. Větu Krystof schválil 2026-12-25, na web (`main`) jde ve chvíli vydání 1.5.2.
+
+## 2026-12-24: Podpisový klíč pro Android
+- Krystof schválil vytvoření. Hlavní klíč bude držet Google (Play App Signing), my máme jen nahrávací klíč na Mac Studiu mimo repo, druhá kopie patří do Krystofova správce hesel. CI klíč nedostane.
+
+## 2026-12-24: Obrázky pro Google Play
+- Krystof schválil úvodní grafiku a screenshoty. V grafice je uprostřed větší týpek z ikony, ostatní postavičky se kolem něj překrývají s lehkým stínem, vedle nápisu nikdo.
+- Zelená všude přesně `#E4FF5A`. Kresby v `art/memes/svg` jsou uložené světlejší (`#E8FD6E`), při použití v obrázcích je přebarvit.
+
+## 2026-12-24: Zásady soukromí i pro Android
+- Krystof schválil text a nahrání na web. Jedna stránka pro iPhone i Android, oddíl Android popisuje systémový výběr videí, mikrofon, stahování, Google Play a zálohu do Google účtu.
+
+## 2026-12-24: Google Play přes firemní účet
+- Směr je firemní účet (Organization). Nemá povinný test s 12 lidmi na 14 dní ani ověření na skutečném Androidu a adresa je u placené appky vidět u obou typů. Když číslo D-U-N-S nepůjde získat, záloha je osobní účet.
+- Neplatí se nic, dokud není číslo D-U-N-S a nesedí zapsané jméno a adresa: Google poplatek nevrací a firemní účet na osobní převést nejde.
+- Test s lidmi bude i tak, appka na skutečném telefonu ještě neběžela. Podrobně [google-play.md](google-play.md).
+
+## 2026-12-24: 1.5.2 připravená v App Store Connect
+- Krystof: "Prep 1.5.2 na release". Verze 1.5.2 s buildem 2612232116, texty pro cs, en-US, en-GB, en-AU a poznámka pro App Review, kde nákupy najde (okno Applu už při spuštění není). Odeslání a vydání dělá Krystof. Texty v [release-1.5.2.md](release-1.5.2.md).
+- Vydání po schválení je ruční, jako u 1.5: mění se placení, takže web podpory (`main`) se má změnit ve stejnou chvíli.
+- V popisu je nově i Sony S-Log3, GIFy a vrstvení efektů, zbytek zůstal. Screenshoty a klíčová slova z 1.5.1.
+
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, schválené, ve `v1.5`)
+- **Krystof schválil celý úvod do 1.5.2** po videu s novým tělem Bomba ("tak to je strop bracho"). Android a Mac ho převezmou později.
+- Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
+- **7 dní až po prvním videu** (Krystof: "free trial dát po prvním exportu", "potvrzení skrz ten Apple Pay, což je ta děsivá část, nechme až po prvním exportu"). Nový člověk stříhá bez omezení a první video vyexportuje bez otázek. Nabídka přijde, až když na hotovém videu ťukne na OK nebo Zpět, takže Sdílet nic nezakryje. "Teď ne" nebo zavřené okno Applu: stříhá dál a stejná obrazovka přijde před dalším videem.
+- **Úvod je jen přivítání a cesta** (Krystof: "dal bych pryč úplně všechny ty nastavení"). Zastávky: Teď / Po prvním videu / Potom.
+- **Základní, nebo Pokročilý** se ptá lidsky, když se otevírá první projekt, a jen nových lidí. Otázka je místo editoru, ne přes něj, takže se nemá s čím překrýt, a Bombo mezitím ustoupí. V Základním po 10 vytvořených projektech přijde po exportu náhodně (zhruba každý třetí) návrh na Pokročilý. Jednou, a nikdy spolu s nabídkou 7 dní ani s hodnocením v App Storu.
+- **iCloud se neptá nikoho** (Krystof: "nech to prostě vypnutý a když to někdo bude hledat, tak v nastavení to najde"). U nové instalace je vypnuté všechno. Synchronizace předvoleb dřív běžela i bez volby: komu běží, tomu si ji appka při prvním startu zapíše jako zapnutou (`CloudPrefs.keepRunning`), takže ji nový výchozí stav nevypne. Kdo ji má zapnutou na jiném zařízení se stejným Apple ID, tomu se zapne i tady jako dosud.
+- **Jazyky titulků a model 650 MB** až při prvním otevření titulků.
+- **Rozhoduje se na jednom místě:** `FirstRun` (co se otevře) a `TrialGate` (kdy se ptá na 7 dní). Video opouští appku jen dvěma cestami: stránka Export (celé, část, i z domovské obrazovky) a vyříznutá postava nebo matte v Masce. GIF jen přibude do knihovny. Vyříznutá postava použitá jako vrstva appku neopustí, na tu se neptá.
+- **Co se počítá jako první video:** jen hotové, uložené do Fotek nebo sdílené. Zrušený, nepovedený ani cvičný export u Bomba ne. Hodnocení v App Storu se po prvním videu nového člověka neukáže, přijde s dalším, aby nechodily dvě věci naráz.
+- **Bez internetu:** první video jde i tak. Další počká, protože 7 dní spouští App Store. Appka klidně řekne, že stačí chvilka na internetu a že projekt je v bezpečí.
+- **Koupit hned** jde v Nastavení > Tvůj BOMBOCUT (i spustit 7 dní a obnovit nákup). Najde to tam i recenzent Applu, poznámka pro něj je v [app-store.md](app-store.md).
+- **Známé a v pořádku:** kdo appku smaže a nainstaluje znovu bez spuštěných 7 dní, má zase jedno video zdarma. Hlídat by to šlo jen serverem nebo stopou v telefonu.
+- **Slova:** "trial" není nadpis, v češtině není vůbec. "Zkušební verze" zmizela i z domovské obrazovky a z obrazovky koupě ("Zdarma ještě 5 dní").
+- **Obrazovka "Teď se ozve Apple"** (Krystof 2026-12-23: "Dej pryč 'první video máš hotové'"): text je jeho, doslova: "Teď začne tvých 7 dní zdarma, nic se automaticky nestrhne ani nezaplatí, tohle je jen potvrzení." Stejný po prvním videu, před dalším videem i z Nastavení. Žlutý řádek o tom, že se nic nestrhne, šel pryč, věta říká totéž.
+- **Pravidlo Applu 3.1.1** plní šedý text na téhle obrazovce: "Potom zaplatíš jednou 249 Kč, nebo nic. Bez koupě už nejde stříhat, jen exportovat." Zvažovalo se dát ho pryč a říct to v cestě, Krystof ho tam nechal ("Ne tak to tam nech asi no"). Okno Applu nepřijde, dokud na obrazovce není cena. Že jde závěrečná karta vypnout, říká stránka Export, kde se vypíná. Okno se nenapodobuje.
+- **Ceny jen z App Storu.** Když neodpoví, jsou tam slova "Zdarma" a "Jednou", žádná vymyšlená částka.
+- Kdo dřív skončil u okna Applu, dostane přivítání a cestu a je uvnitř. Běžících 7 dní, koupě a jejich konec se nemění.
+- 7 dní dál běží přes nákup za 0 u Applu, telefon sám je nepočítá. Neměří se nic: jestli to pomohlo, ukážou jen reporty App Storu.
+- **Druhé kolo kreslení** (Krystof: "je to hrozně nasekaný na sobě, hrozně moc textu a ruzných barev a písem", "nech to dýchat"): přivítání je nejdřív jen "Ahoj, vítá tě BOMBOCUT" na prázdné stránce, pak nápis sjede dolů a na jeho místě se staví jedna časová osa. Popisky čistým písmem bez obrysu, barvy jen černá, bílá a žlutozelená, dole jen tlačítko. Ťuknutí pozdrav přeskočí, s Omezit pohyb se jen prolíná, s VoiceOver je tlačítko hned.
+- **Třetí kolo, animace časové osy** (Krystof: "ten timeline je docela slop", "víc snappy", "všechny pohyby by měly mít lehkou setrvačnost a secondary motion"): z klipů zmizely hlavy Deadpana, stříhací linka i řádky s ikonami. Klipy jsou tmavě šedé a stříhá je Bombo Jr. tím, kam doskočí. Skočí na klip a ten se od toho místa zbarví do žlutozelena, proletí pod klipy a nad klipy a za ním naskočí zvuk a vrstvy. Hotová osa půl vteřiny stojí a celá odletí doprava. Kolo trvá 6,2 vteřiny a běží dokola, pozdrav je jen jednou.
+- **Tělo Bomba v přivítání** (Krystof: dráhy a rychlost jsou super, ale tvar "neodpovídá to té rychlosti", "když poskočí, tak by se měl logicky zmáčknout"): tvar se počítá přímo z dráhy, bez pružiny. Čím rychleji letí, tím je delší (nejvýš o pětinu, pomalu a nahoře ve skoku je to kulička), v zatáčce se prohne po ní, při dopadu se zmáčkne podle rychlosti dopadu, odrazem se jednou natáhne a je zase kulatý. Před skokem ze vzduchu se přikrčí. Obsah těla zůstává stejný. V průvodcích zůstává tvar, jaký byl, tam se hýbe málo a jedním směrem.
+- **Bombo v přivítání létá podle stejných pravidel jako v průvodcích.** `HelperBall` má let v samostatné funkci a `WelcomeFilm` ji volá, takže se nemůžou rozejít (hlídá to test). Průvodci se chovají beze změny. Animace se spočítá jednou dopředu a pak se jen přehrává, takže jde zkontrolovat snímek po snímku.
+- **Omezit pohyb:** čtyři stojící obrázky, které se prolnou. Když je v popředí něco jiného, animace počká a pokračuje od stejného místa. Tlačítko přijde s prvním klipem a dál se nemění.
+- **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí.
+- **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná"). Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
+
+## 2026-12-23: Efekt Textura papíru (iOS 1.5.2 45)
+- Krystof: "overlay nedokonalostí papírové textury, merged skrz Multiply, kdyby šlo použít Real fotky". V angličtině Paper Texture, typy Clean / Mid / Dirty, česky Čistý / Použitý / Špinavý.
+- **Papír je bílý:** fotka se srovná (nerovné světlo pryč, samotný papír na bílou), takže Multiply ztmaví jen nedokonalosti. Na černé vidět není nic, to je vlastnost Multiply. Síla 50 = tak silné, jak jsou na papíru, 100 = dvakrát.
+- **Žádný roh ani šev:** fotka se opakuje beze švu a jedno opakování je dlouhé jako úhlopříčka obrazu. Ať se otočí a posune jakkoli, pokryje celý obraz a nic na ní není vidět dvakrát. Proto taky není potřeba posuvník Velikost.
+- **Náhoda z klipu:** při každé změně jiná z tří fotek (nikdy dvakrát stejná za sebou), náhodný posun, zrcadlení a otočení do nastaveného úhlu (Náhodné otočení 100 = až 180 stupňů na obě strany). Všechno se počítá z čísla klipu a pořadí papíru, takže náhled a export jsou stejné. Držet snímky je stejný výpočet jako u Wiggle (`HoldFrames`), úplně vlevo "Stojí".
+- **"Stojí" = jeden papír pro všechno:** v krajní poloze leží papír stejně na všech klipech a vrstvách, takže za střihem (Rozdělit, Odstranit ticho) neposkočí. Rozhodl INBOX podle auditu, Krystof o tom ví a může to změnit. Dva různé klipy s papírem na "Stojí" mají proto stejné skvrny na stejném místě. U ostatních hodnot má každý klip své listy jako dřív. U vrstvy s keyframy velikosti se v téhle poloze zrno řídí její vlastní velikostí, ne největším keyframem, aby obě půlky rozdělené vrstvy měly papír stejně velký.
+- **HDR export:** násobí se stejná čísla jako v náhledu (převod v `HDRTone`), jinak by skvrny vyšly tmavší.
+- **Vrstvy:** mění se jen barvy, průhlednost ne, takže papír je jen tam, kde je obraz. Zrno je stejně velké jako na klipu pod vrstvou, při keyframech velikosti roste s vrstvou.
+- **Starší verze:** projekt s papírem říká, že potřebuje `fx.paper`. Android a iPhone, které tuhle kontrolu mají (iPhone od 1.5.2) a papír neumí, ho otevřou jen k prohlížení nebo jako kopii a nic se v něm neztratí. iPhone s 1.5.1 a starší kontrolu ještě nezná: projekt otevře normálně, papír neukáže a po uložení ho ztratí, stejně jako ostatní nové efekty 1.5.2. Pomůže jen aktualizace všech zařízení.
+- **Fotky jen CC0** (Krystof): ambientCG (Paper 001, 002, 003, 005, Surface Imperfections 002, 006, 012) a dvě předsádky fotoalb z Národního archivu Nizozemska na Wikimedia Commons. Licence ověřená u každé na její stránce 2026-12-23, zdroje, autoři, odkazy a recepty v `PaperTextures/sources.json`, poděkování v O appce. Dohromady 3,9 MB. Originály jsou v `BOMBOCUT/assets/papir-textury/originaly/`.
+- Nepoužité: hezké staré listy (Löffelholzův kodex, deník z NYPL), které jsou volné dílo, ale ne CC0.
+- **Vlastní skeny:** `tools/paper-textures.swift` udělá z fotky papíru hotovou texturu, stačí ji uložit pod stejným jménem (`clean-1.jpg` až `dirty-3.jpg`).
+
+## 2026-12-23: Zásady soukromí popisují iCloud (INBOX)
+- Krystof schválil text: "BOMBOCUT umí synchronizovat styly, nastavení a projekty přes tvůj vlastní iCloud. V Nastavení to kdykoli zapneš nebo vypneš. My nic z toho nevidíme." Nahradil "žádný cloud" v zásadách (EN i CS), stejné tvrzení zmizelo i ze stránky podpory. Platí pro 1.5.1 i 1.5.2.
+- Na webu (`main`) od 2026-12-23. Odstavec o Knihovně zvuků je na webu taky (Krystof schválil, 62435017).
+
+## 2026-12-23: Audit 1.5.2 před App Store (iOS 1.5.2 44)
+- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy jsou ve `v1.5`, Krystof sloučení schválil 2026-12-23 ("Ano, sloučit").
+- **Export je zamčený na stav, ve kterém začal** (`ExportHold`): co v editoru doběhne během něj, se kreslí až potom. Dřív četl export stejné úložiště jako náhled.
+- **Zavřený editor smí do projektu jen doplnit výsledek své práce**, a jen když projekt mezitím nikdo nezměnil, nesmazal ani znovu neotevřel. Jinak se výsledek zahodí, novější verze má vždycky přednost.
+- **Neuložená změna se říká nahlas** a zkouší se znovu. Synchronizace nebere za uloženou verzi, která je jen v paměti.
+- Stop motion a Dlouhá závěrka na Vrstvě úprav počítají ve stejných barvách jako zbytek obrazu (`FrameCompositor.videoSpace`). V TestFlightu 1.5.2 byly tmavší, projekty se nemění, jen se začnou kreslit správně.
+- Titulky se ukládají do stopy, pro kterou se začaly dělat (`CaptionHome`), ne do té, která je zrovna vybraná.
+- Poškozené video u Pozpátku a vyříznuté postavy nemá test: systém chybu hlásí jen někdy, test by padal náhodně.
+
+## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
+- Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
+- Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.
+- **Snímek = 1/30 sekundy od začátku klipu** (střih běží vždy na 30). Skok je tedy okamžik klipu, ne pořadí snímku v souboru, proto padne stejně v náhledu i v exportu na 24, 25, 50 a 60 fps. Po rozstřižení začíná každá půlka od své první kresby, při změně rychlosti a Pozpátku se počítá hotový čas, ne čas záběru.
+- **Se Stop Motion** na stejném klipu nebo vrstvě se kresba mění jen na jeho skocích: Držet snímky se zaokrouhlí na celé skoky (při 12 obrazech za sekundu a výchozích 3 snímcích je nová kresba s každým obrazem).
+- **Stará data:** Wiggle bez pole `hold` (projekty, uložené sady, 1.5.2 v TestFlightu) zůstane plynulý. Nově přidaný Wiggle je stop motion, i když si telefon pamatuje poslední nastavení z doby před Držet snímky.
+- Společný výpočet `Model/HoldFrames.swift` (Android `model/HoldFrames.kt`), stejný použije Paper texture. Parity fixtures `shared/parity/holds.json`.
+
+## 2026-12-23: Upscaler jen PiperSR, Paper texture do 1.5.2 (INBOX)
+- Upscaler v 1.6: jen PiperSR. Krystof: Real-ESRGAN "nepoužívat vůbec", ani jako volbu "Vyčistit" (dělá plastovou pleť a překresluje oči a písmena). Model Applu ne (3 až 7 GB paměti).
+- Wiggle je primárně stop motion s posuvníkem Hold frames, plynulý pohyb zůstává jako možnost.
+- Nový efekt Paper texture jde ještě do 1.5.2. Fotky papíru jen CC0.
+- Jeden build 1.5.2 do TestFlightu, až budou oba efekty ve `v1.5`.
+
 ## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
 - Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
 

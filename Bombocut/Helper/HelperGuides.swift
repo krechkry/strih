@@ -328,7 +328,7 @@ enum HelperGuides {
         HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings are behind the gear. Tap it.", icon: "gearshape",
                    until: HelperAnchor.settingsDone, go: .settings),
         HelperStep(anchor: HelperAnchor.settingsMode, text: "Basic shows the tools you need most, Advanced shows all of them. Switch any time.", icon: "slider.horizontal.3"),
-        HelperStep(anchor: HelperAnchor.settingsICloud, text: "iCloud: your projects, presets and fonts on all your devices. It goes to your own iCloud, never to us.", icon: "icloud"),
+        HelperStep(anchor: HelperAnchor.settingsICloud, text: "iCloud: turn it on here and your projects, presets and fonts are on all your devices. It goes to your own iCloud, never to us.", icon: "icloud"),
         HelperStep(anchor: HelperAnchor.settingsLanguage, text: "The app's language.", icon: "globe"),
         HelperStep(anchor: HelperAnchor.settingsDefaults, text: "Defaults: how new clips start out, like how long transitions and photos last. There's more lower down.", icon: "slider.horizontal.below.rectangle"),
         HelperStep(anchor: HelperAnchor.settingsSubtitles, text: "Subtitle languages: the languages BOMBOCUT makes captions in.", icon: "captions.bubble"),

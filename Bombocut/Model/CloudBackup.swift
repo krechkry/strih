@@ -128,6 +128,17 @@ final class CloudBackup: ObservableObject {
         on || synced.contains(id) || done[id.uuidString] != nil || wanted.contains(id.uuidString)
     }
 
+    /// Whether the project as it is now went to iCloud: only then "Remove from this device" can say it stays there and
+    /// "Delete everywhere" that it can come back. Signed out, iCloud full or still waiting its turn, this device holds
+    /// the only copy, and both used to destroy it (audit 1.5.2).
+    func isUp(_ p: Project) -> Bool { isSynced(p.id) && done[p.id.uuidString] != nil && !needsUpload(p) }
+
+    /// "Delete forever": the project goes from this device, and an older version iCloud may have of a synced one with
+    /// it (that one can still come back for 30 days).
+    func deleteForever(_ p: Project, store: ProjectStore) {
+        if isSynced(p.id) { deleteEverywhere(p, store: store) } else { store.delete(p) }
+    }
+
     struct Incoming: Identifiable, Equatable {
         var id: UUID
         var name: String
@@ -468,7 +479,7 @@ final class CloudBackup: ObservableObject {
             var q = n.project
             q.cloudPhotos = nil
             editing = p.id
-            if complete, store.save(q) {
+            if complete, store.save(q, orNothing: true) {
                 markBackedUp(q)
                 return q
             }
@@ -806,9 +817,11 @@ final class CloudBackup: ObservableObject {
             }
         }
 
-        // only in iCloud: added here (not the ones removed from this device)
+        // only in iCloud: added here (not the ones removed from this device). With the switch on also one whose sync was
+        // stopped before it got to any device that has it: its note is the only place that holds it (audit 1.5.2)
+        let on = on
         for n in notes.values.sorted(by: { $0.modified < $1.modified })
-        where n.live && !held.contains(n.id) && !removed.contains(n.id.uuidString) && n.id != editing
+        where (n.live || on && n.deleted == nil && n.stopped != nil && !n.foreign && n.holdsProject) && !held.contains(n.id) && !removed.contains(n.id.uuidString) && n.id != editing
             && !store.projects.contains(where: { $0.id == n.id }) {
             await bringDown(n, root: root, instead: nil)
         }
@@ -876,7 +889,7 @@ final class CloudBackup: ObservableObject {
         if store.projects.contains(where: { $0.id == c.id }) { return true }
         c.name = SyncRules.copyName(name, device: device, modified: p.modified)
         c.cloudPhotos = p.isSealed ? p.cloudPhotos : nil
-        guard store.save(c) else {
+        guard store.save(c, orNothing: true) else {
             problem = loc("Not enough space on this device to sync.")
             return false
         }
@@ -909,7 +922,7 @@ final class CloudBackup: ObservableObject {
         }
         var project = n.project
         if !project.isSealed { project.cloudPhotos = nil }
-        guard store.save(project) else {
+        guard store.save(project, orNothing: true) else {
             problem = loc("Not enough space on this device to sync.")
             return false
         }
@@ -1270,7 +1283,8 @@ final class CloudBackup: ObservableObject {
     /// Deleted for good: the note keeps only that.
     nonisolated private static func purge(_ id: UUID, root: URL) {
         edit(id, root: root) { n in
-            if n.deleted == nil { n.deleted = Date() }
+            // another device brought it back meanwhile: it stays (it used to go from every device, audit 1.5.2)
+            guard n.deleted != nil else { return false }
             n.purged = Date()
             n.slim()
             return true

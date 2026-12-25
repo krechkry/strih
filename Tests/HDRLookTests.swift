@@ -165,6 +165,27 @@ final class HDRLookTests: XCTestCase {
         try await same(p, "VHS on a layer", off: 11)
     }
 
+    /// Paper Texture (iOS 1.5.2 45): multiplied in HLG's numbers its flaws would come out much darker.
+    func testPaperIsAsStrongAsInThePreview() async throws {
+        let b = try await base
+        let file = b.clips[0].mediaFile
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        let fx = [ClipFX(kind: .paper, paper: PaperFX(kind: .dirty, amount: 1))]
+        var p = b
+        p.clips[0].fxs = fx
+        try await same(p, "Paper Texture", off: 3)
+        var o = Overlay(kind: .video(file: file, sourceDuration: 60, inPoint: 0), start: 0, duration: 2)
+        o.aspect = 9.0 / 16
+        o.fxs = fx
+        p = b
+        p.overlays = [o]
+        try await same(p, "Paper Texture on a layer", off: 3)
+        o = Overlay(kind: .adjustment, start: 0, duration: 2)
+        o.fxs = fx
+        p.overlays = [o]
+        try await same(p, "Paper Texture on an adjustment layer", off: 3)
+    }
+
     /// An adjustment layer with an area leaked a quarter of its change outside it (inverted) or missed it inside.
     /// Invert Color made white gray instead of black.
     func testAreasAndInvert() async throws {
@@ -181,6 +202,26 @@ final class HDRLookTests: XCTestCase {
         var p = b
         p.clips[0].fxs = [ClipFX.factory(.invertColor)]
         try await same(p, "Invert Color", off: 5, spots: Array(Self.spots[0...2]))
+    }
+
+    /// Stop Motion and Slow Shutter on an adjustment layer hold the frame in HLG: the whole export under the layer
+    /// was a third darker (audit 1.5.2).
+    func testHeldFramesAreAsBrightAsInThePreview() async throws {
+        let b = try await base
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(b.clips[0].mediaFile)) }
+        for kind in [FXKind.stopMotion, .slowShutter] {
+            var p = b
+            p.clips[0].effects.contrast = 0.4
+            var o = Overlay(kind: .adjustment, start: 0, duration: 2)
+            o.fxs = [ClipFX.factory(kind)]
+            var plain = p
+            plain.overlays = []
+            p.overlays = [o]
+            let want = try await frame(plain, hdr: true), got = try await frame(p, hdr: true)
+            for (i, r) in Self.spots.enumerated() {
+                for (a, b) in zip(mean(want, r), mean(got, r)) { XCTAssertEqual(a, b, accuracy: 3, "\(kind), spot \(i)") }
+            }
+        }
     }
 
     /// Every mask made in the app is the same amount in an SDR and an HDR export, the soft edges too.

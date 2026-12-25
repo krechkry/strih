@@ -87,6 +87,7 @@ enum FirstLaunch {
         d.set(stamp, forKey: key)
         if isTestBuild {
             d.set(false, forKey: "onboarded")
+            d.set(false, forKey: FirstRun.seenKey)
             HelperWelcome.reset()
         }
     }

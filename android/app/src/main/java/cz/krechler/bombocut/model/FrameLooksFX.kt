@@ -31,7 +31,10 @@ data class InvertColorFX(val red: Boolean = true, val green: Boolean = true, val
 data class WiggleFX(
     val amount: Double = 0.3,   // how far the pixels move
     val size: Double = 0.4,     // how big the waves of the noise are
-    val speed: Double = 0.35,   // how fast the noise changes (0: it holds still)
+    val speed: Double = 0.35,   // how fast the smooth noise changes (0: it holds still)
+    /** How many frames one shape stands before it jumps to a new one (`HoldFrames`), 0: it flows smoothly. A new one
+     *  starts with the usual hold (`ClipFX.factory`); one saved before this was there flows as it did. */
+    val hold: Int = 0,
     override val extra: Extra? = null,
 ) : Keeps {
     /** The farthest a pixel moves, in pixels, on a picture whose short side is `short` (up to 8 % of it). */
@@ -47,8 +50,15 @@ data class WiggleFX(
         return maxOf(short * 0.015 * 40.0.pow(unit(size)), 1.0)
     }
 
-    /** How many times a second the noise turns into a new one (0: a still warp, up to 6). */
+    /** It flows smoothly instead of jumping from shape to shape. */
+    val isSmooth: Boolean get() = hold <= 0
+
+    /** How many times a second the smooth noise turns into a new one (0: a still warp, up to 6). */
     val rate: Double get() = 6 * unit(speed).pow(1.6)
+
+    /** Where the noise is in time at `local` seconds into the clip or layer; held shapes sit on its whole steps. */
+    fun phase(local: Double, steps: FrameSteps? = null, lead: Double = 0.0): Float =
+        if (isSmooth) WiggleNoise.phase(local, rate) else WiggleNoise.phase(HoldFrames.index(local, hold, steps, lead).toDouble(), 1.0)
 
     companion object {
         /** Each clip or layer wiggles its own way, the same in the preview and the export: FNV-1a of its name. The

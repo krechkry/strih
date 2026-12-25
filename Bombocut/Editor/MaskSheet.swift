@@ -12,6 +12,10 @@ struct MaskSheet: View {
     @State private var exporter: MaskExporter?
     @State private var askWhat = false
     @State private var saved: String?
+    /// This file went to Photos or was shared (used as an overlay only, it never left the app).
+    @State private var isOut = false
+    /// Starting the 7 free days (`TrialGate`), and whether the file goes to Photos right after.
+    @State private var offer: TrialOffer?
     @State private var askMobile = false
     @ObservedObject private var magicModel = MagicMaskModel.shared
 
@@ -42,7 +46,22 @@ struct MaskSheet: View {
             Button("Use as overlay") { useAsOverlay() }
             Button("Later", role: .cancel) {}
         }
+        .trialOffer($offer) { free in
+            switch after {
+            case .save: if free { saveToPhotos() }
+            case .leave: result = nil
+            case .stay: break
+            }
+            after = .stay
+        }
     }
+
+    /// What follows the offer: the save it stopped, or "Done".
+    private enum After { case stay, save, leave }
+    @State private var after = After.stay
+
+    /// The file is about to leave the app. The first video goes freely, another one needs the 7 days running.
+    private var asksFirst: Bool { !isOut && TrialGate.asksNow }
 
     @ViewBuilder
     private func clipMask(_ i: Int) -> some View {
@@ -313,13 +332,16 @@ struct MaskSheet: View {
                         .background(Theme.panel2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                ShareLink(item: url) {
-                    Label("Save or share", systemImage: "square.and.arrow.up")
-                        .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
-                        .padding(.horizontal, 14).frame(height: 38)
-                        .background(Theme.accent, in: Capsule())
+                if asksFirst {
+                    Button { offer = .next } label: { shareLabel }.buttonStyle(.plain)
+                } else {
+                    ShareLink(item: url) { shareLabel }
+                        .simultaneousGesture(TapGesture().onEnded { wentOut() })
                 }
-                Button { result = nil } label: {
+                Button {
+                    // the first video just went out this way
+                    if isOut && TrialGate.asksNow { after = .leave; offer = .first } else { result = nil }
+                } label: {
                     Text("Done").font(.subheadline.weight(.bold)).foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Theme.panel2, in: Capsule())
@@ -342,6 +364,18 @@ struct MaskSheet: View {
         }
     }
 
+    private var shareLabel: some View {
+        Label("Save or share", systemImage: "square.and.arrow.up")
+            .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+            .padding(.horizontal, 14).frame(height: 38)
+            .background(Theme.accent, in: Capsule())
+    }
+
+    private func wentOut() {
+        isOut = true
+        TrialGate.videoIsOut()
+    }
+
     private func start(_ mode: MaskExporter.Mode, _ i: Int) {
         let clip = model.project.clips[i]
         let aspect = model.project.canvas.aspect
@@ -352,6 +386,7 @@ struct MaskSheet: View {
         failure = nil
         model.pause()
         saved = nil
+        isOut = false
         Task {
             do {
                 // the heavy work runs off the main thread so the editor stays smooth
@@ -378,10 +413,16 @@ struct MaskSheet: View {
 
     private func saveToPhotos() {
         guard let url = result else { return }
+        guard !asksFirst else {
+            after = .save
+            offer = .next
+            return
+        }
         Task {
             do {
                 try await Exporter.saveToPhotos(url)
                 saved = loc("Saved to Photos")
+                wentOut()
             } catch {
                 failure = error.localizedDescription
             }

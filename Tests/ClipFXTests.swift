@@ -228,6 +228,24 @@ final class ClipFXTests: XCTestCase {
 
     /// The tape's date is the footage's own (Krystof 2026-12-22): a photo's EXIF date, else the file's date,
     /// read once and kept; no file, no date (the renderer then uses today).
+    /// A photo becomes a movie and the photo itself goes: the VHS date still has to be the photo's, not today.
+    func testPhotoClipKeepsTheDayItWasShot() async throws {
+        let jpg = FileManager.default.temporaryDirectory.appendingPathComponent("shot-\(UUID().uuidString).jpg")
+        defer { try? FileManager.default.removeItem(at: jpg) }
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { c in c.fill(CGRect(x: 0, y: 0, width: 64, height: 64)) }
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(jpg as CFURL, "public.jpeg" as CFString, 1, nil))
+        let exif: [CFString: Any] = [kCGImagePropertyExifDateTimeOriginal: "1996:01:01 12:00:00", kCGImagePropertyExifOffsetTimeOriginal: "+00:00"]
+        CGImageDestinationAddImage(dest, try XCTUnwrap(img.cgImage), [kCGImagePropertyExifDictionary: exif] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        let movie = try await StillVideo.make(fromImageAt: jpg)
+        defer { try? FileManager.default.removeItem(at: movie) }
+        XCTAssertEqual(RecordedDate.of(movie.lastPathComponent)?.timeIntervalSince1970, 820_497_600)
+        // played backwards it is still from that day
+        let back = try await Reverser.reverse(movie, from: 0, to: 2) { _ in }
+        defer { try? FileManager.default.removeItem(at: back) }
+        XCTAssertEqual(RecordedDate.of(back.lastPathComponent)?.timeIntervalSince1970, 820_497_600)
+    }
+
     func testVHSRecordedDate() throws {
         XCTAssertNil(RecordedDate.of(nil))
         XCTAssertNil(RecordedDate.of("/no/such/file-\(UUID().uuidString).mov"))

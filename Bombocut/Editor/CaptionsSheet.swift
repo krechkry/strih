@@ -21,6 +21,9 @@ struct CaptionsSheet: View {
     @State private var askedCellular = false
     /// The Translate tab's lime outline after captions are made (0 = none).
     @State private var translateGlow = 0.0
+    /// Captions for the first time: the languages and the speech model (they used to be asked at the first launch).
+    @State private var setup = false
+    @Environment(\.helperPractice) private var practice
     @FocusState private var focusedCue: UUID?
     @Environment(\.panelCompact) private var compact
     @Environment(\.closePanel) private var close
@@ -49,6 +52,15 @@ struct CaptionsSheet: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
+                .onAppear {
+                    if Demo.mode == nil, !practice, !HelperLock.shared.on, phase == nil, LanguageSetupView.due() { setup = true }
+                }
+                .sheet(isPresented: $setup, onDismiss: {
+                    if !Prefs.languages.contains(language) { language = Prefs.languages.sorted().first ?? language }
+                }) {
+                    LanguageSetupView(firstTime: true).presentationDetents([.large])
+                        .helperAnchor(HelperAnchor.homeBusy)
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -434,7 +446,8 @@ struct CaptionsSheet: View {
                 .padding(.bottom, 20)
             }
             .onChange(of: focusedCue) { old, new in
-                if old != nil && new == nil { model.liveEditEnded() }
+                // from line to line too: each corrected line is saved (and undone) on its own
+                if old != nil { model.liveEditEnded() }
                 if let new, let cue = caps.cues.first(where: { $0.id == new }) {
                     model.seekToCue(cue)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(new, anchor: .top) } }

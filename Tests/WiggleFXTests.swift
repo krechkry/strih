@@ -25,7 +25,7 @@ final class WiggleFXTests: XCTestCase {
         XCTAssertEqual(w.wavelength(short: 2160), 2 * w.wavelength(short: 1080), accuracy: 1e-9)
         XCTAssertEqual(WiggleFX(size: 0).wavelength(short: 1000), 15, accuracy: 1e-9)
         XCTAssertEqual(WiggleFX(size: 1).wavelength(short: 1000), 600, accuracy: 1e-9)
-        // Speed 0 holds still
+        // Speed 0 holds still (the smooth one)
         XCTAssertEqual(WiggleFX(speed: 0).rate, 0)
         XCTAssertEqual(WiggleFX(speed: 1).rate, 6, accuracy: 1e-9)
     }
@@ -136,8 +136,15 @@ final class WiggleFXTests: XCTestCase {
         let w = 128, h = 96
         let short = Double(h)
         let reach = Float(fx.reach(short: short)), inv = Float(1 / fx.wavelength(short: short))
-        let z = WiggleNoise.phase(1.5, rate: fx.rate), seed = WiggleFX.seed("clip A")
-        let all = moves(fx, w: w, h: h)
+        let seed = WiggleFX.seed("clip A")
+        for hold in [0, 3] {      // flowing smoothly and held
+            var fx = fx
+            fx.hold = hold
+            check(moves(fx, w: w, h: h), z: fx.phase(at: 1.5), seed: seed, reach: reach, inv: inv)
+        }
+    }
+
+    private func check(_ all: [(x: Int, y: Int, dx: Float, dy: Float)], z: Float, seed: Int, reach: Float, inv: Float) {
         var close = 0
         var biggest: Float = 0
         for m in all {
@@ -171,9 +178,10 @@ final class WiggleFXTests: XCTestCase {
         XCTAssertGreaterThan(zip(a, other).filter { abs($0.dx - $1.dx) > 0.3 }.count, a.count / 4)
         let later = moves(fx, w: 96, h: 64, at: 2.7)
         XCTAssertGreaterThan(zip(a, later).filter { abs($0.dx - $1.dx) > 0.3 }.count, a.count / 4)
-        // Speed 0: a still warp, the same at any time
+        // Speed 0: a still warp, the same at any time (the smooth one)
         var still = fx
         still.speed = 0
+        still.hold = 0
         let s1 = moves(still, w: 96, h: 64, at: 0.4), s2 = moves(still, w: 96, h: 64, at: 7.9)
         XCTAssertTrue(zip(s1, s2).allSatisfy { $0.dx == $1.dx && $0.dy == $1.dy })
         // Amount 0: the picture as it is
@@ -217,6 +225,64 @@ final class WiggleFXTests: XCTestCase {
         XCTAssertEqual(rimOff, 0)
     }
 
+    // MARK: Hold frames
+
+    func testHeldShapesStandAndThenJump() {
+        let fx = WiggleFX(amount: 0.8)            // a new one: 3 frames a shape
+        XCTAssertEqual(fx.hold, 3)
+        func at(_ frame: Int) -> [(x: Int, y: Int, dx: Float, dy: Float)] { moves(fx, w: 96, h: 64, at: Double(frame) / 30) }
+        let first = at(6), last = at(8), next = at(9)
+        XCTAssertTrue(zip(first, last).allSatisfy { $0.dx == $1.dx && $0.dy == $1.dy })      // it stands
+        // and the next shape has nothing of the one before (no mixing): as far from it as from any other
+        func apart(_ a: [(x: Int, y: Int, dx: Float, dy: Float)], _ b: [(x: Int, y: Int, dx: Float, dy: Float)]) -> Double {
+            var sum = 0.0
+            for (p, q) in zip(a, b) {
+                let x: Float = p.dx - q.dx, y: Float = p.dy - q.dy
+                sum += Double(hypot(x, y))
+            }
+            return sum / Double(a.count)
+        }
+        let jump = apart(first, next)
+        var any = 0.0
+        for k in 3...8 { any += apart(first, at(6 + k * 3)) / 6 }
+        XCTAssertGreaterThan(jump, any * 0.6)
+        XCTAssertGreaterThan(jump, 0.5)
+        // no two shapes in a row look alike over a long time
+        for k in 0..<60 {
+            let t: Double = Double(k) * 0.1
+            let a = WiggleNoise.offset(2.3, 4.1, fx.phase(at: t), seed: 5)
+            let b = WiggleNoise.offset(2.3, 4.1, fx.phase(at: t + 0.1), seed: 5)
+            XCTAssertNotEqual(a.dx, b.dx)
+        }
+    }
+
+    func testOldOnesStaySmoothAndNewOnesAreStopMotion() throws {
+        let key = "fxLast.wiggle"
+        let was = UserDefaults.standard.data(forKey: key)
+        defer { UserDefaults.standard.set(was, forKey: key) }
+        // the smooth one is exactly what it was: the noise at `rate` steps a second
+        let old = try JSONDecoder().decode(WiggleFX.self, from: Data(#"{"amount":0.4,"size":0.2,"speed":0.7}"#.utf8))
+        XCTAssertTrue(old.isSmooth)
+        for t in [-0.3, 0, 0.77, 12.4] { XCTAssertEqual(old.phase(at: t), WiggleNoise.phase(t, rate: old.rate)) }
+        // a saved set of effects from before too
+        let set = try JSONDecoder().decode(SavedFXStack.self, from: Data(
+            #"{"id":"6D3F1C2A-1111-2222-3333-444455556666","name":"Mine","effects":[{"kind":"wiggle","wiggle":{"amount":0.5}}]}"#.utf8))
+        XCTAssertTrue(try XCTUnwrap(set.effects.first).wiggleSettings.isSmooth)
+        // put on for the first time: stop motion
+        UserDefaults.standard.removeObject(forKey: key)
+        XCTAssertEqual(ClipFX.remembered(.wiggle).wiggleSettings, WiggleFX())
+        // last used before Hold frames was there: its other settings, and stop motion
+        UserDefaults.standard.set(Data(#"{"amount":0.4,"size":0.2,"speed":0.7}"#.utf8), forKey: key)
+        XCTAssertEqual(ClipFX.remembered(.wiggle).wiggleSettings, WiggleFX(amount: 0.4, size: 0.2, speed: 0.7, hold: 3))
+        // set to flow on purpose: it stays so
+        ClipFX(kind: .wiggle, wiggle: WiggleFX(amount: 0.4, hold: 0)).remember()
+        XCTAssertTrue(ClipFX.remembered(.wiggle).wiggleSettings.isSmooth)
+        // the hold is saved with the project, a wrong one plays smoothly
+        let back = try JSONDecoder().decode(WiggleFX.self, from: JSONEncoder().encode(WiggleFX(hold: 7)))
+        XCTAssertEqual(back.hold, 7)
+        XCTAssertEqual(try JSONDecoder().decode(WiggleFX.self, from: Data(#"{"hold":"x"}"#.utf8)).hold, 0)
+    }
+
     // MARK: Saved and offered
 
     func testSavedOfferedAndFitsEverywhere() throws {
@@ -225,8 +291,9 @@ final class WiggleFXTests: XCTestCase {
         fx.wiggle?.size = 0.9
         let back = try JSONDecoder().decode(ClipFX.self, from: JSONEncoder().encode(fx))
         XCTAssertEqual(back, fx)
+        // one saved before Hold frames was there flows smoothly, everything else is as a new one
         let bare = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"wiggle","wiggle":{}}"#.utf8))
-        XCTAssertEqual(bare.wiggleSettings, WiggleFX())
+        XCTAssertEqual(bare.wiggleSettings, WiggleFX(hold: 0))
         XCTAssertEqual(FXKind.wiggle.title, "Wiggle")
         XCTAssertTrue(FXKind.library.contains(.wiggle))
         XCTAssertTrue(FXKind.wiggle.onWholeFrame)

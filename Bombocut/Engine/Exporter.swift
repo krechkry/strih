@@ -145,6 +145,22 @@ final class Exporter: @unchecked Sendable {
         // a writer that already failed or finished throws an exception on cancel (that ends the app)
         if let writer, writer.status == .writing { writer.cancelWriting() }
         finish?()
+        letGo()
+    }
+
+    private var holds = false
+
+    private func hold() {
+        lock.lock(); holds = true; lock.unlock()
+        ExportHold.begin()
+    }
+
+    private func letGo() {
+        lock.lock()
+        let mine = holds
+        holds = false
+        lock.unlock()
+        if mine { ExportHold.end() }
     }
 
     private func setFinishWait(_ f: (() -> Void)?) {
@@ -190,15 +206,22 @@ final class Exporter: @unchecked Sendable {
         let w = Canvas.even(Double(settings.width)), h = Canvas.even(Double(settings.height))
         let hevc = settings.hevc || hdr || max(w, h) > 4096   // H.264 tops out at 4096 px; HDR needs HEVC Main 10
         // what the frames draw, from this project (an export from Home, after the trial, has no editor open)
-        LookStore.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        let drawn = project
+        await MainActor.run {
+            hold()
+            LookStore.shared.update(drawn.clips)
+            StackStore.shared.update(drawn)
+            CaptionStore.shared.update(drawn.captionTracks)
+            OverlayStore.shared.update(drawn)
+        }
+        defer { letGo() }
         // cleaned-up speech and sound effects the editor has not made yet
         let missing = await SpeechCleanup.shared.missing(in: project)
         await work?.working(0, missing.isEmpty ? loc("Checking clips and sound…")
                             : missing.contains { $0.effects == nil } ? loc("Cleaning up speech…") : loc("Making the sound effects…"))
         await SpeechCleanup.shared.prepare(project)
+        // cancelled meanwhile: the shared stores are the editor's again
+        if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
         await work?.done(0)
         await work?.working(1, String(format: loc("%lld clips, effects, captions and sound"), project.footage.count))
         let built = try await CompositionBuilder.build(project: project,
@@ -515,5 +538,26 @@ extension AVAssetWriter {
 extension AVAssetWriterInput {
     func finish(in writer: AVAssetWriter) {
         if writer.status == .writing { markAsFinished() }
+    }
+}
+
+/// While a video is being exported, the looks, captions, Stacks and layers its frames are drawn from stay as they were
+/// when it started. Captions, a translation or a reversed clip that finished meanwhile used to get into the finished
+/// video from the middle on (audit 1.5.2): the editor now keeps them and shows them when the export ends.
+enum ExportHold {
+    static let ended = Notification.Name("bombocut.exportHoldEnded")
+    private static let lock = NSLock()
+    private nonisolated(unsafe) static var running = 0
+
+    static var on: Bool { lock.lock(); defer { lock.unlock() }; return running > 0 }
+
+    static func begin() { lock.lock(); running += 1; lock.unlock() }
+
+    static func end() {
+        lock.lock()
+        running = max(0, running - 1)
+        let free = running == 0
+        lock.unlock()
+        if free { NotificationCenter.default.post(name: ended, object: nil) }
     }
 }

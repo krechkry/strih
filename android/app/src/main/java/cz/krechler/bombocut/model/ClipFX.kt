@@ -292,7 +292,7 @@ data class ClipFX(
             FXKind.helios -> ClipFX(kind, helios = HeliosFX())
             FXKind.gaussianBlur -> ClipFX(kind, gaussian = GaussianBlurFX())
             FXKind.invertColor -> ClipFX(kind, invert = InvertColorFX())
-            FXKind.wiggle -> ClipFX(kind, wiggle = WiggleFX())
+            FXKind.wiggle -> ClipFX(kind, wiggle = WiggleFX(hold = HoldFrames.usual))
         }
 
         /** A new effect with the settings last used for it (or the factory ones). */
@@ -306,7 +306,12 @@ object FXMemory {
     var write: ((String, String) -> Unit)? = null
 
     fun load(kind: FXKind): ClipFX? = runCatching {
-        read?.invoke("fxLast." + kind.raw)?.let { BomboJson.decodeFromString(ClipFX.serializer(), it) }
+        read?.invoke("fxLast." + kind.raw)?.let { kept ->
+            val fx = BomboJson.decodeFromString(ClipFX.serializer(), kept)
+            // kept from before Hold frames was there: a new Wiggle is stop motion until somebody sets it to flow
+            val knows = (BomboJson.parseToJsonElement(kept) as? JsonObject)?.get("wiggle")?.let { it is JsonObject && "hold" in it } ?: true
+            if (kind == FXKind.wiggle && !knows) fx.copy(wiggle = fx.wiggleSettings.copy(hold = HoldFrames.usual)) else fx
+        }
     }.getOrNull()?.takeIf { it.kind == kind }
 
     fun save(f: ClipFX) {

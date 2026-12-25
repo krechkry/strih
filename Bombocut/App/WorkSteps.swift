@@ -56,7 +56,8 @@ final class WorkSteps: ObservableObject, Identifiable {
     /// Longer reasons why a file was left out, for the message after the job (the card is gone by then).
     private(set) var problems: [String] = []
 
-    /// Step `i` failed for a reason the user can do something about.
+    /// Step `i` failed: told once more after the job. (Files left out without a reason used to show only on the card,
+    /// which is gone a moment later: some of the picked clips were missing and nothing said so, audit 1.5.2.)
     func failed(_ i: Int, _ detail: String?, why: String) {
         failed(i, detail)
         let name = steps.indices.contains(i) ? steps[i].title + ": " : ""

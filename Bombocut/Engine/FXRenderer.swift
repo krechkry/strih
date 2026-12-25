@@ -298,10 +298,10 @@ enum FXRenderer {
     }
 
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian
-    /// Blur, Invert Color, Wiggle): a clip's,
+    /// Blur, Invert Color, Wiggle, Paper Texture): a clip's,
     /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
     /// `memo`/`t`: the layer's name and the frame's time, for `BokehRenderer` (nil: no subject mask kept); the name
-    /// is also Wiggle's seed.
+    /// is also Wiggle's and Paper Texture's seed.
     static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
                            memo: String? = nil, t: Double = 0) -> CIImage {
         var image = img
@@ -312,7 +312,8 @@ enum FXRenderer {
             case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
             case .gaussianBlur: image = gaussian(image, f.gaussianSettings, size: size)
             case .invertColor: image = invert(image, f.invertSettings)
-            case .wiggle: image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: memo ?? "")
+            case .wiggle: image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: memo ?? "", steps: fxs.steps)
+            case .paper: image = PaperRenderer.render(image, f.paperSettings, at: local, size: size, key: memo ?? "", steps: fxs.steps)
             default:
                 if let b = f.bokeh {
                     image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on,

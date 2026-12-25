@@ -580,7 +580,7 @@ extension Media {
                     let i = nextToRead
                     nextToRead += 1
                     guard let url = loaded.removeValue(forKey: i) else {
-                        await work?.failed(i, loc("Couldn't get it from Photos"))
+                        await work?.failed(i, loc("Couldn't get it from Photos"), why: loc("Couldn't get it from Photos"))
                         continue
                     }
                     // cancelled: what came down for it goes
@@ -604,7 +604,7 @@ extension Media {
                     }
                     if first == nil { first = got.firstSize }
                     if got.clips.isEmpty {
-                        await work?.failed(i, loc("Couldn't open it"))
+                        await work?.failed(i, loc("Couldn't open it"), why: loc("Couldn't open it"))
                     } else {
                         await work?.done(i, WorkText.clipInfo(got.firstSize))
                     }

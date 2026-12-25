@@ -19,6 +19,25 @@ enum Paths {
     static func mediaURL(_ name: String) -> URL { media.appendingPathComponent(name) }
 }
 
+/// Says once that changes can't be saved (and again only when it happens anew).
+struct UnsavedAlert: ViewModifier {
+    @ObservedObject var store: ProjectStore
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.unsaved.isEmpty) { _, fine in shown = !fine }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                store.saveUnsaved()
+            }
+            .alert("Your last changes aren't saved", isPresented: $shown) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("This device is out of space. Free up some, then come back here without closing BOMBOCUT: it saves them by itself.")
+            }
+    }
+}
+
 /// Keeps every project as a JSON file in Documents/Projects.
 @MainActor
 final class ProjectStore: ObservableObject {
@@ -72,13 +91,27 @@ final class ProjectStore: ObservableObject {
         unreadable = bad.sorted { $0.id < $1.id }
     }
 
-    /// False when it couldn't be written (the project is then only in memory).
+    /// Projects whose last changes are only in memory: the phone is full. Said out loud (`UnsavedAlert`), they used
+    /// to be gone without a word the next time the app started (audit 1.5.2).
+    @Published private(set) var unsaved: Set<UUID> = []
+
+    /// Tries them again (the app came back, maybe from making room).
+    func saveUnsaved() {
+        for p in projects where unsaved.contains(p.id) { save(p) }
+    }
+
+    /// False when it couldn't be written (the project is then only in memory; not even there when `orNothing`: the
+    /// sync must not take a version for saved that would be gone the next time the app starts).
     @discardableResult
-    func save(_ p: Project) -> Bool {
+    func save(_ p: Project, orNothing: Bool = false) -> Bool {
         var written = !persist
         if persist, let data = try? ProjectCoder.encode(p) {
             keepUnreadable(p.id)
             written = (try? data.write(to: file(p.id), options: .atomic)) != nil
+        }
+        if orNothing, !written { return false }
+        if written != !unsaved.contains(p.id) {
+            if written { unsaved.remove(p.id) } else { unsaved.insert(p.id) }
         }
         if let i = projects.firstIndex(where: { $0.id == p.id }) { projects[i] = p } else { projects.insert(p, at: 0) }
         projects.sort { $0.modified > $1.modified }
@@ -108,11 +141,13 @@ final class ProjectStore: ObservableObject {
         guard persist else { projects.removeAll { $0.id == p.id }; return }
         try? FileManager.default.removeItem(at: file(p.id))
         projects.removeAll { $0.id == p.id }
+        unsaved.remove(p.id)
         cleanupMedia()
     }
 
     func rename(_ p: Project, to name: String) {
-        var q = p
+        // as it is now: iCloud may have brought a newer one while the name was being typed
+        var q = projects.first { $0.id == p.id } ?? p
         q.name = name
         q.modified = Date()
         save(q)
@@ -220,7 +255,14 @@ enum Media {
         let ext = src.pathExtension.isEmpty ? "mov" : src.pathExtension.lowercased()
         let dest = Paths.mediaURL(UUID().uuidString + "." + ext)
         try FileManager.default.copyItem(at: src, to: dest)
+        justCame(dest)
         return dest
+    }
+
+    /// A copied or unpacked file keeps the date of the original. Dated now, a clean up that runs while a project is
+    /// still coming in knows the file is new and leaves it (it used to delete it, audit 1.5.2).
+    static func justCame(_ url: URL) {
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
     }
 
     /// Duration of the video track and its displayed (rotated) size.
@@ -251,7 +293,7 @@ enum Media {
                 defer { try? FileManager.default.removeItem(at: url) }
                 await work?.working(row, loc("Turning the GIF into a clip…"))
                 guard let gif = try? await GifVideo.make(from: url), let info = try? await probe(gif.url) else {
-                    await work?.failed(row, loc("Couldn't open it"))
+                    await work?.failed(row, loc("Couldn't open it"), why: loc("Couldn't open it"))
                     continue
                 }
                 if first == nil { first = info.size }
@@ -265,7 +307,7 @@ enum Media {
                 await work?.working(row, loc("Turning the photo into a clip…"))
                 guard let video = try? await StillVideo.make(fromImageAt: url),
                       let info = try? await probe(video) else {
-                    await work?.failed(row, loc("Couldn't open it"))
+                    await work?.failed(row, loc("Couldn't open it"), why: loc("Couldn't open it"))
                     continue
                 }
                 if first == nil { first = info.size }
@@ -278,8 +320,9 @@ enum Media {
             await work?.working(row, loc("Reading the clip…"))
             let (made, size) = await videoClip(url)
             guard let c = made.first else {
-                try? FileManager.default.removeItem(at: url)
-                await work?.failed(row, loc("Couldn't open it"))
+                // (a file picked before belongs to other projects too: one failed read used to delete it for them)
+                if !PhotosMedia.isShared(url) { try? FileManager.default.removeItem(at: url) }
+                await work?.failed(row, loc("Couldn't open it"), why: loc("Couldn't open it"))
                 continue
             }
             // a camera format this iPhone has no decoder for: said out loud instead of a black clip
