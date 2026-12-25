@@ -40,7 +40,7 @@ final class ProjectFiles {
 
     /// One asks for its name and place, more of them for a folder.
     func save(_ some: [Project]) {
-        guard let first = some.first else { return }
+        guard let first = some.first, whole(some) else { return }
         if some.count == 1 {
             let o = NSSavePanel()
             o.allowedContentTypes = [Self.type]
@@ -79,6 +79,17 @@ final class ProjectFiles {
             Desk.shared.say(L("Saved: \(u.lastPathComponent)", "Uloženo: \(u.lastPathComponent)"))
         }
     }
+    /// Footage that can't be read now wouldn't be in the file: the person says whether to save it all the same.
+    private func whole(_ some: [Project]) -> Bool {
+        let bad = Reading.bad(some.reduce(into: Set<String>()) { $0.formUnion($1.neededFiles) })
+        guard !bad.isEmpty else { return true }
+        let a = NSAlert()
+        a.messageText = L("Some footage won't be in the file", "Některé záběry v souboru nebudou")
+        a.informativeText = Reading.groups(bad).map { "\($0.why.why): \(Grants.names($0.files, 6))." }.joined(separator: "\n")
+        a.addButton(withTitle: L("Cancel", "Zrušit"))
+        a.addButton(withTitle: L("Save without it", "Uložit bez nich"))
+        return SelfDrive.asked(a) ?? (a.runModal() == .alertSecondButtonReturn)
+    }
     private static func said(_ some: [Project]) -> String { ExportCard.size(some.reduce(0.0) { $0 + Double(ProjectFile.contents(of: $1).bytes) }) }
 
     // MARK: In
@@ -96,6 +107,8 @@ final class ProjectFiles {
     func open(_ urls: [URL]) {
         let urls = urls.filter(Self.isOne)
         guard !urls.isEmpty else { return }
+        // (the drawing reads one project at a time: another one now would get into the video that is being made)
+        if Desk.shared.session?.export?.running == true { return Desk.shared.say(L("Wait until the video is finished, then open the project.", "Počkej, až se video dodělá, a pak projekt otevři."), bad: true) }
         run(.opening) { p in
             var last: Project?, notes: [String] = []
             for u in urls {
@@ -128,6 +141,8 @@ final class ProjectFiles {
         // a light file: its videos stayed in the iCloud Photos of the phone
         let away = got.photos.filter { !FileManager.default.fileExists(atPath: Paths.mediaURL($0.file).path) }
         if !away.isEmpty {
+            // (it still says which they are, so a phone gets them when the project goes back)
+            ProjectFile.settle(&x, refs: got.photos, back: ProjectFile.PhotosBack())
             note = L("\(x.name) came without \(away.count) videos, they are only in Photos on the iPhone. Share it from there again and pick Everything.", "\(x.name) přišel bez \(away.count) videí, jsou jen ve Fotkách v iPhonu. Sdílej ho odtamtud znovu a vyber Všechno.")
         }
         if got.fromAndroid, !x.isSealed { x = await AndroidGifs.moving(x) }

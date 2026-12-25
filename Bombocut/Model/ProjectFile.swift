@@ -364,6 +364,15 @@ enum ProjectFile {
         }
         progress.totalUnitCount = max(1, total)
         var made: [URL] = []
+        #if os(macOS)
+        // a link to footage on a disk that isn't connected: the footage from the file takes its place
+        var links: [(at: URL, to: String)] = []
+        for job in jobs {
+            guard let to = try? fm.destinationOfSymbolicLink(atPath: job.dest.path) else { continue }
+            links.append((job.dest, to))
+            try? fm.removeItem(at: job.dest)
+        }
+        #endif
         do {
             for job in jobs {
                 let n = Int64(clamping: job.entry.uncompressedSize)
@@ -375,6 +384,9 @@ enum ProjectFile {
             }
         } catch {
             for u in made { try? fm.removeItem(at: u) }
+            #if os(macOS)
+            for l in links { try? fm.createSymbolicLink(atPath: l.at.path, withDestinationPath: l.to) }
+            #endif
             try? fm.removeItem(at: temp)
             throw error
         }
@@ -420,6 +432,9 @@ enum ProjectFile {
     }
 
     static func freeSpace(_ url: URL) -> Int64? {
-        (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        let v = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        // (ExFAT disks say 0 to the first question)
+        if let n = v?.volumeAvailableCapacityForImportantUsage, n > 0 { return n }
+        return v?.volumeAvailableCapacity.map(Int64.init)
     }
 }

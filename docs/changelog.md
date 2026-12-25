@@ -85,6 +85,7 @@ NEW IN MAC 2.0
 - Fixed: a clip shot in HDR on an iPhone began with one frame that was too bright, and its paused picture was lighter than it should be.
 - A damaged file no longer stops the preview or the export. The app finds it, tells you its name and makes the video without it if you want.
 - Projects as files: save a project with all its footage as one .bbc file and open it on your iPhone or another Mac, and the other way round. Drop it on the window or double-click it in the Finder.
+- Add from Photos: pick videos and photos right in the app, on the first screen or in Media. The originals come, also from iCloud.
 - Sort your projects by date, name or size, and select more of them at once.
 - Settings: how long new transitions, photos and texts last, and Storage, which shows what takes space and lets you clean it.
 - Footage that can't be read no longer blacks out the whole video: the rest plays, the clip is marked and the app says why (no permission, the disk isn't connected, or the file was moved). One click lets it read the whole folder again.
@@ -174,6 +175,7 @@ NOVÉ V MACU 2.0
 - Opravené: klip natočený na iPhonu v HDR začínal jedním moc světlým snímkem a pozastavený obraz byl světlejší, než měl být.
 - Poškozený soubor už nezastaví náhled ani export. Appka ho najde, řekne jeho jméno a když chceš, udělá video bez něj.
 - Projekty jako soubory: projekt se všemi záběry uložíš do jednoho souboru .bbc a otevřeš v iPhonu nebo na jiném Macu, a zase zpátky. Stačí ho pustit do okna nebo na něj ve Finderu dvakrát kliknout.
+- Přidat z Fotek: videa a fotky vybereš přímo v appce, na první obrazovce nebo v Médiích. Přijdou originály, i z iCloudu.
 - Projekty si seřadíš podle data, jména nebo velikosti a vybereš jich víc najednou.
 - Nastavení: jak dlouhé jsou nové přechody, fotky a texty, a Úložiště, kde vidíš, co zabírá místo, a uklidíš to.
 - Záběr, který nejde přečíst, už nezhasne celé video: zbytek hraje, klip je označený a appka řekne proč (chybí povolení, disk není připojený, nebo je soubor jinde). Jedním výběrem složky se spraví všechny najednou.

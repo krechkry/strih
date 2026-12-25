@@ -106,6 +106,14 @@ enum DamagedMedia {
         return (f.url, f.offset.seconds)
     }
 
+    private static func whole(_ o: Overlay) -> Bool {
+        #if BOMBO_NATIVE_MAC
+        return o.clip != nil
+        #else
+        return false
+        #endif
+    }
+
     /// Everything the preview (or an `export`, which reads the originals) reads for this project, without what is left
     /// out already.
     static func suspects(_ p: Project, export: Bool = false) -> [Suspect] {
@@ -149,7 +157,9 @@ enum DamagedMedia {
             let k = max(to - inPoint, 0.001) / max(o.duration, 0.001)
             let place: @Sendable (Double) -> Double = { o.start + ($0 - inPoint) / k }
             let light = lightCopy(name)
-            add(Suspect(url: light ?? file, part: .picture, owner: .layer(gif: o.loop != nil), own: light != nil, from: inPoint, to: to,
+            // (a whole clip on a higher track of the Mac is told like the clips below it, its picture stands still too)
+            let owner: Suspect.Owner = whole(o) ? .clip(0) : .layer(gif: o.loop != nil)
+            add(Suspect(url: light ?? file, part: .picture, owner: owner, own: light != nil, from: inPoint, to: to,
                         start: o.start, end: o.end, place: place))
             if o.volume > 0.001 {
                 let (made, off) = madeSound(up[o.id] ?? p.soundSource(o, end: p.duration))
@@ -503,6 +513,7 @@ enum DamagedMedia {
             let n = name(c.mediaFile), at = clock(start)
             if left(c.mediaFile, .file) { if !opened { say(L("the shot \(n) at \(at) can't be opened", "záběr \(n) v čase \(at) nejde otevřít")) }; continue }
             if c.volume > 0.001, SpeechCleanup.sound(c.soundSource) == nil, left(c.mediaFile, .sound) { say(L("the sound of \(n) at \(at)", "zvuk záběru \(n) v čase \(at)")) }
+            if left(c.mediaFile, .picture) { say(L("the picture of \(n) at \(at)", "obraz záběru \(n) v čase \(at)")); continue }
             let rt = c.retime
             guard let a = rt.segs.first, let z = rt.segs.last else { continue }
             let own = Suspect(url: Paths.mediaURL(c.mediaFile), part: .picture, owner: .clip(0), own: false, from: a.src0, to: z.src0 + z.srcLen,

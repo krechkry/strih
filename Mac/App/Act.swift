@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 enum Act: String, CaseIterable {
     // the project
-    case new, open, openFile, add, newFolder, sortShots, export, saveFile, projects
+    case new, open, openFile, add, photos, newFolder, sortShots, export, saveFile, projects
     // editing
     case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle, tidy, videoPart, guessParts, chapters
     case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, slip, insert, overwrite, over, off, text, stack, unstack
@@ -25,7 +25,7 @@ enum Act: String, CaseIterable {
 
     var part: Part {
         switch self {
-        case .new, .open, .openFile, .add, .newFolder, .sortShots, .export, .saveFile, .projects: .project
+        case .new, .open, .openFile, .add, .photos, .newFolder, .sortShots, .export, .saveFile, .projects: .project
         case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle, .tidy, .videoPart, .guessParts, .chapters: .edit
         case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .slip, .insert, .overwrite, .over, .off, .text, .stack, .unstack: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
@@ -35,7 +35,7 @@ enum Act: String, CaseIterable {
     /// A sign beside it in Find.
     var icon: String {
         switch self {
-        case .new: "plus"; case .openFile, .saveFile: "doc"; case .open, .add, .newFolder: "folder.badge.plus"; case .sortShots: "wand.and.stars"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
+        case .new: "plus"; case .openFile, .saveFile: "doc"; case .photos: "photo.on.rectangle.angled"; case .open, .add, .newFolder: "folder.badge.plus"; case .sortShots: "wand.and.stars"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .redo: "arrow.uturn.forward"; case .delete, .deleteClose: "trash"; case .cut: "scissors"; case .copy, .copyStyle: "doc.on.doc"; case .paste, .pasteStyle: "doc.on.clipboard"
         case .tidy: "square.3.layers.3d"
         case .stack: Tool.stack.icon; case .unstack: Tool.unstack.icon
@@ -52,6 +52,7 @@ enum Act: String, CaseIterable {
         case .export: "render save share video ulozit hotove sdilet mp4"
         case .openFile: "bbc import project file iphone android soubor projekt"
         case .saveFile: "bbc share backup send project file iphone sdilet zaloha poslat soubor projekt"
+        case .photos: "photos library icloud iphone import fotky knihovna fotografie nahrat"
         case .add, .open: "import media footage video nahrat vlozit"
         case .newFolder: "bin media pool kos slozky footage zabery usporadat"
         case .sortShots: "organize sort clean up bins folders rename sounds roztridit uklidit slozky prejmenovat zvuky media pool"
@@ -102,6 +103,7 @@ enum Act: String, CaseIterable {
         case .openFile: L("Open a project from a file…", "Otevřít projekt ze souboru…")
         case .saveFile: L("Save the project as a file…", "Uložit projekt jako soubor…")
         case .add: L("Add footage…", "Přidat záběry…")
+        case .photos: L("Add from Photos…", "Přidat z Fotek…")
         case .newFolder: L("New folder in Media", "Nová složka v Médiích")
         case .sortShots: L("Sort the footage into folders…", "Roztřídit záběry do složek…")
         case .export: L("Export…", "Export…")
@@ -186,6 +188,7 @@ enum Act: String, CaseIterable {
     var isPossible: Bool {
         switch self {
         case .new, .open: true
+        case .photos: Desk.shared.session?.isCovered != true && FromPhotos.shared.coming == nil
         case .openFile: Desk.shared.session?.isCovered != true && ProjectFiles.shared.work == nil
         case .saveFile: Desk.shared.session.map { !$0.isCovered } == true && ProjectFiles.shared.work == nil
         case .keys, .settings, .find: Desk.shared.session?.isCovered != true
@@ -236,6 +239,7 @@ enum Act: String, CaseIterable {
         case .new: if desk.session != nil { desk.goHome() }; desk.begin(.blank, []); return
         case .open: desk.chooseAny(); return
         case .openFile: ProjectFiles.shared.choose(); return
+        case .photos: FromPhotos.shared.open(); return
         case .saveFile: if let s = desk.session { ProjectFiles.shared.save([s.doc.project]) }; return
         case .keys: desk.settings = desk.settings == .keys ? nil : .keys; return
         case .find: desk.finder = desk.finder == nil ? Finder(s) : nil; return
@@ -577,7 +581,7 @@ enum Menus {
             plain(L("Hide others", "Skrýt ostatní"), #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), line(),
             plain(L("Quit Bombocut", "Ukončit Bombocut"), #selector(NSApplication.terminate), "q"),
         ])
-        menu(L("File", "Soubor"), [act(.new), act(.open), act(.openFile), line(), act(.add), act(.newFolder), act(.sortShots), line(), act(.export), act(.saveFile), Glance.item(), line(), act(.projects)])
+        menu(L("File", "Soubor"), [act(.new), act(.open), act(.openFile), line(), act(.add), act(.photos), act(.newFolder), act(.sortShots), line(), act(.export), act(.saveFile), Glance.item(), line(), act(.projects)])
         let parts = NSMenuItem(title: L("Video parts", "Části videa"), action: nil, keyEquivalent: ""), pm = NSMenu()
         for a in [Act.videoPart, .guessParts, .chapters] { pm.addItem(act(a)) }
         parts.submenu = pm

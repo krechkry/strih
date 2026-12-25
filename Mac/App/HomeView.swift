@@ -47,7 +47,10 @@ struct HomeView: View {
                         GridRow { ForEach(row) { StartCard(start: $0, width: card, art: art) { desk.choose(for: $0) } } }
                     }
                 }.fixedSize(horizontal: false, vertical: true)   // all in a row as high as the one with the longest words
-                Button(L("Choose files…", "Vybrat soubory…")) { desk.chooseAny() }.buttonStyle(Plain(big: true)).padding(.top, 24)
+                HStack(spacing: 10) {
+                    Button(L("Choose files…", "Vybrat soubory…")) { desk.chooseAny() }.buttonStyle(Plain(big: true))
+                    Button(L("From Photos…", "Z Fotek…")) { FromPhotos.shared.open() }.buttonStyle(Plain(big: true))
+                }.padding(.top, 24)
                 Spacer(minLength: 12)
                 HStack {
                     Text(L("Your files stay on this Mac and are never changed.", "Tvoje soubory zůstávají na tomhle Macu a nikdy se nepřepíšou."))

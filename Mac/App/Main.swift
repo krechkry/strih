@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 @testable import Bombocut
 
 @main
@@ -210,7 +211,8 @@ struct Root: View {
         .ignoresSafeArea()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(Ink.text)
-        .onDrop(of: [.fileURL], isTargeted: $over) { items in
+        .modifier(FromPhotosLayer())
+        .onDrop(of: [.fileURL, .movie, .image], isTargeted: $over) { items in
             Task { @MainActor in
                 let urls = await Dropped.urls(items)
                 if let s = desk.session { s.bring(urls) } else { desk.drop(urls) }
@@ -224,7 +226,12 @@ enum Dropped {
     static func urls(_ items: [NSItemProvider]) async -> [URL] {
         var out: [URL] = []
         for i in items {
-            if let u = await withCheckedContinuation({ (c: CheckedContinuation<URL?, Never>) in _ = i.loadObject(ofClass: URL.self) { u, _ in c.resume(returning: u) } }) { out.append(u) }
+            if i.canLoadObject(ofClass: URL.self) {
+                if let u = await withCheckedContinuation({ (c: CheckedContinuation<URL?, Never>) in _ = i.loadObject(ofClass: URL.self) { u, _ in c.resume(returning: u) } }) { out.append(u) }
+            } else if let t = [UTType.movie, .image].first(where: { i.hasItemConformingToTypeIdentifier($0.identifier) }) {
+                // (dragged out of an app that has no file for it, Photos for one)
+                if let u = await withCheckedContinuation({ (c: CheckedContinuation<URL?, Never>) in _ = i.loadFileRepresentation(forTypeIdentifier: t.identifier) { u, _ in c.resume(returning: u.flatMap { try? FromPhotos.keep($0) }) } }) { out.append(u) }
+            }
         }
         return out
     }

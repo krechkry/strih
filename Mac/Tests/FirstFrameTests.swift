@@ -113,6 +113,14 @@ final class FirstFrameTests: XCTestCase {
             for k in 0..<4 { XCTAssertLessThan((v[(k * n)..<((k + 1) * n)].max() ?? 1) - (v[(k * n)..<((k + 1) * n)].min() ?? 0), 0.006, "part \(k), hdr \(hdr): \(v)") }
             XCTAssertEqual(v[1], v[2 * n + 1], accuracy: 0.004)
         }
+        // ordinary footage of another size and an empty place between them change nothing on what comes after
+        let wide = try await Self.gray(.sdr, w: 360, h: 640)
+        p.clips = [Self.clip(a), Self.clip(wide), Self.clip(a, 0.4, 0.6), .gap(0.2), Self.clip(a, 0.6, 0.8)]
+        let w = try await middles(p, hdr: false)
+        for k in [0, 2, 4] { even(Array(w[(k * 6)..<((k + 1) * 6)]), "HDR part \(k) between others") }
+        p.clips = [Self.clip(wide), Self.clip(a), Self.clip(wide, 0.4, 0.6), .gap(0.2), Self.clip(wide, 0.6, 0.8)]
+        let x = try await middles(p, hdr: true)
+        for k in [0, 2, 4] { even(Array(x[(k * 6)..<((k + 1) * 6)]), "ordinary part \(k) in an HDR export") }
         // on a higher track, a whole clip and a layer
         var up = Self.clip(a, 0, 0.3)
         up.transform.scale = 1

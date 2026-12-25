@@ -55,6 +55,17 @@ final class ExportMoreTests: XCTestCase {
         let length = try await AVURLAsset(url: out.url).load(.duration).seconds
         XCTAssertEqual(length, p.duration, accuracy: 0.1, "it is as long as it was")
 
+        // the same on a higher track: said too, and its last picture stands there
+        var over = p.clips[1]
+        over.id = UUID()
+        var q = p
+        q.clips = [p.clips[0]]
+        q.overlays = [Overlay.of(over, at: 0, canvas: p.canvas.aspect)]
+        _ = await DamagedMedia.beforeExport(q)
+        XCTAssertTrue(Tongue.english { DamagedMedia.missing(in: q) }.contains { $0.contains("useknuty") })
+        let three = try await Delivery.export(ProjectDoc(q), .preview, anyway: true, to: to)
+        XCTAssertTrue(three.wrong.contains { $0.contains("useknuty") }, "\(three.wrong)")
+
         // a clip on a higher track that doesn't open
         p.clips = [p.clips[0]]
         var up = Clip(mediaFile: rubbish, sourceDuration: 4)

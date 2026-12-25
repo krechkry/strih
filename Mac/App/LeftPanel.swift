@@ -63,6 +63,7 @@ struct ShotsPanel: View {
                     Button { list.toggle() } label: { Image(systemName: list ? "square.grid.2x2" : "list.bullet") }.buttonStyle(Plain(bare: true))
                         .help(list ? L("Pictures", "Náhledy") : L("List", "Seznam")).accessibilityLabel(list ? L("Pictures", "Náhledy") : L("List", "Seznam"))
                 }
+                Button { FromPhotos.shared.open() } label: { Image(systemName: Act.photos.icon) }.buttonStyle(Plain(bare: true)).help(Act.photos.title).accessibilityLabel(Act.photos.title)
                 Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help(Act.add.hint()).padding(.leading, 4)
             }.padding(.horizontal, 12).padding(.bottom, 8)
             if !s.shots.isEmpty || !s.doc.shelf.folders.isEmpty || !s.looked.isEmpty { ShelfTools(s: s) }

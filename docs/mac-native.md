@@ -373,7 +373,9 @@ Krystof: "určitě chci mít možnost mít víc timelines v jednom projektu, pri
 
 ## Soubor s projektem, domů a nastavení (2026-12-25)
 
-- **Soubor .bbc** (`Mac/App/ProjectFiles.swift`) je stejný jako na iPhonu a Androidu: střih se všemi záběry, písmy a LUT. Uložit jde z menu Soubor i z karty projektu, otevřít z menu, tlačítkem nad projekty, puštěním do okna nebo dvojklikem ve Finderu. Propojený záběr se do souboru zabalí celý. Projekt, který už v appce je, se otevře jako kopie.
+- **Soubor .bbc** (`Mac/App/ProjectFiles.swift`) je stejný jako na iPhonu a Androidu: střih se všemi záběry, písmy a LUT. Uložit jde z menu Soubor i z karty projektu, otevřít z menu, tlačítkem nad projekty, puštěním do okna nebo dvojklikem ve Finderu. Propojený záběr se do souboru zabalí celý. Projekt, který už v appce je, se otevře jako kopie. Během exportu se nic neotevře (kreslení čte vždy jeden projekt). Co zrovna nejde přečíst, by v souboru chybělo, proto se appka před uložením zeptá. Záběr ze souboru nahradí i odkaz na odpojený disk, a když se soubor otevřít nepodaří, odkaz zůstane.
+- **Z Fotek** (`Mac/App/FromPhotos.swift`): výběr je systémový, appka dostane jen to, co člověk vybere, a nepotřebuje svolení ke knihovně. Kopíruje se originál, z iCloudu se nejdřív stáhne. Rovnou z Fotek jde táhnout jen na celé okno, do panelu a na timeline zatím ne.
+- **Kam s hotovým videem:** složka se zkouší před exportem. Když do ní na konci uložit nejde (disk zmizel nebo je plný), video skončí ve Filmech a karta to řekne.
 - Z lehkého souboru (jen pro stejné Apple ID) Mac videa z Fotek nevezme a řekne, ať se projekt pošle celý.
 - **Projekty** jde seřadit podle změny, stáří, jména nebo velikosti záběrů. Cmd a Shift s klikem vybírá víc projektů: uložit, duplikovat, smazat.
 - **Nastavení:** délka nového přechodu, fotky a textu, výška hlasu a křivka u nových klipů, Napsat nám a Soukromí. **Úložiště** ukáže, kolik co zabírá, a smaže to, co si appka umí udělat znovu (lehké kopie, vyrobené zvuky, náhledy, stažené modely). Záběry projektů tam smazat nejdou, mizí se svým projektem.

@@ -125,7 +125,8 @@ final class ExportJob {
                 for m in DamagedMedia.missing(in: v) where !out.contains(m) { out.append(m) }
             }
             (checking, work) = (false, nil)
-            guard !Task.isCancelled else { return }
+            // (the card was closed meanwhile)
+            guard !Task.isCancelled, s.export === self else { return }
             if out.isEmpty { make(s) } else { missing = out }
         }
     }
@@ -166,6 +167,11 @@ final class ExportJob {
         if !bad.isEmpty { Grants.shared.look(); throw EditError(Grants.words(bad)) }
         let track = all ? q.captions : s.captions
         if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } } else if !all, track?.disabled == true, let k = q.captionTracks.firstIndex(where: { $0 == track }) { q.captionTracks[k].disabled = nil }
+        // (known before an hour of work, not after it)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        guard FileManager.default.isWritableFile(atPath: folder.path) else {
+            throw EditError(L("Nothing can be saved in the folder \(folder.lastPathComponent). Pick another one.", "Do složky \(folder.lastPathComponent) se nedá ukládat. Vyber jinou."))
+        }
         let project = q, footage = all ? await Delivery.footage(of: q) : facts, set = settings(q, facts: footage)
         (note, left, done) = (nil, nil, from)
         let url: URL = try await Drawing.alone(.init(video: name), waits: { note = $0 }) {
@@ -182,14 +188,27 @@ final class ExportJob {
         if Task.isCancelled { try? FileManager.default.removeItem(at: url); return [] }
         for m in DamagedMedia.missing(in: project) { remark(L("Left out because the file is damaged: \(m).", "Chybí ve videu, soubor je poškozený: \(m).")) }
         if await SpeechCleanup.shared.leftOut(in: project) { remark(L("Some of the sound couldn't be cleaned or changed by its effects, it is in the video as it was recorded.", "Některý zvuk se nepodařilo vyčistit nebo upravit efekty, ve videu je tak, jak se nahrál.")) }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let out = Delivery.free(name, "mp4", in: folder)
-        try FileManager.default.moveItem(at: url, to: out)
+        var folder = folder, out = Delivery.free(name, "mp4", in: folder)
+        do { try await Self.move(url, out) } catch {
+            // the disk went away or is full: the finished video isn't lost
+            let home = Where.movies
+            guard folder != home, (try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)) != nil else { throw error }
+            remark(L("It couldn't be saved in \(folder.lastPathComponent), so it is in \(home.lastPathComponent).", "Do složky \(folder.lastPathComponent) se video uložit nedalo, je ve složce \(home.lastPathComponent)."))
+            (folder, out) = (home, Delivery.free(name, "mp4", in: home))
+            try await Self.move(url, out)
+            self.folder = home
+        }
         guard srt, let track, !track.cues.isEmpty else { return [out] }
         let text = range.map { r in CaptionExport.srt(track.cut(r), duration: r.length) } ?? CaptionExport.srt(track, duration: project.duration)
         let to = out.deletingPathExtension().appendingPathExtension("srt"), free = FileManager.default.fileExists(atPath: to.path) ? Delivery.free(name, "srt", in: folder) : to
         try Data(text.utf8).write(to: free, options: .atomic)
         return [out, free]
+    }
+    /// (to another disk it is a copy, the window goes on meanwhile)
+    private nonisolated static func move(_ a: URL, _ b: URL) async throws {
+        try await Task.detached(priority: .userInitiated) {
+            do { try FileManager.default.moveItem(at: a, to: b) } catch { try? FileManager.default.removeItem(at: b); throw error }
+        }.value
     }
     private func remark(_ s: String) { if !remarks.contains(s) { remarks.append(s) } }
     /// Never waits, not even for an encoder that hangs.
