@@ -19,8 +19,11 @@ struct StabMotion: Codable, Hashable {
     /// When a place in the picture is read out, after the middle of it: seconds for one picture height to the right
     /// and up. 0, 0: all at once (or it can't be told).
     var readout: [Double] = [0, 0]
+    /// When `readout` couldn't be told: the best guess of it, for straightening the wobble by hand. 0, 0: there is nothing
+    /// to straighten (a composed picture).
+    var guess: [Double]?
 
-    init(aspect: Double, t: [Double], moves m: [StabVec], sure: [Double], cuts: [Int], readout: [Double]) {
+    init(aspect: Double, t: [Double], moves m: [StabVec], sure: [Double], cuts: [Int], readout: [Double], guess: [Double]? = nil) {
         self.aspect = aspect
         times = t.withUnsafeBufferPointer { Data(buffer: $0) }.base64EncodedString()
         let f = m.flatMap { v in (0..<8).map { Float(v[$0]) } }
@@ -28,7 +31,21 @@ struct StabMotion: Codable, Hashable {
         self.sure = Data(sure.map { UInt8(min(max($0, 0), 1) * 255) }).base64EncodedString()
         self.cuts = cuts
         self.readout = readout
+        self.guess = guess
     }
+
+    /// The wobble was found, or straightened by hand already.
+    var wobbles: Bool { readout.contains { $0 != 0 } }
+
+    /// What straightening it by hand goes by (nil: nothing to straighten).
+    var byHand: [Double]? {
+        if wobbles { return readout }
+        let g = guess ?? Self.usualReadout(aspect)
+        return g.count == 2 && g.contains { $0 != 0 } ? g : nil
+    }
+
+    /// An ordinary camera: 8 ms along the shorter side of the picture, from its top (a phone held upright: from the right).
+    static func usualReadout(_ aspect: Double) -> [Double] { aspect >= 1 ? [0, -0.008] : [-0.008 / max(aspect, 0.1), 0] }
 
     // (the packed parts are long: their ends tell two analyses apart well enough for a hash)
     func hash(into h: inout Hasher) {
@@ -79,8 +96,9 @@ struct SteadySettings: Hashable {
     var way = StabWay.auto
     /// 0...1: how much of the shake goes (1 all of it).
     var power = 1.0
-    /// 0...1: how slowly the camera may change its mind.
-    var calm = 0.5
+    /// 0...1: how slowly the camera may change its mind. (0.15 since 25 December 2026, Krystof on his own handheld shots:
+    /// 0.5 was far too much. What is saved in a project stays.)
+    var calm = 0.15
     /// The most it may zoom in.
     var maxZoom = 0.25
     /// The zoom changes through the clip (only as much as each part needs) instead of one for all of it.

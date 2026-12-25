@@ -76,7 +76,9 @@ final class Blind {
     }
 
     /// Shake and sudden changes like `Scorer`, and how differently the places move (wobble inside the picture).
-    func score(_ dt: Double) -> (shake: Double, jerk: Double, wobble: Double) {
+    /// `quiver`: the sudden part of that wobble alone (what looks like jelly; things at different distances pass each
+    /// other slowly and don't count here).
+    func score(_ dt: Double) -> (shake: Double, jerk: Double, wobble: Double, quiver: Double) {
         let n = path[0].count
         // the middle one of the places: people walking through some of them don't count
         var hi: [Double] = [], je: [Double] = [], wo: [Double] = []
@@ -89,7 +91,10 @@ final class Blind {
         }
         let mid = (0..<n).map { i in SIMD2(Self.median(quick.map { $0[i].x }), Self.median(quick.map { $0[i].y })) }
         for q in quick { wo.append((0..<n).reduce(0) { let d = q[$1] - mid[$1]; return $0 + d.x * d.x + d.y * d.y } / Double(n)) }
-        return (Self.median(hi).squareRoot() * 1080, Self.median(je).squareRoot() * 1080, Self.median(wo).squareRoot() * 1080)
+        let jump = path.map { p in (0..<n).map { $0 < 2 ? .zero : p[$0] - p[$0 - 1] * 2 + p[$0 - 2] } }
+        let jumps = (0..<n).map { i in SIMD2(Self.median(jump.map { $0[i].x }), Self.median(jump.map { $0[i].y })) }
+        let qu = jump.map { q in (0..<n).reduce(0.0) { let d = q[$1] - jumps[$1]; return $0 + d.x * d.x + d.y * d.y } / Double(n) }
+        return (Self.median(hi).squareRoot() * 1080, Self.median(je).squareRoot() * 1080, Self.median(wo).squareRoot() * 1080, Self.median(qu).squareRoot() * 1080)
     }
 }
 
@@ -115,6 +120,6 @@ func blind(_ c: Clip, _ list: [Result]) {
     print(c.url.deletingPathExtension().lastPathComponent + "  zmereno znovu z hotoveho obrazu (px z 1080)")
     for b in all {
         let s = b.score(dt)
-        print("   " + b.result.name.padding(toLength: 26, withPad: " ", startingAt: 0) + String(format: " otres %6.2f  trhnuti %6.2f  vlneni uvnitr %6.2f  zoom %4.1f %%", s.shake, s.jerk, s.wobble, ((b.result.zoom.max() ?? 1) - 1) * 100))
+        print("   " + b.result.name.padding(toLength: 26, withPad: " ", startingAt: 0) + String(format: " otres %6.2f  trhnuti %6.2f  vlneni uvnitr %6.2f  rychle %6.2f  zoom %4.1f %%", s.shake, s.jerk, s.wobble, s.quiver, ((b.result.zoom.max() ?? 1) - 1) * 100))
     }
 }

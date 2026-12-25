@@ -9,6 +9,10 @@ import Foundation
 //
 // One move with perspective is fitted to the points. Things moving in the shot disagree with it and are left out, and
 // a point that kept disagreeing before counts for less from then on.
+//
+// When the camera travels (walking), near and far things move differently and no one move fits them all. The strict fit
+// then holds on to one plane (the road) and what stands out of it (trees) swims against it. So each frame is also fitted
+// to the whole picture alike, and for each shot the one that leaves the picture calmer all over is taken.
 
 /// A gray picture as floats (row 0 on top), with its half, quarter and eighth sizes.
 final class GrayPyramid {
@@ -78,7 +82,18 @@ final class SteadyTracker {
         var move: Mat3       // how the picture moved since the frame before
         var sure: Double     // 0...1
         var cut: Bool        // another shot starts here
+        var whole: Mat3? = nil       // the move that fits the whole picture alike (nil: not worked out)
+        var left: [Left] = []        // what each move leaves in each part of the picture
     }
+
+    /// How far the things in one part of the picture went on their own, on average (picture heights), by the strict move
+    /// and by the one for the whole picture.
+    struct Left {
+        var strict = SIMD2<Double>.zero, whole = SIMD2<Double>.zero
+        var count = 0
+    }
+    /// Parts of the picture along its longer and its shorter side.
+    static let parts = (long: 6, short: 4)
 
     /// Window of a point: 16 x 16 pixels.
     private static let side = 16
@@ -90,7 +105,9 @@ final class SteadyTracker {
         var hxx: Float, hxy: Float, hyy: Float   // inverse of the window's gradients
         var spread: Float                    // contrast of the window
         var nx: Float, ny: Float             // where it is on the last frame
+        var bx: Float, by: Float             // and on the one before
         var seen: Bool                       // found on the last frame
+        var before: Bool                     // and on the one before
         var good: Bool                       // and agreed with the camera
     }
 
@@ -163,25 +180,31 @@ final class SteadyTracker {
             return Step(move: m, sure: 0, cut: false)
         }
 
-        // 2. exactly, against the key
-        let guess = rough.move.times(fromKey)
-        let found = findKeyPoints(cur, guess)
-        let fit = fitMove(found, guess)
+        // 2. exactly: each point found by how it looks on the key, the move from where they were a frame ago. (One move
+        // from the key to here only fits what lies in one plane once the camera has travelled: walking down a road it
+        // held on to the road, took the trees for things that move, and they swam.)
+        let found = findKeyPoints(cur, rough.move, rough.move.times(fromKey))
+        let fit = fitMove(found, rough.move)
         var move = rough.move
         var sure = rough.sure * 0.6
         var renew = true
         if let f = fit, f.count >= 14 {
-            move = f.move.times(fromKey.inverse)
+            move = f.move
             sure = min(1, Double(f.count) / 60) * min(1, 0.35 + f.share)
-            fromKey = f.move
+            fromKey = f.move.times(fromKey).normalized
             // the key wears out: too few of its points left, or they no longer move as one (the camera went elsewhere)
             if fresh { started = f.count; fresh = false }
             renew = f.count < min(40, started * 6 / 10) || Double(f.count) < 0.45 * Double(started) || f.off > 1.1 / Double(h)
         }
+        var step = Step(move: move, sure: sure, cut: false)
+        if fit != nil, let whole = fitWhole(found, move) {
+            step.whole = whole
+            step.left = left(found, move, whole)
+        }
         if renew { newKey(cur, carrying: fit != nil) }
         speed = move
         trusted = true
-        return Step(move: move, sure: sure, cut: false)
+        return step
     }
 
     // MARK: The key
@@ -243,7 +266,7 @@ final class SteadyTracker {
         points.removeAll(keepingCapacity: true)
         for c in best where c.s > floor && points.count < most {
             var p = Point(x: Float(c.x), y: Float(c.y), weight: 0.6, hxx: 0, hxy: 0, hyy: 0, spread: 1,
-                          nx: Float(c.x), ny: Float(c.y), seen: true, good: true)
+                          nx: Float(c.x), ny: Float(c.y), bx: Float(c.x), by: Float(c.y), seen: true, before: false, good: true)
             if !bad.isEmpty {
                 var near: Float = 0, sum: Float = 0
                 for (q, k) in bad {
@@ -507,21 +530,26 @@ final class SteadyTracker {
 
     // MARK: Against the key
 
-    /// Every point of the key looked up in the frame around where `guess` puts it, against its look on the key.
-    private func findKeyPoints(_ g: GrayPyramid, _ guess: Mat3) -> [Pair] {
+    /// Every point of the key looked up in the frame, against its look on the key: around where `step` takes it from the
+    /// last frame, or where `guess` puts it from the key when it wasn't seen there. Where they went since the last frame.
+    private func findKeyPoints(_ g: GrayPyramid, _ step: Mat3, _ guess: Mat3) -> [Pair] {
         let img = g.levels[0]
         let n = points.count
         points.withUnsafeMutableBufferPointer { ps in
             let pts = UncheckedBox(ps)
             Self.spread(n) { i in
                 var p = pts.value[i]
+                p.before = p.seen
                 p.seen = false
+                p.bx = p.nx
+                p.by = p.ny
                 defer { pts.value[i] = p }
                 let u = unit(p.x, p.y)
-                let at = pixel(guess.apply(u.x, u.y))
+                let put = pixel(guess.apply(u.x, u.y))
                 // how the window is turned and stretched by now
-                let hx = pixel({ let v = unit(p.x + 1, p.y); return guess.apply(v.x, v.y) }()) - at
-                let hy = pixel({ let v = unit(p.x, p.y + 1); return guess.apply(v.x, v.y) }()) - at
+                let hx = pixel({ let v = unit(p.x + 1, p.y); return guess.apply(v.x, v.y) }()) - put
+                let hy = pixel({ let v = unit(p.x, p.y + 1); return guess.apply(v.x, v.y) }()) - put
+                let at = p.before ? pixel({ let v = unit(p.bx, p.by); return step.apply(v.x, v.y) }()) : put
                 let half = Float(Self.side / 2)
                 guard at.x > half + 2, at.y > half + 2, at.x < Float(w) - half - 3, at.y < Float(h) - half - 3 else { return }
                 let look = looks + i * Self.area * 3, gx = look + Self.area, gy = gx + Self.area
@@ -566,8 +594,8 @@ final class SteadyTracker {
         }
         var out: [Pair] = []
         out.reserveCapacity(n)
-        for i in 0..<n where points[i].seen {
-            out.append(Pair(a: unit(points[i].x, points[i].y), b: unit(points[i].nx, points[i].ny),
+        for i in 0..<n where points[i].seen && points[i].before {
+            out.append(Pair(a: unit(points[i].bx, points[i].by), b: unit(points[i].nx, points[i].ny),
                             w: Double(points[i].weight), id: i))
         }
         return out
@@ -664,6 +692,62 @@ final class SteadyTracker {
     }
 
     /// Eight equations (upper half given), by Cholesky.
+    /// Which part of the picture a place is in.
+    private func part(_ x: Double, _ y: Double) -> Int {
+        let nx = w >= h ? Self.parts.long : Self.parts.short, ny = w >= h ? Self.parts.short : Self.parts.long
+        let cx = min(nx - 1, max(0, Int((x / basis.aspect + 0.5) * Double(nx)))), cy = min(ny - 1, max(0, Int((y + 0.5) * Double(ny))))
+        return cy * nx + cx
+    }
+
+    /// The move with perspective that fits the whole picture alike: every part of it has the same say, however many points
+    /// it has, and a point is left out only when it is far off. Nil when there is nothing to hold on to in half of them.
+    private func fitWhole(_ p: [Pair], _ guess: Mat3) -> Mat3? {
+        var many = [Double](repeating: 0, count: Self.parts.long * Self.parts.short)
+        let at = p.map { part($0.a.x, $0.a.y) }
+        for k in at { many[k] += 1 }
+        guard many.count(where: { $0 >= 3 }) * 2 >= many.count else { return nil }
+        let scale = 3 / Double(h)
+        var m = guess
+        for _ in 0..<6 {
+            var A = [Double](repeating: 0, count: 64), b = [Double](repeating: 0, count: 8)
+            for (k, q) in p.enumerated() {
+                let o = m.apply(q.a.x, q.a.y)
+                let rx = q.b.x - o.x, ry = q.b.y - o.y
+                let u = (rx * rx + ry * ry) / (scale * scale)
+                let wt = 1 / ((1 + u) * (1 + u)) / max(many[at[k]], 4)
+                var fx = StabVec(), fy = StabVec()
+                for j in 0..<8 { let f = basis.field(j, o.x, o.y); fx[j] = f.x; fy[j] = f.y }
+                for i in 0..<8 {
+                    b[i] += wt * (fx[i] * rx + fy[i] * ry)
+                    for j in i..<8 { A[i * 8 + j] += wt * (fx[i] * fx[j] + fy[i] * fy[j]) }
+                }
+            }
+            for i in 0..<8 { A[i * 9] += 1e-4 }
+            guard let x = Self.solve8(&A, &b) else { return nil }
+            let step = StabVec(x)
+            m = basis.move(step).times(m).normalized
+            if step.size < 2e-6 { break }
+        }
+        return m
+    }
+
+    /// What two moves leave in each part of the picture.
+    private func left(_ p: [Pair], _ strict: Mat3, _ whole: Mat3) -> [Left] {
+        var out = [Left](repeating: Left(), count: Self.parts.long * Self.parts.short)
+        for q in p {
+            let k = part(q.a.x, q.a.y)
+            let s = strict.apply(q.a.x, q.a.y), a = whole.apply(q.a.x, q.a.y)
+            out[k].strict += SIMD2(q.b.x - s.x, q.b.y - s.y)
+            out[k].whole += SIMD2(q.b.x - a.x, q.b.y - a.y)
+            out[k].count += 1
+        }
+        for k in out.indices where out[k].count > 0 {
+            out[k].strict /= Double(out[k].count)
+            out[k].whole /= Double(out[k].count)
+        }
+        return out
+    }
+
     static func solve8(_ A: inout [Double], _ b: inout [Double]) -> [Double]? {
         for i in 0..<8 {
             for j in i..<8 {
@@ -731,6 +815,8 @@ final class SteadyMeasure {
     private var moves: [StabVec] = []
     private var sure: [Double] = []
     private var cuts: [Int] = []
+    private var whole: [StabVec?] = []
+    private var left: [[SteadyTracker.Left]] = []
     private let basis: StabBasis
     let aspect: Double
 
@@ -745,6 +831,8 @@ final class SteadyMeasure {
         if s.cut && !t.isEmpty { cuts.append(t.count) }
         t.append(time)
         moves.append(basis.strengths(ofMove: s.move))
+        whole.append(s.whole.map { basis.strengths(ofMove: $0) })
+        left.append(s.left)
         sure.append(s.sure)
     }
 
@@ -753,9 +841,47 @@ final class SteadyMeasure {
     /// `lines`: whether the frames come straight from a camera (a composed picture has no single readout).
     func finish(lines: Bool = true) -> StabMotion {
         var m = moves
+        let marks = [0] + cuts + [m.count]
+        for (a, b) in zip(marks, marks.dropFirst()) where a < b {
+            // (clearly calmer only: where people walk through, the whole picture leans with them a little)
+            guard let w = swing(a..<b, \.whole), let s = swing(a..<b, \.strict), w < s * 0.86 else { continue }
+            for i in a..<b { if let q = whole[i] { m[i] = q } }
+        }
         Self.fill(&m, sure, cuts)
-        let r = lines ? Self.readout(m, sure: sure, t: t, cuts: cuts, basis: basis) : (x: 0, y: 0)
-        return StabMotion(aspect: aspect, t: t, moves: m, sure: sure, cuts: cuts, readout: [r.x, r.y])
+        guard lines else { return StabMotion(aspect: aspect, t: t, moves: m, sure: sure, cuts: cuts, readout: [0, 0], guess: [0, 0]) }
+        let r = Self.lines(m, sure: sure, t: t, cuts: cuts, basis: basis)
+        return StabMotion(aspect: aspect, t: t, moves: m, sure: sure, cuts: cuts, readout: r.found ?? [0, 0], guess: r.found == nil ? r.guess : nil)
+    }
+
+    /// How much the parts of the picture would still swing to and fro in this shot once the camera is held still with one
+    /// of the two moves: the quick part of the way each of them goes on its own, the middle of the picture and its edges
+    /// alike. Something that really moves (people) swings with both, so past a few pixels more of it says little.
+    private func swing(_ shot: Range<Int>, _ way: KeyPath<SteadyTracker.Left, SIMD2<Double>>) -> Double? {
+        let n = shot.count, o = shot.lowerBound
+        guard n > 12 else { return nil }
+        let dt = max((t[shot.upperBound - 1] - t[o]) / Double(n - 1), 1e-3), reach = max(2, Int((0.3 / dt).rounded()))
+        let far = 4.0 / 1080
+        var sum = 0.0, all = 0.0
+        for k in 0..<(SteadyTracker.parts.long * SteadyTracker.parts.short) {
+            // the way it goes, and the sums of it for the average around each frame
+            var at = SIMD2<Double>.zero, path = [SIMD2<Double>](), sums = [SIMD2<Double>.zero], seen = 0
+            for i in shot {
+                if left[i].count > k, left[i][k].count > 0 { at += left[i][k][keyPath: way]; seen += 1 }
+                path.append(at)
+                sums.append(sums[sums.count - 1] + at)
+            }
+            guard seen * 3 > n else { continue }
+            var e = 0.0
+            for i in 0..<n {
+                let a = max(0, i - reach), b = min(n, i + reach + 1), q = min(i - a, b - 1 - i)
+                let d = path[i] - (sums[i + q + 1] - sums[i - q]) / Double(2 * q + 1)
+                e += d.x * d.x + d.y * d.y
+            }
+            let r = (e / Double(n)).squareRoot(), share = Double(seen) / Double(n)
+            sum += share * r / (1 + r / far)
+            all += share
+        }
+        return all > 0 ? sum / all : nil
     }
 
     /// Frames nothing could be measured on: between their neighbours.
@@ -781,12 +907,44 @@ final class SteadyMeasure {
 
     /// How long the camera takes to read its picture out, from how the picture leans when it speeds up: a line read
     /// later has moved further, so the skew follows the change of speed. Fitted over the whole clip, sudden outliers
-    /// counting less. 0, 0 when the clip doesn't tell (hardly any shake, or it doesn't fit).
+    /// counting less.
+    ///
+    /// `found`: nil when the clip doesn't tell (hardly any shake). `guess`: the best there is then, for switching it on by
+    /// hand.
+    ///
+    /// The picture leans in two ways and each of them alone gives the answer: that both say the same is the proof. How far
+    /// it stands above the noise says less, walking the noise is big and a right answer was thrown away (first build of
+    /// 1.6). In made-up shots without any wobble this rule finds one in less than 1 of 100, a looser one in 3 of 100.
+    static func lines(_ m: [StabVec], sure: [Double], t: [Double], cuts: [Int], basis: StabBasis) -> (found: [Double]?, guess: [Double]) {
+        let usual = StabMotion.usualReadout(basis.aspect), rows = leaning(m, sure: sure, t: t, cuts: cuts, basis: basis)
+        guard rows.count > 40, let all = fitLines(rows) else { return (nil, usual) }
+        // one way only: lines are read along one side of the picture
+        let across = all.sureX > all.sureY
+        let one = fitLines(rows.indices.filter { $0 % 2 == 0 }.map { rows[$0] }), two = fitLines(rows.indices.filter { $0 % 2 == 1 }.map { rows[$0] })
+        if let one, let two {
+            let r = across ? all.x : all.y, a = across ? one.x : one.y, b = across ? two.x : two.y
+            let proof = min(across ? one.sureX : one.sureY, across ? two.sureX : two.sureY)
+            let same = a * b > 0 && max(abs(a), abs(b)) < 2 * min(abs(a), abs(b))
+            if max(all.sureX, all.sureY) > 4, proof > 2.5, same, abs(r) < 0.06 { return (across ? [r, 0] : [0, r], usual) }
+        }
+        // sensors are read along their shorter side
+        let short = basis.aspect >= 1 ? (r: all.y, sure: all.sureY) : (r: all.x, sure: all.sureX)
+        guard short.sure > 1.5, abs(short.r) > 0.002, abs(short.r) < 0.03 else { return (nil, usual) }
+        return (nil, basis.aspect >= 1 ? [0, short.r] : [short.r, 0])
+    }
+
+    /// The found readout alone, 0, 0 when there is none.
     static func readout(_ m: [StabVec], sure: [Double], t: [Double], cuts: [Int], basis: StabBasis) -> (x: Double, y: Double) {
+        let r = lines(m, sure: sure, t: t, cuts: cuts, basis: basis).found
+        return (r?[0] ?? 0, r?[1] ?? 0)
+    }
+
+    /// How the picture leans with the change of speed, two rows for each frame (one for each way of leaning).
+    private static func leaning(_ m: [StabVec], sure: [Double], t: [Double], cuts: [Int], basis: StabBasis) -> [Leaning] {
         let n = m.count
-        guard n > 20 else { return (0, 0) }
+        guard n > 20 else { return [] }
         // skew (s1, s2 raw) = (vx rx - vy ry, vx ry + vy rx) / 2, by the change of speed
-        var rows: [(ax: Double, ay: Double, s: Double)] = []
+        var rows: [Leaning] = []
         let marks = [0] + cuts + [n]
         let shots = zip(marks, marks.dropFirst()).compactMap { $0 < $1 ? $0..<$1 : nil }
         let speed = StabMotion.speeds(m, t: t, shots: shots).speed
@@ -809,11 +967,20 @@ final class SteadyMeasure {
             for i in (shot.lowerBound + 4)..<(shot.upperBound - 3) {
                 guard let vx = calm(i, { speed[$0][0] - speed[$0 - 1][0] }), let vy = calm(i, { speed[$0][1] - speed[$0 - 1][1] }),
                       let s1 = calm(i, { m[$0][4] / basis.nSkew }), let s2 = calm(i, { m[$0][5] / basis.nSkew }) else { continue }
-                rows.append((vx / 2, -vy / 2, s1))
-                rows.append((vy / 2, vx / 2, s2))
+                rows.append(Leaning(ax: vx / 2, ay: -vy / 2, s: s1))
+                rows.append(Leaning(ax: vy / 2, ay: vx / 2, s: s2))
             }
         }
-        guard rows.count > 40 else { return (0, 0) }
+        return rows
+    }
+
+    private struct Leaning {
+        let ax: Double, ay: Double, s: Double
+    }
+
+    /// The readout that explains the leaning best, and how far each of its two parts stands above the noise.
+    private static func fitLines(_ rows: [Leaning]) -> (x: Double, y: Double, sureX: Double, sureY: Double)? {
+        guard rows.count > 20 else { return nil }
         var rx = 0.0, ry = 0.0
         var scale = Double.infinity
         for _ in 0..<12 {
@@ -825,13 +992,12 @@ final class SteadyMeasure {
                 bx += w * r.ax * r.s; by += w * r.ay * r.s
             }
             let det = xx * yy - xy * xy
-            guard det > 1e-18 else { return (0, 0) }
+            guard det > 1e-18 else { return nil }
             rx = (yy * bx - xy * by) / det
             ry = (xx * by - xy * bx) / det
             let off = rows.map { abs($0.s - $0.ax * rx - $0.ay * ry) }.sorted()
             scale = max(off[off.count / 2] * 2, 1e-7)
         }
-        // it has to stand well clear of the noise
         var xx = 0.0, yy = 0.0, off = 0.0, all = 0.0
         for r in rows {
             let e = r.s - r.ax * rx - r.ay * ry
@@ -842,11 +1008,6 @@ final class SteadyMeasure {
             all += w
         }
         let noise = (off / max(all, 1)).squareRoot()
-        let sureX = abs(rx) * xx.squareRoot() / max(noise, 1e-12), sureY = abs(ry) * yy.squareRoot() / max(noise, 1e-12)
-        guard max(sureX, sureY) > 6 else { return (0, 0) }
-        // one way only: lines are read along one side of the picture
-        if abs(ry) >= abs(rx) { rx = 0 } else { ry = 0 }
-        guard max(abs(rx), abs(ry)) < 0.06 else { return (0, 0) }
-        return (rx, ry)
+        return (rx, ry, abs(rx) * xx.squareRoot() / max(noise, 1e-12), abs(ry) * yy.squareRoot() / max(noise, 1e-12))
     }
 }

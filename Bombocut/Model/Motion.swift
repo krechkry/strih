@@ -250,13 +250,18 @@ struct Tracking: Codable, Hashable {
     /// Retain size: source time of the frame whose subject size is kept through the clip (zooming in as it gets
     /// smaller and out as it gets bigger, borders may show); nil when off.
     var retain: Double?
+    /// Stabilize > On subject since 25 December 2026: the subject really stands still. Its shake is followed frame by frame
+    /// (`smooth` 0) and the zoom that hides the edges goes around it. nil: as before, which followed only its slow moves
+    /// and zoomed around the middle of the picture, so it went on shaking.
+    var hold: Bool?
 
     /// Smoothed subject centers, ready for the compositor.
     func curve() -> TrackCurve? {
         guard mode != .off, samples.count > 1 else { return nil }
         let n = samples.count
         let dt = max((samples[n - 1].t - samples[0].t) / Double(n - 1), 1.0 / 120)
-        let radius = min(n - 1, Int(((0.05 + smooth * 0.7) / dt).rounded()))
+        let glued = hold == true
+        let radius = min(n - 1, Int((((glued ? 0 : 0.05) + smooth * 0.7) / dt).rounded()))
         var xs = [Double](repeating: 0, count: n), ys = [Double](repeating: 0, count: n)
         var sizes = [Double](repeating: 0, count: retain == nil ? 0 : n)
         for i in 0..<n {
@@ -273,8 +278,17 @@ struct Tracking: Codable, Hashable {
             // the box's size (smoothed in log, so the zoom eases as evenly in as out)
             if retain != nil { sizes[i] = exp(ss / c / 2) }
         }
+        if glued && radius == 0 {
+            // only what trembles from one frame to the next (the tracker's own), not the hand
+            for i in 0..<n {
+                let a = samples[max(i - 1, 0)], b = samples[i], c = samples[min(i + 1, n - 1)]
+                xs[i] = (a.x + 2 * b.x + c.x) / 4
+                ys[i] = (a.y + 2 * b.y + c.y) / 4
+            }
+        }
         var curve = TrackCurve(t: samples.map(\.t), x: xs, y: ys, mode: mode, anchor: anchor ?? samples[0].t,
                                noBorders: noBorders ?? false)
+        curve.hold = glued
         if let r = retain {
             curve.size = sizes
             curve.retain = true
@@ -310,12 +324,19 @@ struct TrackCurve: Hashable {
     var span: (x: Double, y: Double) { (spanX, spanY) }
     private(set) var spanX = 0.0
     private(set) var spanY = 0.0
+    /// The subject stands still (`Tracking.hold`); between which places of the footage it goes.
+    var hold = false
+    private(set) var low = SIMD2<Double>(0.5, 0.5), high = SIMD2<Double>(0.5, 0.5)
 
     func withSpan() -> TrackCurve {
         var c = self
         let ref = mode == .center ? (x: 0.5, y: 0.5) : start
         c.spanX = x.map { abs($0 - ref.x) }.max() ?? 0
         c.spanY = y.map { abs($0 - ref.y) }.max() ?? 0
+        if hold, let x0 = x.min(), let x1 = x.max(), let y0 = y.min(), let y1 = y.max() {
+            c.low = SIMD2(x0, y0)
+            c.high = SIMD2(x1, y1)
+        }
         return c
     }
 
@@ -354,14 +375,15 @@ struct TrackCurve: Hashable {
             let now = sizeAt(s)
             grow = now > 0 ? min(max(refSize / now, 0.25), 4) : 1
         }
-        return (at(s), start, mode, noBorders && !retain, span, grow)
+        return (at(s), start, mode, noBorders && !retain, span, grow, hold ? (low, high) : nil)
     }
 }
 
 /// Following a tracked subject at one moment: where it is now and where it is held, how (mode), whether the
-/// picture must cover the canvas (fill), how far it wanders (span), and the zoom that keeps its size (grow, 0 = off).
+/// picture must cover the canvas (fill), how far it wanders (span), the zoom that keeps its size (grow, 0 = off), and
+/// between which places it goes when it has to stand still (hold).
 typealias Follow = (now: (x: Double, y: Double), start: (x: Double, y: Double), mode: FollowMode, fill: Bool,
-                    span: (x: Double, y: Double), grow: Double)
+                    span: (x: Double, y: Double), grow: Double, hold: (low: SIMD2<Double>, high: SIMD2<Double>)?)
 
 /// Cut the subject out of the frame (Apple Vision, on the phone) to treat the background separately.
 struct SubjectMask: Codable, Hashable {

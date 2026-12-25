@@ -832,7 +832,8 @@ struct PreviewArea: View {
             } else if model.pickPhase == .select {
                 // what to do, right on the picture (the panel below only has the buttons)
                 // just the words (no button look: there is nothing to tap here, the picture itself is the target)
-                Label(loc(model.pinPickOverlay != nil ? "Select a spot" : "Select subject"), systemImage: "viewfinder")
+                Label(loc(model.stabilizeOnSubject ? "Tap what should stay in place" : model.pinPickOverlay != nil ? "Select a spot" : "Select subject"),
+                      systemImage: "viewfinder")
                     .font(.title3.weight(.bold)).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.6), radius: 6, y: 1)
                     .allowsHitTesting(false)

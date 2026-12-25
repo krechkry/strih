@@ -121,7 +121,7 @@ var sets: [(String, SteadySettings)] = {
     s.way = .shift; out.append(("jen posun", s))
     s.way = .tripod; out.append(("stativ", s))
     s = SteadySettings(); s.movingZoom = true; out.append(("plynuly zoom", s))
-    for c in [0.2, 0.4, 0.8, 1.0] { s = SteadySettings(); s.way = .perspective; s.calm = c; out.append(("hladkost \(c)", s)) }
+    for c in [0.15, 0.3, 0.5, 0.8, 1.0] { s = SteadySettings(); s.way = .perspective; s.calm = c; out.append(("hladkost \(c)", s)) }
     return out
 }()
 
