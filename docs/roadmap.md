@@ -598,9 +598,9 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Krystof: vyzkoušet na iPhonu, až bude build 1.6. Odstranit ticho má křížek a zavře se bez střihu. Titulky mají křížek, po vytvoření se změní na fajfku, Vytvořit znovu ho vrátí. Stabilizace a Tracking stejně. Úpravy, Rychlost, Hlasitost a Oříznout mají fajfku. GIFy, Knihovna zvuků, Písma, Barva, Nastavení a Úložiště: tlačítko vypadá stejně jako v panelech. Čitelnost nad světlým a pohyblivým videem. Trefí se na něj palcem
   - [ ] Android převzít: [android.md](android.md), "Převzít z iOS 1.6: křížky a fajfky"
 - [ ] Tracking ukazuje, co dělá, a sám si vybírá objekt nebo body (Krystof 2026-12-25, vzhled A). Jak to funguje a čísla: [tracking.md](tracking.md)
-  - [x] Tracker, kreslení bodů a stop, panel, texty, testy (iOS 1.6 06, 2026-12-25). Sloučit do `v1.6` až po prvním buildu 1.6 na TestFlightu. Návrhy a obrázky z appky: `assets/nahledy/tracking-2026-12/` (mimo git)
+  - [x] Tracker, kreslení bodů a stop, panel, texty, testy (iOS 1.6 06, 2026-12-25). Ve `v1.6`, v TestFlightu zatím není. Návrhy a obrázky z appky: `assets/nahledy/tracking-2026-12/` (mimo git)
   - [ ] Krystof: vyzkoušet na iPhonu, hlavně rychlost, obličej s otočením do profilu a zakrytí (simulátor obličeje nepozná)
-  - [ ] Změřit rychlost na iPhonu (na Macu 9 až 15 ms na snímek)
+  - [ ] Změřit rychlost na iPhonu (na Macu 18 s na minutu videa, dřív 6 s klip a 10 s vrstva)
   - [ ] Mac 2.0 a Android: co převzít je v tracking.md, nestavět, dokud o to Krystof nepožádá
 - [x] Skupina z jakýchkoliv dvou médií, iPhone i Android (iOS 1.6 05, 2026-12-24)
   - [ ] Krystof: na iPhonu v projektu s jedním klipem a textem ťuknout na Seskupit, vybrat oba. Totéž se dvěma GIFy a s klipem a textem, který leží jinde (přidají se klipy mezi nimi)

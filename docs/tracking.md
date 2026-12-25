@@ -47,7 +47,7 @@ Skuteční lidé (střed proti detektoru lidí): zezadu u stroje 2,6 / 0,6 / 2,6
 **Kde to není lepší než dřív:**
 - Vrstva přilepená na celou postavu, která skoro stojí: 2,6 místo 0,6, a vrstva se s postavou netočí. Zato drží, když se postava hne. Kdo chce přesně, vybere místo na oblečení (to jede podle bodů).
 - Hladká koule v zákrytu se neztratí méně než dřív.
-- Rychlost na Macu: 9 až 15 ms na snímek, dřív 3 (klip) a 5 (vrstva), při hledání víc. **Na iPhonu neměřeno.**
+- Rychlost, Mac Studio, celý klip i se čtením (4K z iPhonu, obličej, 49 s): na minutu videa 18 s, dřív 6 s klip a 10 s vrstva, tedy 3x a 1,8x pomaleji. Samotný výpočet je 9 až 15 ms na snímek, dřív 3 a 5. Na delších klipech (191 a 251 s) 14 a 15 s na minutu, tam ale tracker objekt většinu času hledal. **Na iPhonu neměřeno.**
 
 Nezkoušeno: skutečné auto, skutečný zákryt mimo obličej, profil na iPhonu. Simulátor nemá detektor obličejů ani masku popředí, tam jde vždycky "Místo v obraze".
 

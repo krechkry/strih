@@ -10,6 +10,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Ztracený objekt se napřed hledá 45 snímků,** teprve pak appka chce opravu. Snímky pod zakrytím se doplní rovně.
 - **Formát projektu se nemění** a nic se nepřepočítává. Body a nejistá místa si appka pamatuje jen do vypnutí.
 - Bez nového modelu, vše jsou nástroje Applu v telefonu a vlastní výpočet.
+- **Štítek NOVÉ tracking nemá:** podle pravidla patří jen novinkám, ne změně něčeho, co už bylo.
 
 ## 2026-12-25: 1.5.2 a opravy z Macu ve `v1.6` (iOS 1.6 01)
 - Celá `v1.5` (1.5.2, jak šla k Applu, opravy 40 až 48) je sloučená do `v1.6`. V každém konfliktu zůstaly opravy obou stran.

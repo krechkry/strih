@@ -1,6 +1,11 @@
 # Co testovat
 
-1.6 (beta, první build). Je v něm celá 1.5.2 a k tomu novinky níž. English below.
+1.6 (beta). Proti prvnímu buildu je nový tracking. Je v ní celá 1.5.2 a novinky níž. English below.
+
+TRACKING (NOVÉ V TOMHLE BUILDU)
+- Klip > Tracking, orámuj obličej: má psát Objekt: obličej a ukázat body, kterých se drží. Pak věc, celá postava, hladká zeď.
+- Ruka přes obličej, profil, tma: najde ho zase? Kolik vteřin trvá minuta videa?
+- V panelu ťukni na šrafované místo. Text na logu, Cenzura oblasti. Staré trackingy jsou stejné.
 
 NEJDŘÍV
 - Otevři starší projekty: vypadají, zní a trvají stejně jako v 1.5.2, i export.
@@ -30,11 +35,6 @@ TIMELINE ZAČÍNÁ A KONČÍ ČÍMKOLIV
 - Rychle přitáhni text na začátek: nic se nesmí posunout.
 - Exportuj video, které začíná titulem a končí GIFem.
 
-TRACKING
-- Orámuj obličej: vidíš body a čeho se drží? Pak věc, celou postavu a hladkou zeď.
-- Ruka přes obličej, otočení do profilu, tma. Najde ho zase? Jak dlouho to trvá?
-- V panelu ťukni na šrafované místo. Text přilepený na logo, Cenzura oblasti.
-
 DALŠÍ
 - Seskupit dvě věci: klip a text, dva GIFy.
 - Křížek jen zavře, fajfka znamená, že změny platí.
@@ -46,7 +46,11 @@ DALŠÍ
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta, first build). All of 1.5.2 plus this:
+1.6 (beta). New since the first build: tracking. All of 1.5.2 plus this:
+
+TRACKING (NEW IN THIS BUILD)
+- Clip > Track, box a face: it says Object: face and shows the points it holds. Then a thing, a whole person, a wall.
+- Hand over the face, a dark shot: found again? How long does a minute take?
 
 FIRST
 - Open older projects: same look, sound and length as in 1.5.2, exports too.
@@ -69,9 +73,6 @@ ADJUST ON LOG FOOTAGE
 START AND END WITH ANYTHING
 - Drag a text before the first clip and a GIF past the last one, then back.
 - Empty project on Home: start with a text. Export a video that starts with a title.
-
-TRACKING
-- Box a face, a thing, a whole person, a wall. Hand over the face, dark shot, text on a logo.
 
 ALSO
 - Stack any two things. A cross only closes, a check means your changes hold.
