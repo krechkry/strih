@@ -16,7 +16,7 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 5. **Klipy z rozhovoru.** Přepis přes celé okno, věty se označují myší, u každého klipu jde doladit začátek a konec ve zvukové vlně. Z každého označení je vlastní projekt na výšku s titulky, rozhovor zůstane celý. Když je připojený Claude, umí místa navrhnout sám, i s důvodem.
 6. **Podcast a Vlog.** Vlevo je návod po krocích, viz kapitola Podcast a Vlog.
 7. **Střih.** Vlevo záběry, titulky, vzhled, zvuk. Uprostřed video. Vpravo nastavení toho, co je označené. Mezi obrazem a timeline lišta s ikonami z iPhonu.
-8. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
+8. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder. Podrobně v části Export podle iPhonu.
 
 ## Jak se chová střih
 - Nahoře jsou obrazové stopy, pod nimi zvukové, mezi nimi předěl. Uvnitř a pro Clauda jsou to V1, V2, V3 odspoda nahoru a A1, A2 odshora dolů, člověk vidí jen jména podle obsahu (část Jména a výšky stop). Titulky mají vlastní pás. Žádný klip není hlavní: na každé obrazové stopě vypadá stejně, chytá se stejně a má vpravo stejné nastavení. Zvuk záběru je součást záběru, hudba a další zvuky leží na A.
@@ -361,6 +361,30 @@ Krystof: "určitě chci mít možnost mít víc timelines v jednom projektu, pri
 
 **Nevyzkoušené:** skutečná myš na záložkách, skutečný dlouhý rozhovor s obličejem na šířku, podcast z víc kamer jako short, iCloud mezi Macem a iPhonem. První hledání obličejů po instalaci trvá systému i několik vteřin, pak je hned.
 
+## Export podle iPhonu (2026-12-25)
+
+- **HDR** je zaškrtávátko pod třemi volbami, pamatuje si ho, jako iPhone. Dělá 10bitové HEVC v HLG. Když je ve videu filtr nebo LUT, řekne, že může srazit nejjasnější světla. Claudovi stačí `"hdr":true`.
+- **Vlastní nastavení** má stejné rozsahy jako iPhone: velikost od 144p, vlastní šířka a výška do 8192, snímky 1 až 240, datový tok 0,1 až 200 Mb. Nad 4096 bodů je to vždycky HEVC.
+- **Poškozené soubory** se hledají před exportem (`DamagedMedia`). Okno vypíše, co bude chybět, a tlačítko se změní na Přesto exportovat. Soubor useknutý v půlce hraje dál posledním celým obrázkem, střih se neposune. Když export spadne nebo se zasekne na souboru rozbitém uprostřed, appka ho najde a jmenuje. Claude musí říct `"anyway":true`.
+- **Náhled** se na poškozeném souboru už nezastaví (`Mac/App/Damage.swift`): nové soubory si appka prohlédne na pozadí, vadný vynechá a jednou to řekne.
+- Po exportu okno napíše i to, že se některý zvuk nepodařilo vyčistit.
+
+**První snímek HDR záběru** (`Bombocut/Engine/FirstFrame.swift`). Mac (macOS 27) nechá při převodu barev první snímek každé stopy tak, jak je v souboru, a taky první snímek po záběru jiné velikosti nebo barev. Klip z iPhonu tak začínal jedním jasným zábleskem a pozastavený obraz, plakáty projektů i snímky pro Clauda byly světlejší. Opačně by v HDR exportu blikl obyčejný klip. `FirstFrames` ty snímky převede stejně jako systém ostatní, na bit přesně. Jestli to systém dělá, si appka jednou za spuštění sama vyzkouší, iPhone (iOS 27.2) převádí všechny. Obrázky z `AVAssetImageGenerator` se berou přes `BuiltComposition.stills`, tam je první každý snímek. ProRes v Apple Logu bere Mac v plné přesnosti, dřív jen v 8 bitech.
+
+## Soubor s projektem, domů a nastavení (2026-12-25)
+
+- **Soubor .bbc** (`Mac/App/ProjectFiles.swift`) je stejný jako na iPhonu a Androidu: střih se všemi záběry, písmy a LUT. Uložit jde z menu Soubor i z karty projektu, otevřít z menu, tlačítkem nad projekty, puštěním do okna nebo dvojklikem ve Finderu. Propojený záběr se do souboru zabalí celý. Projekt, který už v appce je, se otevře jako kopie.
+- Z lehkého souboru (jen pro stejné Apple ID) Mac videa z Fotek nevezme a řekne, ať se projekt pošle celý.
+- **Projekty** jde seřadit podle změny, stáří, jména nebo velikosti záběrů. Cmd a Shift s klikem vybírá víc projektů: uložit, duplikovat, smazat.
+- **Nastavení:** délka nového přechodu, fotky a textu, výška hlasu a křivka u nových klipů, Napsat nám a Soukromí. **Úložiště** ukáže, kolik co zabírá, a smaže to, co si appka umí udělat znovu (lehké kopie, vyrobené zvuky, náhledy, stažené modely). Záběry projektů tam smazat nejdou, mizí se svým projektem.
+
+## Společné jádro s iPhonem (2026-12-25)
+
+- V `mac-native` je celá `v1.5` (1.5.2) i `v1.6`. Projekty z buildu 5 se otevřou beze ztráty a obraz z exportu je stejný. Zvuk se liší jen tam, kde to na iPhonu byla chyba: hlasitost klipu se ke konci nesvezla k hlasitosti dalšího.
+- `LayerClip` (klip na vyšší stopě) nese i `log`, efekty zvuku a Autotune. Nové pole klipu, které zná i vrstva na iPhonu, se musí dopsat do `Overlay.shown`, `asClip` a `made`, jinak se cestou ztratí.
+- Který zvuk hraje, říká `SpeechCleanup.sound(p.soundSource(...))`, u klipů na vyšších stopách `upperSounds`. `RigSound` nechává mikrofony s efekty běžné cestě.
+- Testy iPhonu běží na Macu, dokud nepotřebují jeho editor: ty jsou uvnitř souboru v `#if os(iOS)`.
+
 ## Zaseknutý export (2026-12-24)
 
 Hardwarový kodér od Applu (`VTEncoderXPCService`) občas přestane odpovídat. Poznali jsme to třikrát za den u různých procesů, příčina v projektu nebyla. Hlídač to viděl za 45 s, ale rušení exportu pak na kodér čekalo 11 minut a drželo zámek pro všechny ostatní exporty.
@@ -387,7 +411,7 @@ Hardwarový kodér od Applu (`VTEncoderXPCService`) občas přestane odpovídat.
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), sledování, oblast, mřížka BPM, voiceover, autotune, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih). Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), sledování, oblast, mřížka BPM, voiceover, autotune, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
 
 ## Obraz podle iPhonu (2026-12-25)
 Vzor je 1.5.2 a 1.6, nastavení mají stejné rozsahy a výchozí hodnoty. Co se dělá myší v obraze, je v `Mac/App/PictureHand.swift`: každý nástroj má svou "ruku" (co se chytá, co se kreslí, jaký kurzor) a přehrávač jí jen předá myš. Kde záběr v obraze leží, i s klíčovými snímky, zoomem, stabilizací a trackingem, počítá `Mac/Edit/Sight.swift`, pro okno i pro Clauda.

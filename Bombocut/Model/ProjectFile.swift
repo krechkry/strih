@@ -293,7 +293,8 @@ enum ProjectFile {
                 for file in files {
                     let n = size(file)
                     let step = Progress(totalUnitCount: n, parent: progress, pendingUnitCount: n)
-                    try archive.addEntry(with: dir + "/" + file.lastPathComponent, fileURL: file,
+                    // (footage of the Mac can be a link to its disk: the file itself goes in)
+                    try archive.addEntry(with: dir + "/" + file.lastPathComponent, fileURL: file.resolvingSymlinksInPath(),
                                          compressionMethod: dir == "Media" ? .none : .deflate, progress: step)
                 }
             }
@@ -414,7 +415,7 @@ enum ProjectFile {
     }
 
     static func size(_ url: URL) -> Int64 {
-        let a = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let a = try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)
         return (a?[.size] as? NSNumber)?.int64Value ?? 0
     }
 

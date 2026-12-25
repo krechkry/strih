@@ -123,6 +123,9 @@ enum SelfDrive {
             let urls = rest.components(separatedBy: "|").map { URL(fileURLWithPath: $0) }
             if let s = desk.session { s.bring(urls) } else { desk.drop(urls) }
             await wait(0.4)
+        case "bbc":   // "bbc FILE": the open project saved as a file, as if picked in the panel ("drop FILE" opens one)
+            if let p = desk.session?.doc.project { ProjectFiles.shared.save(p, to: URL(fileURLWithPath: rest)) }
+            for _ in 0..<400 where ProjectFiles.shared.work != nil { await wait(0.05) }
         case "carry":   // "carry bombocut-add:cut:fade -> clip 2 0.1": a thing from a panel held over the timeline and let go
             let parts = rest.components(separatedBy: " -> ")
             guard let t = desk.session?.zoom.view else { throw EditError("no timeline") }

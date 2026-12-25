@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: Mac 2.0, společné jádro, export a HDR (Mac / 2.0 / 12, build 6)
+- `v1.5` a `v1.6` jsou v `mac-native` celé. Kde se verze potkaly, platí pravidla iPhonu a Mac k nim přidá svoje (klipy na vyšších stopách, víc kamer).
+- HDR je zaškrtávátko, ne čtvrtá volba: platí pro všechny velikosti a nikdo ho nemusí hledat ve vlastním nastavení.
+- Poškozený soubor export nezakáže, jen se napřed zeptá. Chybějící nebo zakázaný soubor ho zastaví dál, ten jde spravit.
+- Claude video s chybějícími soubory sám neudělá, musí o tom vědět člověk.
+- První snímek HDR záběrů si appka převádí sama. Jestli je to potřeba, zkouší za běhu, ne podle čísla systému: až to Apple opraví, vypne se to samo.
+- Zvuk v exportu projektu z buildu 5 se může lišit, když mají sousední klipy různou hlasitost. Je to oprava z iPhonu, starý výsledek byl chyba.
+- Úložiště nemaže záběry, které nejsou v žádném projektu, jen řekne, kolik záběry zabírají. Mohly by být v krocích zpět.
+
 ## 2026-12-25: Mac 2.0, přehrávání s Motion blur a Dlouhou závěrkou (Mac / 2.0 / 17, build 6)
 - Krystof (build 5): "motion blur vůbec nešlape". Potvrzeno: vidět bylo 18 až 38 snímků ze 150. Engine je stejný jako na iPhonu (Apple, `VTMotionBlur`), ale okno Macu nehlásilo, že se přehrává, a zmenšování obrazu, které má iPhone pomoct, na Macu nezrychlí nic a pokaždé engine znovu rozjíždí (0,4 až 1,4 s).
 - Náhled v pohybu má vlastní rozmazání na grafice, pauza a export engine Applu. Zvolené místo přípravy na pozadí: nic se nečeká, nic nezabírá místo na disku a změna posuvníku je hned vidět.

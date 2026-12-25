@@ -92,6 +92,7 @@ final class Desk {
 
     /// Files came into the window on the home screen.
     func drop(_ urls: [URL]) {
+        if urls.contains(where: ProjectFiles.isOne) { return ProjectFiles.shared.open(urls) }
         let files = Bringing.take(urls)
         guard !files.isEmpty else { return say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
         withAnimation(.easeOut(duration: 0.18)) { asked = files }

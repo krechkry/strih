@@ -200,6 +200,7 @@ struct Root: View {
             if let r = desk.reel { ReelCard(desk: desk, shots: r) }
             if let v = desk.vlog { VlogCard(desk: desk, shots: v) }
             if let b = desk.bringing { BringCard(b: b) }
+            if ProjectFiles.shared.work != nil { ProjectFilesCard() }
             FolderQuestion()
             if let q = LogQuestion.shared.asked { LogCard(kinds: q.kinds) }
             if let f = desk.finder { FinderView(f: f) }

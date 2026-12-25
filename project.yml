@@ -208,6 +208,18 @@ targets:
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.movie, public.audio, public.image]
+          - CFBundleTypeName: Bombocut project
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [cz.krechler.bombocut.project]
+        # the same type the iPhone app has (Config/Info.plist)
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: cz.krechler.bombocut.project
+            UTTypeDescription: BOMBOCUT project
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [bbc, bombocut]
+              public.mime-type: [application/x-bombocut-project]
     settings:
       base:
         PRODUCT_NAME: Bombocut

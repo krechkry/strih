@@ -4,7 +4,7 @@ import SwiftUI
 /// The few things worth setting. Everything else the app decides by itself.
 struct SettingsCard: View {
     let desk: Desk
-    enum Page: Hashable { case app, keys, claude }
+    enum Page: Hashable { case app, keys, storage, claude }
     @ObservedObject private var speech = SpeechModels.shared
     @ObservedObject private var voices = VoicesModel.shared
     @State private var look = Look.current
@@ -16,15 +16,16 @@ struct SettingsCard: View {
                 HStack {
                     Text(L("Settings", "Nastavení")).font(.system(size: 20, weight: .bold)).foregroundStyle(Ink.text)
                     Spacer()
-                    Choice(pick: Binding { desk.settings ?? .app } set: { desk.settings = $0 }, all: [(.app, L("General", "Obecné")), (.keys, L("Keys", "Klávesy")), (.claude, "Claude")])
+                    Choice(pick: Binding { desk.settings ?? .app } set: { desk.settings = $0 }, all: [(.app, L("General", "Obecné")), (.keys, L("Keys", "Klávesy")), (.storage, L("Storage", "Úložiště")), (.claude, "Claude")])
                     Button { desk.settings = nil } label: { Image(systemName: "xmark") }.buttonStyle(Plain(bare: true)).accessibilityLabel(L("Close", "Zavřít"))
                 }
-                switch desk.settings { case .claude: claude; case .keys: KeysPage(); default: app }
+                switch desk.settings { case .claude: claude; case .keys: KeysPage(); case .storage: StoragePage(desk: desk); default: app }
             }.padding(28)
         }
     }
 
-    private func row(_ title: String, _ note: String? = nil, @ViewBuilder _ what: () -> some View) -> some View {
+    private func row(_ title: String, _ note: String? = nil, @ViewBuilder _ what: () -> some View) -> some View { Self.row(title, note, what) }
+    static func row(_ title: String, _ note: String? = nil, @ViewBuilder _ what: () -> some View) -> some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Ink.text)
@@ -75,9 +76,12 @@ struct SettingsCard: View {
                     Button(L("Download (\(VoicesModel.size))", "Stáhnout (\(VoicesModel.size))")) { voices.download() }.buttonStyle(Plain())
                 }
             }
+            BeginningsRows()
             HStack(alignment: .top) {
                 Text(L("Your footage is never changed. Projects are only on this Mac.", "Tvoje záběry se nikdy nepřepíšou. Projekty jsou jen na tomhle Macu."))
                 Spacer()
+                Button(L("Write to us", "Napsat nám")) { Contact.write() }.buttonStyle(.plain).underline()
+                Button(L("Privacy", "Soukromí")) { NSWorkspace.shared.open(Contact.privacy) }.buttonStyle(.plain).underline()
                 Button(L("Authors and licences", "Autoři a licence")) { Credits.show() }.buttonStyle(.plain).underline()
                 Text(Self.version)
             }.font(.small).foregroundStyle(Ink.faint).padding(.top, 16)

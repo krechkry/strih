@@ -14,7 +14,7 @@ extension CutTransition {
         if key.hasPrefix("style."), let k = CutStyleKind(rawValue: String(key.dropFirst(6))) {
             style = CutStyle(kind: k)
             duration = switch k { case .flash: 0.4; case .lightLeak: 0.9; case .shake: 0.5; default: k.needsMask ? 1 : 0.6 }
-        } else { kind = MotionAnim(rawValue: key) ?? .fade }
+        } else { (kind, duration) = (MotionAnim(rawValue: key) ?? .fade, Defaults.transitionLength) }
     }
     static var groups: [(String, [CutTransition])] {
         [(L("Simple", "Jednoduché"), ["fade", "smooth", "zoomIn", "zoomOut", "slideLeft", "slideRight", "slideUp", "slideDown", "pop"].map(CutTransition.init(key:))),

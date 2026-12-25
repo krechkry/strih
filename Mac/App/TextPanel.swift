@@ -223,7 +223,7 @@ struct TextMoves: View {
 extension Session {
     /// A text over the video, at the playhead or for the whole marked part, ready to be written.
     func addText(_ words: String? = nil, look: TextLook? = nil) {
-        let r = part, t = r?.lowerBound ?? stage.grid(min(stage.time, max(0, p.duration - 0.5))), long = r?.long ?? (p.duration > 0.6 ? min(3, max(0.5, p.duration - t)) : 3), id = UUID()
+        let r = part, t = r?.lowerBound ?? stage.grid(min(stage.time, max(0, p.duration - 0.5))), long = r?.long ?? (p.duration > 0.6 ? min(Defaults.layerLength, max(0.5, p.duration - t)) : Defaults.layerLength), id = UUID()
         let ok = change(L("Add a text", "Přidat text"), still: true) { q in
             var o = Overlay(kind: .text(words ?? L("Your text", "Tvůj text")), start: t, duration: long)
             o.id = id

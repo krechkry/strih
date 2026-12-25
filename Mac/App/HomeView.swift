@@ -8,6 +8,10 @@ struct HomeView: View {
     private var first: Bool { desk.projects.isEmpty && desk.tab == .projects }
     /// How much room the row of starts has: all six in it, or in two rows.
     @State private var wide: CGFloat = 1216
+    @AppStorage("macHomeSort") private var sort = HomeSort.modified.rawValue
+    /// Projects selected with Cmd or Shift and a click.
+    @State private var picked: Set<UUID> = []
+    private var list: [Project] { (HomeSort(rawValue: sort) ?? .modified).sorted(desk.projects) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -68,9 +72,9 @@ struct HomeView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: wide > 1120 ? 6 : 3), spacing: 12) {
                     ForEach(Start.allCases) { s in SmallStart(start: s) { desk.choose(for: s) } }
                 }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
-                Text(L("Yours", "Rozdělané")).font(.head).foregroundStyle(Ink.text).padding(.top, 34).padding(.bottom, 14)
+                ProjectsHead(desk: desk, sort: Binding { HomeSort(rawValue: sort) ?? .modified } set: { sort = $0.rawValue }, picked: $picked, all: list).padding(.top, 30).padding(.bottom, 12)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 330), spacing: 20)], alignment: .leading, spacing: 26) {
-                    ForEach(desk.projects) { ProjectCard(desk: desk, p: $0) }
+                    ForEach(list) { p in ProjectCard(desk: desk, p: p, picked: $picked, all: list) }
                 }
             }
             .padding(.top, 18).padding(.bottom, 40)
@@ -215,6 +219,8 @@ private struct SmallStart: View {
 
 private struct ProjectCard: View {
     let desk: Desk, p: Project
+    @Binding var picked: Set<UUID>
+    let all: [Project]
     @State private var over = false
     @State private var naming = false
     @State private var name = ""
@@ -242,7 +248,7 @@ private struct ProjectCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Button { desk.open(p.id) } label: {
+            Button { click() } label: {
                 ZStack {
                     Ink.panel
                     if let i = Posters.shared.images[p.id] {
@@ -266,10 +272,13 @@ private struct ProjectCard: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(over ? Ink.pick : Ink.line, lineWidth: over ? 1.5 : 1))
+                .overlay(alignment: .topTrailing) {
+                    if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Ink.onLime).frame(width: 22, height: 22).background(Circle().fill(Ink.lime)).padding(10) }
+                }
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(over || on ? Ink.pick : Ink.line, lineWidth: on ? 2.5 : over ? 1.5 : 1))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).onHover { over = $0 }.accessibilityLabel(p.name)
+            .buttonStyle(.plain).onHover { over = $0 }.accessibilityLabel(p.name).accessibilityAddTraits(on ? .isSelected : [])
             VStack(alignment: .leading, spacing: 2) {
                 if naming {
                     TextField("", text: $name).textFieldStyle(.plain).font(.system(size: 14, weight: .semibold)).focused($typing)
@@ -285,12 +294,28 @@ private struct ProjectCard: View {
         }
         .onChange(of: p.clips.isEmpty, initial: true) { Posters.shared.want(p) }
         .contextMenu {
-            Button(L("Open", "Otevřít")) { desk.open(p.id) }
-            Button(L("Rename", "Přejmenovat")) { rename() }
-            Button(L("Duplicate", "Duplikovat")) { desk.duplicate(p) }
+            // (over one of the selected it is about all of them)
+            let some = on ? all.filter { picked.contains($0.id) } : [p]
+            if some.count == 1 {
+                Button(L("Open", "Otevřít")) { desk.open(p.id) }
+                Button(L("Rename", "Přejmenovat")) { rename() }
+            }
+            Button(L("Duplicate", "Duplikovat")) { some.forEach(desk.duplicate); picked = [] }
+            Button(some.count == 1 ? L("Save as a file…", "Uložit jako soubor…") : L("Save as files…", "Uložit jako soubory…")) { ProjectFiles.shared.save(some); picked = [] }
+            Button(on ? L("Don't select", "Zrušit výběr") : L("Select", "Vybrat")) { if on { picked.remove(p.id) } else { picked.insert(p.id) } }
             Divider()
-            Button(L("Delete…", "Smazat…"), role: .destructive) { desk.delete(p) }
+            Button(L("Delete…", "Smazat…"), role: .destructive) { desk.delete(some); picked = [] }
         }
+    }
+    private var on: Bool { picked.contains(p.id) }
+    /// A click opens it. With Cmd it is selected, with Shift all up to it.
+    private func click() {
+        let keys = NSApp.currentEvent?.modifierFlags ?? []
+        if keys.contains(.shift), let to = all.firstIndex(where: { $0.id == p.id }), let from = all.firstIndex(where: { picked.contains($0.id) }) {
+            picked.formUnion(all[min(from, to)...max(from, to)].map(\.id))
+        } else if keys.contains(.command) || keys.contains(.shift) || !picked.isEmpty {
+            if on { picked.remove(p.id) } else { picked.insert(p.id) }
+        } else { desk.open(p.id) }
     }
     private func rename() { name = p.name; naming = true; typing = true }
     private var more: String { p.hasMoreTimelines ? Tongue.count(p.tabs.count, ("timeline", "timelines"), ("timeline", "timeliny", "timelin")) + ", " : "" }

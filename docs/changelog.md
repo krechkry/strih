@@ -80,6 +80,13 @@ NEW IN MAC 2.0
 - Who is speaking: the text of an interview shows voice 1 and voice 2, the same voice across all your footage. Give them names, or tell Claude to keep only the answers. One small download (22 MB), everything stays on your Mac.
 - Names of people in the lower third, one look for the whole video, never over a face or the captions.
 - Save an overview of your footage as a PDF for any other AI.
+- HDR export: 10-bit HEVC in HLG, like the films from your iPhone. HDR footage keeps its bright lights.
+- Export to any size and frame rate you type, from a tiny preview to 8K, with any data rate.
+- Fixed: a clip shot in HDR on an iPhone began with one frame that was too bright, and its paused picture was lighter than it should be.
+- A damaged file no longer stops the preview or the export. The app finds it, tells you its name and makes the video without it if you want.
+- Projects as files: save a project with all its footage as one .bbc file and open it on your iPhone or another Mac, and the other way round. Drop it on the window or double-click it in the Finder.
+- Sort your projects by date, name or size, and select more of them at once.
+- Settings: how long new transitions, photos and texts last, and Storage, which shows what takes space and lets you clean it.
 - Footage that can't be read no longer blacks out the whole video: the rest plays, the clip is marked and the app says why (no permission, the disk isn't connected, or the file was moved). One click lets it read the whole folder again.
 - Resting the mouse on an icon of a track shows its hint and no longer closes the app.
 - A calmer panel on the right: tabs for Transform, Speed, Adjustments and Sound, and only what your clip really uses. Click a tool in the bar to add it, the cross takes it away. Nothing selected, nothing there.
@@ -162,6 +169,13 @@ NOVÉ V MACU 2.0
 - Kdo mluví: v přepisu rozhovoru vidíš hlas 1 a hlas 2, stejný hlas na všech záběrech. Pojmenuj si je, nebo řekni Claudovi, ať nechá jen odpovědi. Jedno malé stažení (22 MB), všechno zůstává na tvém Macu.
 - Jmenovky lidí, jeden vzhled pro celé video, nikdy přes obličej ani přes titulky.
 - Přehled záběrů jde uložit jako PDF pro jakoukoliv jinou AI.
+- HDR export: 10bitové HEVC v HLG, jako natáčí tvůj iPhone. HDR záběry si nechají jasná světla.
+- Export do jakékoliv velikosti a snímků, které napíšeš, od malého náhledu po 8K, s jakýmkoliv datovým tokem.
+- Opravené: klip natočený na iPhonu v HDR začínal jedním moc světlým snímkem a pozastavený obraz byl světlejší, než měl být.
+- Poškozený soubor už nezastaví náhled ani export. Appka ho najde, řekne jeho jméno a když chceš, udělá video bez něj.
+- Projekty jako soubory: projekt se všemi záběry uložíš do jednoho souboru .bbc a otevřeš v iPhonu nebo na jiném Macu, a zase zpátky. Stačí ho pustit do okna nebo na něj ve Finderu dvakrát kliknout.
+- Projekty si seřadíš podle data, jména nebo velikosti a vybereš jich víc najednou.
+- Nastavení: jak dlouhé jsou nové přechody, fotky a texty, a Úložiště, kde vidíš, co zabírá místo, a uklidíš to.
 - Záběr, který nejde přečíst, už nezhasne celé video: zbytek hraje, klip je označený a appka řekne proč (chybí povolení, disk není připojený, nebo je soubor jinde). Jedním výběrem složky se spraví všechny najednou.
 - Když se myš zastaví nad ikonou stopy, ukáže se nápověda a appka už se nezavře.
 - Klidnější pravý panel: záložky Transformace, Rychlost, Úpravy a Zvuk, a v nich jen to, co na klipu opravdu je. Klikni na nástroj v liště a přidáš ho, křížkem ho odebereš. Když není nic vybrané, není tam nic.

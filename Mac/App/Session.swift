@@ -651,6 +651,7 @@ final class Session {
 
     /// Files dropped on the panel (`at` nil, `into`: a folder there) or straight on the timeline.
     func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert, sound: Int? = nil, into: UUID? = nil) {
+        if urls.contains(where: ProjectFiles.isOne) { return ProjectFiles.shared.open(urls) }
         if AtHand.Folder.of(into) != nil { return toMine(urls) }
         // captions and LUTs go where they belong
         let ends = { (u: URL, list: [String]) in list.contains(u.pathExtension.lowercased()) }
