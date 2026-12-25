@@ -102,7 +102,7 @@ extension EditorModel {
         return toPx.concatenating(p.stab).concatenating(p.place).concatenating(flip)
     }
 
-    private func canvasToStack(_ r: CGRect, _ k: Int, canvas: CGSize) -> CGRect? {
+    func canvasToStack(_ r: CGRect, _ k: Int, canvas: CGSize) -> CGRect? {
         let b = Self.bounds(r, stackToCanvas(k, canvas: canvas).inverted())
             .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
         guard !b.isNull, b.width > 0.005, b.height > 0.005 else { return nil }
@@ -158,13 +158,16 @@ extension EditorModel {
         analysis = AnalysisState(title: "Tracking", progress: 0)
         let memory = TrackMemory.frames
         let method = TrackMethod.current
+        beginTrackLive(.stack(id), owner: id, file: nil, range: 0...max(length, 0), at: anchor, fresh: true)
         analysisTask = Task {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
                     let samples = try await Task.detached(priority: .userInitiated) {
                         try await Analyzer.track(.stack(snapshot, id), from: 0, to: length, anchor: anchor, box: box, cuts: cuts,
-                                                 memory: memory, method: method, progress: { f in Task { @MainActor in self.analysis?.progress = f } },
+                                                 memory: memory, method: method, live: { t, _, look in
+                                                     if let look { Task { @MainActor in self.trackLive(t, look) } }
+                                                 }, progress: { f in Task { @MainActor in self.analysis?.progress = f } },
                                                  isCancelled: { flag.isSet })
                     }.value
                     guard let j = project.stacks.firstIndex(where: { $0.id == id }) else { return }
@@ -179,11 +182,13 @@ extension EditorModel {
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     if forStab { openStabilizeSheet = true } else { openTrackSheet = true }
                 } catch {
+                    trackLiveFailed()
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
                 }
             } onCancel: { flag.set() }
             analysis = nil
             analysisTask = nil
+            endTrackLive()
         }
     }
 

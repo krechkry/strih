@@ -31,7 +31,7 @@ enum AudioFXTile: Hashable, Identifiable {
         case .fx(let k):
             switch k {
             case .mosquito, .buzzer, .pitch, .robot, .fan, .stutter: return ["voice"]
-            case .echo, .reverb, .underwater, .wall, .orbit: return ["space"]
+            case .echo, .reverb, .underwater, .wall, .orbit, .pan: return ["space"]
             case .fried, .phone, .megaphone, .tape, .brake: return ["device"]
             }
         }
@@ -73,6 +73,7 @@ extension AudioFXKind {
         case .fan: return "Fan"
         case .stutter: return "Stutter"
         case .brake: return "Power cut"
+        case .pan: return "Panning"
         }
     }
 
@@ -94,13 +95,14 @@ extension AudioFXKind {
         case .fan: return "fan.fill"
         case .stutter: return "repeat"
         case .brake: return "powerplug.fill"
+        case .pan: return "hifispeaker.2.fill"
         }
     }
 
     /// The main slider (English key), nil: the effect's own name says it.
     var amountTitle: String? {
         switch self {
-        case .pitch: return nil
+        case .pitch, .pan: return nil
         case .brake: return "How long it takes"
         default: return "Strength"
         }
@@ -115,17 +117,24 @@ extension AudioFXKind {
         case .reverb: return "Size"
         case .pitch: return "Natural"
         case .megaphone: return "Street"
-        case .underwater: return "Bubbles"
-        case .robot: return "One note"
         case .tape: return "Noise"
         case .orbit, .fan: return "Speed"
         case .stutter: return "Piece length"
-        case .phone, .wall, .brake: return nil
+        case .phone, .underwater, .wall, .robot, .brake, .pan: return nil
         }
     }
 
+    /// The second number is a yes or no (English key), nil: it isn't.
+    var switchTitle: String? { self == .robot ? "One note" : nil }
+
     /// Words under the ends of the sliders (English keys).
-    var amountEnds: (String, String)? { self == .pitch ? ("Octave down", "Octave up") : nil }
+    var amountEnds: (String, String)? {
+        switch self {
+        case .pitch: return ("Octave down", "Octave up")
+        case .pan: return ("Far left", "Far right")
+        default: return nil
+        }
+    }
     var secondEnds: (String, String)? { self == .reverb ? ("Room", "Church") : nil }
 
     /// What the main slider says at `v`.
@@ -137,6 +146,10 @@ extension AudioFXKind {
             if abs(r) < 0.25 { return "0" }
             let whole = r == r.rounded()
             return (r > 0 ? "+" : "\u{2212}") + String.localizedStringWithFormat(whole ? "%.0f" : "%.1f", abs(r))
+        case .pan:
+            // 100 is one ear only
+            let n = Int(((v - 0.5) * 200).rounded())
+            return n == 0 ? "0" : String(format: loc(n < 0 ? "Left %lld %%" : "Right %lld %%"), abs(n))
         case .brake: return String.localizedStringWithFormat("%.1f s", Brake.seconds(v))
         default: return Self.percent(v)
         }
@@ -155,6 +168,25 @@ extension AudioFXKind {
     var secondIsWord: Bool { self == .reverb }
 
     private static func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
+}
+
+extension Brake.Place {
+    /// English key, translated in Localizable.
+    var title: String {
+        switch self {
+        case .start: return "Power up"
+        case .end: return "Power down"
+        case .both: return "Both"
+        }
+    }
+
+    var note: String {
+        switch self {
+        case .start: return "The sound starts from a stop and gets up to speed."
+        case .end: return "The sound slows down to a stop at the very end."
+        case .both: return "The sound gets up to speed at the start and slows down to a stop at the end."
+        }
+    }
 }
 
 // MARK: The effects of one sound

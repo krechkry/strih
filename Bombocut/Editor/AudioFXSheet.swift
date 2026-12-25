@@ -201,7 +201,7 @@ struct AudioFXSheet: View {
     @ViewBuilder
     private func sliders(_ k: AudioFXKind, _ f: AudioFXItem) -> some View {
         slider(k.rawValue + ".amount", ([k.title] + [k.amountTitle].compactMap { $0 }).map { loc($0) }.joined(separator: " · "),
-               value: f.a, reset: k.defaults.amount, ends: k.amountEnds, text: { k.amountText($0) }) { v in
+               value: f.a, reset: k.defaults.amount, ends: k.amountEnds, middle: k == .pan, text: { k.amountText($0) }) { v in
             var g = f; g.amount = v; model.setAudioFX(g)
         }
         if let second = k.secondTitle {
@@ -211,7 +211,24 @@ struct AudioFXSheet: View {
             }
         }
         if k == .orbit { note("It circles around your head, so listen with headphones.") }
-        if k == .brake { note("The sound slows down to a stop at the very end.") }
+        if let title = k.switchTitle {
+            Toggle(isOn: Binding(get: { f.b > 0.5 }, set: { on in
+                var g = f; g.second = on ? 1 : 0; model.setAudioFX(g)
+            })) {
+                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            }
+            .tint(Theme.accent)
+        }
+        if k == .brake {
+            let place = Brake.Place(f.b)
+            Picker(loc(k.title), selection: Binding(get: { place }, set: { p in
+                var g = f; g.second = p.rawValue; model.setAudioFX(g)
+            })) {
+                ForEach(Brake.Place.allCases, id: \.self) { Text(loc($0.title)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            note(place.note)
+        }
     }
 
     private func note(_ s: String) -> some View {
@@ -221,9 +238,9 @@ struct AudioFXSheet: View {
 
     private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
 
-    /// One slider. The sound is made again only when the finger lets go.
+    /// One slider. The sound is made again only when the finger lets go. `middle`: it holds in the middle.
     private func slider(_ id: String, _ title: String, value: Double, reset: Double, ends: (String, String)? = nil,
-                        text: (Double) -> String, set: @escaping (Double) -> Void) -> some View {
+                        middle: Bool = false, text: (Double) -> String, set: @escaping (Double) -> Void) -> some View {
         let now = drag?.slider == id ? drag?.value ?? value : value
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
@@ -234,7 +251,7 @@ struct AudioFXSheet: View {
             .font(.subheadline.weight(.bold))
             BSlider(value: Binding(get: { now }, set: { drag = (id, $0) }), in: 0...1, onEditingChanged: { e in
                 guard !e, let d = drag, d.slider == id else { return }
-                set(d.value < 0.02 ? 0 : min(d.value, 1))
+                set(d.value < 0.02 ? 0 : min(middle && abs(d.value - 0.5) < 0.02 ? 0.5 : d.value, 1))
                 drag = nil
             })
             .tint(Theme.accent)

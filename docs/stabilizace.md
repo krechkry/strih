@@ -63,7 +63,7 @@ Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otře
 - **Největší zisk je cukání, ne celkový otřes.** Na lehčích záběrech už dřívější stabilizace otřes zmenšila dost, jen přitom škubala.
 - **Na 16 ze 74 záběrů zbylo otřesu o něco víc než dřív.** Většinou je to chůze se širokáčem: nová drží vzdálené věci, dřívější průměrovala blízké i vzdálené. Obojí naráz jedna oprava na snímek neumí. Na 3 záběrech je o něco víc škubání (dva jsou skoro nehybné a jde o zlomky bodu).
 - **Měření pohybu proti gyru:** rozdíl je typicky 2 body na snímek (desetina záběrů pod 0.6, desetina nad 4.8), u klipů v Active 0.8. Je v tom i posun blízkých věcí, o kterém gyro neví, takže to není čistá chyba motoru. Dřív tu stálo 0.3 až 1.5, to platilo pro menší a lehčí vzorek a po jednotlivých složkách pohybu.
-- **Doba čtení čipu:** motor ji pozná na 51 ze 74 záběrů, většinou 9 až 17 ms, opravdu je 14 až 16 ms. Vlnění se tak narovná z větší části. Na zbylých 23 nechá obraz být. Tam by nepomohla ani správná hodnota: rozdíl proti gyru je s ní i bez ní stejný (2.5 bodu).
+- **Doba čtení čipu:** motor ji od 2026-12-25 pozná na 73 ze 75 záběrů a ani jednou špatně (v prvním buildu na 51, jednou špatně), vychází asi o 14 % kratší než podle gyra (opravdu je 14 až 16 ms). Když ji nepozná, nechá obraz být a jde zapnout ručně.
 - (Tabulky výš jsou z prvního buildu. Novější čísla jsou v další části.)
 - S DaVinci zatím nikdo neporovnal.
 
@@ -71,23 +71,34 @@ Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otře
 Krystof natočil sestřih z ruky při chůzi (iPhone na výšku, Blackmagic Camera, bez vnitřní stabilizace) a napsal, že obraz strašně vlní a appka tvrdí, že žádné vlnění není.
 
 - **To, co viděl, nebylo řádkové čtení, ale moje měření.** Klíčový snímek byl starý i několik vteřin. Při chůzi se mezitím všechno mimo jednu rovinu posune, body na stromech tak vypadaly jako pohybující se věci a pohyb se počítal jen z cesty. Stromy se pak proti cestě houpaly. Důkaz: řádkové čtení 0 až 14 ms na obrazu nezmění nic měřitelného, kdežto jiné měření ano.
-- **Řádkové čtení tam přitom je,** 7,6 ms na výšku obrazu, jen ho práh "6krát nad šumem" zahodil. Při chůzi je šum velký.
+- **Řádkové čtení tam přitom je,** jen ho měření přehlédlo. Při chůzi kolem věcí se obraz pomalu naklání sám, mnohem víc než od čtení snímače. Teď se hledá jen v rychlé části naklánění (rychlejší než zhruba 0,07 s) a musí se na něm shodnout obě nezávislá zkosení.
+- Změřeno na čtyřech originálech (iPhone 16 Pro, 4K, bez vnitřní stabilizace), stejné hodnoty vyjdou i z exportu zmenšeného na 720p a na už stabilizovaném videu se nenajde nic:
 
-| Krystofův první záběr, prvních 5 s, Hladkost 50 | První build | Teď |
+| Objektiv | Čtení na výšku obrazu | Největší naklonění v záběru |
 |---|---|---|
-| zbylý otřes, průměr přes celý obraz | 2.6 | 2.0 |
-| zbylý otřes v nejhorším místě (větve vlevo nahoře) | 4.8 | 3.0 |
-| škubání | 0.61 | 0.36 |
-| vlnění poznané na záběrech | 2 ze 4 | 3 ze 4, čtvrtý jde zapnout ručně |
+| 13 mm | 5,6 ms | 0,6 stupně |
+| 48 mm, cesta v lese | 8,5 ms | 0,2 stupně |
+| 48 mm, druhý záběr | 3,1 ms | 0,7 stupně |
+| 120 mm | 9,5 ms | 0,2 stupně |
+
+- Dlouhé ohnisko tedy strop (60 ms) ani práh nezlobí. Naklonění je malé, vidět je hlavně při švenku. Houpání, které Krystof viděl, dělala chyba měření popsaná výš.
+- V druhé půlce cesty kamera rychle švenkuje do strany a zpátky. To je záměrný pohyb, stabilizace ho nechá.
+
+| Cesta v lese, originál 4K, prvních 5 s, Hladkost 50 | První build | Teď |
+|---|---|---|
+| zbylý otřes, průměr přes celý obraz | 2.6 | 2.2 |
+| zbylý otřes v nejhorším místě (větve vlevo nahoře) | 4.9 | 3.7 |
+| škubání | 0.38 | 0.28 |
+| vlnění poznané na záběrech | 2 ze 4 | 4 ze 4 |
 
 | 74 záběrů z FX30, prostřední hodnoty, Hladkost 50 | První build | Teď |
 |---|---|---|
 | rychlé vlnění uvnitř obrazu | 0.29 | 0.21 (lepší na většině záběrů, u samotného nového měření 61 ze 74) |
 | škubání | 0.29 | 0.23 |
 | otřes | 1.70 | 1.57 |
-| doba čtení čipu poznaná správně / špatně | 51 / 1 | 50 / 0 |
+| doba čtení čipu poznaná správně / špatně (75 záběrů) | 51 / 1 | 73 / 0 |
 
-- Falešné nálezy: na umělých záběrech bez vlnění si ho pravidlo vymyslí v méně než 1 ze 100. Mírnější varianta našla o pár záběrů víc, ale vymýšlela si ve 3 ze 100, proto není.
+- Falešné nálezy: na 2400 umělých záběrech bez vlnění si ho pravidlo vymyslelo jednou. Mírnější varianta v 1 ze 100, proto není.
 - **Výchozí Hladkost je 15** (Krystof: 50 je "hrozně moc, spíš bych to viděl tak na 15"). Co to dělá, prostřední hodnoty ze 74 záběrů:
 
 | | Originál | Dřív (1.5.2) | Hladkost 15 | Hladkost 30 | Hladkost 50 |

@@ -246,6 +246,17 @@ final class FXTape {
         return best
     }
 
+    /// The same sound with only its first seconds worked on (what they end with must stay as it was).
+    func beginning(_ seconds: Double, _ work: (inout FXSound) -> Void) throws -> FXTape {
+        let to = min(count, Int(rate * seconds))
+        let out = try FXTape(rate: rate, room: count, body: body, start: start)
+        var s = try sound(0..<to)
+        work(&s)
+        try out.append(s.l[...], s.r[...])
+        try each(to..<count) { try out.append($0.l[...], $0.r[...]) }
+        return out
+    }
+
     /// The same sound with only its last seconds worked on (what they start with must stay as it was).
     func ending(_ seconds: Double, _ work: (inout FXSound) -> Void) throws -> FXTape {
         let from = max(0, body - Int(rate * seconds))

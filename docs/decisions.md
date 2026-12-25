@@ -9,7 +9,34 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Na objekt objekt opravdu drží:** sleduje se každý jeho pohyb a zoom jde kolem něj, nejmenší, jaký skryje okraje. Dřív vybraný objekt se kreslí beze změny (`Tracking.hold`), dokud ho někdo nevybere znovu nebo nepřepne do jiného režimu a zpátky. Track beze změny. Vybrat znovu v panelu Track objekt nepustí.
 - **Výběr objektu se otevíral a hned zavíral,** protože se panel Stabilizace zavřel sám a editor to bral jako zrušení. Panel se teď nezavírá, výběr ho vystřídá.
 - V panelu i při výběru je napsáno, co režim dělá.
-- Gyro z Blackmagic Camera: čeká na originální soubor od Krystofa, zatím se nic nestaví.
+- **Vlnění se hledá jen v rychlé části naklánění.** Při chůzi kolem věcí se obraz pomalu naklání sám, mnohem víc než od čtení snímače, a to měření přehlušilo. Teď vyjde na všech čtyřech originálech z iPhonu, stejně z originálu i z exportu zmenšeného na 720p.
+- **Gyro v souborech z Blackmagic Camera není** (jen video, zvuk a časový kód). Vlnění se na iPhonu pozná jen z obrazu, nic dalšího se nestaví.
+- **Export při plném telefonu** (Krystof: "ano oprav"): když místo dojde až při zapisování, export se sám zastaví a tím se počítá jako zrušený. Zrušený končí mlčky, takže průběh zůstal viset. Všechno, co export zastaví samo, jde teď jednou cestou (`ExportSheet.stoppedItself`).
+
+## 2026-12-25: Tracking ukazuje, co dělá, a sám si vybírá (iOS 1.6 06)
+- **Vzhled A, body a stopy** (Krystof ze tří návrhů, další byly lupa a síť). Kreslí se jen to, co tracker použil. Střed oblasti nemá značku, protože to není sledovaný bod.
+- **Jeden tracker pro všechno místo dvou.** Podle toho, co je v rámečku, jede podle bodů, nebo podle rámečku z Vision. Tabulka, jak vybírá, a všechna čísla: [tracking.md](tracking.md).
+- **Celá postava jede podle rámečku i u vrstev.** Body u chodícího člověka zůstávaly na pozadí (61 % mimo, rámeček 3 %). Cena: na postavě, která skoro stojí, je vrstva o něco méně přesná a netočí se s ní.
+- **Ruční přepínač Auto / Objekt / Body není,** měření neukázalo, že je potřeba.
+- **Ztracený objekt se napřed hledá 45 snímků,** teprve pak appka chce opravu. Snímky pod zakrytím se doplní rovně.
+- **Formát projektu se nemění** a nic se nepřepočítává. Body a nejistá místa si appka pamatuje jen do vypnutí.
+- Bez nového modelu, vše jsou nástroje Applu v telefonu a vlastní výpočet.
+- **Štítek NOVÉ tracking nemá:** podle pravidla patří jen novinkám, ne změně něčeho, co už bylo.
+
+## 2026-12-25: Audio FX a spodní lišta podle prvního buildu 1.6 (iOS 1.6 07)
+Krystof po zkoušce buildu 2612251155: "Sound fx strop!! Pár věcí na úpravu."
+- **Robot, Jeden tón** je přepínač ano / ne. Co uložil posuvník, platí: nad 0.5 = ano. Ve souboru je dál stejné číslo.
+- **Výpadek proudu:** Náběh, Ukončení, Obojí. Náběh je přesné zrcadlo konce: začne ze ticha a stání, přeskočí kousek začátku a od konce rozjezdu je zvuk zase přesně v čase s obrazem. V souboru druhé číslo efektu: 0 = Ukončení (to měl první build, takže staré projekty zní stejně), 0.5 = Náběh, 1 = Obojí.
+- **Pod vodou** je bez bublin i bez posuvníku. Uložená hodnota bublin se nečte, zbytek efektu zní stejně.
+- **Panning** (nový, `pan`): 0 = vlevo, 0.5 = střed, 1 = vpravo, začíná na 70 % vpravo, aby byl hned slyšet. Celý zvuk se přesune na jednu stranu, ze stereo nahrávky se nic neztratí. Hlasitost zůstává jako u ostatních efektů.
+- **Panning funguje v každém pořadí:** Telefon, Megafon, Komár, Bzučák, Fried, Kazeta a 8D dělají z obou stran jeden zvuk a posun by zrušily. Když jsou v Pořadí až za ním, posune se zvuk až po nich. V panelu zůstává pořadí, jak ho člověk nastavil.
+- `AudioFX.version` se nezvedla: nic, co už bylo vyrobené, nezní jinak, a Pod vodou bez bublin má jméno souboru jiné samo.
+- **Split vlevo:** u vybraného klipu, Stacku, textu, vrstvy, vrstvy úprav, zvuku a titulků zůstává na levém konci lišty, ostatní nástroje jezdí pod ním. Měkký okraj se ukáže, až je lišta posunutá. Bez výběru se lišta posouvá celá jako dřív (Rozdělit tam stříhá všechno pod čárou). Stack jen z vrstev Split nemá.
+- **Lišta si pamatuje, kde skončila** (mění rozhodnutí, že nový výběr začíná vždycky zleva). Z klipu na klip zůstává, po ťuknutí mimo platí 15 sekund, každý druh věci má svoje místo: klip, Stack, Stack z vrstev, text, vrstva, vrstva úprav, zvuk, titulky, prázdné místo a lišta bez výběru. Slip, vybírání a namluvení mají vlastní malou lištu a paměť neruší. Nic se neukládá, po zavření projektu se začíná od začátku.
+- **Méně šedé kolem Split a koše** (Krystof: "ať je víc místa uprostřed", schválil "dobrý"): Split 48 bodů široký s okrajem 6, měkký přechod 12 místo 30, koš 38 místo 44. Ťuknout jde dál na plochu aspoň 44 x 44. Míry jsou v `ToolBarSize`.
+- **Barva aktivního tlačítka: Krystof vybral B3.** Podložka 60 x 54 s rohy 13 v barvě kategorie (12 %), ikona i text ve světlejší variantě té barvy (55 % cesty k bílé), bílé nástroje mají podložku bílou. Limetková už v dolní liště zapnuté neznamená. Fajfka, štítek NOVÉ, rychlá nabídka na klipu a panely limetkové zůstávají. VoiceOver zapnutý nástroj čte jako vybraný.
+- **Štítek NOVÉ nad zapnutým nástrojem** je o kousek výš a podložka o 4 body níž, aby se nepřekrývaly.
+- **Česky je u zvuku Fade in/out místo Nástup a doznění:** do lišty se dlouhé jméno nevešlo ani předtím (bylo z něj "Nástup a...") a posuvníky v panelu se tak jmenují. Bombo najde obojí.
 
 ## 2026-12-25: 1.5.2 a opravy z Macu ve `v1.6` (iOS 1.6 01)
 - Celá `v1.5` (1.5.2, jak šla k Applu, opravy 40 až 48) je sloučená do `v1.6`. V každém konfliktu zůstaly opravy obou stran.

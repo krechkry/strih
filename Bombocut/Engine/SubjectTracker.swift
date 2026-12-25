@@ -119,12 +119,29 @@ protocol SubjectFollower: AnyObject {
     func step(_ cg: CGImage) -> CGRect
     /// The picture cut to another shot (Stacks).
     func cut(_ cg: CGImage)
+    /// How many `lostFrames` in a row mean the subject is gone.
+    var patience: Int { get }
+    /// It only knows the last place on this frame (covered): a guess until it is found again.
+    var holding: Bool { get }
+    /// Its box can slide onto something else without noticing, so the colors in it have to be watched.
+    var watchColors: Bool { get }
+    /// What it used on the last frame, to draw.
+    var shown: TrackLook? { get }
+}
+
+extension SubjectFollower {
+    var patience: Int { 8 }
+    var holding: Bool { false }
+    var watchColors: Bool { true }
+    var shown: TrackLook? { nil }
 }
 
 extension Analyzer.Follower: SubjectFollower {}
 
 /// How the subject is followed (chosen once the subject is picked, remembered).
 enum TrackMethod: String, CaseIterable {
+    /// Looks at what is in the box and picks points, Vision's box or both by itself (`SmartFollower`, iOS 1.6 06).
+    case smart
     /// Apple's object tracker (Vision): quick, copes with people and things that turn and change shape.
     case fast
     /// A planar tracker like DaVinci's: points on the subject's surface, followed there and back, with the
@@ -132,18 +149,22 @@ enum TrackMethod: String, CaseIterable {
     case precise
 
     static let key = "trackMethod"
-    /// Apple's tracker only for now: in real use Precise lost the subject far more often (kept for later).
-    static var current: TrackMethod { .fast }
+    /// It decides by itself. The two others stay for measuring: Fast alone slid off faces and signs, and in real
+    /// use Precise lost the subject far more often.
+    static var current: TrackMethod { .smart }
 
-    func follower(box: CGRect, memory: Int) -> SubjectFollower {
+    /// `box`: Vision coordinates. `size`: the frames' pixel size.
+    func follower(box: CGRect, memory: Int, size: CGSize) -> SubjectFollower {
         switch self {
+        case .smart:
+            return SmartFollower(box: CGRect(x: box.minX, y: 1 - box.maxY, width: box.width, height: box.height), size: size)
         case .fast: return Analyzer.Follower(box: box)
         case .precise: return PlanarFollower(box: box, memory: memory)
         }
     }
 
     /// Longest side of the frames it looks at (points need a little more detail than Vision).
-    var maxSide: CGFloat { self == .fast ? 640 : 800 }
+    var maxSide: CGFloat { self == .precise ? 800 : 640 }
 }
 
 /// A 3 x 3 perspective map (row by row, the last number 1): where a point of one frame lands in the next.

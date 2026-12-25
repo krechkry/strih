@@ -318,24 +318,59 @@ enum Stutter {
     }
 }
 
-/// The power goes out: at the end of the clip the sound slows down to a stop, like a record with a finger on it.
+/// The power goes out: at the end of the clip the sound slows down to a stop, like a record with a finger on it. Or it
+/// comes back on: the clip starts from a stop and gets up to speed, the same thing the other way round. Or both.
 enum Brake {
+    /// Where it happens, as the second number of the effect says it. 0 is what the first 1.6 build saved.
+    enum Place: Double, CaseIterable {
+        case start = 0.5, end = 0, both = 1
+
+        init(_ v: Double) { self = v < 0.25 ? .end : v < 0.75 ? .start : .both }
+
+        /// In the order the panel shows them.
+        static let allCases: [Place] = [.start, .end, .both]
+    }
+
     nonisolated static func seconds(_ amount: Double) -> Double { FXMath.glide(0.25, 2.6, amount) }
 
-    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount: Double) {
-        let d = min(seconds(amount) * rate, Double(s.body) * 0.9)
+    /// Samples it takes: never the whole clip, and half of that when it is at both ends.
+    nonisolated private static func length(_ s: FXSound, rate: Double, amount: Double, both: Bool) -> Double {
+        min(seconds(amount) * rate, Double(s.body) * (both ? 0.45 : 0.9))
+    }
+
+    /// The way the record has gone after the share `u` of the time: the speed goes from 1 down to 0, faster towards the end.
+    nonisolated private static func way(_ u: Double) -> Double { u - pow(u, 2.6) / 2.6 }
+    /// Silent where it stands.
+    nonisolated private static func level(_ u: Double) -> Double { u < 0.8 ? 1 : max(0, (1 - u) / 0.2) }
+
+    nonisolated static func stop(_ s: inout FXSound, rate: Double, amount: Double, both: Bool) {
+        let d = length(s, rate: rate, amount: amount, both: both)
         let from = Double(s.body) - d
         guard d > 32 else { return }
+        turn(&s, Int(from.rounded(.up))..<s.count) { i in
+            let u = min((i - from) / d, 1)
+            return (from + d * way(u), level(u))
+        }
+    }
+
+    nonisolated static func start(_ s: inout FXSound, rate: Double, amount: Double, both: Bool) {
+        let d = length(s, rate: rate, amount: amount, both: both)
+        guard d > 32 else { return }
+        turn(&s, 0..<min(Int(d), s.count)) { i in
+            let u = 1 - i / d
+            return (d - d * way(u), level(u))
+        }
+    }
+
+    /// Plays the samples of `range` from another place of the sound, at a level.
+    nonisolated private static func turn(_ s: inout FXSound, _ range: Range<Int>, _ place: (Double) -> (at: Double, level: Double)) {
         let src = s
         src.l.withUnsafeBufferPointer { l in
             src.r.withUnsafeBufferPointer { r in
-                for i in Int(from.rounded(.up))..<s.count {
-                    let u = min((Double(i) - from) / d, 1)
-                    // the speed goes from 1 down to 0, faster towards the end
-                    let at = from + d * (u - pow(u, 2.6) / 2.6)
-                    let g = u < 0.8 ? 1 : max(0, (1 - u) / 0.2)
-                    s.l[i] = Float(FXMath.read(l, at) * g)
-                    s.r[i] = Float(FXMath.read(r, at) * g)
+                for i in range {
+                    let p = place(Double(i))
+                    s.l[i] = Float(FXMath.read(l, p.at) * p.level)
+                    s.r[i] = Float(FXMath.read(r, p.at) * p.level)
                 }
             }
         }

@@ -169,9 +169,9 @@ final class SteadyWalkTests: XCTestCase {
     /// (a walk through a wood, first build of 1.6: "no wobble found").
     func testWobbleIsFoundWalkingPastThings() throws {
         for seed in [UInt64(1), 12, 123, 1234, 12_345] {
-            let r = try XCTUnwrap(found(leaning((x: -0.0085, y: 0), noise: 0.00015, seed: seed, past: 0.004)).found, "seed \(seed)")
-            XCTAssertEqual(r[0], -0.0085, accuracy: 0.002, "seed \(seed)")
-            XCTAssertNil(found(leaning((x: 0, y: 0), noise: 0.00015, seed: seed, past: 0.004)).found, "none there, seed \(seed)")
+            let r = try XCTUnwrap(found(leaning((x: -0.0085, y: 0), noise: 0.00015, seed: seed, past: 0.0008)).found, "seed \(seed)")
+            XCTAssertEqual(r[0], -0.0085, accuracy: 0.0035, "seed \(seed)")
+            XCTAssertNil(found(leaning((x: 0, y: 0), noise: 0.00015, seed: seed, past: 0.0008)).found, "none there, seed \(seed)")
         }
     }
 

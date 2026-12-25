@@ -473,6 +473,11 @@ final class Helper: ObservableObject {
             let under = r.intersection(bin)
             if !under.isNull, under.width * under.height > r.width * r.height * 0.3 { return nil }
         }
+        // nor is one that went under Split, which stays on the bar's left end
+        if tool, id != HelperAnchor.tool("Split"), let split = HelperAnchors.shared.rect(HelperAnchor.tool("Split")) {
+            let under = r.intersection(split)
+            if !under.isNull, under.width * under.height > r.width * r.height * 0.3 { return nil }
+        }
         return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: tool)
     }
 

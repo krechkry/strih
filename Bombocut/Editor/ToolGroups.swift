@@ -10,7 +10,7 @@ enum ToolGroup: Int, Comparable {
     // overlay až na konec bottom bar (poslední nech disable)"), after everything else, before Disable
     case cut, text, frame, look, sound, rare, other
 
-    /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
+    /// The one switch for the group colors. Off: every icon stays white (a white plate still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
     static var colorsOn: Bool {
         let d = UserDefaults.standard
@@ -65,60 +65,8 @@ enum ToolGroup: Int, Comparable {
         case .cut, .rare, .other: return nil
         }
     }
-}
 
-extension ContainerValues {
-    @Entry var toolGroup: ToolGroup? = nil
-}
-
-extension View {
-    /// Marks a tool that isn't a `ToolButton` (a menu) with its group.
-    func toolGroup(_ label: String) -> some View { containerValue(\.toolGroup, ToolGroup.of(label)) }
-}
-
-/// The row of tools. Grouped: sorted by group, each group keeps its own order, with `lines` a faint line between
-/// groups (Mac). Not grouped: the plain row, as written (the voiceover, slip and pick bars).
-struct ToolRow<Content: View>: View {
-    var grouped: Bool
-    var lines: Bool = true
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        if grouped {
-            Group(subviews: content) { subs in
-                let items = Self.items(subs, lines: lines)
-                HStack(spacing: 4) {
-                    ForEach(items) { item in
-                        if item.lineBefore {
-                            RoundedRectangle(cornerRadius: 0.5)
-                                .fill(Color.white.opacity(0.10))
-                                .frame(width: 1, height: 30)
-                                .padding(.horizontal, 7)
-                        }
-                        item.view
-                    }
-                }
-            }
-        } else {
-            HStack(spacing: 4) { content }
-        }
-    }
-
-    private struct Item: Identifiable {
-        let view: Subview
-        let lineBefore: Bool
-        var id: Subview.ID { view.id }
-    }
-
-    private static func items(_ subs: SubviewsCollection, lines: Bool) -> [Item] {
-        let sorted = ToolGroup.sorted(Array(subs)) { $0.containerValues.toolGroup ?? .other }
-        var out: [Item] = []
-        var last: ToolGroup?
-        for s in sorted {
-            let g = s.containerValues.toolGroup ?? .other
-            out.append(Item(view: s, lineBefore: lines && last != nil && last != g))
-            last = g
-        }
-        return out
-    }
+    /// Icon and word of a tool that is on: the group's color more than half way to white (Krystof 2026-12-25, "B3"; it
+    /// was lime before).
+    var lit: Color { tint?.mix(with: .white, by: 0.55, in: .device) ?? .white }
 }

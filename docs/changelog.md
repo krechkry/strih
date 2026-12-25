@@ -16,7 +16,8 @@ NEW IN 1.6
 - LOG footage is measured properly too.
 - The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
-- Audio FX: one new button instead of Autotune, with 17 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, and Autotune the way you know it.
+- Audio FX: one new button instead of Autotune, with 18 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, Panning, and Autotune the way you know it.
+- Power cut works at the end, at the start (the sound gets up to speed from a stop) or at both. Panning moves the sound to the left or right ear, great together with Next door.
 - Tap an effect and it plays right away, tap it again to take it off. Use as many as you like, the numbers show their order and Order changes it. The sliders of the last one are always on top, and favorites are one tap away.
 - An effect never makes the sound louder, only different. Echo and reverb ring on after the end of the clip.
 - Effects stay with the clip when you cut, copy or duplicate it, and Apply to puts them on other clips or sounds.
@@ -34,10 +35,17 @@ NEW IN 1.6
 - A project from the Mac with more timelines opens here with its first one. The others wait for you on the Mac, the list of projects tells you how many there are.
 - A text or a GIF that the Mac stuck to a video on a higher track moves with it here too.
 - An export can no longer hang for minutes when the phone's video encoder stops answering: it ends with a clear message, Cancel works right away, and the next export goes.
+- When the phone gets full while a video is being exported, you are told so, with how much space it needs. The progress used to just stand there.
 - The end card plays at its own volume. It used to take over the volume of a clip before it, so after a quiet clip it was quiet too.
 - Remove silence keeps every word in the captions, also one that starts a little before its sound.
 - One-row captions no longer put the end of a sentence and the start of the next one together.
+- Split stays on the left end of the bottom bar for whatever you selected, the other tools slide under it.
+- A tool that is on has a soft plate in the color of its group instead of turning lime.
+- The bottom bar remembers where you left it: go from clip to clip and the same tool is still under your finger, also for 15 seconds after you tap away.
 - New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
+- Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
+- Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
+- The Track panel shows your clip with the uncertain places marked. Tap one to check it. Projects you have already tracked stay as they are.
 
 CS
 NOVINKY V 1.6
@@ -49,7 +57,8 @@ NOVINKY V 1.6
 - Pořádně se měří i LOG záběry.
 - Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
-- Audio FX: jedno nové tlačítko místo Autotune a v něm 17 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu a Autotune, jak ho znáš.
+- Audio FX: jedno nové tlačítko místo Autotune a v něm 18 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu, Panning a Autotune, jak ho znáš.
+- Výpadek proudu umí konec, začátek (zvuk se rozjede ze stání) nebo obojí. Panning přesune zvuk do levého nebo pravého ucha, výborný dohromady se Za zdí.
 - Ťukni na efekt a hned ho slyšíš, dalším ťuknutím ho vypneš. Můžeš jich dát víc, čísla ukazují pořadí a tlačítko Pořadí ho změní. Posuvníky posledního efektu jsou vždycky nahoře a oblíbené máš po ruce.
 - Efekt zvuk nikdy nezesílí, jen změní. Echo a reverb doznějí i po konci klipu.
 - Efekty zůstanou u klipu, když ho rozdělíš, zkopíruješ nebo zduplikuješ, a přes Použít na je dáš na další klipy a zvuky.
@@ -67,10 +76,17 @@ NOVINKY V 1.6
 - Projekt z Macu s víc timelinami se tu otevře s tou první. Ostatní na tebe čekají na Macu, kolik jich je, vidíš v seznamu projektů.
 - Text nebo GIF, který na Macu přilepíš k videu na vyšší stopě, se s ním hýbe i tady.
 - Export už se nemůže na několik minut zaseknout, když enkodér v telefonu přestane odpovídat: skončí srozumitelnou hláškou, Zrušit funguje hned a další export se rozběhne.
+- Když se telefon zaplní uprostřed exportu, appka to řekne i s tím, kolik místa potřebuje. Dřív průběh jen zůstal stát.
 - Závěrečná karta hraje vlastní hlasitostí. Dřív převzala hlasitost klipu před sebou, takže po ztlumeném klipu byla potichu taky.
 - Odstranit ticho nechá v titulcích každé slovo, i to, které začíná kousek před svým zvukem.
 - Titulky na jeden řádek už nespojí konec věty se začátkem další.
+- Rozdělit zůstává na levém konci dolní lišty u všeho, co vybereš, ostatní nástroje jezdí pod ním.
+- Zapnutý nástroj má jemnou podložku v barvě své skupiny, místo aby zlimetkověl.
+- Dolní lišta si pamatuje, kde jsi skončil: přejdeš z klipu na klip a stejný nástroj máš pořád pod prstem, i 15 sekund po ťuknutí mimo.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
+- Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
+- Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
+- Panel Tracking ukáže klip s vyznačenými nejistými místy. Ťukni na ně a zkontroluj je. Co už máš otrackované, zůstane, jak je.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
