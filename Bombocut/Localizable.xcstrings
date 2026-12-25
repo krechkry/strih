@@ -272,12 +272,12 @@
         }
       }
     },
-    "Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.": {
+    "Some of the sound couldn't be cleaned up, enhanced or given its effects: it's in the video as it was recorded.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Část zvuku se nepodařilo vyčistit, vylepšit nebo doladit Autotunem: ve videu je tak, jak byl nahraný."
+            "value": "Část zvuku se nepodařilo vyčistit, vylepšit nebo jí přidat efekty: ve videu je tak, jak byla nahraná."
           }
         }
       }

@@ -912,6 +912,8 @@ final class EditorModel: ObservableObject {
     /// Something made in the background is ready (a heavy clip's playback copy, cleaned speech): the preview
     /// takes it now, or once playback / scrubbing stops.
     private func backgroundReady() {
+        // (left meanwhile, but kept alive by work that still runs: nothing to build or to play any more)
+        guard !closed else { return }
         // Audio FX: what was tapped last plays now, also over what still plays
         if soundPlays != nil, isPlaying { pause(); soundRest = currentTime }
         // played right after a cut, before the effects of the new stretch were there: they come in while it plays,

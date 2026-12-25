@@ -99,6 +99,9 @@ enum DamagedMedia {
         var at: Double { suspect.place(source) }
     }
 
+    /// The number of a clip as one counts them on the timeline, from 1: an empty place isn't one.
+    private static func number(_ k: Int, in p: Project) -> Int { p.clips[...k].filter { !$0.isGap }.count }
+
     /// The app's own copy that plays instead of a file's sound (cleaned speech, effects), and the second of the file it
     /// starts at.
     private static func madeSound(_ src: SpeechSource?) -> (URL?, Double) {
@@ -130,15 +133,15 @@ enum DamagedMedia {
         for (k, c) in p.clips.enumerated() where !c.isOff {
             let rt = c.retime
             guard let a = rt.segs.first, let z = rt.segs.last else { continue }
-            let start = starts[k], end = start + rt.outDuration
+            let start = starts[k], end = start + rt.outDuration, n = number(k, in: p)
             let place: @Sendable (Double) -> Double = { start + rt.local(atSource: $0) }
             let file = Paths.mediaURL(c.mediaFile)
             let light = lightCopy(c.mediaFile)
-            add(Suspect(url: light ?? file, part: .picture, owner: .clip(k + 1), own: light != nil, from: a.src0, to: z.src0 + z.srcLen,
+            add(Suspect(url: light ?? file, part: .picture, owner: .clip(n), own: light != nil, from: a.src0, to: z.src0 + z.srcLen,
                         start: start, end: end, place: place))
             if c.volume > 0.001 {
                 let (made, off) = madeSound(p.soundSource(clip: k))
-                add(Suspect(url: made ?? file, part: .sound, owner: .clip(k + 1), own: made != nil, from: a.src0 - off, to: z.src0 + z.srcLen - off,
+                add(Suspect(url: made ?? file, part: .sound, owner: .clip(n), own: made != nil, from: a.src0 - off, to: z.src0 + z.srcLen - off,
                             start: start, end: end, place: { place($0 + off) }))
             }
         }
@@ -318,7 +321,7 @@ enum DamagedMedia {
 
     /// The same for a file that can't be opened at all, by the ID of the clip, layer or sound it belongs to.
     static func unopened(_ id: UUID, in p: Project) -> String? {
-        if let k = p.clips.firstIndex(where: { $0.id == id }) { return String(format: loc("The video of clip %lld can't be opened. Add it again."), k + 1) }
+        if let k = p.clips.firstIndex(where: { $0.id == id }) { return String(format: loc("The video of clip %lld can't be opened. Add it again."), number(k, in: p)) }
         if let o = p.overlays.first(where: { $0.id == id }) {
             let line = o.loop != nil ? loc("The GIF at %@ is damaged, so it's left out. Add it again.")
                 : o.kind.isVideo ? loc("The video layer at %@ is damaged, so it's left out. Add it again.")
@@ -454,10 +457,10 @@ enum DamagedMedia {
         var names: [String] = []
         let length = p.duration
         for (k, c) in p.clips.enumerated() where !c.isOff && isLeftOut(Paths.mediaURL(c.mediaFile), .file) {
-            names.append(String(format: loc("the video of clip %lld"), k + 1))
+            names.append(String(format: loc("the video of clip %lld"), number(k, in: p)))
         }
         for (k, c) in p.clips.enumerated() where !c.isOff && c.volume > 0.001 && madeSound(p.soundSource(clip: k)).0 == nil
-            && isLeftOut(Paths.mediaURL(c.mediaFile), .sound) && !isLeftOut(Paths.mediaURL(c.mediaFile), .file) { names.append(String(format: loc("the sound of clip %lld"), k + 1)) }
+            && isLeftOut(Paths.mediaURL(c.mediaFile), .sound) && !isLeftOut(Paths.mediaURL(c.mediaFile), .file) { names.append(String(format: loc("the sound of clip %lld"), number(k, in: p))) }
         for s in suspects(p, export: true) {
             guard case .clip(let n) = s.owner, s.part == .picture, let from = brokenSpot(s) else { continue }
             names.append(String(format: loc("the picture of clip %lld from %@"), n, clock(s.place(from))))

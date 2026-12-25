@@ -297,6 +297,9 @@ enum CompositionBuilder {
             if room < full {
                 let out = min(room, CompositionBuilder.time(0.15))
                 row.params.setVolumeRamp(fromStartVolume: t.volume, toEndVolume: 0, timeRange: CMTimeRange(start: at + room - out, duration: out))
+            } else {
+                // (at its end too, see `finish`: it slid towards the volume of the next one on the track)
+                row.params.setVolume(t.volume, at: at + room)
             }
         }
     }

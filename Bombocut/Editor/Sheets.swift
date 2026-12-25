@@ -791,7 +791,7 @@ struct ExportSheet: View {
                 w.working(3, loc("Copying the video into your library…"))
                 doneMeme = EditEffort.doneMeme(for: project)
                 let raw = await SpeechCleanup.shared.leftOut(in: project)
-                    ? loc("Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.") : nil
+                    ? loc("Some of the sound couldn't be cleaned up, enhanced or given its effects: it's in the video as it was recorded.") : nil
                 let without = DamagedMedia.leftOut(in: project)
                 let note = [raw, without].compactMap { $0 }.joined(separator: "\n\n")
                 do {

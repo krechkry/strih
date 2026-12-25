@@ -634,6 +634,7 @@ struct HomeView: View {
     private func createEmpty() {
         let p = Project(name: store.nextName())
         store.save(p)
+        ModeNudge.projectMade(onDevice: store.projects.count)
         newName = ""
         naming = p
     }

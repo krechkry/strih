@@ -150,6 +150,29 @@ final class AudioFXAppTests: XCTestCase {
         XCTAssertLessThan(level(faded, 1.55, 2.4), 0.002)
     }
 
+    /// What rings on keeps the volume of its own sound to the end, also when a quiet one rings on after it (what rings on
+    /// shares a track, and iOS slides from one volume set on it to the next).
+    func testAnEchoKeepsItsVolumeBeforeAQuietOne() async throws {
+        let picture = try await movie(seconds: 7)
+        let tone = try sound(seconds: 1) { t in 0.3 * sin(2 * .pi * 440 * t) }
+        var p = Project(name: "Echoes")
+        p.clips = [Clip(mediaFile: picture, sourceDuration: 7)]
+        var loud = AudioItem(file: tone, name: "Loud", sourceDuration: 1, start: 0.2, duration: 0.5)
+        loud.audioFX = [AudioFXItem(.echo, amount: 0.8, second: 0.5)]
+        var quiet = AudioItem(file: tone, name: "Quiet", sourceDuration: 1, start: 4, duration: 0.5)
+        quiet.audioFX = loud.audioFX
+        quiet.volume = 0.1
+        p.audio = [loud]
+        let alone = try await play(p)
+        p.audio = [loud, quiet]
+        let both = try await play(p)
+        for (a, b) in [(0.75, 1.2), (1.2, 1.7), (1.7, 2.2)] {
+            let want = level(alone, a, b)
+            XCTAssertGreaterThan(want, 0.0005, "it rings from \(a) to \(b) s")
+            XCTAssertEqual(level(both, a, b), want, accuracy: want * 0.03, "\(a) to \(b) s")
+        }
+    }
+
     /// The same moment of the file plays at the same time with an effect as without, at any speed and out of the
     /// middle of a long file, in a sound, a clip and a video layer.
     func testEffectsStayInTime() async throws {

@@ -252,6 +252,18 @@ final class DamagedMediaTests: XCTestCase {
         try await wait("plays through the stand-in") { m.currentTime > 8.5 }
     }
 
+    /// A video that begins with a title: the empty place under it is no clip, so the numbers go by the clips one sees.
+    func testClipsAreCountedWithoutEmptyPlaces() async throws {
+        let v = try await video(8), bad = try damaged(v), halfV = try half(v)
+        var p = project([v, bad, halfV])
+        p.clips.insert(.gap(2), at: 0)
+        let found = await DamagedMedia.find(in: p, near: 12)
+        XCTAssertEqual(found.map(\.suspect.owner), [.clip(2), .clip(3)])
+        XCTAssertEqual(DamagedMedia.unopened(p.clips[3].id, in: p), String(format: loc("The video of clip %lld can't be opened. Add it again."), 3))
+        let told = await DamagedMedia.beforeExport(p)
+        XCTAssertEqual(told?.contains(String(format: loc("the video of clip %lld"), 3)), true, told ?? "nothing")
+    }
+
     /// iOS restarts its media services again and again: three tries, the last ones lighter, then it says what helps,
     /// and Play starts over.
     func testAPreviewThatKeepsDyingComesBackOnPlay() async throws {
