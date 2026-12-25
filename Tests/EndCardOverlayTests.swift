@@ -9,7 +9,7 @@ import XCTest
 final class EndCardOverlayTests: XCTestCase {
     private var file = ""
 
-    override func setUp() async throws { file = try await video(seconds: 3) }
+    override func setUp() async throws { Paths.ensure(); file = try await video(seconds: 3) }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
 
     private func project(_ overlays: [(start: Double, duration: Double)]) -> Project {
@@ -51,6 +51,39 @@ final class EndCardOverlayTests: XCTestCase {
             } catch { XCTFail("\(name): \(error.localizedDescription)") }
             print("ENDCARD \(name): \(Date().timeIntervalSince(t0)) s")
         }
+    }
+
+    /// The card is as loud as it was made, whatever the clip before it on its track (the last but one) plays at.
+    func testTheEndCardHasItsOwnVolume() async throws {
+        let card = try await EndCard.url(), name = "endcard-sound-\(UUID().uuidString).mp4"
+        try FileManager.default.copyItem(at: XCTUnwrap(card), to: Paths.mediaURL(name))   // (a short video with sound)
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(name)) }
+        func loud(_ change: (inout Clip) -> Void) async throws -> Float {
+            var p = Project(name: "End card")
+            var c = Clip(mediaFile: name, sourceDuration: 1)
+            change(&c)
+            // (sounds of clips take turns on two tracks: the card lies after the last but one)
+            p.clips = [c, Clip(mediaFile: name, sourceDuration: 1)]
+            let b = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 180, height: 320), fps: 30, endCard: true)
+            let start = try XCTUnwrap(b.cardStart), r = try AVAssetReader(asset: b.composition)
+            let out = AVAssetReaderAudioMixOutput(audioTracks: b.composition.tracks(withMediaType: .audio),
+                                                  audioSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMIsFloatKey: true, AVLinearPCMBitDepthKey: 32])
+            out.audioMix = b.audioMix
+            r.add(out)
+            r.timeRange = CMTimeRange(start: CMTime(seconds: start + 0.05, preferredTimescale: 48_000), end: CMTime(seconds: start + EndCard.length, preferredTimescale: 48_000))
+            r.startReading()
+            var top: Float = 0
+            while let s = out.copyNextSampleBuffer(), let d = s.dataBuffer {
+                var x = [Float](repeating: 0, count: d.dataLength / 4)
+                x.withUnsafeMutableBytes { raw in _ = CMBlockBufferCopyDataBytes(d, atOffset: 0, dataLength: d.dataLength, destination: raw.baseAddress!) }
+                for v in x { top = max(top, abs(v)) }
+            }
+            return top
+        }
+        let usual = try await loud { _ in }
+        XCTAssertGreaterThan(usual, 0.01, "the card has a sound")
+        let after = [try await loud { $0.volume = 0.1 }, try await loud { $0.fadeOut = 0.4 }]
+        for x in after { XCTAssertEqual(x, usual, accuracy: usual * 0.03) }
     }
 
     private func video(seconds: Int) async throws -> String {

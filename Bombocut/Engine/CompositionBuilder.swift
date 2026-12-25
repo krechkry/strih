@@ -605,6 +605,9 @@ enum CompositionBuilder {
             var card = Clip(mediaFile: url.lastPathComponent, sourceDuration: length)
             card.id = EndCard.clipID
             if let p = try? await place(card, asset: asset, at: contentEnd, lane: lane, cut: nil) {
+                // its own volume: without one it played at that of the clip before it on its track (a clip turned
+                // down or fading to silence took the card with it)
+                if case let (params, vol)? = p.audio { params.setVolume(vol, at: p.start) }
                 placed.append(p)
                 cardStart = contentEnd.seconds
             }
