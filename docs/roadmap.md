@@ -6,6 +6,9 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 
+**Build 7** (Mac 2.0 18, 2026-12-25) z `mac-native`, `backups/mac-test/Bombocut-2.0-build7.zip` a iCloud Drive / Bombocut Mac test. Proti buildu 6: stabilizace podle gyra z kamer Sony (Podle čeho: Automaticky, Gyro, Obraz) a opravy stabilizace z druhého buildu 1.6 (chůze, vlnění, Hladkost 15, Na objekt, okraje zmenšeného klipu). Projekty z buildu 6 vypadají stejně.
+- [ ] Build 7 vyzkoušet: zkušební klip z iCloud Drive / Bombocut gyro test, přepnout Automaticky / Gyro / Obraz, ruční 9 mm s políčkem Ohnisko, klip z iPhonu (řádek Podle čeho nesmí mít), Na objekt
+
 **Build 6 je postavený** (Mac 2.0 12, 2026-12-25) z `mac-native`, leží v `backups/mac-test/Bombocut-2.0-build6.zip`. Proti buildu 5: jádro 1.5.2 a 1.6, slot s menu pro každou timeline, skupiny, plynulé přehrávání s Motion blur, všechna nastavení efektů, Tracking a stabilizace, zvuk a titulky jako na iPhonu, HDR export, projekt jako soubor .bbc. Projekty z buildu 5 se otevřou beze ztráty a export mají stejný.
 - [ ] Build 6 vyzkoušet skutečnou myší: menu slotu, tažení na timeline a skupiny, Motion blur na záběrech z FX30, Nahrát hlas se skutečným mikrofonem, Přidat z Fotek, HDR export ze záběrů z iPhonu
 
@@ -99,7 +102,7 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [ ] iPhone a Android: FluidAudio má v sobě fastcluster (BSD), jeho licenční text v appce chybí, na Macu už je
 - [ ] Poznat stejného člověka na víc záběrech: nástroje od Applu nestačí (změřeno), cizí model by schválil Krystof
 
-**Gyro pro stabilizaci** (Mac 2.0 04, 2026-12-23, větev `claude/mac-20-04-gyro-830b98`, nesloučeno, v appce zatím nic): [Mac/Gyro/README.md](../Mac/Gyro/README.md).
+**Gyro pro stabilizaci** (Mac 2.0 04 a 18, od buildu 7 v appce): čtečka [Mac/Gyro/README.md](../Mac/Gyro/README.md), chování v appce [docs/mac-native.md](mac-native.md), Stabilizace podle gyra.
 - [x] Čtečka pohybu ze Sony a měření proti obrazu, 28 klipů z FX30
 - [x] Stabilizace čipu vypnutá být nemusí, vadí objektiv, který stabilizuje sám a nezapíše to (18-105 G ve Standard)
 - [x] Čtyři ukázky vedle originálu a přesná data pro nový motor z obrazu (iOS / 1.6 / 01), obojí mimo git v `assets/`
@@ -107,9 +110,11 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Ruční širokáč 9 mm, 59 klipů: funguje ve Standard i v Active, oprava překreslených rohů v Active
 - [x] Doporučení pro appku (`GyroAdvice`): doporučeno / není potřeba / nejde a proč, zkouška na 310 klipech, návrh panelu
 - [x] Srovnání s Gyroflow 1.7.1 na 21 klipech: výsledek je stejný (zbude 10,3 % proti 10,7 % otřesu), vlastní výpočet zůstává
-- [ ] Nápad ze srovnání, až bude hotový nový motor: po gyru dočistit zbytek podle obrazu. Na širokáči to ubere asi třetinu rychlého chvění
+- [x] Nápad ze srovnání, po gyru dočistit zbytek podle obrazu: není potřeba. Nový motor z obrazu je sám o kousek lepší než gyro, takže to je obráceně, základ je obraz a gyro zaskočí tam, kde se ztratí
 - [ ] Zkušební záběr od Krystofa: stejná chůze vypnuto, Standard, Active (18-105 G, 60 fps, závěrka 1/125)
-- [ ] Zapojit do appky i s doporučením v panelu Stabilizace, až bude hotový nový motor (1.6)
+- [x] Zapojené do Mac appky i s doporučením v panelu Stabilizace (Mac 2.0 18, 2026-12-25)
+- [ ] Objektiv, který svůj pohyb zapisuje, zpomalené záběry přímo z kamery (S&Q) a 120 fps: v materiálu nejsou, pojistka proti nesedícímu gyru je vyzkoušená jen na 18-105 G ve Standard
+- [ ] iPhone: gyro z FX30 tam není, klip z Macu nakreslí. Přenést by dávalo smysl, až kdyby záběry ze Sony chodily přímo do telefonu
 
 ## 1.5 (větev `v1.5`)
 
