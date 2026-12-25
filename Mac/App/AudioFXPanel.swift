@@ -270,7 +270,15 @@ extension Session {
     var soundingIDs: Set<UUID> {
         // (a Stack sounds by its clips)
         if kind == .stack { return Set(stackedClips.filter { !$0.still }.map(\.id)) }
-        return Set(p.footage.map(\.clip).filter { picked.contains($0.id) && !$0.still && $0.gifLoop == nil }.map(\.id) + p.audio.filter { picked.contains($0.id) }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.kind.isVideo && $0.loop == nil && $0.clip?.clip.still != true }.map(\.id))
+        // (in pieces: the older compiler of the build machine gives up on it as one)
+        var ids = Set<UUID>()
+        for x in p.footage where picked.contains(x.clip.id) && !x.clip.still && x.clip.gifLoop == nil { ids.insert(x.clip.id) }
+        for a in p.audio where picked.contains(a.id) { ids.insert(a.id) }
+        for o in p.overlays where picked.contains(o.id) && o.kind.isVideo && o.loop == nil {
+            let still = o.clip?.clip.still ?? false
+            if !still { ids.insert(o.id) }
+        }
+        return ids
     }
     /// The effects of the first of them that has some.
     func soundFX(_ ids: Set<UUID>) -> (speech: SpeechFX?, chain: [AudioFXItem]) {

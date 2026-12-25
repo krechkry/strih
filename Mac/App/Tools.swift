@@ -337,9 +337,13 @@ extension Session {
 
     /// Only what really does something with what is selected.
     var tools: [Tool] {
-        let more: [Tool] = (picked.count > 1 && pickedCut == nil && whyNoStack == nil ? [.stack] : []) + (kind != .stack && stackAround != nil ? [.openStack] : [])
+        var more: [Tool] = []
+        if picked.count > 1, pickedCut == nil, whyNoStack == nil { more.append(.stack) }
+        if kind != .stack, stackAround != nil { more.append(.openStack) }
         guard !more.isEmpty, case let some = ownTools, let k = some.firstIndex(of: .duplicate) else { return ownTools }
-        return some[...k] + more + some[(k + 1)...]
+        var all = some
+        all.insert(contentsOf: more, at: k + 1)
+        return all
     }
     /// A whole Stack: what goes over all of it, as on the iPhone.
     func stackTools(_ some: [ClipStack]) -> [Tool] {

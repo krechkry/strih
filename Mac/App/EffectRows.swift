@@ -91,28 +91,37 @@ struct EffectOrder: View {
         let shown = Array(all.reversed()), kept = saved.all.contains { $0.matches(all) }
         Fold(title: loc("Order"), open: false) {
             VStack(spacing: 0) {
-                ForEach(Array(shown.enumerated()), id: \.element.kind) { n, f in
-                    let mine = held?.k == f.kind
-                    HStack(spacing: 8) {
-                        Image(systemName: f.kind.icon).font(.system(size: 11)).foregroundStyle(Ink.groupLook).frame(width: 18)
-                        Text(loc(f.kind.name)).font(.system(size: 12.5)).lineLimit(1)
-                        Spacer(minLength: 0)
-                        Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(Ink.faint)
-                    }
-                    .padding(.horizontal, 8).frame(height: high).background(RoundedRectangle(cornerRadius: 6).fill(mine ? Ink.raised : .clear)).contentShape(Rectangle())
-                    .offset(y: mine ? held!.by : 0).zIndex(mine ? 1 : 0)
-                    .gesture(DragGesture(minimumDistance: 2).onChanged { held = (f.kind, $0.translation.height) }.onEnded { v in
-                        held = nil
-                        move(shown.map(\.kind), n, n + Int((v.translation.height / high).rounded()))
-                    })
-                    .accessibilityElement(children: .combine).accessibilityLabel(loc(f.kind.name))
-                    .accessibilityAdjustableAction { d in move(shown.map(\.kind), n, d == .increment ? n - 1 : n + 1) }
-                }
+                ForEach(Array(shown.enumerated()), id: \.element.kind) { n, f in row(shown.map(\.kind), n, f.kind) }
             }.background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
             Text(loc("Drag to change the order. The top one goes on last, on top of the others.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             if let w = FXStack.warning(all) { Label(loc(w), systemImage: "exclamationmark.triangle").font(.small).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true) }
             Button { if saved.add(all, title: { loc($0.name) }) != nil { Desk.shared.say(loc("Saved to Favorites in Effects")) } } label: { Label(loc(kept ? "In Favorites" : "Save to Favorites"), systemImage: kept ? "heart.fill" : "heart") }
                 .buttonStyle(Plain(on: kept)).disabled(kept)
+        }
+    }
+    /// One effect (by itself: the older compiler of the build machine gives up on the whole list at once).
+    private func row(_ kinds: [FXKind], _ n: Int, _ k: FXKind) -> some View {
+        let mine: Bool = held?.k == k
+        let down: Double = mine ? held?.by ?? 0 : 0
+        let back: Color = mine ? Ink.raised : .clear
+        let drag = DragGesture(minimumDistance: 2).onChanged { held = (k, $0.translation.height) }.onEnded { v in
+            held = nil
+            let by = Int((v.translation.height / high).rounded())
+            move(kinds, n, n + by)
+        }
+        return face(k).padding(.horizontal, 8).frame(height: high)
+            .background(RoundedRectangle(cornerRadius: 6).fill(back)).contentShape(Rectangle())
+            .offset(y: down).zIndex(mine ? 1 : 0)
+            .gesture(drag)
+            .accessibilityElement(children: .combine).accessibilityLabel(loc(k.name))
+            .accessibilityAdjustableAction { d in move(kinds, n, d == .increment ? n - 1 : n + 1) }
+    }
+    private func face(_ k: FXKind) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: k.icon).font(.system(size: 11)).foregroundStyle(Ink.groupLook).frame(width: 18)
+            Text(loc(k.name)).font(.system(size: 12.5)).lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(Ink.faint)
         }
     }
     /// `kinds` from the top, as they are seen.
