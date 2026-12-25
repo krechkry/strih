@@ -266,6 +266,20 @@ struct SteadyWarp: Hashable {
         return p
     }
 
+    /// No edge of the footage shows: all around the finished picture there is footage (half a pixel of 1080 is nothing).
+    var fillsPicture: Bool {
+        let w = aspect / 2 + 0.0005, h = 0.5005
+        func inside(_ x: Double, _ y: Double) -> Bool {
+            let p = source(x, y)
+            return abs(p.x) <= w && abs(p.y) <= h
+        }
+        for k in 0..<8 {
+            let u = Double(k) / 8 - 0.5
+            guard inside(u * aspect, -0.5), inside(-u * aspect, 0.5), inside(-aspect / 2, -u), inside(aspect / 2, u) else { return false }
+        }
+        return true
+    }
+
     /// Where a point of the footage goes.
     func target(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
         guard terms.count > 1 else { return forward.apply(x, y) }
@@ -538,14 +552,37 @@ extension StabMotion {
             need[i] = zoomNeeded(frames[o + i], basis: basis, camera: camera, readout: r)
         }
         let most = min(need.max() ?? 1, limit / own + 0.02)
-        if set.movingZoom {
-            let z = easedZoom(need, dt: dt, most: most, calm: set.calm)
-            for i in 0..<n { frames[o + i].zoom = z[i] }
-        } else {
-            for i in 0..<n { frames[o + i].zoom = most }
+        let edge = 1 + max(limit / own - 1, 0.001) * 0.85, pressed = need.count { $0 >= edge }
+        let z = set.movingZoom ? easedZoom(need, dt: dt, most: most, calm: set.calm) : [Double](repeating: most, count: n)
+        for i in 0..<n { frames[o + i].zoom = z[i] }
+        // An edge must never show, and what is above is only close to what is drawn (a quick swing while the lines are read
+        // out is off by many pixels): where one would, everything lets go around that place, down to the footage as it is.
+        func eased(_ f: SteadyFrame, _ k: Double) -> SteadyFrame {
+            var f = f
+            f.c = f.c.times(k)
+            f.speed = f.speed.times(k)
+            f.bend = f.bend.times(k)
+            return f
         }
-        let edge = 1 + max(limit / own - 1, 0.001) * 0.85
-        return need.count { $0 >= edge }
+        func shows(_ f: SteadyFrame) -> Bool { !SteadyWarp(basis: basis, camera: camera, frame: f, readout: r).fillsPicture }
+        for round in 0..<6 {
+            var loose = [Double](repeating: 1, count: n), any = false
+            for i in 0..<n where shows(frames[o + i]) {
+                any = true
+                var lo = 0.0, hi = 1.0
+                // (the last time around there is no more trying)
+                for _ in 0..<(round < 5 ? 10 : 0) {
+                    let m = (lo + hi) / 2
+                    if shows(eased(frames[o + i], m)) { hi = m } else { lo = m }
+                }
+                loose[i] = lo > 0.01 ? 1 / lo : 100
+                if round == 5 { frames[o + i] = eased(frames[o + i], 0) }
+            }
+            if !any || round == 5 { break }
+            loose = spread(loose, Int((0.25 / dt).rounded(.up)))
+            for i in 0..<n where loose[i] > 1 { frames[o + i] = eased(frames[o + i], loose[i] >= 100 ? 0 : 1 / loose[i]) }
+        }
+        return pressed
     }
 
     /// Each frame gets the highest of its neighbours, less and less the further they are.

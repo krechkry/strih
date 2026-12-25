@@ -1,6 +1,10 @@
 # Co testovat
 
-1.6 (beta), druhý build. Nahoře je, co je nové proti prvnímu. English below.
+1.6 (beta), třetí build. Nahoře je oprava od druhého, pak co je nové proti prvnímu. English below.
+
+OPRAVENO
+- Stabilizovaný klip v přehrávači zmenši, posuň, otoč, zkus i 3D: rovné hrany a kolem jen pozadí. Totéž video ve vrstvě, Stack a Na objekt.
+- Dva prsty klip i otáčejí, blízko rovné polohy se přichytí.
 
 TRACKING (NOVÉ)
 - Klip > Tracking, orámuj obličej: píše Objekt: obličej a ukáže body, kterých se drží. Pak věc, celá postava, hladká zeď (varuje předem).
@@ -38,7 +42,10 @@ JESTLI JSI NESTIHL V PRVNÍM BUILDU
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta), second build. New since the first one comes first.
+1.6 (beta), third build. The fix comes first, then what is new since the first one.
+
+FIXED
+- Make a stabilized clip smaller, move and turn it, in 3D too: straight edges and only the background around. Also a video layer, a Stack and On subject.
 
 TRACKING (NEW)
 - Clip > Track, box a face: it says Object: face and shows the points it holds on to. Then a thing, a whole person, a smooth wall (it warns you).

@@ -582,6 +582,8 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, jestli výchozí zoom do 25 % není moc, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
   - [x] Opravy po prvním testu na iPhonu (2026-12-25): stromy se při chůzi nehoupou, vlnění se pozná (na všech 4 originálech z iPhonu a na 73 ze 75 záběrů z FX30), když ne, jde zapnout ručně, výchozí Hladkost 15, Na objekt se dá vybrat a opravdu drží. Srovnání: `assets/nahledy/stabilizace-2026-12/oprava-1-cesta.mp4` a `oprava-2-rybnik.mp4` (mimo git)
   - [x] Export při plném telefonu (2026-12-25): když místo dojde uprostřed zápisu, appka to napíše a průběh nezůstane viset.
+  - [x] Zmenšený stabilizovaný klip měl kolem sebe roztažené okraje (2026-12-25): opraveno ve všech režimech, i vrstva, Stack a 3D. Srovnání `assets/nahledy/stabilizace-2026-12/okraje-pred-a-po.jpg` (mimo git).
+  - [ ] Stejnou příčinu mají Lens Blur, Helios a Wiggle na klipu ve zmenšeném Stacku (už ve verzi 1.5): `BokehRenderer`, `WiggleRenderer`, stačí stejná oprava. Změřeno, neopraveno.
   - [ ] Krystof: v dalším buildu 1.6 u klipu z první cesty dát Analyzovat znovu (bez toho se nic nezmění) a porovnat Hladkost 15, 30 a 50. Na objekt na záběru s rybníkem
   - [ ] Gyro z Blackmagic Camera: podívat se do stop a metadat originálu, až ho Krystof pošle
   - [ ] Po sloučení nového sledování (iOS 1.6 06) přeměřit Na objekt, má být ještě klidnější
