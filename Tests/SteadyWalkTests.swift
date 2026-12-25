@@ -124,8 +124,9 @@ final class SteadyWalkTests: XCTestCase {
 
     // MARK: Wobble
 
-    /// Hand-held moves with the leaning a readout of `r` adds, and noise in the leaning.
-    private func leaning(_ r: (x: Double, y: Double), noise: Double, seed: UInt64) -> [StabVec] {
+    /// Hand-held moves with the leaning a readout of `r` adds, and noise in the leaning. `past`: how much the picture leans
+    /// slowly by itself, from walking past things.
+    private func leaning(_ r: (x: Double, y: Double), noise: Double, seed: UInt64, past: Double = 0) -> [StabVec] {
         let n = 300, basis = StabBasis(aspect: aspect), lines = StabReadout(basis, rx: r.x, ry: r.y)
         var dice = Dice(s: seed)
         func speed(_ i: Int) -> StabVec {
@@ -141,6 +142,9 @@ final class SteadyWalkTests: XCTestCase {
             var v = speed(i).times(1.0 / 30).plus(now).minus(before)
             v[4] += noise * dice.roll()
             v[5] += noise * dice.roll()
+            let t = Double(i) / 30
+            v[4] += past * sin(t * 6 + Double(seed % 5))
+            v[5] += past * cos(t * 7.3 + Double(seed % 7))
             out.append(v)
         }
         return out
@@ -161,6 +165,16 @@ final class SteadyWalkTests: XCTestCase {
         }
     }
 
+    /// Walking past trees the picture leans slowly by itself, much more than from the lines: only what is quick tells
+    /// (a walk through a wood, first build of 1.6: "no wobble found").
+    func testWobbleIsFoundWalkingPastThings() throws {
+        for seed in [UInt64(1), 12, 123, 1234, 12_345] {
+            let r = try XCTUnwrap(found(leaning((x: -0.0085, y: 0), noise: 0.00015, seed: seed, past: 0.004)).found, "seed \(seed)")
+            XCTAssertEqual(r[0], -0.0085, accuracy: 0.002, "seed \(seed)")
+            XCTAssertNil(found(leaning((x: 0, y: 0), noise: 0.00015, seed: seed, past: 0.004)).found, "none there, seed \(seed)")
+        }
+    }
+
     func testNoWobbleIsMadeUp() {
         var wrong = 0
         for seed in 1...200 {
@@ -168,7 +182,7 @@ final class SteadyWalkTests: XCTestCase {
             if r.found != nil { wrong += 1 }
             XCTAssertEqual(r.guess[1], 0, "a phone held upright is read across")
         }
-        XCTAssertLessThanOrEqual(wrong, 3, "of 200")
+        XCTAssertLessThanOrEqual(wrong, 1, "of 200")
     }
 
     /// Not found: it can still be switched on by hand. A composed picture (a Stack) has nothing to straighten.
