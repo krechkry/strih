@@ -41,6 +41,11 @@ Předtím (1.5.1, kdyby se vracelo):
 - en-AU: `lut,filters,colour grading,montage,vlog,speed ramp,motion blur,noise removal,translate,crop,avchd`
 - cs: `editor,editace,stříhání,zpomalení,keyframe,přechody,stabilizace,maska,tracking,4k,film,titulky,ceske`
 
+## Podtitul (max 30 znaků)
+
+- cs: `Profi střih bez předplatného` (schválil Krystof 2026-12-25, předtím anglicky)
+- en-US, en-GB, en-AU: `Pro features, no subscription.` (beze změny)
+
 ## What's New (max 4000 znaků)
 
 EN:
