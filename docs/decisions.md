@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: Audio FX a spodní lišta podle prvního buildu 1.6 (iOS 1.6 07)
+Krystof po zkoušce buildu 2612251155: "Sound fx strop!! Pár věcí na úpravu."
+- **Robot, Jeden tón** je přepínač ano / ne. Co uložil posuvník, platí: nad 0.5 = ano. Ve souboru je dál stejné číslo.
+- **Výpadek proudu:** Náběh, Ukončení, Obojí. Náběh je přesné zrcadlo konce: začne ze ticha a stání, přeskočí kousek začátku a od konce rozjezdu je zvuk zase přesně v čase s obrazem. V souboru druhé číslo efektu: 0 = Ukončení (to měl první build, takže staré projekty zní stejně), 0.5 = Náběh, 1 = Obojí.
+- **Pod vodou** je bez bublin i bez posuvníku. Uložená hodnota bublin se nečte, zbytek efektu zní stejně.
+- **Panning** (nový, `pan`): 0 = vlevo, 0.5 = střed, 1 = vpravo, začíná na 70 % vpravo, aby byl hned slyšet. Celý zvuk se přesune na jednu stranu, ze stereo nahrávky se nic neztratí. Hlasitost zůstává jako u ostatních efektů.
+- **Panning funguje v každém pořadí:** Telefon, Megafon, Komár, Bzučák, Fried, Kazeta a 8D dělají z obou stran jeden zvuk a posun by zrušily. Když jsou v Pořadí až za ním, posune se zvuk až po nich. V panelu zůstává pořadí, jak ho člověk nastavil.
+- `AudioFX.version` se nezvedla: nic, co už bylo vyrobené, nezní jinak, a Pod vodou bez bublin má jméno souboru jiné samo.
+- **Split vlevo:** u vybraného klipu, Stacku, textu, vrstvy, vrstvy úprav, zvuku a titulků zůstává na levém konci lišty, ostatní nástroje jezdí pod ním. Měkký okraj a čárka se ukážou, až je lišta posunutá. Bez výběru se lišta posouvá celá jako dřív (Rozdělit tam stříhá všechno pod čárou). Stack jen z vrstev Split nemá.
+- **Lišta si pamatuje, kde skončila** (mění rozhodnutí, že nový výběr začíná vždycky zleva). Z klipu na klip zůstává, po ťuknutí mimo platí 15 sekund, každý druh věci má svoje místo: klip, Stack, Stack z vrstev, text, vrstva, vrstva úprav, zvuk, titulky, prázdné místo a lišta bez výběru. Slip, vybírání a namluvení mají vlastní malou lištu a paměť neruší. Nic se neukládá, po zavření projektu se začíná od začátku.
+- **Barva aktivního tlačítka** se nestavěla, čeká na Krystofův výběr varianty A, B nebo C.
+
 ## 2026-12-25: 1.5.2 a opravy z Macu ve `v1.6` (iOS 1.6 01)
 - Celá `v1.5` (1.5.2, jak šla k Applu, opravy 40 až 48) je sloučená do `v1.6`. V každém konfliktu zůstaly opravy obou stran.
 - **Zvuk se čte na jednom místě:** hotový soubor s efekty (Audio FX) nebo vyčištěnou řečí, když jde otevřít, jinak původní zvuk. Sdílené stopy z 1.5.2 platí i pro zvuky s efekty, dozvuk má dál vlastní stopy. Hledání poškozených souborů zkouší i hotové zvuky s efekty, vadný se smaže a vyrobí znovu.
