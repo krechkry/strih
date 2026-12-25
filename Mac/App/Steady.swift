@@ -81,7 +81,7 @@ extension Session {
             // (measured by a phone or before the gyro was here: by the picture it goes already)
             if st.take(by) { made[c.id] = st } else if by != .picture { rest.insert(c.id) }
         }
-        if !made.isEmpty { change(Tool.steady.name, still: true) { q in for (id, n) in made { q.steer([id]) { st, _ in (st?.motion, st?.gyro) = (n.motion, n.gyro); st?.path = n.path } } } }
+        if !made.isEmpty { change(Tool.steady.name, still: true) { q in for (id, n) in made { q.steer([id]) { st, _ in st?.motion = n.motion; st?.path = n.path; st?.gyro = n.gyro } } } }
         if !rest.isEmpty { readGyro(rest, by: by, typed: nil) }
     }
     /// Millimetres of a lens that doesn't write them. nil: what the picture says. The next clips begin with it.
