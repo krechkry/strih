@@ -338,8 +338,8 @@
     "cs": "Oříznout"
    },
    "text": {
-    "en": "Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture. Flip a clip left to right or upside down with Mirror, at the top of the Crop panel. Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
-    "cs": "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí. Klip otočíš zleva doprava nebo vzhůru nohama pomocí Zrcadlit, nahoře v panelu Ořez. Ořez není jen obdélník. Zkus Elipsu nebo si nakresli vlastní Křivku s měkkým okrajem."
+    "en": "Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture. In Curve > Draw every shape you draw joins the mask. In Points tap a point to pick it, tap it again to delete it, tap the line to add one, or drag a point or a whole shape. Flip a clip left to right or upside down with Mirror, at the top of the Crop panel. Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
+    "cs": "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí. V Křivka > Kreslit se každý další tvar přidá do masky. V Bodech ťuknutím bod vybereš, dalším ťuknutím ho smažeš, ťuknutím na čáru přidáš nový a tažením posuneš bod nebo celý tvar. Klip otočíš zleva doprava nebo vzhůru nohama pomocí Zrcadlit, nahoře v panelu Ořez. Ořez není jen obdélník. Zkus Elipsu nebo si nakresli vlastní Křivku s měkkým okrajem."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",

@@ -1144,7 +1144,7 @@ enum CropShapeMask {
         switch c.kind {
         case .rect: return nil
         case .ellipse: m = ellipse(c.ellipse(aspect: Double(size.width / size.height)), feather: c.feather, size)
-        case .curve: m = curve(c.points, choppy: c.choppy, feather: c.feather, size)
+        case .curve: m = curve(c.shapes.map(\.points), choppy: c.choppy, feather: c.feather, size)
         }
         guard var mask = m else { return nil }
         mask = mask.composited(over: CIImage(color: .black)).cropped(to: full)
@@ -1167,10 +1167,12 @@ enum CropShapeMask {
             .concatenating(CGAffineTransform(translationX: e.cx * size.width, y: (1 - e.cy) * size.height)))
     }
 
-    /// The curve filled white on black (drawn once at up to 1024 px and kept), blurred for a soft edge.
-    private static func curve(_ pts: [CropPoint], choppy: Bool, feather: Double, _ size: CGSize) -> CIImage? {
-        guard pts.count >= 3 else { return nil }
-        let key = "\(pts.hashValue)|\(choppy)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))"
+    /// The curve's shapes filled white on black (drawn once at up to 1024 px and kept), blurred for a soft edge. Each
+    /// is filled on its own, so where they overlap it stays full (Merge), whichever way they were drawn.
+    private static func curve(_ shapes: [[CropPoint]], choppy: Bool, feather: Double, _ size: CGSize) -> CIImage? {
+        let shapes = shapes.filter { $0.count >= 3 }
+        guard !shapes.isEmpty else { return nil }
+        let key = "\(shapes.hashValue)|\(choppy)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))"
         lock.lock()
         if let hit = curves[key] { lock.unlock(); return hit }
         lock.unlock()
@@ -1181,10 +1183,12 @@ enum CropShapeMask {
         ctx.setFillColor(gray: 0, alpha: 1)
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         // the context is y-up: a point's y from the top becomes (1 - y) from the bottom
-        let line = pts.map { CGPoint(x: $0.x * Double(w), y: (1 - $0.y) * Double(h)) }
-        ctx.addPath(CropCurve.path(line, choppy: choppy))
         ctx.setFillColor(gray: 1, alpha: 1)
-        ctx.fillPath()
+        for pts in shapes {
+            let line = pts.map { CGPoint(x: $0.x * Double(w), y: (1 - $0.y) * Double(h)) }
+            ctx.addPath(CropCurve.path(line, choppy: choppy))
+            ctx.fillPath()
+        }
         guard let cg = ctx.makeImage() else { return nil }
         let full = CGRect(origin: .zero, size: size)
         var img = CIImage(cgImage: cg).maskGray.transformed(by: CGAffineTransform(scaleX: size.width / CGFloat(w), y: size.height / CGFloat(h)))

@@ -5,8 +5,8 @@ import SwiftUI
 /// Transform (position, scale, stretch, rotation, anchor point, mirror; the same values the fingers on the preview
 /// change), Crop (Rectangle: drag the lime edges on the preview, softness, rounded corners; Ellipse: drag it, its
 /// handles or pinch; Curve: draw around something with one finger, or tap point after point and tap the first one to
-/// close it, then drag the points; Ellipse and Curve have a soft edge and can keep
-/// the outside instead; the crop works on the picture itself, before stabilization, tracking and masks) and 3D
+/// close it, as many shapes as you like, merged into one mask, then drag the points or tap one twice to delete it;
+/// Ellipse and Curve have a soft edge and can keep the outside instead; the crop works on the picture itself, before stabilization, tracking and masks) and 3D
 /// (the whole picture turned as a card, after crop and the flat placement). Mirror is stored with the crop and
 /// flips the picture as it is placed, so the crop stays on the same footage.
 struct CropSheet: View {
@@ -135,13 +135,13 @@ struct CropSheet: View {
     }
 
     private func curveHint(_ c: CropRect) -> String {
-        if c.points.count >= 3 && !c.closed { return "Tap the next point. Tap the first point to close the mask." }
-        if curveDraws {
-            return c.points.count < 3 ? "Draw around what you want to keep with one finger, or tap the video point by point."
-                                      : "Draw again to start over. Drag a point to adjust it, tap the line to add one, double tap one to remove it."
+        let shapes = c.shapes
+        if shapes.contains(where: { $0.open && $0.drawn }) { return "Tap the first point to close the shape." }
+        guard shapes.contains(where: \.drawn) else {
+            return curveDraws ? "Draw around what you want to keep, or tap it point by point."
+                              : "Tap around what you want to keep, then tap the first point."
         }
-        return c.points.count < 3 ? "Tap the video point by point around what you want to keep, then tap the first point to close it."
-                                  : "Drag a point to adjust it, tap the line to add one, double tap one to remove it. Drag inside to move it all."
+        return curveDraws ? "Draw another shape and it joins the mask." : "Tap a point to pick it, tap it again to delete it."
     }
 
     /// Curve: straight lines with sharp corners (Choppy) or a rounded line through the points (Smooth).
@@ -225,7 +225,9 @@ struct CropSheet: View {
             model.setCrop(m)
             return
         case .ellipse: n.ellipse = nil
-        case .curve: n.points = []; n.closed = false
+        case .curve:
+            model.resetCurve()
+            return
         }
         n.feather = 0
         n.invert = false

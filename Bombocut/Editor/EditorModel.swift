@@ -2962,6 +2962,14 @@ final class EditorModel: ObservableObject {
         commitLook()
     }
 
+    /// The gesture turned out to be something else (a second finger came down to zoom): nothing of it stays.
+    func liveEditCancelled() {
+        guard let s = liveSnapshot else { return }
+        liveSnapshot = nil
+        project = s
+        publishLook()
+    }
+
     func seekToCue(_ cue: CaptionCue) {
         pause()
         scrub(to: cue.start + 0.01)
@@ -6975,6 +6983,36 @@ extension EditorModel {
         guard let i = selectedIndex else { return }
         project.clips[i].editCrop(atSource: sourceTime(i), change)
         publishLook()
+    }
+
+    /// Whose crop is being edited (nil: nothing's).
+    var selectedForCrop: UUID? { selectedOverlayID ?? selectedStackID ?? selectedClipID }
+
+    /// A shape or a point of the drawn mask added or deleted, on all keyframes of the mask. One undo step.
+    func editCurve(_ e: CurveEdit) {
+        cropStep { v, t in v.editCurve(at: t, e) }
+    }
+
+    /// Reset of the drawn mask: it starts over, on all its keyframes. One undo step.
+    func resetCurve() {
+        cropStep { v, t in v.clearCurve(at: t) }
+    }
+
+    private func cropStep(_ change: (inout any Keyframed, Double) -> Void) {
+        func changed<T: Keyframed>(_ v: T, _ t: Double) -> T? {
+            var n: any Keyframed = v
+            change(&n, t)
+            guard let n = n as? T, n.crop != v.crop || n.keyframes != v.keyframes else { return nil }
+            return n
+        }
+        if let oi = selectedOverlayIndex {
+            let o = project.overlays[oi]
+            if o.isMedia, let n = changed(o, o.keyTime(currentTime)) { mutateLook { $0.overlays[oi] = n } }
+        } else if let k = selectedStackIndex {
+            if let n = changed(project.stacks[k], stackLocal(k)) { mutateLook { $0.stacks[k] = n } }
+        } else if let i = selectedIndex {
+            if let n = changed(project.clips[i], sourceTime(i)) { mutateLook { $0.clips[i] = n } }
+        }
     }
 
     // MARK: Slip

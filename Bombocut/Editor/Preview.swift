@@ -43,8 +43,10 @@ struct PreviewArea: View {
     @State private var cropGuides: [CropSnapLine] = []  // Crop: the picture's edges and middle the crop snapped to
     @State private var dropAt: CGPoint?             // Eyedropper: where the finger is
     @State private var curveStroke: [CGPoint] = []  // Crop > Curve > Draw: the stroke being drawn (screen points)
-    @State private var strokeSpoiled = false        // two fingers came down during the stroke: it draws nothing
-    /// Crop > Curve (iOS 1.5.2 30): one finger draws the outline (true) or moves the shape (false, Points).
+    @State private var curveFinger = CurveFinger()  // Crop > Curve: the finger, a tap or a drag
+    @State private var curveGrab: CurveGrab?        // what it drags
+    @State private var curvePick: CurvePick?        // the picked point
+    /// Crop > Curve (iOS 1.5.2 30): one finger draws the outline (true) or moves points and shapes (false, Points).
     @AppStorage("curveDraws") private var curveDraws = true
     /// Two fingers are zooming or moving the view (iOS 1.5.2 30): the one-finger tools under them hold still.
     @State private var twoFingers = false
@@ -1226,164 +1228,174 @@ struct PreviewArea: View {
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
     }
 
-    /// The curve crop (iOS 1.5.2 30). Tap: an open outline gets the next point after the last one, a tap on its
-    /// first point closes it; a closed one gets a point where its line was tapped. Draw (the Draw / Points switch
-    /// in the panel): one finger around something draws the whole outline, closed when the finger lifts. Points:
-    /// a drag inside the closed shape moves it all. Either way a point can be dragged, double tap one to remove it.
+    /// The curve crop (iOS 1.5.2 30, several shapes iOS 1.6 13). A tap: an open shape gets its next point, a tap on its
+    /// first point closes it; on a finished line it puts a point there; on a point it picks it, on the picked one it
+    /// deletes it; away from everything it starts one more shape. Draw (the Draw / Points switch in the panel): one
+    /// finger around something adds a whole shape to the mask. Points: a point can be dragged, a drag inside a shape
+    /// moves that shape. Two fingers only zoom and move the view.
     private func curveFrame(_ canvas: CGSize, area: CGSize, toCanvas: CGAffineTransform, crop c: CropRect) -> some View {
         let toScreen = cropScreen(toCanvas, canvas)
-        let toSource = toCanvas.inverted()
-        let pts: [CGPoint] = c.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }
-        let open = !c.closed && pts.count >= 2
-        let line = CropCurve.path(pts, choppy: c.choppy, open: open)
-        let shape = CropCurve.path(pts, choppy: c.choppy)
-        let draws = curveDraws
-        func source(_ p: CGPoint) -> CropPoint {
-            let q = contentPoint(p, canvas).applying(toSource)
-            return CropPoint(x: min(max(Double(q.x), -0.5), 1.5), y: min(max(Double(q.y), -0.5), 1.5))
-        }
-        func edit(_ change: @escaping (inout CropRect) -> Void) {
-            model.liveEditBegan()
-            model.editCrop { change(&$0) }
-            model.liveEditEnded()
-        }
-        func close() {
-            edit { $0.closed = true }
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        }
-        let add = SpatialTapGesture()
-            .onEnded { v in
-                switch CurveMask.tap(v.location, points: pts, closed: c.closed) {
-                case .append:
-                    edit { $0.points.append(source(v.location)); $0.closed = false }
-                case .close:
-                    close(); return
-                case .insert(let at):
-                    edit { $0.points.insert(source(v.location), at: min(at, $0.points.count)) }
-                case .none:
-                    return
-                }
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            }
-        // Points: a drag inside the closed shape moves it all
-        let moveAll = DragGesture(minimumDistance: 8)
-            .onChanged { v in
-                guard !twoFingers else { return }
-                if cropGrab == nil {
-                    guard pts.count >= 3, shape.contains(v.startLocation) else { return }
-                    cropGrab = c
-                    model.liveEditBegan()
-                }
-                guard let g = cropGrab, !g.points.isEmpty else { return }
-                let q = source(v.location), a = source(v.startLocation)
-                var dx = q.x - a.x, dy = q.y - a.y
-                // snapping (iOS 1.4.1): the shape's sides and middle to the picture's edges and middle
-                let xs = g.points.map(\.x), ys = g.points.map(\.y)
-                let x0 = xs.min()! + dx, x1 = xs.max()! + dx, y0 = ys.min()! + dy, y1 = ys.max()! + dy
-                let reach = Self.cropReach(toScreen)
-                var lines: [CropSnapLine] = []
-                let sx = Self.cropSnap([(x0, 0), (x1, 1), ((x0 + x1) / 2, 0.5)], reach: reach.x)
-                if let at = sx.line { dx += sx.shift; lines.append(CropSnapLine(vertical: true, at: at)) }
-                let sy = Self.cropSnap([(y0, 0), (y1, 1), ((y0 + y1) / 2, 0.5)], reach: reach.y)
-                if let at = sy.line { dy += sy.shift; lines.append(CropSnapLine(vertical: false, at: at)) }
-                showCropGuides(lines)
-                model.editCrop { n in n.points = g.points.map { CropPoint(extra: $0.extra, x: $0.x + dx, y: $0.y + dy) } }
-            }
-            .onEnded { _ in
-                if cropGrab != nil { cropGrab = nil; cropGuides = []; model.liveEditEnded() }
-            }
-        // Draw: one finger around something; on lift the stroke becomes a closed outline of 12 to 40 points
-        let draw = DragGesture(minimumDistance: 6)
-            .onChanged { v in
-                // a second finger joined (zooming the view): this stroke is no mask, even after it lifts again
-                if twoFingers { strokeSpoiled = true }
-                if strokeSpoiled { curveStroke = []; return }
-                if curveStroke.isEmpty { curveStroke = [v.startLocation] }
-                curveStroke.append(v.location)
-            }
-            .onEnded { _ in
-                let stroke = curveStroke
-                let spoiled = strokeSpoiled || twoFingers
-                curveStroke = []
-                strokeSpoiled = false
-                guard !spoiled, let o = CurveMask.outline(stroke) else { return }
-                let new = o.map(source)
-                edit { $0.points = new; $0.closed = true }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            }
-        func movePoint(_ k: Int) -> _EndedGesture<_ChangedGesture<DragGesture>> {
-            DragGesture(minimumDistance: 2)
-                .onChanged { v in
-                    guard !twoFingers else { return }
-                    if cropGrab == nil { cropGrab = c; model.liveEditBegan() }
-                    guard let g = cropGrab, k < g.points.count else { return }
-                    let q = source(v.location), a = source(v.startLocation)
-                    let p0 = g.points[k]
-                    model.editCrop { if k < $0.points.count { $0.points[k] = CropPoint(extra: p0.extra, x: p0.x + q.x - a.x, y: p0.y + q.y - a.y) } }
-                }
-                .onEnded { _ in if cropGrab != nil { cropGrab = nil; model.liveEditEnded() } }
-        }
         // the whole preview area takes the finger (a zoomed picture reaches past the canvas)
         let dx = max(0, (area.width - canvas.width) / 2), dy = max(0, (area.height - canvas.height) / 2)
         let reachArea = Path(CGRect(x: -dx, y: -dy, width: canvas.width + 2 * dx, height: canvas.height + 2 * dy))
-
         return ZStack(alignment: .topLeading) {
-            if draws {
-                Rectangle().fill(Color.white.opacity(0.001))
-                    .contentShape(reachArea)
-                    .gesture(draw)
-                    .simultaneousGesture(add)
-            } else {
-                Rectangle().fill(Color.white.opacity(0.001))
-                    .contentShape(reachArea)
-                    .gesture(moveAll)
-                    .simultaneousGesture(add)
-            }
-            if pts.count >= 2 {
-                Path(line)
-                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.5, dash: pts.count < 3 ? [6, 4] : []))
-                    .allowsHitTesting(false)
-                if open && pts.count >= 3, let a = pts.last, let b = pts.first {
-                    // where the mask closes: tap the first point to finish the outline
-                    Path { q in q.move(to: a); q.addLine(to: b) }
-                        .stroke(Theme.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
-                        .allowsHitTesting(false)
-                }
-            }
-            if curveStroke.count >= 2 {
-                Path { q in q.addLines(curveStroke) }
-                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                    .allowsHitTesting(false)
-            }
+            Rectangle().fill(Color.white.opacity(0.001))
+                .contentShape(reachArea)
+                .gesture(CurveTouch { phase, p, t in curveTouch(phase, p, t, canvas, toCanvas: toCanvas) })
+            CurveMarks(shapes: Self.onScreen(c, toScreen), choppy: c.choppy, picked: curvePick?.here(model.selectedForCrop, c),
+                       draws: curveDraws, stroke: curveStroke, room: CGSize(width: dx, height: dy))
             cropGuideLines(toScreen)
-            ForEach(Array(pts.enumerated()), id: \.offset) { k, p in
-                let first = k == 0 && open && pts.count >= 3
-                Circle().fill(k == 0 ? Theme.accent : Color.white).frame(width: first ? 22 : 16, height: first ? 22 : 16)
-                    .overlay(Circle().strokeBorder(.black.opacity(0.45), lineWidth: 1.5))
-                    .overlay {
-                        if first { Circle().strokeBorder(Theme.accent.opacity(0.7), lineWidth: 2).frame(width: 34, height: 34) }
-                    }
-                    .shadow(color: .black.opacity(0.4), radius: 3)
-                    .contentShape(Rectangle().inset(by: -12))
-                    .position(p)
-                    .opacity(curveStroke.isEmpty ? 1 : 0.35)
-                    .gesture(movePoint(k))
-                    .gesture(TapGesture(count: 2).exclusively(before: TapGesture(count: 1)).onEnded { tap in
-                        switch tap {
-                        case .first:
-                            // double tap: the point goes (under three points the outline is open again)
-                            edit {
-                                if k < $0.points.count { $0.points.remove(at: k) }
-                                if $0.points.count < 3 { $0.closed = false }
-                            }
-                        case .second:
-                            // the first point of an open outline: it is finished
-                            if k == 0 && !c.closed && pts.count >= 3 { close() }
-                        }
-                    })
-            }
         }
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+        .onDisappear { curvePick = nil }
+    }
+
+    private static func onScreen(_ c: CropRect, _ toScreen: CGAffineTransform) -> [CurveMask.Shape] {
+        c.shapes.map { s in
+            CurveMask.Shape(points: s.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }, closed: s.closed)
+        }
+    }
+
+    private func curveTouch(_ phase: CurveTouch.Phase, _ p: CGPoint, _ t: Double, _ canvas: CGSize, toCanvas: CGAffineTransform) {
+        let step: CurveFinger.Step
+        switch phase {
+        case .down: curveFinger.down(p, t); return
+        case .moved: step = twoFingers ? curveFinger.spoil(t) : curveFinger.move(p, t)
+        case .up: step = twoFingers ? curveFinger.spoil(t) : curveFinger.up(t)
+        case .spoiled: step = curveFinger.spoil(t)
+        }
+        let c = model.editedCrop ?? CropRect()
+        switch step {
+        case .none: break
+        case .tapped(let p, let held): curveTap(p, held: held, c, canvas, toCanvas: toCanvas)
+        case .began(let from, let p):
+            let shapes = Self.onScreen(c, cropScreen(toCanvas, canvas)), picked = curvePick?.here(model.selectedForCrop, c)
+            let what = CurveMask.grab(from, shapes, choppy: c.choppy, picked: picked, draws: curveDraws)
+            curveGrab = CurveGrab(what: what, crop: c, from: what == .stroke ? from : p, picked: curvePick)
+            switch what {
+            case .stroke: curveStroke = [from, p]
+            case .point(let at):
+                curvePick = CurvePick(at, model.selectedForCrop, c)
+                model.liveEditBegan()
+            case .shape: model.liveEditBegan()
+            case .none: curveGrab = nil
+            }
+        case .moved(let p): curveDrag(p, canvas, toCanvas: toCanvas)
+        case .ended:
+            switch curveGrab?.what {
+            case .stroke:
+                let stroke = curveStroke
+                curveStroke = []
+                if let o = CurveMask.outline(stroke) {
+                    curvePick = nil
+                    model.editCurve(.add(CropShape(points: o.map { curveSource($0, canvas, toCanvas) }, closed: true)))
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                }
+            case .point, .shape:
+                cropGuides = []
+                model.liveEditEnded()
+            default: break
+            }
+            curveGrab = nil
+        case .spoiled(let undo):
+            curveStroke = []
+            cropGuides = []
+            switch curveGrab?.what {
+            case .point, .shape:
+                if undo {
+                    model.liveEditCancelled()
+                    curvePick = curveGrab?.picked
+                } else {
+                    model.liveEditEnded()
+                }
+            default: break
+            }
+            curveGrab = nil
+        }
+    }
+
+    /// A point on the screen as part of the picture (a little past its edges at most).
+    private func curveSource(_ p: CGPoint, _ canvas: CGSize, _ toCanvas: CGAffineTransform) -> CropPoint {
+        let q = contentPoint(p, canvas).applying(toCanvas.inverted())
+        return CropPoint(x: min(max(Double(q.x), -0.5), 1.5), y: min(max(Double(q.y), -0.5), 1.5))
+    }
+
+    private func curveTap(_ p: CGPoint, held: Bool, _ c: CropRect, _ canvas: CGSize, toCanvas: CGAffineTransform) {
+        let owner = model.selectedForCrop
+        let shapes = Self.onScreen(c, cropScreen(toCanvas, canvas)), picked = curvePick?.here(owner, c)
+        func edit(_ e: CurveEdit, picks at: CurveMask.Spot?) {
+            model.editCurve(e)
+            // (the mask as it is now, so the pick knows what it belongs to)
+            curvePick = at.map { CurvePick($0, owner, model.editedCrop ?? CropRect()) }
+        }
+        func bump(_ style: UIImpactFeedbackGenerator.FeedbackStyle) { UIImpactFeedbackGenerator(style: style).impactOccurred() }
+        let here = curveSource(p, canvas, toCanvas)
+        switch CurveMask.tap(p, shapes, choppy: c.choppy, picked: picked, held: held) {
+        case .start:
+            edit(.add(CropShape(points: [here], closed: false)), picks: .init(shape: shapes.count, index: 0))
+            bump(.light)
+        case .append(let s):
+            edit(.append(here, shape: s), picks: .init(shape: s, index: shapes[s].points.count))
+            bump(.light)
+        case .close(let s):
+            edit(.close(shape: s), picks: nil)
+            bump(.medium)
+        case .insert(let s, let at, let along):
+            edit(.insert(here, shape: s, at: at, along: along), picks: .init(shape: s, index: at))
+            bump(.light)
+        case .pick(let at):
+            curvePick = CurvePick(at, owner, c)
+            UISelectionFeedbackGenerator().selectionChanged()
+        case .remove(let at):
+            edit(.remove(shape: at.shape, at: at.index), picks: nil)
+            bump(.rigid)
+        case .unpick: curvePick = nil
+        case .none: break
+        }
+    }
+
+    private func curveDrag(_ p: CGPoint, _ canvas: CGSize, toCanvas: CGAffineTransform) {
+        guard let g = curveGrab else { return }
+        // (not held to the picture's edges, so the point stays under the finger)
+        let back = toCanvas.inverted()
+        let q = contentPoint(p, canvas).applying(back), a = contentPoint(g.from, canvas).applying(back)
+        var dx = Double(q.x - a.x), dy = Double(q.y - a.y)
+        switch g.what {
+        case .stroke: curveStroke.append(p)
+        case .none: break
+        case .point(let at):
+            let was = g.crop.shapes
+            guard was.indices.contains(at.shape), was[at.shape].points.indices.contains(at.index) else { return }
+            var to = was[at.shape].points[at.index]
+            to.x = min(max(to.x + dx, min(to.x, -0.5)), max(to.x, 1.5))
+            to.y = min(max(to.y + dy, min(to.y, -0.5)), max(to.y, 1.5))
+            model.editCrop { n in
+                var all = n.shapes
+                guard all.indices.contains(at.shape), all[at.shape].points.indices.contains(at.index) else { return }
+                all[at.shape].points[at.index] = to
+                n.shapes = all
+            }
+        case .shape(let s):
+            let was = g.crop.shapes
+            guard was.indices.contains(s), !was[s].points.isEmpty else { return }
+            let pts = was[s].points
+            // snapping (iOS 1.4.1): the shape's sides and middle to the picture's edges and middle
+            let xs = pts.map(\.x), ys = pts.map(\.y)
+            let x0 = xs.min()! + dx, x1 = xs.max()! + dx, y0 = ys.min()! + dy, y1 = ys.max()! + dy
+            let reach = Self.cropReach(cropScreen(toCanvas, canvas))
+            var lines: [CropSnapLine] = []
+            let sx = Self.cropSnap([(x0, 0), (x1, 1), ((x0 + x1) / 2, 0.5)], reach: reach.x)
+            if let at = sx.line { dx += sx.shift; lines.append(CropSnapLine(vertical: true, at: at)) }
+            let sy = Self.cropSnap([(y0, 0), (y1, 1), ((y0 + y1) / 2, 0.5)], reach: reach.y)
+            if let at = sy.line { dy += sy.shift; lines.append(CropSnapLine(vertical: false, at: at)) }
+            showCropGuides(lines)
+            model.editCrop { n in
+                var all = n.shapes
+                guard all.indices.contains(s) else { return }
+                all[s].points = pts.map { CropPoint(extra: $0.extra, x: $0.x + dx, y: $0.y + dy) }
+                n.shapes = all
+            }
+        }
     }
 
     /// Crop snapping (iOS 1.4.1): how far, in parts of the picture, a few screen points are along each of its sides

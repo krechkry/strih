@@ -667,6 +667,9 @@ struct CropRect: Codable, Hashable {
     /// While it is open a tap adds the next point after the last one; once closed a tap on its line adds a point
     /// there. The mask itself always joins the last point back to the first. A curve saved before this was closed.
     var closed = false
+    /// Curve (iOS 1.6 13): the shapes after the first one (`points`), merged with it. nil when there is only one, so its
+    /// file is the same as before. Read and change them all through `shapes` (CropShapes.swift).
+    var moreShapes: [CropShape]?
     /// Mirrored left to right / upside down. Lives with the crop (same panel, same picture coordinates): the crop
     /// stays on the footage's own pixels and the mirror is the first step of placing the picture on the canvas.
     var flipX = false
@@ -684,7 +687,7 @@ struct CropRect: Codable, Hashable {
         switch kind {
         case .rect: return left < 0.0005 && top < 0.0005 && right < 0.0005 && bottom < 0.0005 && softness < 0.001 && radius < 0.001
         case .ellipse: return false
-        case .curve: return points.count < 3
+        case .curve: return !shapes.contains(where: \.drawn)
         }
     }
 
@@ -701,7 +704,7 @@ struct CropRect: Codable, Hashable {
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case extra, left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, closed, flipX, flipY }
+    enum CodingKeys: String, CodingKey { case extra, left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, closed, moreShapes, flipX, flipY }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -720,6 +723,7 @@ struct CropRect: Codable, Hashable {
         choppy = (try? c.decodeIfPresent(Bool.self, forKey: .choppy)) ?? (points.count < 3)
         // saved before the open / closed outline (iOS 1.5.2 30): a curve with a shape was a closed one
         closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? (points.count >= 3)
+        moreShapes = try? c.decodeIfPresent([CropShape].self, forKey: .moreShapes)
         flipX = (try? c.decodeIfPresent(Bool.self, forKey: .flipX)) ?? false
         flipY = (try? c.decodeIfPresent(Bool.self, forKey: .flipY)) ?? false
         extra = try c.decode(Extra.self, forKey: .extra)
@@ -728,7 +732,8 @@ struct CropRect: Codable, Hashable {
 
 extension CropRect {
     /// Between two crops: edges, softness, corners, the ellipse and the soft edge move smoothly. The shape kind,
-    /// Invert and the mirror switch at the second keyframe, and a curve only moves when both have the same points.
+    /// Invert and the mirror switch at the second keyframe, and a shape of a curve only moves when both have the same
+    /// points in it (they do, see `Keyframed.editCurve`; older projects may not).
     static func lerp(_ a: CropRect, _ b: CropRect, _ f: Double) -> CropRect {
         if f <= 0 { return a }
         if f >= 1 { return b }
@@ -745,8 +750,12 @@ extension CropRect {
         if let ea = a.ellipse ?? b.ellipse, let eb = b.ellipse ?? a.ellipse {
             c.ellipse = CropEllipse(extra: ea.extra, cx: mix(ea.cx, eb.cx), cy: mix(ea.cy, eb.cy), rx: mix(ea.rx, eb.rx), ry: mix(ea.ry, eb.ry))
         }
-        if a.points.count == b.points.count {
-            c.points = zip(a.points, b.points).map { CropPoint(extra: $0.extra, x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
+        let to = b.shapes
+        c.shapes = a.shapes.enumerated().map { n, from in
+            guard n < to.count, to[n].points.count == from.points.count else { return from }
+            var s = from
+            s.points = zip(from.points, to[n].points).map { CropPoint(extra: $0.extra, x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
+            return s
         }
         return c
     }

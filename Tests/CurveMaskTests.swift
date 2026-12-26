@@ -10,27 +10,31 @@ final class CurveMaskTests: XCTestCase {
 
     // MARK: Tapping points
 
+    private func tap(_ x: CGFloat, _ y: CGFloat, _ pts: [CGPoint], closed: Bool) -> CurveMask.Tap {
+        CurveMask.tap(CGPoint(x: x, y: y), pts.isEmpty ? [] : [CurveMask.Shape(points: pts, closed: closed)], choppy: true, picked: nil)
+    }
+
     func testAnOpenOutlineCarriesOnFromTheLastPoint() {
         // a tap between the first two points used to go in between them; now it goes after the last one
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 150, y: 102), points: square, closed: false), .append)
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 10, y: 10), points: [], closed: false), .append)
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 10, y: 10), points: Array(square.prefix(2)), closed: false), .append)
+        XCTAssertEqual(tap(150, 102, square, closed: false), .append(shape: 0))
+        XCTAssertEqual(tap(10, 10, [], closed: false), .start)
+        XCTAssertEqual(tap(10, 10, Array(square.prefix(2)), closed: false), .append(shape: 0))
     }
 
     func testTheFirstPointClosesTheOutline() {
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 104, y: 97), points: square, closed: false), .close)
-        // under three points there is nothing to close yet: the tap adds a point
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 101, y: 101), points: Array(square.prefix(2)), closed: false), .append)
+        XCTAssertEqual(tap(104, 97, square, closed: false), .close(shape: 0))
+        // under three points there is nothing to close yet: the tap means the point itself
+        XCTAssertEqual(tap(101, 101, Array(square.prefix(2)), closed: false), .pick(.init(shape: 0, index: 0)))
     }
 
     func testAClosedOutlineTakesAPointOnItsLine() {
         // on the right side (between point 1 and 2): the new point goes in at index 2
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 205, y: 150), points: square, closed: true), .insert(2))
+        XCTAssertEqual(tap(205, 150, square, closed: true), .insert(shape: 0, at: 2, along: 0.5))
         // on the closing side (between the last and the first point): at the end
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 95, y: 150), points: square, closed: true), .insert(4))
-        // away from the line: nothing
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 150, y: 150), points: square, closed: true), .none)
-        XCTAssertEqual(CurveMask.tap(CGPoint(x: 400, y: 400), points: square, closed: true), .none)
+        XCTAssertEqual(tap(95, 150, square, closed: true), .insert(shape: 0, at: 4, along: 0.5))
+        // inside, away from the line: nothing; outside: one more shape begins
+        XCTAssertEqual(tap(150, 150, square, closed: true), .none)
+        XCTAssertEqual(tap(400, 400, square, closed: true), .start)
     }
 
     func testOldCurvesOpenClosedAndNewOnesOpen() throws {

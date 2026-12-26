@@ -2057,6 +2057,26 @@ struct EditorView: View {
             try? await Task.sleep(for: .seconds(0.6))
             if mode == "keysfold" { foldCrop(true) }
             if mode == "keyseasing" { openEasing(from: .adjust) }
+        case "mask", "maskpoints":
+            // a drawn mask merged from three shapes, in Draw or in Points (iOS 1.6 13)
+            guard let first = clips.first else { break }
+            var c = CropRect()
+            c.kind = .curve
+            c.choppy = false
+            func oval(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ n: Int) -> CropShape {
+                CropShape(points: (0..<n).map { k in
+                    let a = Double(k) / Double(n) * 2 * Double.pi
+                    return CropPoint(x: x + rx * cos(a), y: y + ry * sin(a))
+                }, closed: true)
+            }
+            c.shapes = [oval(0.38, 0.45, 0.2, 0.22, 9), oval(0.6, 0.55, 0.17, 0.24, 9), oval(0.5, 0.82, 0.1, 0.1, 6)]
+            model.mutateLook { $0.clips[0].crop = c }
+            UserDefaults.standard.set(mode == "mask", forKey: "curveDraws")
+            model.selectedClipID = first.id
+            model.scrub(to: 1)
+            try? await Task.sleep(for: .seconds(0.6))
+            model.transformTab = .crop
+            sheet = .crop
         case "look", "adjust":
             guard let first = clips.first else { break }
             let id = first.id

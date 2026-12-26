@@ -1192,6 +1192,56 @@
         }
       }
     },
+    "Tap the first point to close the shape." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepnutím na první bod tvar uzavřeš."
+          }
+        }
+      }
+    },
+    "Draw around what you want to keep, or tap it point by point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtáhni, co chceš nechat, nebo klepej bod po bodu."
+          }
+        }
+      }
+    },
+    "Tap around what you want to keep, then tap the first point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepej kolem toho, co chceš nechat, a nakonec na první bod."
+          }
+        }
+      }
+    },
+    "Draw another shape and it joins the mask." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nakresli další tvar a přidá se do masky."
+          }
+        }
+      }
+    },
+    "Tap a point to pick it, tap it again to delete it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepnutím bod vybereš, dalším klepnutím ho smažeš."
+          }
+        }
+      }
+    },
     "Draw again to start over. Drag a point to adjust it, tap the line to add one, double tap one to remove it." : {
       "localizations" : {
         "cs" : {

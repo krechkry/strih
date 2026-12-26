@@ -235,7 +235,7 @@ final class KeepUnknownTests: XCTestCase {
             guard case .object(var saved) = try tree(ProjectCoder.encode(ours)) else { return XCTFail(i.name) }
             XCTAssertEqual(saved.removeValue(forKey: "format"), .int(1), i.name)
             // (the full one has every effect, also the ones older versions don't know)
-            XCTAssertEqual(saved.removeValue(forKey: "needs"), .array(i.name == "full" ? [.string(ProjectFormat.paper)] : []), i.name)
+            XCTAssertEqual(saved.removeValue(forKey: "needs"), .array(i.name == "full" ? [.string(ProjectFormat.paper), .string(ProjectFormat.shapes)] : []), i.name)
             guard case .object(var was) = try tree(JSONEncoder().encode(plain)) else { return XCTFail(i.name) }
             (was["format"], was["needs"]) = (nil, nil)      // (the plain coder says it only when something is needed)
             XCTAssertNil(Self.difference(.object(was), .object(saved)), i.name)
@@ -285,9 +285,13 @@ final class KeepUnknownTests: XCTestCase {
     /// 1.5.1 and older open what this version saves (they read with the plain decoder, `format` and `needs` are new).
     func testOlderVersionsOpenWhatWeSave() throws {
         var p = FullProject.make()
-        XCTAssertEqual(try tree(ProjectCoder.encode(p))["needs"], .array([.string(ProjectFormat.paper)]))
-        // (an effect they don't know locks it there, `PaperFXTests`)
-        for i in p.clips.indices { p.clips[i].fxs.removeAll { $0.kind == .paper } }
+        XCTAssertEqual(try tree(ProjectCoder.encode(p))["needs"], .array([.string(ProjectFormat.paper), .string(ProjectFormat.shapes)]))
+        // (an effect or a mask of more shapes, which they don't know, locks it there: `PaperFXTests`, `CropShapesTests`)
+        for i in p.clips.indices {
+            p.clips[i].fxs.removeAll { $0.kind == .paper }
+            p.clips[i].crop?.moreShapes = nil
+            for k in p.clips[i].keyframes.indices { p.clips[i].keyframes[k].crop?.moreShapes = nil }
+        }
         let d = try ProjectCoder.encode(p)
         let old = try JSONDecoder().decode(Project.self, from: d)
         XCTAssertEqual(old, p)

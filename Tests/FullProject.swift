@@ -26,6 +26,7 @@ enum FullProject {
             r.ellipse = CropEllipse()
             r.points = [CropPoint(x: 0, y: 0), CropPoint(x: 1, y: 0), CropPoint(x: 1, y: 1)]
             r.closed = true
+            r.moreShapes = [CropShape(points: [CropPoint(x: 0.5, y: 0.5), CropPoint(x: 1, y: 0.5), CropPoint(x: 1, y: 1)], closed: true)]
             return r
         }()
         c.spinTrigger = SpinTrigger(times: [1.5], seed: UInt64.max - 5)
@@ -119,7 +120,7 @@ enum FullProject {
 
     /// Every type a project is saved from, `extra` holders all (the test fails when one is missing in `make`).
     static let types: Set<String> = [
-        "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "AdjustLook", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropEllipse",
+        "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "AdjustLook", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropShape", "CropEllipse",
         "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "AudioFXItem", "Stabilization", "StabMotion", "PathSample", "Tracking",
         "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",

@@ -1,47 +1,150 @@
 import CoreGraphics
 
-/// Crop > Curve on the preview (iOS 1.5.2 30): what a tap does, and how one finger stroke becomes an outline.
-/// Works in screen points (what the finger sees), so the reach and the detail feel the same at any zoom.
+/// Crop > Curve on the preview (iOS 1.5.2 30, several shapes and the picked point iOS 1.6 13): what a finger does, and
+/// how one stroke becomes an outline. Works in screen points (what the finger sees), so the reach and the detail feel
+/// the same at any zoom.
 enum CurveMask {
+    /// A shape of the mask as it is on the screen.
+    struct Shape: Equatable {
+        var points: [CGPoint]
+        var closed: Bool
+        var drawn: Bool { points.count >= 3 }
+        var open: Bool { !closed || !drawn }
+    }
+
+    /// One point of the mask.
+    struct Spot: Hashable {
+        var shape: Int
+        var index: Int
+    }
+
     /// What a tap on the curve editor does.
     enum Tap: Equatable {
-        case append          // an open outline: the next point, after the last one
-        case close           // on the first point of an open outline (three points or more): it is finished
-        case insert(Int)     // a finished outline: a new point on its line, at this index
+        case start                                      // away from everything: the first point of one more shape
+        case append(shape: Int)                         // an open shape: its next point, after the last one
+        case close(shape: Int)                          // on the first point of an open shape (three points or more)
+        case insert(shape: Int, at: Int, along: Double) // on a finished line: a point there, `along` that side
+        case pick(Spot)                                 // on a point: it is the picked one
+        case remove(Spot)                               // on the picked point again
+        case unpick                                     // elsewhere while one is picked
         case none
     }
 
-    /// How far from a point or the line a finger still counts as on it.
-    static let reach: CGFloat = 24
-
-    /// A tap at `p`. Open: on the first point it closes the outline, anywhere else the point goes after the last
-    /// one, so the line carries on from where it was. Closed: on the line a point goes in there, elsewhere nothing.
-    static func tap(_ p: CGPoint, points: [CGPoint], closed: Bool, reach: CGFloat = CurveMask.reach) -> Tap {
-        if !closed || points.count < 3 {
-            if points.count >= 3, let f = points.first, hypot(p.x - f.x, p.y - f.y) <= reach { return .close }
-            return .append
-        }
-        guard let (i, d) = nearestSide(p, points), d <= reach else { return .none }
-        return .insert(i)
+    /// What one finger moves.
+    enum Grab: Equatable {
+        case point(Spot)
+        case shape(Int)
+        case stroke
+        case none
     }
 
-    /// The side of a closed outline nearest to `p`: the index a point put there gets, and how far it is.
-    static func nearestSide(_ p: CGPoint, _ pts: [CGPoint]) -> (index: Int, distance: CGFloat)? {
+    /// How far from a line (or from the point that closes a shape) a finger still counts as on it.
+    static let reach: CGFloat = 24
+    /// How far from a point.
+    static let pointReach: CGFloat = 20
+    /// The picked point holds on a little: between two close ones the second tap still means the same one.
+    static let pickedPull: CGFloat = 6
+
+    /// The shape still being tapped together.
+    static func openShape(_ shapes: [Shape]) -> Int? { shapes.lastIndex(where: \.open) }
+
+    /// The point under a finger: the nearest one, the picked one a little sooner.
+    static func spot(_ p: CGPoint, _ shapes: [Shape], picked: Spot?, only: Int? = nil) -> Spot? {
+        var best: (Spot, CGFloat)?
+        for (s, shape) in shapes.enumerated() where only == nil || only == s {
+            for (i, q) in shape.points.enumerated() {
+                let d = hypot(p.x - q.x, p.y - q.y)
+                guard d <= pointReach else { continue }
+                let at = Spot(shape: s, index: i), felt = at == picked ? d - pickedPull : d
+                if best == nil || felt < best!.1 { best = (at, felt) }
+            }
+        }
+        return best?.0
+    }
+
+    /// A tap at `p`. `held`: the finger stayed down for a while, that never deletes anything.
+    static func tap(_ p: CGPoint, _ shapes: [Shape], choppy: Bool, picked: Spot?, held: Bool = false) -> Tap {
+        let open = openShape(shapes)
+        // closing comes first, also when that first point is the picked one
+        if let o = open, shapes[o].points.count >= 3, let f = shapes[o].points.first, hypot(p.x - f.x, p.y - f.y) <= reach {
+            let near = spot(p, shapes, picked: nil, only: o)
+            if near == nil || near == Spot(shape: o, index: 0) { return .close(shape: o) }
+        }
+        // a shape being tapped together goes on over the points of the others (from its second point on: until then a
+        // tap on a point rather means that point)
+        let busy = open.flatMap { shapes[$0].points.count >= 2 ? $0 : nil }
+        if let at = spot(p, shapes, picked: picked, only: busy) {
+            if at != picked { return .pick(at) }
+            return held ? .none : .remove(at)
+        }
+        if let o = open { return .append(shape: o) }
+        var line: (shape: Int, side: Side)?
+        for (s, shape) in shapes.enumerated() {
+            guard let d = nearestSide(p, shape.points, choppy: choppy), d.distance <= reach else { continue }
+            if line == nil || d.distance < line!.side.distance { line = (s, d) }
+        }
+        if let l = line { return .insert(shape: l.shape, at: l.side.index, along: l.side.along) }
+        if picked != nil { return .unpick }
+        // inside a finished shape there is nothing to add
+        return inside(p, shapes, choppy: choppy) == nil ? .start : .none
+    }
+
+    /// What a finger that went down at `p` and moves takes along. Points: a point, or the shape around it. Draw: the
+    /// finger draws, only the picked point can be dragged there too.
+    static func grab(_ p: CGPoint, _ shapes: [Shape], choppy: Bool, picked: Spot?, draws: Bool) -> Grab {
+        let at = spot(p, shapes, picked: picked)
+        if draws {
+            if let at, at == picked { return .point(at) }
+            return .stroke
+        }
+        if let at { return .point(at) }
+        return inside(p, shapes, choppy: choppy).map { .shape($0) } ?? .none
+    }
+
+    /// The shape `p` is in. In more than one: the smallest, so one lying in a bigger one can be reached.
+    static func inside(_ p: CGPoint, _ shapes: [Shape], choppy: Bool) -> Int? {
+        shapes.indices
+            .filter { shapes[$0].drawn && CropCurve.path(shapes[$0].points, choppy: choppy).contains(p) }
+            .min { abs(area(shapes[$0].points)) < abs(area(shapes[$1].points)) }
+    }
+
+    /// A side of a finished shape: the index a point put there gets, how far along the side and how far away it is.
+    struct Side: Equatable {
+        var index: Int
+        var along: Double
+        var distance: CGFloat
+    }
+
+    /// The side nearest to `p`, measured to the line as it is drawn (a Smooth one runs beside the straight joins).
+    static func nearestSide(_ p: CGPoint, _ pts: [CGPoint], choppy: Bool) -> Side? {
         guard pts.count >= 2 else { return nil }
-        var best: (Int, CGFloat)?
-        for i in 0..<pts.count {
-            let d = segmentDistance(p, pts[i], pts[(i + 1) % pts.count])
-            if best == nil || d < best!.1 { best = (i + 1, d) }
+        let steps = choppy || pts.count < 3 ? 1 : 12
+        var best: Side?
+        for i in pts.indices {
+            var a = pts[i]
+            for k in 0..<steps {
+                let to = Double(k + 1) / Double(steps)
+                let b = CropCurve.point(pts, side: i, along: to, choppy: choppy)
+                let t = nearest(p, a, b)
+                let d = hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y)
+                if best == nil || d < best!.distance { best = Side(index: i + 1, along: (Double(k) + Double(t)) / Double(steps), distance: d) }
+                a = b
+            }
         }
         return best
     }
 
-    static func segmentDistance(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
+    /// How far along the segment (0...1) its nearest place to `p` is.
+    private static func nearest(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
         let dx = b.x - a.x, dy = b.y - a.y
         let len2 = dx * dx + dy * dy
-        var t: CGFloat = len2 > 0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2 : 0
-        t = min(max(t, 0), 1)
-        return hypot(a.x + t * dx - p.x, a.y + t * dy - p.y)
+        let t: CGFloat = len2 > 0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2 : 0
+        return min(max(t, 0), 1)
+    }
+
+    static func segmentDistance(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
+        let t = nearest(p, a, b)
+        return hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y)
     }
 
     // MARK: Drawing with one finger
@@ -193,5 +296,58 @@ enum CurveMask {
     private static func everyNth(_ pts: [CGPoint], _ count: Int) -> [CGPoint] {
         guard pts.count > count, count > 0 else { return pts }
         return (0..<count).map { pts[$0 * pts.count / count] }
+    }
+}
+
+/// One finger on the curve editor (iOS 1.6 13): a tap, or a drag. A tap may slip a few points. Once the finger has been
+/// down for a moment it is placing something, and the smallest move is a drag: nudging the picked point never counts as
+/// the tap that deletes it. A second finger (zooming the view) takes it all back.
+struct CurveFinger {
+    enum Step: Equatable {
+        case none
+        /// It started to drag: where it went down and where it is.
+        case began(CGPoint, CGPoint)
+        case moved(CGPoint)
+        case ended
+        case tapped(CGPoint, held: Bool)
+        /// A second finger came down. `undo`: right after the first one, so what it moved wasn't meant.
+        case spoiled(undo: Bool)
+    }
+
+    /// A tap is shorter than this.
+    static let short = 0.3
+    /// How far a tap may slip, and how far a finger that stays down may shake.
+    static let slip: CGFloat = 6
+    static let shake: CGFloat = 2.5
+
+    private var start: CGPoint = .zero
+    private var since = 0.0
+    private(set) var dragging = false
+    private(set) var down = false
+
+    mutating func down(_ p: CGPoint, _ t: Double) {
+        (start, since, dragging, down) = (p, t, false, true)
+    }
+
+    mutating func move(_ p: CGPoint, _ t: Double) -> Step {
+        guard down else { return .none }
+        if dragging { return .moved(p) }
+        guard hypot(p.x - start.x, p.y - start.y) > (t - since < Self.short ? Self.slip : Self.shake) else { return .none }
+        dragging = true
+        return .began(start, p)
+    }
+
+    mutating func up(_ t: Double) -> Step {
+        guard down else { return .none }
+        down = false
+        if dragging { dragging = false; return .ended }
+        return .tapped(start, held: t - since >= Self.short)
+    }
+
+    /// A second finger, or the system took the touch away.
+    mutating func spoil(_ t: Double) -> Step {
+        guard down else { return .none }
+        (down, dragging) = (false, false)
+        return .spoiled(undo: t - since < 2 * Self.short)
     }
 }
