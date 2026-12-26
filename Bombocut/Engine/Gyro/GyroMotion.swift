@@ -1,7 +1,6 @@
 import Foundation
 import ImageIO
 import simd
-import SonyMotion
 
 // What the camera's gyro says, put the way the stabilizer from the picture keeps it (`StabMotion`): the moves between
 // frames and how the picture moves while it is read out. Everything after that (modes, sliders, zoom, drawing) is the
@@ -25,6 +24,8 @@ struct GyroMotion {
     }
 
     let motion: SonyMotion
+    /// Its path as written, others are made from it (the zero and the lens change, what the sensor did is the same).
+    private let base: CameraPath
     /// Seconds of the file for each frame of the analysis, and which frame of the gyro it is.
     let t: [Double]
     private let at: [Int]
@@ -53,6 +54,7 @@ struct GyroMotion {
         // another clock, or another file
         guard near.count(where: { !$0 }) <= max(2, near.count / 50) else { return nil }
         self.motion = motion
+        base = CameraPath(motion)
         t = times
         at = found
         known = near
@@ -132,7 +134,7 @@ struct GyroMotion {
 
     /// The analysis from the gyro. `like`: the one from the picture, its cuts hold here too.
     func analysis(_ o: CameraPath.Options, cuts: [Int] = [], shown: [Double]? = nil) -> StabMotion {
-        let path = CameraPath(motion, o), basis = StabBasis(aspect: aspect), times = shown ?? t
+        let path = base.with(o), basis = StabBasis(aspect: aspect), times = shown ?? t
         var own = moves(path, basis)
         let sure = t.indices.map { known[$0] && ($0 == 0 || known[$0 - 1]) ? 1.0 : 0 }
         SteadyMeasure.fill(&own, sure, cuts)
@@ -184,10 +186,10 @@ struct GyroMotion {
             let free = !written && typed == nil
             var same = true
             for _ in 0..<(free ? 6 : 3) {
-                let own = moves(CameraPath(motion, o), basis)
+                let own = moves(base.with(o), basis)
                 // which way each part of the zero moves the picture
                 let step = 0.002
-                let more = (0..<3).map { k -> [StabVec] in var q = o; q.bias[k] += step; return moves(CameraPath(motion, q), basis) }
+                let more = (0..<3).map { k -> [StabVec] in var q = o; q.bias[k] += step; return moves(base.with(q), basis) }
                 var miss = good.map { seen[$0].minus(own[$0]) }
                 if free {
                     // the focal length from the quick part alone: a camera that travels looks like one that turns
@@ -230,7 +232,7 @@ struct GyroMotion {
                 o.bias += d
             }
             var out = Fit(options: o, focal: free ? o.focal : nil, focalSure: same)
-            let own = moves(CameraPath(motion, o), basis)
+            let own = moves(base.with(o), basis)
             (out.shake, out.quick) = swing(seen, sure, shots, nil)
             let rest = swing(seen, sure, shots, own)
             (out.left, out.leftQuick) = (rest.all / max(out.shake, 1e-9), rest.quick / max(out.quick, 1e-9))

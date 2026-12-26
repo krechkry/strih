@@ -27,7 +27,7 @@ enum Scan {
             return (v.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(v.count)).squareRoot()
         }
         // slow = half a second average of the turning, shake = the rest
-        let means = f.map { $0.gyro.isEmpty ? SIMD3<Double>() : $0.gyro.reduce(SIMD3(), +) / Double($0.gyro.count) }
+        let means = f.map { $0.turning }
         let half = max(1, Int(m.fps / 4))
         var slow = 0.0, shake = 0.0
         for i in means.indices {

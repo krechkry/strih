@@ -1,13 +1,12 @@
 import AVFoundation
 import simd
-@testable import SonyMotion
 import XCTest
 @testable import Bombocut
 
-/// Stabilizing by the gyro of the camera next to the picture. Everything is made up here: a wall filmed by a camera whose
-/// turning is known, written into the file the way a Sony camera does it.
-final class GyroSteadyTests: XCTestCase {
-    private var made: [String] = []
+/// A made-up camera whose turning is known, and films of a wall it shot, with the turning written into the file the way a
+/// Sony camera does it.
+class GyroFilmCase: XCTestCase {
+    var made: [String] = []
     override func setUp() { super.setUp(); Paths.ensure(); GyroLens.last = nil }
     override func tearDown() {
         for f in made { try? FileManager.default.removeItem(at: Paths.mediaURL(f)) }
@@ -18,12 +17,12 @@ final class GyroSteadyTests: XCTestCase {
 
     // MARK: A camera
 
-    private static let fps = 30.0, rate = 1000.0
+    static let fps = 30.0, rate = 1000.0
     /// What the gyro says when nothing turns (a second, its own axes).
-    private static let zero = SIMD3(-0.021, 0.008, 0.004)
+    static let zero = SIMD3(-0.021, 0.008, 0.004)
 
     /// A hand: a few swings at once. `swing`: a quick turn aside in the middle.
-    private static func turning(_ t: Double, swing: Bool) -> SIMD3<Double> {
+    static func turning(_ t: Double, swing: Bool) -> SIMD3<Double> {
         let x: Double = 0.09 * sin(t * 11) + 0.05 * sin(t * 23 + 1)
         let y: Double = 0.11 * cos(t * 9) + 0.05 * sin(t * 19 + 2)
         let z: Double = 0.06 * sin(t * 13 + 1)
@@ -32,24 +31,96 @@ final class GyroSteadyTests: XCTestCase {
     }
 
     /// `focal`: millimetres of the lens. `written`: whether it says so.
-    private func camera(_ n: Int, _ w: Int, _ h: Int, focal: Double = 50, written: Bool = true, zero: SIMD3<Double> = GyroSteadyTests.zero, swing: Bool = false) -> SonyMotion {
+    func camera(_ n: Int, _ w: Int, _ h: Int, focal: Double = 50, written: Bool = true, zero: SIMD3<Double> = GyroFilmCase.zero, swing: Bool = false) -> SonyMotion {
         let count = Int(Self.rate / Self.fps * 1.2)
         let frames = (0..<n).map { k -> SonyMotion.Frame in
             let t = Double(k) / Self.fps
             return SonyMotion.Frame(time: t, start: 0.02, exposure: 0.004, readout: 0.0158, focal: written ? focal : nil,
                                     sensor: SIMD2(6192, 4128), pitch: SIMD2(0.0037, 0.0037), cropOrigin: SIMD2(0, 322), cropSize: SIMD2(6192, 3483), lens: nil,
                                     sensorShift: [], sensorRoll: [], lensShift: [], lensShiftMissing: false,
-                                    gyro: (0..<count).filter { Double($0) / Self.rate < 1 / Self.fps - 1e-9 }.map { Self.turning(t + Double($0) / Self.rate, swing: swing) + zero },
+                                    gyro: (0..<count).filter { Double($0) / Self.rate < 1 / Self.fps - 1e-9 }.map { SIMD3<Float>(Self.turning(t + Double($0) / Self.rate, swing: swing) + zero) },
                                     accel: [], gyroRate: Self.rate, accelRate: Self.rate, gyroOffset: 0, accelOffset: 0, stabilizerFlag: 1, iso: 800)
         }
         return SonyMotion(width: w, height: h, fps: Self.fps, frames: frames)
     }
-    private func options(_ zero: SIMD3<Double> = GyroSteadyTests.zero, focal: Double? = nil) -> CameraPath.Options {
+    func options(_ zero: SIMD3<Double> = GyroFilmCase.zero, focal: Double? = nil) -> CameraPath.Options {
         var o = CameraPath.Options()
         (o.bias, o.focal) = (zero, focal)
         return o
     }
 
+    /// A movie of a wall filmed by the camera above, line after line, with its gyro in it. `blind`: frames that show nothing.
+    func film(_ n: Int, focal: Double = 50, written: Bool = true, silent: Bool = false, swing: Bool = false, blind: Range<Int> = 0..<0, turned: Bool = false) async throws -> String {
+        let w = 384, h = 216, m = camera(n, w, h, focal: focal, written: written, swing: swing), path = CameraPath(m, options(focal: focal))
+        let side = 1024
+        var wall = [Float](repeating: 0, count: side * side)
+        var seed: UInt64 = 88172645463325252
+        func dice() -> Float { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return Float(seed % 2001) / 1000 - 1 }
+        for (cell, weight) in [(7, 60), (17, 50), (45, 30)] as [(Int, Float)] {
+            let g = side / cell + 2, dots = (0..<g * g).map { _ in dice() }
+            for y in 0..<side { for x in 0..<side {
+                let fx = Float(x) / Float(cell), fy = Float(y) / Float(cell), i = Int(fx), j = Int(fy), u = fx - Float(i), v = fy - Float(j), o = j * g + i
+                let a = dots[o] * (1 - u) + dots[o + 1] * u, b = dots[o + g] * (1 - u) + dots[o + g + 1] * u
+                wall[y * side + x] += weight * (a * (1 - v) + b * v)
+            } }
+        }
+        let name = "gyro-test-\(UUID().uuidString).mp4", plain = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        made.append(name)
+        defer { try? FileManager.default.removeItem(at: plain) }
+        let writer = try AVAssetWriter(outputURL: plain, fileType: .mp4)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 12_000_000]])
+        input.mediaTimeScale = 30
+        if turned { input.transform = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: CGFloat(h), ty: 0) }
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h])
+        writer.add(input)
+        XCTAssertTrue(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        let far = focal / 0.0037 * Double(w) / 6192   // a pixel of the picture is one of the wall
+        for k in 0..<n {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var b: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, try XCTUnwrap(adaptor.pixelBufferPool), &b)
+            let px = try XCTUnwrap(b)
+            CVPixelBufferLockBaseAddress(px, [])
+            let base = CVPixelBufferGetBaseAddress(px)!.assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRow(px)
+            for y in 0..<h {
+                let back = path.toPixel(frame: k, row: Double(y)).inverse, one = back.columns.0
+                var d = back * SIMD3(0, Double(y), 1)
+                for x in 0..<w {
+                    var v: Float = 0
+                    if !blind.contains(k) {
+                        let u = Float(d.x / d.z * far) + Float(side / 2), q = Float(d.y / d.z * far) + Float(side / 2)
+                        let i = min(max(Int(u), 0), side - 2), j = min(max(Int(q), 0), side - 2), fx = min(max(u - Float(i), 0), 1), fy = min(max(q - Float(j), 0), 1), o = j * side + i
+                        let top = wall[o] * (1 - fx) + wall[o + 1] * fx, low = wall[o + side] * (1 - fx) + wall[o + side + 1] * fx
+                        v = top * (1 - fy) + low * fy
+                    }
+                    let c = UInt8(min(max(v + 125, 0), 255)), p = base + y * row + x * 4
+                    (p[0], p[1], p[2], p[3]) = (c, c, c, 255)
+                    d += one
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(px, [])
+            XCTAssertTrue(adaptor.append(px, withPresentationTime: CMTime(value: Int64(k), timescale: 30)))
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: Int64(n), timescale: 30))
+        await writer.finishWriting()
+        XCTAssertEqual(writer.status, .completed)
+        try SonyFile.add(m, silent: silent, to: plain, into: Paths.mediaURL(name))
+        return name
+    }
+    func clip(_ file: String, _ seconds: Double, turned: Bool = false) -> Clip {
+        var c = Clip(mediaFile: file, sourceDuration: seconds)
+        (c.inPoint, c.outPoint, c.aspect) = (0.1, seconds - 0.1, turned ? 9.0 / 16 : 16.0 / 9)
+        return c
+    }
+    func measured(_ c: Clip) async throws -> Stabilization {
+        Stabilization(try await Analyzer.cameraMotion(.file(c.mediaFile), from: c.inPoint, to: c.outPoint, progress: { _ in }, isCancelled: { false }))
+    }
+}
+
+/// Stabilizing by the gyro of the camera next to the picture. Everything is made up here.
+final class GyroSteadyTests: GyroFilmCase {
     // MARK: Its moves as the stabilizer keeps them
 
     /// Where a far thing goes from frame to frame has to be the same by the camera and by the stabilizer's record, whichever
@@ -286,87 +357,18 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertFalse(String(decoding: file, as: UTF8.self).contains("gyro"))
         let back = try ProjectCoder.decode(Stabilization.self, from: file)
         XCTAssertEqual(back, st)
-        XCTAssertNil(back.gyroNote)
+        XCTAssertNil(back.gyroRecord)
         XCTAssertEqual(back.byPicture, p)
     }
 
     // MARK: A whole file
-
-    /// A movie of a wall filmed by the camera above, line after line, with its gyro in it. `blind`: frames that show nothing.
-    private func film(_ n: Int, focal: Double = 50, written: Bool = true, silent: Bool = false, swing: Bool = false, blind: Range<Int> = 0..<0, turned: Bool = false) async throws -> String {
-        let w = 384, h = 216, m = camera(n, w, h, focal: focal, written: written, swing: swing), path = CameraPath(m, options(focal: focal))
-        let side = 1024
-        var wall = [Float](repeating: 0, count: side * side)
-        var seed: UInt64 = 88172645463325252
-        func dice() -> Float { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return Float(seed % 2001) / 1000 - 1 }
-        for (cell, weight) in [(7, 60), (17, 50), (45, 30)] as [(Int, Float)] {
-            let g = side / cell + 2, dots = (0..<g * g).map { _ in dice() }
-            for y in 0..<side { for x in 0..<side {
-                let fx = Float(x) / Float(cell), fy = Float(y) / Float(cell), i = Int(fx), j = Int(fy), u = fx - Float(i), v = fy - Float(j), o = j * g + i
-                let a = dots[o] * (1 - u) + dots[o + 1] * u, b = dots[o + g] * (1 - u) + dots[o + g + 1] * u
-                wall[y * side + x] += weight * (a * (1 - v) + b * v)
-            } }
-        }
-        let name = "gyro-test-\(UUID().uuidString).mp4", plain = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        made.append(name)
-        defer { try? FileManager.default.removeItem(at: plain) }
-        let writer = try AVAssetWriter(outputURL: plain, fileType: .mp4)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 12_000_000]])
-        input.mediaTimeScale = 30
-        if turned { input.transform = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: CGFloat(h), ty: 0) }
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h])
-        writer.add(input)
-        XCTAssertTrue(writer.startWriting())
-        writer.startSession(atSourceTime: .zero)
-        let far = focal / 0.0037 * Double(w) / 6192   // a pixel of the picture is one of the wall
-        for k in 0..<n {
-            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-            var b: CVPixelBuffer?
-            CVPixelBufferPoolCreatePixelBuffer(nil, try XCTUnwrap(adaptor.pixelBufferPool), &b)
-            let px = try XCTUnwrap(b)
-            CVPixelBufferLockBaseAddress(px, [])
-            let base = CVPixelBufferGetBaseAddress(px)!.assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRow(px)
-            for y in 0..<h {
-                let back = path.toPixel(frame: k, row: Double(y)).inverse, one = back.columns.0
-                var d = back * SIMD3(0, Double(y), 1)
-                for x in 0..<w {
-                    var v: Float = 0
-                    if !blind.contains(k) {
-                        let u = Float(d.x / d.z * far) + Float(side / 2), q = Float(d.y / d.z * far) + Float(side / 2)
-                        let i = min(max(Int(u), 0), side - 2), j = min(max(Int(q), 0), side - 2), fx = min(max(u - Float(i), 0), 1), fy = min(max(q - Float(j), 0), 1), o = j * side + i
-                        let top = wall[o] * (1 - fx) + wall[o + 1] * fx, low = wall[o + side] * (1 - fx) + wall[o + side + 1] * fx
-                        v = top * (1 - fy) + low * fy
-                    }
-                    let c = UInt8(min(max(v + 125, 0), 255)), p = base + y * row + x * 4
-                    (p[0], p[1], p[2], p[3]) = (c, c, c, 255)
-                    d += one
-                }
-            }
-            CVPixelBufferUnlockBaseAddress(px, [])
-            XCTAssertTrue(adaptor.append(px, withPresentationTime: CMTime(value: Int64(k), timescale: 30)))
-        }
-        input.markAsFinished()
-        writer.endSession(atSourceTime: CMTime(value: Int64(n), timescale: 30))
-        await writer.finishWriting()
-        XCTAssertEqual(writer.status, .completed)
-        try SonyFile.add(m, silent: silent, to: plain, into: Paths.mediaURL(name))
-        return name
-    }
-    private func clip(_ file: String, _ seconds: Double, turned: Bool = false) -> Clip {
-        var c = Clip(mediaFile: file, sourceDuration: seconds)
-        (c.inPoint, c.outPoint, c.aspect) = (0.1, seconds - 0.1, turned ? 9.0 / 16 : 16.0 / 9)
-        return c
-    }
-    private func measured(_ c: Clip) async throws -> Stabilization {
-        Stabilization(try await Analyzer.cameraMotion(.file(c.mediaFile), from: c.inPoint, to: c.outPoint, progress: { _ in }, isCancelled: { false }))
-    }
 
     /// The camera's notes are read, the zero is found by the picture, and what comes out is as calm.
     func testFromAFile() async throws {
         for turned in [false, true] {
             let c = clip(try await film(90, turned: turned), 3, turned: turned), f = try XCTUnwrap(GyroFile(c))
             let found = await GyroCamera.of(c), camera = try XCTUnwrap(found)
-            XCTAssertEqual(camera.advice, .recommended)
+            XCTAssertEqual(camera.answer, .recommended)
             XCTAssertFalse(camera.needsFocal)
             let plain = try await measured(c), st = try await SteadyBy.add(f, to: plain, by: .auto)
             XCTAssertEqual(st.gyroRecord?.why, SteadyBy.Why.enough.rawValue, "turned \(turned), helped \(st.helped)")
@@ -406,12 +408,14 @@ final class GyroSteadyTests: XCTestCase {
     func testALensThatKeepsItsMovementToItself() async throws {
         let c = clip(try await film(60, silent: true), 2), f = try XCTUnwrap(GyroFile(c))
         let camera = await GyroCamera.of(c)
-        XCTAssertEqual(camera?.advice, .impossible)
+        XCTAssertEqual(camera?.answer, .impossible)
         let plain = try await measured(c), st = try await SteadyBy.add(f, to: plain, by: .gyro)
         XCTAssertEqual(st.motion, plain.motion)
         XCTAssertEqual(st.gyro?.why, SteadyBy.Why.silent.rawValue)
         XCTAssertEqual(st.gyro?.by, .auto, "the gyro can't be chosen")
-        XCTAssertTrue(st.gyroNote?.contains("can't") == true)
+        let words = GyroWords(st, try XCTUnwrap(camera))
+        XCTAssertFalse(words.good)
+        XCTAssertEqual(words.label, loc("Not possible"))
     }
 
     /// The reversed copy has no gyro of its own, the original's is used, wherever between two frames the clip was cut.
@@ -435,6 +439,68 @@ final class GyroSteadyTests: XCTestCase {
             for i in 3..<a.count - 3 { off += pow(a[i].minus(b[i]).first(3).size, 2); all += pow(a[i].first(3).size, 2) }
             XCTAssertLessThan((off / all).squareRoot(), 0.12, "out \(out)")
         }
+    }
+
+    // MARK: Words and long files
+
+    /// Every reason has its sentence in both languages, and no other than the one the reader's own tests know.
+    func testWords() throws {
+        func text(_ key: String, _ code: String) throws -> String {
+            let b = try XCTUnwrap(Bundle.bombocut.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)))
+            return b.localizedString(forKey: key, value: "?", table: nil)
+        }
+        var a = GyroAdvice(camera(30, 1920, 1080))
+        for r in [GyroAdvice.Reason.everythingRecorded, .sensorRecorded, .lensRecorded, .lensSilent, .sensorSilent, .noGyro, .stoodStill] {
+            a.reason = r
+            XCTAssertEqual(try text(a.why(.english), "cs"), a.why(.czech))
+        }
+        for r in [GyroAdvice.Answer.recommended, .notRecommended, .impossible] {
+            a.answer = r
+            XCTAssertEqual(try text(a.label(.english), "cs"), a.label(.czech))
+        }
+        let k = GyroCamera(camera(60, 1920, 1080))
+        var st = Stabilization(StabMotion(aspect: 1, t: [0, 0.1, 0.2], moves: [StabVec(), StabVec(), StabVec()], sure: [1, 1, 1], cuts: [], readout: [0, 0]))
+        XCTAssertTrue(GyroWords(st, k).good, "measured by a version without the gyro")
+        for why in [SteadyBy.Why.helped, .enough, .silent, .still, .differs, .focal, .brief, .gone] {
+            st.gyro = SteadyGyro(why: why.rawValue, made: st.motion!.mark)
+            let w = GyroWords(st, k)
+            XCTAssertEqual(w.good, why == .helped)
+            XCTAssertTrue(w.why.hasSuffix("."), w.why)
+            XCTAssertLessThan(w.why.count, 110, w.why)
+        }
+    }
+
+    func testMillimetres() {
+        XCTAssertEqual(GyroWords.millimetres("9"), 9)
+        XCTAssertEqual(GyroWords.millimetres(" 9,2 mm "), 9.2)
+        XCTAssertEqual(GyroWords.millimetres("0.5"), 3)
+        for bad in ["", "abc", "-5", "0"] { XCTAssertNil(GyroWords.millimetres(bad), bad) }
+        XCTAssertEqual(GyroWords.millimetres(9.0), "9")
+        XCTAssertEqual(GyroWords.millimetres(GyroWords.millimetres(9.24)), 9.2)
+    }
+
+    /// The sound of an hour has 170 million samples in the index. They are never gone through, and only the seconds that are
+    /// asked for are read.
+    func testALongFile() throws {
+        let m = camera(120, 384, 216), empty = FileManager.default.temporaryDirectory.appendingPathComponent("gyro-long-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: empty) }
+        try SonyFile.bare(m, sound: 170_000_000, to: empty)
+        let begin = Date(), before = Self.memory()
+        let whole = try SonyMotion(url: empty), part = try SonyMotion(url: empty, part: 1...2)
+        XCTAssertLessThan(Date().timeIntervalSince(begin), 1)
+        XCTAssertLessThan(Self.memory() - before, 40_000_000)
+        XCTAssertEqual(whole.frames.count, 120)
+        XCTAssertEqual(whole.fps, 30, accuracy: 0.01)
+        XCTAssertTrue(whole.frames[0].accel.isEmpty)
+        XCTAssertGreaterThan(part.frames.count, 30)
+        XCTAssertLessThan(part.frames.count, 40)
+        XCTAssertEqual(part.frames[0].time, 0.9, accuracy: 0.04)
+        XCTAssertThrowsError(try SonyMotion(url: empty, stopped: { true })) { XCTAssertTrue($0 is CancellationError) }
+    }
+    private static func memory() -> Int {
+        var info = task_vm_info_data_t(), count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let ok = withUnsafeMutablePointer(to: &info) { p in p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }
+        return ok == KERN_SUCCESS ? Int(info.phys_footprint) : 0
     }
 
     // MARK: Drawn
@@ -528,7 +594,7 @@ final class GyroSteadyTests: XCTestCase {
         gone.outPoint = 1.2   // (not one it remembers)
         let camera = await GyroCamera.of(gone)
         XCTAssertNil(camera)
-        do { _ = try await SteadyBy.add(f, to: st, by: .gyro); XCTFail("no file") } catch { XCTAssertTrue(error is EditError) }
+        do { _ = try await SteadyBy.add(f, to: st, by: .gyro); XCTFail("no file") } catch { XCTAssertTrue(error is SteadyBy.Problem) }
         var by = st
         XCTAssertTrue(by.take(.picture))
         XCTAssertNotNil(by.motion?.curve(SteadySettings()))
@@ -543,33 +609,6 @@ final class GyroSteadyTests: XCTestCase {
         XCTAssertEqual(a.frames!.t.count, 121)
         for i in [59, 60, 61, 62, 100] { XCTAssertLessThan(a.frames!.moves[i].minus(whole.frames!.moves[i]).size * 1080, 4, "frame \(i)") }
         XCTAssertNil(GyroMotion(m, times: m.frames.map { $0.time * 1.5 }))
-    }
-
-    /// The words a model says, and what it reads back.
-    @MainActor func testWritten() async throws {
-        let c = clip(try await film(110, focal: 40, written: false, blind: 50..<56), 110.0 / 30)
-        var p = Project(name: "Gyro")
-        p.clips = [c]
-        p.canvas = Canvas(ratioW: 16, ratioH: 9)
-        var d = ProjectDoc(p)
-        func edit(_ x: [String: Any]) async throws -> [String] {
-            let r = try await EditInput.read([x], d, why: false)
-            try d.perform(r.steps.map(\.command), what: "x")
-            return r.notes
-        }
-        let said = try await edit(["do": "steady", "clip": "c1"])
-        XCTAssertTrue(said.contains { $0.contains("by the gyro on") }, "\(said)")
-        XCTAssertTrue(DocText(doc: d).timeline(d.project).contains("by the gyro on"))
-        XCTAssertEqual(d.project.clips[0].stabilization?.gyro?.by, .auto)
-        _ = try await edit(["do": "steady", "clip": "c1", "by": "gyro", "focal": 40, "calm": 0.4])
-        XCTAssertEqual(d.project.clips[0].stabilization?.gyro?.by, .gyro)
-        XCTAssertEqual(d.project.clips[0].stabilization?.gyro?.typed, 40)
-        XCTAssertEqual(d.project.clips[0].stabilization?.steady.calm, 0.4)
-        _ = try await edit(["do": "steady", "clip": "c1", "by": "picture"])
-        XCTAssertEqual(d.project.clips[0].stabilization?.motion?.isGyro, false)
-        for bad: [String: Any] in [["do": "steady", "clip": "c1", "by": "wind"], ["do": "steady", "clip": "c1", "focal": -4]] {
-            do { _ = try await edit(bad); XCTFail("\(bad)") } catch {}
-        }
     }
 }
 
@@ -630,7 +669,7 @@ enum SonyFile {
             t.words([UInt32(f.gyro.count), 6])
             for g in f.gyro {
                 for k in 0..<3 {
-                    let steps: Double = g[k] * 180 / Double.pi * 65.5
+                    let steps: Double = Double(g[k]) * 180 / Double.pi * 65.5
                     t.put(Int16(steps.rounded()))
                 }
             }
@@ -657,33 +696,53 @@ enum SonyFile {
         let index = Array(file.all[(moov.lowerBound + 8)..<moov.upperBound]), name = moov.lowerBound + 4
         file.all.replaceSubrange(name..<name + 4, with: Array("free".utf8))
         let packets = m.frames.map { packet($0, silent: silent) }
-        let start = UInt32(file.all.count + 8), count = UInt32(packets.count), step: UInt32 = 1000, long = count * step
+        let start = UInt32(file.all.count + 8), count = UInt32(packets.count), step: UInt32 = 1000
         file.box("mdat") { for p in packets { $0.all.append(contentsOf: p) } }
+        let sizes = packets.map { UInt32($0.count) }
         file.box("moov") { v in
             v.all.append(contentsOf: index)
-            v.box("trak") { trak in
-                trak.box("tkhd") { h in
-                    h.words([1, 0, 0, 77, 0, long / 50, 0, 0, 0, 0])
-                    h.words([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x4000_0000])
-                    h.words([0, 0])
-                }
-                trak.box("mdia") { mdia in
-                    mdia.box("mdhd") { h in h.words([0, 0, 0, 30_000, long]); h.shorts([0x55C4, 0]) }
-                    mdia.box("hdlr") { h in h.words([0, 0]); h.text("meta"); h.words([0, 0, 0]); h.put(UInt8(0)) }
-                    mdia.box("minf") { minf in
-                        minf.box("nmhd") { $0.words([0]) }
-                        minf.box("dinf") { d in d.box("dref") { r in r.words([0, 1]); r.box("url ") { $0.words([1]) } } }
-                        minf.box("stbl") { t in
-                            t.box("stsd") { s in s.words([0, 1]); s.box("rtmd") { e in e.shorts([0, 0, 0, 1]) } }
-                            t.box("stts") { $0.words([0, 1, count, step]) }
-                            t.box("stsc") { $0.words([0, 1, 1, count, 1]) }
-                            t.box("stsz") { s in s.words([0, 0, count]); for p in packets { s.put(UInt32(p.count)) } }
-                            t.box("stco") { $0.words([0, 1, start]) }
-                        }
+            track(&v, "meta", "rtmd", scale: 30_000, step: step, count: count, sizes: sizes, at: start)
+        }
+        try Data(file.all).write(to: into)
+    }
+
+    /// Only the notes, a picture track without a picture, and a sound of so many samples that isn't there either.
+    static func bare(_ m: SonyMotion, sound: UInt32, to: URL) throws {
+        var file = Bytes()
+        let packets = m.frames.map { packet($0, silent: false) }, count = UInt32(packets.count), sizes = packets.map { UInt32($0.count) }
+        file.box("mdat") { for p in packets { $0.all.append(contentsOf: p) } }
+        file.box("moov") { v in
+            track(&v, "vide", "avc1", scale: 30_000, step: 1000, count: count, sizes: nil, at: 8, size: (UInt32(m.width), UInt32(m.height)))
+            track(&v, "soun", "twos", scale: 48_000, step: 1, count: sound, sizes: nil, at: 8)
+            track(&v, "meta", "rtmd", scale: 30_000, step: 1000, count: count, sizes: sizes, at: 8)
+        }
+        try Data(file.all).write(to: to)
+    }
+
+    /// One track with all its samples in one chunk. `sizes` nil: four bytes each.
+    private static func track(_ v: inout Bytes, _ handler: String, _ format: String, scale: UInt32, step: UInt32, count: UInt32, sizes: [UInt32]?, at: UInt32, size: (UInt32, UInt32) = (0, 0)) {
+        let long = UInt32(truncatingIfNeeded: UInt64(count) * UInt64(step))
+        v.box("trak") { trak in
+            trak.box("tkhd") { h in
+                h.words([1, 0, 0, 77, 0, long / 50, 0, 0, 0, 0])
+                h.words([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x4000_0000])
+                h.words([size.0 << 16, size.1 << 16])
+            }
+            trak.box("mdia") { mdia in
+                mdia.box("mdhd") { h in h.words([0, 0, 0, scale, long]); h.shorts([0x55C4, 0]) }
+                mdia.box("hdlr") { h in h.words([0, 0]); h.text(handler); h.words([0, 0, 0]); h.put(UInt8(0)) }
+                mdia.box("minf") { minf in
+                    minf.box("nmhd") { $0.words([0]) }
+                    minf.box("dinf") { d in d.box("dref") { r in r.words([0, 1]); r.box("url ") { $0.words([1]) } } }
+                    minf.box("stbl") { t in
+                        t.box("stsd") { s in s.words([0, 1]); s.box(format) { e in e.shorts([0, 0, 0, 1]) } }
+                        t.box("stts") { $0.words([0, 1, count, step]) }
+                        t.box("stsc") { $0.words([0, 1, 1, count, 1]) }
+                        t.box("stsz") { s in s.words([0, sizes == nil ? 4 : 0, count]); for n in sizes ?? [] { s.put(n) } }
+                        t.box("stco") { $0.words([0, 1, at]) }
                     }
                 }
             }
         }
-        try Data(file.all).write(to: into)
     }
 }

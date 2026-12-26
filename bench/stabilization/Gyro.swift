@@ -1,7 +1,6 @@
 import AVFoundation
 import Foundation
 import simd
-import SonyMotion
 
 // The gyro against the picture in the app's own stabilizer (Mac 2.0 18): the same footage, the same settings, both
 // measured again from the finished picture.
@@ -105,4 +104,33 @@ func flows(_ c: Clip, _ file: URL, _ list: [Result]) {
         worst.sort()
         print("FLO \(name) \(r.name.replacingOccurrences(of: " ", with: "_")) :" + String(format: " otres %7.2f trhnuti %6.2f p99 %6.2f median %5.3f diry %d", (hi / count).squareRoot() * 1080, (je / max(jumps, 1)).squareRoot() * 1080, worst[worst.count * 99 / 100] * 1080, worst[worst.count / 2] * 1080, bad))
     }
+}
+
+/// How long and how much memory the gyro of a long shot takes: read, lined up with a picture made from it, put together.
+func long(_ file: URL, from: Double, to: Double) {
+    func memory() -> Double {
+        var info = task_vm_info_data_t(), count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        _ = withUnsafeMutablePointer(to: &info) { p in p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }
+        return Double(info.phys_footprint) / 1e6
+    }
+    var last = CFAbsoluteTimeGetCurrent()
+    func say(_ what: String) { let now = CFAbsoluteTimeGetCurrent(); print(String(format: "%-28@ %6.2f s, ted %5.0f MB", what as NSString, now - last, memory())); last = now }
+    say("zacatek")
+    let m = try! SonyMotion(url: file, part: from...to)
+    say("precteno \(m.frames.count) snimku")
+    let t = m.frames.map(\.time), g = GyroMotion(m, times: t)!
+    var o = CameraPath.Options()
+    o.bias = SIMD3(-0.02, 0.004, 0.003)
+    var f = g.analysis(o).frames!
+    say("pohyb a radky")
+    var s: UInt64 = 7
+    for i in 1..<f.moves.count { for j in 0..<8 { s = s &* 6364136223846793005 &+ 1442695040888963407; f.moves[i][j] += 0.0001 * (Double(s >> 33) / Double(1 << 30) - 1) } }
+    let picture = StabMotion(aspect: g.aspect, t: f.t, moves: f.moves, sure: f.sure, cuts: [], readout: g.readout)
+    last = CFAbsoluteTimeGetCurrent()
+    let fit = g.fit(to: picture)!
+    say(String(format: "srovnano, zbude %.0f %%", fit.left * 100))
+    let own = g.analysis(fit.options)
+    say("zaznam z gyra")
+    let r = picture.rescued(by: own)!
+    say("slozeno, ztraceno \(r.lost.count)")
 }

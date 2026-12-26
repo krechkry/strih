@@ -21,12 +21,8 @@ extension Session {
     func measureShake(_ ids: Set<UUID>) {
         shakeWork(ids, frees: true) { [self] c, stop, tell in
             let m = try await Task.detached(priority: .userInitiated) { try await Analyzer.cameraMotion(c.source, from: c.from, to: c.to, cuts: c.cuts, progress: tell, isCancelled: { stop.isSet }) }.value
-            let was = p.steered(c.id)?.stabilization, wish = was?.gyro ?? steady.wants[c.id], plain = Stabilization(m, like: was)
-            var made = plain
-            if let clip = c.clip, let f = GyroFile(clip), await GyroCamera.of(clip) != nil {
-                // (a disk that went away meanwhile: the picture is measured, that is enough)
-                made = await Task.detached(priority: .userInitiated) { try? await SteadyBy.add(f, to: plain, by: wish?.by ?? .auto, typed: wish?.typed, stopped: { stop.isSet }) }.value ?? plain
-            }
+            let was = p.steered(c.id)?.stabilization, plain = Stabilization(m, like: was)
+            let made = if let clip = c.clip { await SteadyBy.lined(clip, plain, wish: was?.gyro ?? steady.wants[c.id], stopped: { stop.isSet }) } else { plain }
             steady.wants[c.id] = nil
             return ({ [made] st in
                 var n = Stabilization(m, like: st)
@@ -42,7 +38,7 @@ extension Session {
             tell(0.6)
             let mm = typed ?? st.gyro?.typed, by = by ?? st.gyro?.by ?? .auto
             let made = try await Task.detached(priority: .userInitiated) { try await SteadyBy.add(f, to: st, by: by, typed: mm, stopped: { stop.isSet }) }.value
-            let sorry = by == .gyro && made.gyro?.by != .gyro ? SteadySource.says(made, await GyroCamera.of(clip)).why : nil
+            let sorry = if by == .gyro, made.gyro?.by != .gyro, let k = await GyroCamera.of(clip) { GyroWords(made, k).why } else { String?.none }
             // (a slider may have moved meanwhile)
             return ({ [made] st in if st?.isNew == true { (st!.motion, st!.path, st!.gyro) = (made.motion, made.path, made.gyro) } }, sorry)
         }

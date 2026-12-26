@@ -27,10 +27,10 @@ final class ReaderTests: XCTestCase {
     }
 
     func testRubbishDoesNotCrash() {
-        XCTAssertNil(SonyTags(Data()))
-        XCTAssertNil(SonyTags(Data(repeating: 0xFF, count: 200)))
+        XCTAssertNil(SonyTags([]))
+        XCTAssertNil(SonyTags([UInt8](repeating: 0xFF, count: 200)))
         var cut = Packet(); cut.add(0xE43B, words(4, 6) + none(24))
-        for length in stride(from: 0, to: cut.data.count, by: 3) { _ = SonyTags(cut.data.prefix(length))?.table(0xE43B, row: 6) }
+        for length in stride(from: 0, to: cut.data.count, by: 3) { _ = SonyTags(Array(cut.data.prefix(length)))?.table(0xE43B, row: 6) }
     }
 
     func testAxes() {
@@ -280,7 +280,7 @@ private func made(gyro: SIMD3<Double>, frames: Int = 10, turning: ((Double) -> S
         SonyMotion.Frame(time: Double(n) / 25, start: 0.04, exposure: 0.008, readout: 0.0158, focal: 50,
                          sensor: SIMD2(6192, 4128), pitch: SIMD2(0.0037, 0.0037), cropOrigin: SIMD2(0, 322), cropSize: SIMD2(6192, 3483), lens: nil,
                          sensorShift: [], sensorRoll: [], lensShift: [], lensShiftMissing: false,
-                         gyro: (0..<80).map { turning?(Double(n) / 25 + Double($0) / 2000) ?? gyro }, accel: [], gyroRate: 2000, accelRate: 2000,
+                         gyro: (0..<80).map { SIMD3<Float>(turning?(Double(n) / 25 + Double($0) / 2000) ?? gyro) }, accel: [], gyroRate: 2000, accelRate: 2000,
                          gyroOffset: 0, accelOffset: 0, stabilizerFlag: 0, iso: 800)
     }
     return SonyMotion(width: 3840, height: 2160, fps: 25, frames: frames)
@@ -390,7 +390,7 @@ private func box(_ kind: String, _ body: [UInt8]) -> [UInt8] { be(UInt32(body.co
 
 private struct Packet {
     private var bytes = be(UInt16(0x001C)) + [UInt8](repeating: 0, count: 26)
-    var data: Data { Data(bytes) }
+    var data: [UInt8] { bytes }
     mutating func add(_ tag: UInt16, _ body: [UInt8]) { bytes += tagged(tag, body) }
 
     static func camera(focal: Double? = 50) -> Packet {
@@ -433,7 +433,7 @@ private func movie(frames: Int, _ packet: (Int) -> Packet) throws -> URL {
         all += box("mdia", media)
         return box("trak", all)
     }
-    let packets = (0..<frames).map { Array(packet($0).data) }
+    let packets = (0..<frames).map { packet($0).data }
     var bytes: [UInt8] = []
     for p in packets { bytes += p }
     let picture = track("vide", "hvc1", sizes: packets.map { _ in 1 }, at: 8), notes = track("meta", "rtmd", sizes: packets.map(\.count), at: 8)

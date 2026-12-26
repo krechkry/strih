@@ -17,9 +17,6 @@ packages:
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation
     exactVersion: 0.9.19
-  # the movement of the camera out of Sony files (Mac only), our own code in this repository
-  BomboGyro:
-    path: Mac/Gyro
 fileGroups:
   - Bombocut.storekit
 targets:
@@ -156,8 +153,6 @@ targets:
       - package: FluidAudio
         product: FluidAudio
       - package: ZIPFoundation
-      - package: BomboGyro
-        product: SonyMotion
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.core
@@ -322,6 +317,7 @@ targets:
           - GifMakerTests.swift
           - GifTests.swift
           - GuideTests.swift
+          - GyroSteadyTests.swift
           - HSLSpeedTests.swift
           - HDRLookTests.swift
           - HeldFramesShadowTests.swift
@@ -369,10 +365,6 @@ targets:
           - WiggleFXTests.swift
     dependencies:
       - target: BomboCore
-      # (made-up Sony files in the tests; the code itself is in BomboCore)
-      - package: BomboGyro
-        product: SonyMotion
-        link: false
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

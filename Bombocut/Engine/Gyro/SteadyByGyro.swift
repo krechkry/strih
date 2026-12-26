@@ -1,6 +1,5 @@
 import AVFoundation
 import Foundation
-import SonyMotion
 
 // Stabilizing by the picture, by the camera's gyro, or by the better of the two on every frame. The same for the window
 // and for a model.
@@ -25,8 +24,10 @@ struct GyroFile: Hashable, Sendable {
 
 /// What the camera wrote about a clip, for a person: may the gyro be used and why.
 struct GyroCamera: Hashable, Sendable {
-    var advice: GyroAdvice.Answer
-    var why: String, whyCzech: String
+    var answer: GyroAdvice.Answer
+    /// One sentence, in English (a key of the catalog).
+    var reason: String
+    var why: String { loc(reason) }
     /// "SteadyShot Active, E 18-105mm F4 G OSS".
     var about: String
     /// The lens didn't write its focal length.
@@ -34,8 +35,7 @@ struct GyroCamera: Hashable, Sendable {
 
     init(_ m: SonyMotion) {
         let a = GyroAdvice(m)
-        (advice, needsFocal) = (a.answer, a.needsFocal)
-        (why, whyCzech) = (a.why(.english), a.why(.czech))
+        (answer, reason, needsFocal) = (a.answer, a.why(.english), a.needsFocal)
         let mode: String? = switch a.steadyShot { case .off: "SteadyShot Off"; case .standard: "SteadyShot Standard"; case .active: "SteadyShot Active"; case .unknown: nil }
         about = [mode, m.lensName.flatMap { $0.isEmpty ? nil : $0 }].compactMap { $0 }.joined(separator: ", ")
     }
@@ -66,7 +66,7 @@ private extension GyroFile {
 
 /// Focal lengths of lenses that don't talk to the camera, as somebody typed them.
 enum GyroLens {
-    private static let key = "macLensFocal"
+    private static let key = "gyroLensFocal"
     static var last: Double? {
         get { let v = UserDefaults.standard.double(forKey: key); return v > 0 ? v : nil }
         set { if let newValue { UserDefaults.standard.set(newValue, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
@@ -75,6 +75,16 @@ enum GyroLens {
 }
 
 enum SteadyBy {
+    enum Problem: LocalizedError {
+        case notMeasured, noOriginal
+        var errorDescription: String? {
+            switch self {
+            case .notMeasured: return loc("The clip has to be measured first.")
+            case .noOriginal: return loc("The original of this clip isn't here now, its gyro can't be read.")
+            }
+        }
+    }
+
     /// How it came out. Written into the project, so the names stay.
     enum Why: String {
         case helped      // the picture got lost here and there, the gyro is used on those frames
@@ -87,12 +97,20 @@ enum SteadyBy {
         case gone        // there were no notes, or the file wasn't there
     }
 
+    /// A clip just measured from the picture, with the gyro next to it when its camera wrote one. `wish`: what the person
+    /// wanted before (`Stabilization.gyro`), nil means automatic. It never fails: without a gyro, or when the original has
+    /// gone meanwhile, it is the clip as it was measured.
+    static func lined(_ c: Clip, _ st: Stabilization, wish: SteadyGyro? = nil, stopped: @escaping @Sendable () -> Bool = { Task.isCancelled }) async -> Stabilization {
+        guard let f = GyroFile(c), await GyroCamera.of(c) != nil else { return st }
+        return await Task.detached(priority: .userInitiated) { try? await add(f, to: st, by: wish?.by ?? .auto, typed: wish?.typed, stopped: stopped) }.value ?? st
+    }
+
     /// Puts the camera's gyro next to a clip measured from the picture. `typed`: millimetres somebody gave for the lens.
     /// The file is read here, nothing is measured from the picture again, so it takes a moment.
     static func add(_ f: GyroFile, to st: Stabilization, by: SteadyGyro.By, typed: Double? = nil, stopped: @Sendable () -> Bool = { Task.isCancelled }) async throws -> Stabilization {
-        guard let picture = st.byPicture, let (shown, _, sure) = picture.frames else { throw EditError(L("The clip has to be measured first.", "Klip se musí nejdřív změřit.")) }
+        guard let picture = st.byPicture, let (shown, _, sure) = picture.frames else { throw Problem.notMeasured }
         guard FileManager.default.isReadableFile(atPath: f.url.path) else {
-            throw EditError(L("The original of this clip isn't here now. Connect its disk and try again.", "Originál tohohle klipu tu teď není. Připoj jeho disk a zkus to znovu."))
+            throw Problem.noOriginal
         }
         func check() throws { if stopped() { throw CancellationError() } }
         var note = SteadyGyro(by: by, typed: typed)
@@ -114,7 +132,7 @@ enum SteadyBy {
         let own = f.end.map { e in shown.map { e - frame - $0 } } ?? shown
         guard let first = own.min(), let last = own.max() else { return plain(.gone) }
         let camera: SonyMotion
-        do { camera = try SonyMotion(url: f.url, part: max(0, first - 0.1)...max(0, last) + 0.1) } catch { return plain(.gone) }
+        do { camera = try SonyMotion(url: f.url, part: max(0, first - 0.1)...max(0, last) + 0.1, stopped: stopped) } catch { try check(); return plain(.gone) }
         try check()
         let advice = GyroAdvice(camera)
         if advice.answer == .impossible { return plain(.silent) }
@@ -196,25 +214,6 @@ extension Stabilization {
         g.made = now.mark
         gyro = g
         return true
-    }
-
-    /// What it goes by, for a model. Nil: footage without a gyro.
-    var gyroNote: String? {
-        guard let g = gyroRecord else { return motion?.isGyro == true ? "by the gyro" : nil }
-        let lens = g.typed.map { ", lens \($0.short) mm" } ?? g.found.map { ", lens \($0.short) mm by the picture" } ?? "", why = g.why.flatMap(SteadyBy.Why.init)
-        if g.by == .gyro { return "by the gyro alone" + (why == .differs ? ", which doesn't match the picture" : "") + lens }
-        if helped > 0 { return "by the picture, by the gyro on \(Tongue.count(helped, ("frame", "frames"), ("frame", "frames", "frames"))) where the picture got lost" + lens }
-        let text: String = switch why {
-        case .helped: ", in quick moves it gets lost and \"by\":\"auto\" would use the gyro there"
-        case .enough: ", it was measured well all the way"
-        case .silent: ", the gyro can't be used: the lens or the sensor moved and the camera didn't write how"
-        case .still: ", the camera hardly moved"
-        case .differs: ", the gyro doesn't match it"
-        case .focal: ", for the gyro say \"focal\", the lens didn't write it"
-        case .brief: ", the clip is too short for the gyro"
-        case .gone, nil: ""
-        }
-        return "by the picture" + text
     }
 }
 

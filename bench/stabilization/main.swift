@@ -10,6 +10,7 @@ import AVFoundation
 //                                         the measured motion for the next run
 //   stabbench gyro FILE [--focal MM]      the camera's gyro (Sony) and the picture, both drawn by the app's stabilizer and
 //                                         measured again from the finished picture
+//   stabbench long FILE [--from S --to S]  time and memory of the gyro's part of the work on a long shot
 //   stabbench video FILE OUT --from S --to S   original, before and new next to each other
 // Footage and numbers of a client's clips never go to git.
 
@@ -183,6 +184,8 @@ case "clip":
     if args.contains("--lines"), let g = truth { readoutCheck(c, g); break }
     if args.contains("--frames"), let g = truth { frames(c, g); break }
     report(c, sets.filter { !quick || ["auto", "bez perspektivy", "stativ"].contains($0.0) }, truth: truth)
+case "long":
+    long(URL(fileURLWithPath: args[1]), from: Double(option("from") ?? "") ?? 0, to: Double(option("to") ?? "") ?? 1e6)
 case "gyro":
     let (u, a, b) = real()
     var c = kept(u, from: a, to: b, in: option("cache"), fresh: args.contains("--fresh"), oldToo: false)

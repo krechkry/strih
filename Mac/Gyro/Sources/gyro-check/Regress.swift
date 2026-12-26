@@ -55,7 +55,7 @@ enum Regress {
         let seen = pairs.map { whole($0, center: center) }
         // running sums of the turning, on the packet clock
         var times: [Double] = [], sums: [SIMD3<Double>] = [], sum = SIMD3<Double>()
-        for f in m.frames { for (i, g) in f.gyro.enumerated() { times.append(f.time + f.gyroOffset + Double(i) / f.gyroRate); sum += g / f.gyroRate; sums.append(sum) } }
+        for f in m.frames { for (i, g) in f.gyro.enumerated() { times.append(f.time + f.gyroOffset + Double(i) / f.gyroRate); sum += SIMD3<Double>(g) / f.gyroRate; sums.append(sum) } }
         func turned(_ t: Double) -> SIMD3<Double> { sample(times, sums, t) }
         let shiftT = m.frames.flatMap { f in f.sensorShift.map { f.time + $0.time } }, shiftV = m.frames.flatMap { $0.sensorShift.map(\.value) }
         let rollT = m.frames.flatMap { f in f.sensorRoll.map { f.time + $0.time } }, rollV = m.frames.flatMap { $0.sensorRoll.map(\.value) }

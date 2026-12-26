@@ -185,8 +185,8 @@ extension EditInput {
                     if there == nil || file == nil {
                         if by == .gyro || focal != nil { try sorry("the footage of \(doc.name(c)) has no gyro (only Sony cameras are read), or its file isn't here now. Leave \"by\" and \"focal\" out") }
                         (by, focal) = (nil, nil)
-                    } else if there!.advice == .impossible, by == .gyro {
-                        try sorry("the gyro can't be used on \(doc.name(c)): \(there!.why) Use \"by\":\"auto\"")
+                    } else if there!.answer == .impossible, by == .gyro {
+                        try sorry("the gyro can't be used on \(doc.name(c)): \(there!.reason) Use \"by\":\"auto\"")
                         by = .auto
                     }
                     if focal != nil, there?.needsFocal != true {

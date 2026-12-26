@@ -5,8 +5,8 @@ import SonyMotion
 enum Kind {
     static func run(_ files: [URL]) throws {
         for url in files {
-            let m = try SonyMotion(url: url), f = m.frames
-            let gyro = f.map { $0.gyro.isEmpty ? SIMD3<Double>() : $0.gyro.reduce(SIMD3(), +) / Double($0.gyro.count) }
+            let m = try SonyMotion(url: url, accel: true), f = m.frames
+            let gyro = f.map { $0.turning }
             var zero = SIMD3<Double>()
             for i in 0..<3 { let s = gyro.map { $0[i] }.sorted(); zero[i] = s[s.count / 2] }
             let (steps, rhythm, rate) = steps(m)
@@ -26,7 +26,7 @@ enum Kind {
     /// Strength (g) and speed of the step rhythm, 1.4 to 2.4 a second, and the whole shake of the accelerometer.
     static func steps(_ m: SonyMotion) -> (steps: Double, rhythm: Double, rate: Double) {
         let f = m.frames
-        let accel = f.map { $0.accel.isEmpty ? 0 : ($0.accel.map { ($0 * $0).sum().squareRoot() }.reduce(0, +) / Double($0.accel.count)) }
+        let accel = f.map { f -> Double in f.accel.isEmpty ? 0 : f.accel.map { Double(($0 * $0).sum().squareRoot()) }.reduce(0, +) / Double(f.accel.count) }
         let mean = accel.reduce(0, +) / Double(accel.count)
         var steps = 0.0, rhythm = 0.0
         for hz in stride(from: 1.4, through: 2.4, by: 0.1) {
@@ -37,4 +37,9 @@ enum Kind {
         }
         return (steps, rhythm, (accel.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(accel.count)).squareRoot())
     }
+}
+
+extension SonyMotion.Frame {
+    /// The gyro of the whole frame on average.
+    var turning: SIMD3<Double> { gyro.isEmpty ? SIMD3() : gyro.map { SIMD3<Double>($0) }.reduce(SIMD3(), +) / Double(gyro.count) }
 }

@@ -22318,6 +22318,16 @@
         }
       }
     },
+    "A Stack is stabilized by its image. By the gyro only a single clip can be.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skupina se stabilizuje podle obrazu. Podle gyra jde jen jednotlivý klip."
+          }
+        }
+      }
+    },
     "On the layer's area (Area tool), for as long as it runs." : {
       "localizations" : {
         "cs" : {
@@ -22466,6 +22476,96 @@
         }
       }
     },
+    "as the last time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jako naposledy"
+          }
+        }
+      }
+    },
+    "Clips without a gyro that can be used go by the image.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy, u kterých gyro použít nejde, zůstanou podle obrazu."
+          }
+        }
+      }
+    },
+    "Focal length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohnisko"
+          }
+        }
+      }
+    },
+    "Focal length in millimetres": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohnisko v milimetrech"
+          }
+        }
+      }
+    },
+    "found from the image": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pozná se z obrazu"
+          }
+        }
+      }
+    },
+    "Frames: %lld.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snímků: %lld."
+          }
+        }
+      }
+    },
+    "from the image": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z obrazu"
+          }
+        }
+      }
+    },
+    "Go by": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podle čeho"
+          }
+        }
+      }
+    },
+    "Image": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz"
+          }
+        }
+      }
+    },
     "None of these effects work here." : {
       "localizations" : {
         "cs" : {
@@ -22506,6 +22606,76 @@
         }
       }
     },
+    "In quick moves the image gets lost and the gyro doesn't.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V rychlém pohybu se obraz ztrácí, gyro ne."
+          }
+        }
+      }
+    },
+    "It goes by the image.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede se podle obrazu."
+          }
+        }
+      }
+    },
+    "It goes by the turning of the camera alone. When you walk, near things still move.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede se jen podle natočení kamery. Při chůzi se blízké věci dál hýbou."
+          }
+        }
+      }
+    },
+    "Not needed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není potřeba"
+          }
+        }
+      }
+    },
+    "Not possible": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejde"
+          }
+        }
+      }
+    },
+    "Only the sensor was stabilizing and its movement is in the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilizoval jen čip a jeho pohyb je v souboru zapsaný."
+          }
+        }
+      }
+    },
+    "Recommended": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doporučeno"
+          }
+        }
+      }
+    },
     "Save to Favorites" : {
       "localizations" : {
         "cs" : {
@@ -22522,6 +22692,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uložená sada efektů"
+          }
+        }
+      }
+    },
+    "Stabilization in the camera was off, so the gyro knows the whole movement.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilizace v kameře byla vypnutá, gyro zná celý pohyb."
+          }
+        }
+      }
+    },
+    "The camera hardly moved, there is nothing to fix.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera se skoro nehýbala, není co opravovat."
+          }
+        }
+      }
+    },
+    "The camera was stabilizing, but the movement of the sensor is not in the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera stabilizovala, ale pohyb čipu v souboru chybí."
+          }
+        }
+      }
+    },
+    "The clip has no gyro data.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip nemá zapsaná data z gyra."
+          }
+        }
+      }
+    },
+    "The clip has to be measured first.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip se musí nejdřív změřit."
+          }
+        }
+      }
+    },
+    "The clip is too short to line the gyro up.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip je moc krátký, gyro se nemá podle čeho srovnat."
+          }
+        }
+      }
+    },
+    "The gyro can't be used on this clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyro u tohohle klipu použít nejde."
+          }
+        }
+      }
+    },
+    "The gyro doesn't match this image.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyro na tenhle obraz nesedí."
+          }
+        }
+      }
+    },
+    "The gyro doesn't match this image. See if Image isn't calmer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyro na tenhle obraz nesedí. Zkus, jestli není klidnější Obraz."
+          }
+        }
+      }
+    },
+    "The image got lost in places, the gyro is used there.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz se místy ztratil, tam se použilo gyro."
+          }
+        }
+      }
+    },
+    "the image says %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z obrazu vychází %@"
+          }
+        }
+      }
+    },
+    "The image was measured well all the way, the gyro has nothing to improve.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz se změřil dobře celý, gyro nemá co zlepšit."
+          }
+        }
+      }
+    },
+    "The lens didn't write its focal length and the image doesn't tell it. Type it in.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objektiv nezapsal ohnisko a z obrazu se nepoznalo. Napiš ho."
+          }
+        }
+      }
+    },
+    "The lens doesn't write its focal length into the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objektiv svoje ohnisko do souboru nezapisuje."
+          }
+        }
+      }
+    },
+    "The lens was stabilizing too and its movement is not in the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilizoval i objektiv a jeho pohyb v souboru chybí."
+          }
+        }
+      }
+    },
+    "The original of this clip isn't here now, its gyro can't be read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originál tohohle klipu tu teď není, gyro z něj nejde přečíst."
+          }
+        }
+      }
+    },
+    "The sensor and the lens were stabilizing and both movements are in the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilizoval čip i objektiv a pohyb obou je v souboru zapsaný."
+          }
+        }
+      }
+    },
+    "What is held in its place always goes by the image, the gyro knows nothing about it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co se drží na místě, jde vždycky podle obrazu. Gyro o tom nic neví."
           }
         }
       }
