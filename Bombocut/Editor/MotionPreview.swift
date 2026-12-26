@@ -387,7 +387,7 @@ struct FXPreview: View {
                     // the little scene on stained paper, another sheet ten times a second (the app's own photos)
                     MiniScene.draw(ctx, r, MiniScene.a)
                     let n = Int((t * 16).rounded(.down))
-                    let sheet = PaperFX(kind: .dirty, rotation: 1).sheet(n, seed: 7)
+                    let sheet = PaperFX(kind: .dirty).sheet(n, seed: 7)
                     if let photo = PaperRenderer.thumb(.dirty, sheet.photo) {
                         var over = ctx
                         over.clip(to: Path(r))

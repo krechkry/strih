@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreImage
+import CryptoKit
 import ImageIO
 import XCTest
 @testable import Bombocut
@@ -25,6 +26,11 @@ final class PaperFXTests: XCTestCase {
     private func red(_ px: [Float]) -> [Float] { stride(from: 0, to: px.count, by: 4).map { px[$0] } }
     private func mean(_ v: [Float]) -> Float { v.reduce(0, +) / Float(max(v.count, 1)) }
 
+    /// The effect as 1.5.2 made it: single papers, Random rotation at 45 degrees.
+    private func before(_ kind: PaperKind = .mid, amount: Double = 0.5, rotation: Double = 0.25, hold: Int = 3) -> PaperFX {
+        PaperFX(kind: kind, amount: amount, rotation: rotation, hold: hold, family: nil)
+    }
+
     // MARK: Settings
 
     func testRegisteredLikeTheOthers() {
@@ -41,11 +47,14 @@ final class PaperFXTests: XCTestCase {
 
     func testReadsWhatItCan() throws {
         func read(_ s: String) throws -> PaperFX { try JSONDecoder().decode(PaperFX.self, from: Data(s.utf8)) }
-        XCTAssertEqual(try read("{}"), PaperFX())
+        XCTAssertEqual(try read("{}"), before())          // no `family`: from 1.5.2
+        XCTAssertEqual(try read(#"{"family":2}"#), PaperFX())
+        XCTAssertEqual(try read(#"{"family":"x"}"#), before())
         XCTAssertEqual(try read(#"{"kind":"torn","amount":"x","hold":2.5,"rotation":1}"#).kind, .mid)
-        XCTAssertEqual(try read(#"{"kind":"dirty","amount":0.7,"rotation":0,"hold":0}"#), PaperFX(kind: .dirty, amount: 0.7, rotation: 0, hold: 0))
-        let p = PaperFX(kind: .clean, amount: 0.2, rotation: 0.9, hold: 7)
-        XCTAssertEqual(try JSONDecoder().decode(PaperFX.self, from: JSONEncoder().encode(p)), p)
+        XCTAssertEqual(try read(#"{"kind":"dirty","amount":0.7,"rotation":0,"hold":0}"#), PaperFX(kind: .dirty, amount: 0.7, rotation: 0, hold: 0, family: nil))
+        for p in [PaperFX(kind: .clean, amount: 0.2, rotation: 0.9, hold: 7), before(.dirty, hold: 2)] {
+            XCTAssertEqual(try JSONDecoder().decode(PaperFX.self, from: JSONEncoder().encode(p)), p)
+        }
         // broken numbers never reach the picture
         XCTAssertEqual(PaperFX(amount: .nan).strength, 0)
         XCTAssertEqual(PaperFX(rotation: .infinity).degrees, 0)
@@ -79,17 +88,96 @@ final class PaperFXTests: XCTestCase {
         XCTAssertTrue(ProjectFormat.fits(format: 1, needs: ["fx.paper"]))
     }
 
+    // MARK: Projects from 1.5.2
+
+    /// An effect saved by 1.5.2 keeps its papers and how they lie, to the last digit (numbers and photos taken from
+    /// 1.5.2; the finished pictures of both versions were compared too, bit by bit, 2026-12-26), and its file says
+    /// the same as before.
+    func testAnEffectFromBeforeStaysExactlyAsItWas() throws {
+        let file = #"{"amount":0.5,"hold":3,"kind":"dirty","rotation":0.25}"#
+        let p = try ProjectCoder.decode(PaperFX.self, from: Data(file.utf8))
+        XCTAssertFalse(p.alike)
+        XCTAssertEqual(try JSONSerialization.jsonObject(with: ProjectCoder.encode(p)) as? NSDictionary,
+                       try JSONSerialization.jsonObject(with: Data(file.utf8)) as? NSDictionary)
+        let seed = PaperSheet.seed("clip A")
+        XCTAssertEqual((0..<4).map { p.sheet($0, seed: seed) }, [
+            PaperSheet(photo: 1, angle: -0.00530891434902069, x: 0.05616718344390392, y: 0.2969918972812593, mirrored: false),
+            PaperSheet(photo: 2, angle: 0.5415990216703228, x: 0.8231544697191566, y: 0.11180669185705483, mirrored: true),
+            PaperSheet(photo: 0, angle: -0.6817602201296897, x: 0.34065633662976325, y: 0.08995527704246342, mirrored: false),
+            PaperSheet(photo: 1, angle: 0.39985848062499796, x: 0.048695911187678576, y: 0.6332080061547458, mirrored: false),
+        ])
+        XCTAssertEqual(before(.clean, rotation: 0, hold: 0).sheet(5, seed: seed),
+                       PaperSheet(photo: 0, angle: 0, x: 0.6654794916976243, y: 0.6958735932130367, mirrored: true))
+        let dir = try XCTUnwrap(PaperRenderer.folder)
+        let photos = ["clean-1": "3b411e554f852fef", "clean-2": "f82e961e710442d9", "clean-3": "1aeddcb68c9b2c9d",
+                      "mid-1": "f77543fff45fc8ee", "mid-2": "e32f64d63a6b6887", "mid-3": "3942f19279fc8f87",
+                      "dirty-1": "080fb853dafdca71", "dirty-2": "188b70f0c710a173", "dirty-3": "b91a131db9d8204c"]
+        for kind in PaperKind.allCases {
+            for k in 0..<PaperKind.singles {
+                let name = kind.photo(k, family: false)
+                let sum = SHA256.hash(data: try Data(contentsOf: dir.appendingPathComponent(name + ".jpg")))
+                XCTAssertEqual(sum.prefix(8).map { String(format: "%02x", $0) }.joined(), photos[name], name)
+                XCTAssertEqual(PaperRenderer.photo(kind, k, family: false, side: 4400)?.size, 2048)
+            }
+        }
+    }
+
+    /// A copied effect and one saved in Favorites keep their sheets, old and new ones; a new effect takes the settings
+    /// used last, but always gets the new sheets, and Reset gives them too.
+    func testWhoGetsTheNewSheets() throws {
+        for p in [before(.dirty), PaperFX(kind: .dirty)] {
+            var clip = Clip(mediaFile: "a.mov", sourceDuration: 5)
+            clip.fxs = [ClipFX(kind: .paper, paper: p)]
+            let back = try ProjectCoder.decode(Clip.self, from: ProjectCoder.encode(clip))
+            XCTAssertEqual(back.fxs.first?.paperSettings, p)
+            // the way Favorites are kept
+            let kept = SavedFXStack(name: "mine", effects: clip.fxs)
+            XCTAssertEqual(try XCTUnwrap(FXFavoriteStacks.decode(JSONEncoder().encode([kept]))).first?.effects.first?.paperSettings, p)
+        }
+        let key = "fxLast.paper", was = UserDefaults.standard.data(forKey: key)
+        defer { UserDefaults.standard.set(was, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: key)
+        XCTAssertEqual(ClipFX.remembered(.paper).paperSettings, PaperFX())
+        ClipFX(kind: .paper, paper: before(.dirty, amount: 0.8, rotation: 0.6, hold: 6)).remember()
+        XCTAssertEqual(ClipFX.remembered(.paper).paperSettings, PaperFX(kind: .dirty, amount: 0.8, rotation: 0, hold: 6))
+        ClipFX(kind: .paper, paper: PaperFX(kind: .clean, amount: 0.8, rotation: 0.6, hold: 6)).remember()
+        XCTAssertEqual(ClipFX.remembered(.paper).paperSettings, PaperFX(kind: .clean, amount: 0.8, rotation: 0.6, hold: 6))
+        XCTAssertTrue(ClipFX.factory(.paper).paperSettings.alike)
+    }
+
     // MARK: Which sheet
 
+    /// The sheets of a family take turns at the same place, so nothing big jumps. Random rotation turns them, and
+    /// moves them the more the further it is.
+    func testAlikeSheetsStayInPlace() {
+        let a = PaperSheet.seed("clip A"), b = PaperSheet.seed("clip B")
+        let p = PaperFX()
+        let sheets = (-20..<100).map { p.sheet($0, seed: a) }
+        for (x, y) in zip(sheets, sheets.dropFirst()) { XCTAssertNotEqual(x.photo, y.photo) }
+        XCTAssertEqual(Set(sheets.map(\.photo)), Set(0..<PaperKind.sheets))
+        XCTAssertTrue((sheets + (0..<20).map { p.sheet($0, seed: b) }).allSatisfy { $0.angle == 0 && $0.x == 0.5 && $0.y == 0.5 && !$0.mirrored })
+        for rotation in [0.02, 0.25, 1] {
+            let q = PaperFX(rotation: rotation)
+            let all = (0..<400).map { q.sheet($0, seed: a) }
+            XCTAssertEqual(all, (0..<400).map { q.sheet($0, seed: a) })
+            XCTAssertTrue(all.allSatisfy { abs($0.angle) <= rotation * .pi && abs($0.x - 0.5) <= rotation / 2 && abs($0.y - 0.5) <= rotation / 2 })
+            XCTAssertGreaterThan(all.map(\.angle).max()!, 0.8 * rotation * .pi)
+            XCTAssertGreaterThan(all.map(\.x).max()! - 0.5, 0.4 * rotation)
+        }
+        let still = PaperFX(rotation: 1, hold: 0)
+        XCTAssertEqual(still.sheet(0, seed: a), still.sheet(7, seed: b))
+        XCTAssertGreaterThan(abs(still.sheet(0, seed: a).angle), 0.5)
+    }
+
     func testSheetsAreDrawnByLotFromTheClip() {
-        let p = PaperFX(rotation: 0.25)
+        let p = before()
         let seed = PaperSheet.seed("clip A"), other = PaperSheet.seed("clip B")
         XCTAssertEqual(PaperSheet.seed(""), 2_166_136_261)
         let a = (-20..<400).map { p.sheet($0, seed: seed) }
         XCTAssertEqual(a, (-20..<400).map { p.sheet($0, seed: seed) })
         XCTAssertNotEqual(a, (-20..<400).map { p.sheet($0, seed: other) })
         for (x, y) in zip(a, a.dropFirst()) { XCTAssertNotEqual(x.photo, y.photo) }          // never the same twice in a row
-        XCTAssertEqual(Set(a.map(\.photo)), Set(0..<PaperKind.sheets))
+        XCTAssertEqual(Set(a.map(\.photo)), Set(0..<PaperKind.singles))
         XCTAssertEqual(Set(a).count, a.count)                                                 // and never lying the same way
         XCTAssertTrue(a.allSatisfy { abs($0.angle) <= 45 * .pi / 180 && (0..<1).contains($0.x) && (0..<1).contains($0.y) })
         let far: Double = 35 * Double.pi / 180
@@ -97,12 +185,12 @@ final class PaperFXTests: XCTestCase {
         XCTAssertLessThan(a.map(\.angle).min()!, -far)
         XCTAssertTrue((120...300).contains(a.filter(\.mirrored).count))
         // Random rotation 0: only moved and mirrored
-        XCTAssertTrue((0..<50).allSatisfy { PaperFX(rotation: 0).sheet($0, seed: seed).angle == 0 })
+        XCTAssertTrue((0..<50).allSatisfy { before(rotation: 0).sheet($0, seed: seed).angle == 0 })
         // the one that stays is the same on every clip and layer, and Random rotation still turns it
-        let still = PaperFX(rotation: 1, hold: 0)
+        let still = before(rotation: 1, hold: 0)
         XCTAssertEqual(still.sheet(0, seed: seed), still.sheet(0, seed: PaperSheet.seed("clip B")))
         XCTAssertGreaterThan(abs(still.sheet(0, seed: seed).angle), 0.5)
-        XCTAssertNotEqual(PaperFX(hold: 1).sheet(0, seed: seed), PaperFX(hold: 1).sheet(0, seed: PaperSheet.seed("clip B")))
+        XCTAssertNotEqual(before(hold: 1).sheet(0, seed: seed), before(hold: 1).sheet(0, seed: PaperSheet.seed("clip B")))
         // the same moments as Wiggle, or one sheet for good
         for n in 0..<200 {
             let t = Double(n) / 30
@@ -136,18 +224,18 @@ final class PaperFXTests: XCTestCase {
         XCTAssertEqual(about["license"] as? String, "CC0-1.0")
         let sources = try XCTUnwrap(about["sources"] as? [String: [String: String]])
         let textures = try XCTUnwrap(about["textures"] as? [String: [String: Any]])
-        XCTAssertEqual(textures.count, PaperKind.allCases.count * PaperKind.sheets)
+        XCTAssertEqual(textures.count, PaperKind.allCases.count * (PaperKind.sheets + PaperKind.singles))
         var bytes = 0, darkness: [PaperKind: Double] = [:]
-        for kind in PaperKind.allCases {
-            for k in 1...PaperKind.sheets {
-                let name = "\(kind.rawValue)-\(k)"
+        for (kind, family) in PaperKind.allCases.flatMap({ [($0, false), ($0, true)] }) {
+            for k in 0..<kind.sheets(family: family) {
+                let name = kind.photo(k, family: family)
                 let from = try XCTUnwrap(textures[name]?["from"] as? [String], name)
                 XCTAssertFalse(from.isEmpty)
                 for f in from { XCTAssertTrue(sources[f]?["url"]?.hasPrefix("https://") == true, "\(name): \(f)") }
                 let url = dir.appendingPathComponent(name + ".jpg")
                 bytes += try Data(contentsOf: url).count
                 let (n, px) = try pixels(url)
-                XCTAssertEqual(n, 2048, name)
+                XCTAssertEqual(n, PaperRenderer.full(family: family), name)
                 var count = [Int](repeating: 0, count: 256)
                 px.withUnsafeBufferPointer { p in for v in p { count[Int(v)] += 1 } }
                 XCTAssertGreaterThan(count[241...].reduce(0, +), n * n / 10, "\(name): the paper itself isn't white")
@@ -155,7 +243,7 @@ final class PaperFXTests: XCTestCase {
                 for (v, many) in count.enumerated() { light += v * many }
                 let avg: Double = Double(light) / Double(n * n * 255)
                 XCTAssertGreaterThan(avg, kind == .dirty ? 0.75 : 0.85, "\(name): darkens the whole picture")
-                darkness[kind, default: 0] += 1 - avg
+                if family { darkness[kind, default: 0] += 1 - avg }
                 // a step over the edge is no bigger than a step anywhere inside
                 // (between two columns, and between two rows)
                 func columns(_ a: Int, _ b: Int) -> Double {
@@ -174,9 +262,75 @@ final class PaperFXTests: XCTestCase {
                 XCTAssertLessThan(across, inside * 1.6 + 1, "\(name): a seam")
             }
         }
-        XCTAssertLessThan(bytes, 6_000_000)
+        XCTAssertLessThan(bytes, 9_000_000)
         XCTAssertLessThan(darkness[.clean]!, darkness[.dirty]!)
         XCTAssertLessThan(darkness[.mid]!, darkness[.dirty]!)
+    }
+
+    /// The five sheets of a kind are equally bright and equally strong, the same big folds and stains lie at the same
+    /// place on all of them, and still no two are the same. The kinds differ from each other.
+    func testSheetsOfAKindAreAlike() throws {
+        let dir = try XCTUnwrap(PaperRenderer.folder)
+        var contrast: [PaperKind: Double] = [:]
+        for kind in PaperKind.allCases {
+            var all: [(mean: Double, spread: Double, rough: [Double], px: [UInt8])] = []
+            for k in 0..<PaperKind.sheets {
+                let (n, px) = try pixels(dir.appendingPathComponent(kind.photo(k, family: true) + ".jpg"))
+                var sum = 0, squares = 0
+                px.withUnsafeBufferPointer { p in for v in p { sum += Int(v); squares += Int(v) * Int(v) } }
+                let mean = Double(sum) / Double(n * n)
+                // the big things only: averages of 32 x 32 pixels
+                let m = n / 32
+                var rough = [Double](repeating: 0, count: m * m)
+                px.withUnsafeBufferPointer { p in for y in 0..<n { for x in 0..<n { rough[y / 32 * m + x / 32] += Double(p[y * n + x]) / 1024 } } }
+                all.append((mean, (Double(squares) / Double(n * n) - mean * mean).squareRoot(), rough, px))
+            }
+            for a in all {
+                XCTAssertEqual(a.mean, all[0].mean, accuracy: 0.3, "\(kind)")
+                XCTAssertEqual(a.spread, all[0].spread, accuracy: 0.3, "\(kind)")
+            }
+            contrast[kind] = all[0].spread
+            for i in 0..<all.count {
+                for j in 0..<i {
+                    var off = 0, big = 0.0
+                    for k in stride(from: 0, to: all[i].px.count, by: 7) { off += abs(Int(all[i].px[k]) - Int(all[j].px[k])) }
+                    for k in all[i].rough.indices { big += abs(all[i].rough[k] - all[j].rough[k]) }
+                    XCTAssertGreaterThan(Double(off) / Double(all[i].px.count / 7), 1.5, "\(kind) \(i) \(j): the same sheet")
+                    XCTAssertLessThan(big / Double(all[i].rough.count), 2.5, "\(kind) \(i) \(j): a big thing jumps")
+                }
+            }
+        }
+        XCTAssertGreaterThan(contrast[.dirty]!, contrast[.mid]! * 1.5)
+    }
+
+    /// What Krystof saw as flicker: the picture's brightness and its big shapes no longer change from sheet to sheet,
+    /// the way they did in 1.5.2. The sheets still change.
+    func testDoesNotFlicker() {
+        let size = CGSize(width: 270, height: 480), rect = CGRect(origin: .zero, size: CGSize(width: 270, height: 480))
+        func change(_ fx: PaperFX) -> (light: Double, shapes: Double, pixels: Double) {
+            var last: (Double, [Double], [Float])?
+            var light = 0.0, shapes = 0.0, pixels = 0.0
+            for n in 0..<10 {
+                let v = red(render(PaperRenderer.render(plain(0.8, 0.8, 0.8, size), fx, at: (Double(n) + 0.5) / 10, size: size, key: "clip A"), rect))
+                var big = [Double](repeating: 0, count: 27 * 48)
+                for y in 0..<480 { for x in 0..<270 { big[y / 10 * 27 + x / 10] += Double(v[y * 270 + x]) * 2.55 } }
+                let mean = big.reduce(0, +) / Double(big.count)
+                if let (m, b, p) = last {
+                    light = max(light, abs(m - mean))
+                    shapes += zip(b, big).reduce(0) { $0 + abs($1.0 - $1.1) } / Double(big.count) / 9
+                    pixels += zip(p, v).reduce(0) { $0 + Double(abs($1.0 - $1.1)) } * 255 / Double(v.count) / 9
+                }
+                last = (mean, big, v)
+            }
+            return (light, shapes, pixels)
+        }
+        for kind in PaperKind.allCases {
+            let now = change(PaperFX(kind: kind)), was = change(before(kind))
+            XCTAssertLessThan(now.light, 0.3, "\(kind)")            // steps of 255
+            XCTAssertGreaterThan(was.light, 1, "\(kind)")
+            XCTAssertLessThan(now.shapes, was.shapes / 2, "\(kind)")
+            XCTAssertGreaterThan(now.pixels, 0.8, "\(kind): nothing lives")
+        }
     }
 
     // MARK: The picture
@@ -193,8 +347,8 @@ final class PaperFXTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("paper-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         for kind in PaperKind.allCases {
-            for k in 1...PaperKind.sheets {
-                let url = dir.appendingPathComponent("\(kind.rawValue)-\(k).jpg")
+            for name in (0..<PaperKind.sheets).map({ kind.photo($0, family: true) }) + (0..<PaperKind.singles).map({ kind.photo($0, family: false) }) {
+                let url = dir.appendingPathComponent(name + ".jpg")
                 let to = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
                 CGImageDestinationAddImage(to, cg, [kCGImageDestinationLossyCompressionQuality: 1] as CFDictionary)
                 XCTAssertTrue(CGImageDestinationFinalize(to))
@@ -325,23 +479,26 @@ final class PaperFXTests: XCTestCase {
         XCTAssertGreaterThan(darker, 100)
     }
 
-    /// Many papers at once (other kinds, layers of other sizes) don't push each other's photos out: every photo is
-    /// read from its file once.
+    /// What a video usually needs at once (a kind on the clip and on a layer, a small preview beside) is read from its
+    /// files once. Everything at once never takes more than the nine single papers of 1.5.2 in all their sizes did, and
+    /// five alike sheets no more than its three.
     func testPhotosStayReady() throws {
-        let sides: [Double] = [100, 200, 400, 800, 4400]
-        var first: [CIImage] = []
-        for round in 0..<2 {
-            var n = 0
-            for kind in PaperKind.allCases {
-                for k in 0..<PaperKind.sheets {
-                    for side in sides {
-                        let photo = try XCTUnwrap(PaperRenderer.photo(kind, k, side: side))
-                        if round == 0 { first.append(photo.image) } else { XCTAssertTrue(photo.image === first[n], "\(kind) \(k) \(side)") }
-                        n += 1
-                    }
-                }
+        PaperRenderer.use(folder: PaperRenderer.folder)
+        for kind in PaperKind.allCases {
+            for (family, sides) in [(true, [300.0, 1100, 4400]), (false, [4400])] {
+                let was = PaperRenderer.kept
+                for side in sides { for k in 0..<kind.sheets(family: family) { XCTAssertNotNil(PaperRenderer.photo(kind, k, family: family, side: side)) } }
+                if kind == .clean, !family { XCTAssertGreaterThan(PaperRenderer.kept - was, 12_500_000) }
+                XCTAssertLessThanOrEqual(PaperRenderer.kept, PaperRenderer.most)
             }
         }
+        // full, and the ones used last are still there
+        XCTAssertGreaterThan(PaperRenderer.kept, PaperRenderer.most - 5_000_000)
+        let first = try (0..<3).map { try XCTUnwrap(PaperRenderer.photo(.dirty, $0, family: false, side: 4400)).image }
+        for k in 0..<3 { XCTAssertTrue(PaperRenderer.photo(.dirty, k, family: false, side: 4400)?.image === first[k]) }
+        PaperRenderer.use(folder: PaperRenderer.folder)
+        for k in 0..<PaperKind.sheets { XCTAssertNotNil(PaperRenderer.photo(.mid, k, family: true, side: 2203)) }
+        XCTAssertLessThan(PaperRenderer.kept, 12_600_000)
     }
 
     /// A layer that grows from nothing (keyframes) has the grain of its full size, not a few pixels of it blown up.

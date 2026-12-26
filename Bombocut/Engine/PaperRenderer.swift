@@ -8,7 +8,7 @@ import SwiftUI
 ///
 /// The sheets are photos in the app's folder `PaperTextures` (what they are and where they come from:
 /// `PaperTextures/sources.json`), made ready by `tools/paper-textures.swift`: gray, evenly lit, the paper itself pure
-/// white, and repeating with no seam. So whichever way a sheet is turned and moved, it reaches everywhere, no corner
+/// white, and repeating with no seam (the families of alike sheets: `tools/paper-sheets.swift`). So whichever way a sheet is turned and moved, it reaches everywhere, no corner
 /// or edge of it can show (`PaperSheet`).
 ///
 /// Only the colors are darkened, the alpha stays: on a GIF, a cut-out or a text the paper is just where the picture
@@ -34,7 +34,7 @@ enum PaperRenderer {
     static func lay(_ sheet: PaperSheet, of p: PaperFX, on img: CIImage, side: Double, center: CGPoint) -> CIImage {
         let area = img.extent
         guard p.strength > 0.001, side.isFinite, side > 1, area.width.isFinite, area.height.isFinite, !area.isEmpty,
-              let photo = photo(p.kind, sheet.photo, side: side),
+              let photo = photo(p.kind, sheet.photo, family: p.alike, side: side),
               let paper = spread(photo, sheet.place(side: side, center: center), over: area),
               let out = over?.apply(extent: area, arguments: [img, paper, HDRTone.white, p.strength]) else { return img }
         return out
@@ -50,13 +50,21 @@ enum PaperRenderer {
     }
 
     static let rim = 4
-    private static let full = 2048
+    /// The side of the photos, in pixels: five sheets of a family take no more memory than three single ones.
+    static func full(family: Bool) -> Int { family ? 1536 : 2048 }
 
     /// The folder with the photos (the app's own one).
     nonisolated(unsafe) private(set) static var folder: URL? = Bundle.main.url(forResource: "PaperTextures", withExtension: nil)
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var photos: [String: Photo] = [:]
+    /// The names in `photos`, the ones not used for the longest time first.
+    nonisolated(unsafe) private static var order: [String] = []
+    /// The most the kept photos may take: all nine single ones in all their sizes (1.5.2) took this much.
+    static let most = 51_000_000
+    private static func bytes(_ p: Photo) -> Int { (p.size + 2 * rim) * (p.size + 2 * rim) }
+    /// What the kept photos take now.
+    static var kept: Int { lock.withLock { photos.values.reduce(0) { $0 + bytes($1) } } }
 
     /// Photos from another folder (tests).
     static func use(folder url: URL?) {
@@ -64,24 +72,36 @@ enum PaperRenderer {
         defer { lock.unlock() }
         folder = url
         photos.removeAll()
+        order.removeAll()
     }
 
     /// The photo in about the size it is shown at (`side` pixels), so a small preview doesn't pick single pixels out of
     /// a big photo and sparkle.
-    static func photo(_ kind: PaperKind, _ n: Int, side: Double) -> Photo? {
+    static func photo(_ kind: PaperKind, _ n: Int, family: Bool, side: Double) -> Photo? {
+        let full = full(family: family)
         var size = full
         while size > 128, Double(size) > side * 1.5 { size /= 2 }
-        let name = "\(kind.rawValue)-\(n + 1)"
+        let name = kind.photo(n, family: family)
         let key = "\(name) \(size)"
         lock.lock()
         defer { lock.unlock() }
-        if let hit = photos[key] { return hit }
-        guard let made = load(name, size) else { return nil }
-        photos[key] = made      // kept: all nine in all five sizes take 50 MB (a full one 4 MB, each smaller a quarter)
+        if let hit = photos[key] {
+            if order.last != key, let i = order.firstIndex(of: key) { order.append(order.remove(at: i)) }
+            return hit
+        }
+        guard let made = load(name, size, full) else { return nil }
+        var room = most - bytes(made)
+        for p in photos.values { room -= bytes(p) }
+        while room < 0, let old = order.first {
+            order.removeFirst()
+            if let p = photos.removeValue(forKey: old) { room += bytes(p) }
+        }
+        photos[key] = made
+        order.append(key)
         return made
     }
 
-    private static func load(_ name: String, _ n: Int) -> Photo? {
+    private static func load(_ name: String, _ n: Int, _ full: Int) -> Photo? {
         guard let url = folder?.appendingPathComponent(name + ".jpg"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil),
@@ -124,7 +144,7 @@ enum PaperRenderer {
 
     /// A little gray picture of a photo for the effect's tile (nil: the photo isn't there).
     @MainActor static func thumb(_ kind: PaperKind, _ n: Int) -> Image? {
-        let name = "\(kind.rawValue)-\(n + 1)"
+        let name = kind.photo(n, family: true)
         if let hit = thumbs[name] { return hit }
         guard let url = folder?.appendingPathComponent(name + ".jpg"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),

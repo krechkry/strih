@@ -447,7 +447,7 @@ struct ClipFX: Codable, Hashable {
         case .gaussianBlur: fx.gaussian = FXMemory.load(GaussianBlurFX.self, kind) ?? GaussianBlurFX()
         case .invertColor: fx.invert = FXMemory.load(InvertColorFX.self, kind) ?? InvertColorFX()
         case .wiggle: fx.wiggle = WiggleFX.last ?? WiggleFX()
-        case .paper: fx.paper = FXMemory.load(PaperFX.self, kind) ?? PaperFX()
+        case .paper: fx.paper = PaperFX.last ?? PaperFX()
         }
         return fx
     }
@@ -519,7 +519,7 @@ struct ClipFX: Codable, Hashable {
     var gaussianSettings: GaussianBlurFX { gaussian ?? GaussianBlurFX() }
     var invertSettings: InvertColorFX { invert ?? InvertColorFX() }
     var wiggleSettings: WiggleFX { wiggle ?? WiggleFX(hold: 0) }   // (none saved: as before Hold frames)
-    var paperSettings: PaperFX { paper ?? PaperFX() }
+    var paperSettings: PaperFX { paper ?? PaperFX(rotation: PaperFX.singlesRotation, family: nil) }
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
