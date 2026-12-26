@@ -1,6 +1,6 @@
 # Release 1.5.2
 
-Stav (2026-12-25):
+Stav (2026-12-26): **vydaná v App Store 2026-12-26**
 - [x] Build 2612250343 v TestFlightu (z `v1.5` na 8570f71b, 2026-12-25): proti 2612242107 navíc štítek NEW / NOVÉ u nových funkcí (48). CI na tom commitu zelené: iPhone, Tests, Android, Parity
 - [x] Build 2612242107 v TestFlightu (z `v1.5` na 7f3c55a3, 2026-12-24): proti 2612232116 navíc oprava náhledu, který nejde přehrát (47), hlasitost klipů a čtyři opravy prvního spuštění (46)
 - [x] CI zelené na 7f3c55a3: iPhone, Tests, Android
@@ -8,7 +8,7 @@ Stav (2026-12-25):
 - [x] Vydání po schválení je automatické (Krystof to při odeslání přepnul z ručního)
 - [ ] Krystof: vyzkoušet build na iPhonu
 - [x] Krystof: Add for Review, Submit (2026-12-25, čeká na kontrolu Applu)
-- [ ] Jakmile Apple 1.5.2 schválí a sama vyjde: Claude hned dá na `main` nový web podpory a zásady soukromí (stačí `docs/index.html` a `docs/privacy.html` z `v1.5`, v zásadách nastavit datum vydání)
+- [x] Schválená a vydaná 2026-12-26. Nový web podpory a zásady soukromí jsou na `main`, datum v zásadách 26. 12. 2026
 - Celé sloučení `v1.5` do `main` vydání nebrzdí. Zkouška 2026-12-24: kolize v `Speech.swift`, `CaptionSoundTests.swift` (stejná oprava titulků udělaná v obou větvích), `tf-what-to-test.py` a v dokumentaci, potřebuje vlastní práci
 
 Screenshoty a adresy zůstávají z 1.5.1. Klíčová slova jsou nová, viz níže. Názvy nákupů se nemění.

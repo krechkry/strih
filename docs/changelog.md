@@ -4,7 +4,7 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
+## 1.5.2 (vydaná 2026-12-26)
 
 EN
 NEW IN 1.5.2
