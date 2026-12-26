@@ -446,9 +446,9 @@ enum CutStyleRenderer {
         if let mask {
             layer = into.applyingFilter("CIBlendWithMask", parameters: [
                 kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: rect),
-                kCIInputMaskImageKey: mask]).cropped(to: rect)
+                kCIInputMaskImageKey: mask]).bounded(to: rect)
         } else {
-            layer = into
+            layer = into.bounded(to: rect)
         }
         func placed(_ u: Double) -> CIImage {
             let o = s.pose(min(max(u / length, 0), 1))

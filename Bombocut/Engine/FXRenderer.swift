@@ -332,8 +332,10 @@ enum FXRenderer {
         var image = img
         if let sh = fxs.shake, sh.intensity > 0.001 {
             let still = ClipTransform()
+            // (Hide edges on: no edge comes into the picture)
+            let whole = sh.autoZoom ? img : img.bounded(to: frame)
             func shook(_ u: Double) -> CIImage {
-                FrameCompositor.place(img, prefTransform: .identity, fill: false,
+                FrameCompositor.place(whole, prefTransform: .identity, fill: false,
                                       transform: shaken(still, sh, at: u, size: size), in: size)
             }
             let times = shutterTimes(local, shutter: sh.shutter, preview: preview) { a, b in

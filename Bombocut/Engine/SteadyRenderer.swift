@@ -18,8 +18,8 @@ enum SteadyRenderer {
             args.append(CIVector(x: m.g, y: m.h, z: m.i))
         }
         let reads = frame.insetBy(dx: -4, dy: -4)
-        // drawn a bit bigger and cropped after that: on an iPhone Core Image skips a crop it takes for useless, and a kernel
-        // that reads a clamped picture then draws its edge pixels on and on, all around a clip made smaller (Mac doesn't)
+        // drawn a bit bigger and cropped after that: Core Image skips a crop it takes for useless, and a kernel that reads
+        // a clamped picture then draws its edge pixels on and on, all around a clip made smaller (see `CIImage.bounded`)
         return kernel.apply(extent: reads, roiCallback: { _, _ in reads }, arguments: args)?.cropped(to: frame) ?? img
     }
 
