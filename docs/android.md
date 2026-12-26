@@ -254,6 +254,13 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Míry** (`ToolBarSize`): Split 48 s okrajem 6, měkký přechod 12, koš 38, plocha pro ťuknutí aspoň 44 x 44.
 - [ ] **Zapnutý nástroj** místo limetkové: podložka 60 x 54, rohy 13, barva kategorie 12 %, ikona i text 55 % cesty od barvy kategorie k bílé, bílé nástroje bílou (`ToolGroup.lit`). Pro čtečku obrazovky je vybraný. Štítek NOVÉ podložku nepřekrývá.
 
+## Převzít z iOS 1.6: Zpět po zavření projektu (iOS 1.6 08, 2026-12-26)
+- [ ] **Historie zavřených projektů:** `undoStack` a `redoStack` z `editor/EditorModel.kt` při zavření odložit k `ProjectStore` na 5 minut, nejvýš tři projekty, jen v paměti (`Bombocut/Model/ClosedHistory.swift`). Čas měřit přes `SystemClock.elapsedRealtime()`, ne hodinami telefonu.
+- [ ] **Vrátit jen k přesně stejnému projektu,** jinak zahodit. Pozdní práce zavřeného editoru je další krok, nové jméno z Domů ne. Kopie nic, smazaný projekt hned pryč, cvičný projekt nic nedrží.
+- [ ] **Úklid médií** (`cleanupMedia` a nepoužitá videa v Úložišti): soubory z těch historií nechat a uklidit je, až historie skončí.
+- [ ] **Málo paměti:** v `onTrimMemory` historii zavřených projektů pustit.
+- Rychlá kontrola: stejné případy jako `Tests/ClosedHistoryTests.swift`.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

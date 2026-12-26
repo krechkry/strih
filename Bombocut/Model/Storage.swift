@@ -49,6 +49,8 @@ final class ProjectStore: ObservableObject {
     let folder: URL
     private let media: URL
     private let cloud: CloudBackup
+    /// Undo and redo of projects closed a moment ago.
+    let history = ClosedHistory()
 
     /// A project file this version can't read at all (from a much newer version, or damaged). It used to vanish from
     /// Home without a word, and its videos went with the next clean up. Now Home says so, and the file and
@@ -68,6 +70,7 @@ final class ProjectStore: ObservableObject {
         self.cloud = cloud ?? .shared
         Paths.ensure()
         if persist { load() }
+        history.freed = { [weak self] in self?.cleanupIfLeft() }
     }
 
     private func file(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
@@ -142,15 +145,18 @@ final class ProjectStore: ObservableObject {
         try? FileManager.default.removeItem(at: file(p.id))
         projects.removeAll { $0.id == p.id }
         unsaved.remove(p.id)
+        history.forget(p.id)
         cleanupMedia()
     }
 
     func rename(_ p: Project, to name: String) {
         // as it is now: iCloud may have brought a newer one while the name was being typed
-        var q = projects.first { $0.id == p.id } ?? p
+        let old = projects.first { $0.id == p.id } ?? p
+        var q = old
         q.name = name
         q.modified = Date()
         save(q)
+        history.renamed(old, to: q)
     }
 
     /// A separate copy of the project with its own id, named "<name> copy". The media files are shared, not
@@ -190,20 +196,23 @@ final class ProjectStore: ObservableObject {
             let made = (try? media.appendingPathComponent(f).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             return made.map { $0 <= recent } ?? true
         }
+        // needed only by undo of a project closed a moment ago: looked at again when that is gone
+        if !history.mediaFiles.isDisjoint(with: old) { cleanLater = true }
         let used = mediaInUse(old)
         for f in old where !used.contains(f) { try? FileManager.default.removeItem(at: media.appendingPathComponent(f)) }
     }
 
-    /// A clean up that waited for the editor to close.
+    /// A clean up that waited for the editor to close, or for the undo of a closed project to go.
     private var cleanLater = false
 
     func cleanupIfLeft() { if cleanLater { cleanupMedia() } }
 
     /// Which of these media files a project needs: the ones its clips, layers and sounds use, and any its file
-    /// mentions in a part this version doesn't know. A project file that can't even be read as JSON could need any
+    /// mentions in a part this version doesn't know. And the ones undo in a project closed a moment ago can bring back
+    /// (`ClosedHistory`). A project file that can't even be read as JSON could need any
     /// of them, so then it's all.
     func mediaInUse(_ files: [String]) -> Set<String> {
-        var used = Set(projects.flatMap { $0.mediaFiles }).intersection(files)
+        var used = Set(projects.flatMap { $0.mediaFiles }).union(history.mediaFiles).intersection(files)
         guard persist else { return used }
         let loose = Set(projects.filter(\.isSealed).map { file($0.id).lastPathComponent } + unreadable.map(\.id))
         for url in projectFiles {

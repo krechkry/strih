@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Zpět a Znovu po zavření projektu (iOS 1.6 08)
+Krystof: "chci aby si bombocut pamatoval 5 minut moji [undo]/redo historii i po tom co vypnu projekt."
+- **Pět minut od zavření,** čas běží i v jiném projektu a mimo appku. Každé další zavření začíná nových pět minut. Žádné nastavení, žádný text v appce.
+- **Vrátí se, jen když je projekt přesně ten zavřený.** Novější verze z iCloudu nebo jiná změna = historie se zahodí, Zpět by tu změnu potichu vzalo.
+- **Práce, která doběhne po zavření** (titulky, překlad, tracking), je další krok Zpět a pět minut neprodlouží. Nové jméno z domovské obrazovky krok není a po Zpět zůstane. Kopie projektu začíná bez historie, smazaný projekt ji ztratí hned.
+- **Smazaný klip po Zpět hraje.** Úklid médií (i Smazat nepoužitá videa v Úložišti) nechá soubory, které zná už jen historie zavřeného projektu, a vrátí se k nim, až historie skončí. Úložiště je do té doby neukazuje jako nepoužité.
+- **Nejvýš tři zavřené projekty** (běžný projekt s 200 kroky má asi 11 MB, extrémní s 200 klipy a 3000 slovy 80 MB). Když telefonu dochází paměť, historie zavřených projektů jde pryč, otevřený projekt si svoji nechá.
+- **Jen v paměti, na disk ne.** Změřeno na Mac Studiu: běžný projekt s 200 kroky je 40 MB (sbalené 5 MB) a zápis trvá 2 s, extrémní 226 MB (26 MB) a 10 s, telefon by byl pomalejší. To při každém zavření není levné. **Omezení:** když iOS appku mezitím ukončí, historie je pryč. Do iCloudu historie nejde nikdy.
+- Kód: `Bombocut/Model/ClosedHistory.swift`, testy `ClosedHistoryTests`.
+
 ## 2026-12-26: Gyro ve Stabilizaci i na iPhonu (iOS 1.6 08)
 Krystof: "nebo je to něco co by na iphone nešlo? Jestli ne, přidej i na iphone."
 - **Jde to,** gyro se čte ze stejného souboru jako na Macu. Čtení, výpočet a texty jsou společné (`Bombocut/Engine/Gyro/`), iPhone má jen vlastní panel (`GyroEdits.swift`).

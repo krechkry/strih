@@ -43,6 +43,7 @@ NEW IN 1.6
 - One-row captions no longer put the end of a sentence and the start of the next one together.
 - Split stays on the left end of the bottom bar for whatever you selected, the other tools slide under it.
 - A tool that is on has a soft plate in the color of its group instead of turning lime.
+- Undo and Redo survive closing a project. Open it again within five minutes and you can go back and forward as if you had never left, also when you worked on another project meanwhile.
 - The bottom bar remembers where you left it: go from clip to clip and the same tool is still under your finger, also for 15 seconds after you tap away.
 - New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
@@ -86,6 +87,7 @@ NOVINKY V 1.6
 - Titulky na jeden řádek už nespojí konec věty se začátkem další.
 - Rozdělit zůstává na levém konci dolní lišty u všeho, co vybereš, ostatní nástroje jezdí pod ním.
 - Zapnutý nástroj má jemnou podložku v barvě své skupiny, místo aby zlimetkověl.
+- Zpět a Znovu přežijí zavření projektu. Otevři ho do pěti minut a můžeš se vracet tam i zpátky, jako bys ho nezavřel, i když jsi mezitím dělal na jiném projektu.
 - Dolní lišta si pamatuje, kde jsi skončil: přejdeš z klipu na klip a stejný nástroj máš pořád pod prstem, i 15 sekund po ťuknutí mimo.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.

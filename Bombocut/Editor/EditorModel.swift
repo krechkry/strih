@@ -288,6 +288,7 @@ final class EditorModel: ObservableObject {
     var selectedGap: Clip? { project.clips.first { $0.id == selectedClipID && $0.isGap } }
 
     init(project: Project, store: ProjectStore) {
+        let saved = project
         var project = MusicFeature.opening(project)   // Music off: robo songs of older projects leave
         project.normalizeOverlays()   // older projects: every overlay gets its row
         project.migratePins()         // older pins named a clip: now its footage
@@ -298,6 +299,13 @@ final class EditorModel: ObservableObject {
         // the user's: the user's own editor under it keeps these)
         if store.persist {
             CloudBackup.shared.editing = project.id
+            // closed a moment ago: undo and redo go on where they were
+            if let steps = Self.leaving(saved, store) ?? store.history.take(saved) {
+                undoStack = steps.undo
+                redoStack = steps.redo
+                canUndo = !undoStack.isEmpty
+                canRedo = !redoStack.isEmpty
+            }
         }
         attachPlayer()
         if store.persist { SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] } }
@@ -387,6 +395,7 @@ final class EditorModel: ObservableObject {
         closed = false
         Self.front = self
         CloudBackup.shared.editing = project.id
+        store.history.forget(project.id)      // it wasn't closed after all, the steps are here
         SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
         share()
         rebuild()
@@ -645,14 +654,37 @@ final class EditorModel: ObservableObject {
         settled = project
         leftAt = project.modified
         store.save(project)
+        // the work is a step like any other, also when the project is opened again in a moment
+        if store.persist { store.history.update(project, .init(undo: undoStack, redo: redoStack)) }
+    }
+
+    /// The same project opened again before the editor it was in is taken down: its steps come straight from there.
+    private static func leaving(_ p: Project, _ store: ProjectStore) -> ClosedHistory.Steps? {
+        guard let old = front, !old.closed, old.store === store, old.project.id == p.id,
+              store.projects.first(where: { $0.id == p.id }) == p else { return nil }
+        return .init(undo: old.undoStack, redo: old.redoStack)
+    }
+
+    /// Undo and redo wait a while for the project to be opened again (`ClosedHistory`).
+    private func keepHistory() {
+        guard store.persist, let saved = store.projects.first(where: { $0.id == project.id }) else { return }
+        var steps = ClosedHistory.Steps(undo: undoStack, redo: redoStack)
+        // left in the middle of typing, and the app going away had saved it (`saveOpenEdit`): that is a step too
+        if let before = liveSnapshot ?? lookSnapshot ?? cutEditBefore, before.modified != saved.modified {
+            steps = .init(undo: undoStack + [before], redo: [])
+        }
+        store.history.keep(saved, steps)
     }
 
     func tearDown() {
         closeVoiceover()
+        // already open again in a new editor: the steps are there, and the project stays the open one
+        let again = Self.front !== self && Self.front?.project.id == project.id && Self.front?.store === store
+        if !closed, !again { keepHistory() }
         closed = true
         leftAt = store.projects.first { $0.id == project.id }?.modified ?? project.modified
         if store.persist { SpeechCleanup.shared.wanted = nil }
-        if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
+        if CloudBackup.shared.editing == project.id, !again { CloudBackup.shared.editing = nil }
         if Self.front === self || Self.front == nil {
             LookStore.shared.clear()
             CaptionStore.shared.update([])
