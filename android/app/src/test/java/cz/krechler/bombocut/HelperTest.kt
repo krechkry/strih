@@ -125,6 +125,7 @@ class HelperTest {
         assertEquals("tool.Autotune", HelperKnowledge.search("autotune").first().id)
         // neither are Replace on a GIF and the color layer
         assertTrue(HelperKnowledge.entries.none { it.id == "tool.Replace" || "color layer" in it.text.en })
+        assertTrue(HelperKnowledge.entries.none { "have their own keyframes" in it.text.en })
         assertTrue("round button" in tools.first { it.id == "tool.Transition" }.where!!.en)
     }
 

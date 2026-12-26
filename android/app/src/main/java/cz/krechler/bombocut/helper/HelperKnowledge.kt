@@ -70,6 +70,7 @@ object HelperKnowledge {
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
         runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer)
+            .filterNot(::ownKeyframes)
     }
 
     /** Replace on a GIF and the color layer (iPhone 1.6) aren't on Android yet: Bombo doesn't offer them. Goes away with
@@ -82,6 +83,10 @@ object HelperKnowledge {
             else -> e
         }
     }
+
+    /** Keyframes of their own for Transform, Adjust and Crop (iPhone 1.6): here one keyframe still holds all of it. Goes away
+     *  with the port (docs/android.md, keyframy podle funkcí). */
+    internal fun ownKeyframes(e: HelperEntry) = "have their own keyframes" in e.text.en
 
     /** Audio FX (iPhone 1.6) isn't on Android yet, its button here is still Autotune: Bombo knows that one and none of
      *  the other effects. Goes away with the port (docs/android.md, Audio FX). */

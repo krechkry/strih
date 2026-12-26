@@ -864,8 +864,8 @@ final class HelperTests: XCTestCase {
         // moving on is done once the playhead left the keyframe, the second keyframe (made by the change) once there are two
         XCTAssertEqual(steps.filter { $0.untilGone == HelperAnchor.editorKeyHere }.count, 2)
         XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.editorKeyTwo }.count, 2)
-        // the panel's diamond and its arrows, and deleting a keyframe
-        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeys && $0.tryIt })
+        // the panel's diamond makes a keyframe of its own, and deleting it
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeys && $0.until == HelperAnchor.panelKeyHere })
         XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeyHere && $0.untilGone == HelperAnchor.panelKeyHere })
         // the text is selected before its keyframes
         XCTAssertTrue(steps.contains { $0.until == HelperAnchor.tool("Composite") })
