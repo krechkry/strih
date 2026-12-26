@@ -240,7 +240,7 @@ Sloučeno do `v1.4`.
 - [x] Crop se přichytí ke středu a okrajům obrazu (Obdélník, Elipsa, Křivka), vodicí čára a jemná haptika
 - [x] Přidání keyframu cropu složí panel do jednoho řádku a ukáže timeline jen pro scrubování (tah nahoru vrátí celý panel)
 - [x] Android: snapping cropu a složený panel Crop s timeline při keyframech (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
-- [ ] 1.7: Keyframe editor s easingem (inbox 2026-12-11). Od 2026-12-26 čtyři varianty na zkoušku, čeká na výběr: `docs/keyframe-editor.md`. Otevře se ťuknutím na "graf". Zjednodušená timeline (jen klipy a keyframy, nic jiného upravovat nejde), keyframy jdou přesouvat. Při pohybu mezi keyframy jde ťuknout na typ easingu a použije se na úsek mezi keyframy, kde stojí playhead. Musí ukázat timeline (klidně menší přehrávač) a zároveň jít upravovat hodnoty ve slide up menu. Nestavět, dokud o to Krystof nepožádá.
+- [ ] 1.7: Keyframe editor s easingem (inbox 2026-12-11). 2026-12-26 vybraná varianta A (Řádky), upravovat jdou jen vlastnosti, které už jsou animované: `docs/keyframe-editor.md`. Otevře se ťuknutím na "graf". Zjednodušená timeline (jen klipy a keyframy, nic jiného upravovat nejde), keyframy jdou přesouvat. Při pohybu mezi keyframy jde ťuknout na typ easingu a použije se na úsek mezi keyframy, kde stojí playhead. Musí ukázat timeline (klidně menší přehrávač) a zároveň jít upravovat hodnoty ve slide up menu. Nestavět, dokud o to Krystof nepožádá.
 
 ### 1.4.1 část 5, crop (větev `claude/ios-141-05-crop-4c2620`, 2026-12-11)
 Sloučeno do `v1.4`.

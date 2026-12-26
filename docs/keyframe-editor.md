@@ -1,15 +1,30 @@
 # Editor keyframů (návrh pro 1.7)
 
-Stav 2026-12-26: čtyři varianty k osahání, v appce zatím nic. Čeká se, kterou Krystof vybere.
-Zdroj stránky: `docs/keyframe-editor/index.html` (jeden soubor, jde otevřít v prohlížeči). Krystof ji má jako soukromý artifact.
+Stav 2026-12-26: Krystof vybral variantu **A Řádky** s jednou změnou: editor pracuje jen s tím, co už je animované. V appce zatím nic.
+
+Prototyp: `docs/keyframe-editor/index.html` (jen A, Krystof ho má jako soukromý artifact). Původní čtyři varianty z prvního kola: `docs/keyframe-editor/varianty.html`.
 
 ## Co Krystof chce
 - 2026-12-26: komplexnější editor jen pro keyframy, otevře se ťuknutím na ikonu grafu vedle kosočtverce. Ještě nemá vymyšlený tvar, chce vidět víc variant. Cíl 1.7, stejné na všech platformách.
 - 2026-12-11: zjednodušená timeline (jen klipy a keyframy, nic jiného upravovat nejde). Keyframy jdou přesouvat. Easing platí pro úsek, kde stojí playhead. Timeline musí být vidět (klidně menší přehrávač) a zároveň musí jít upravovat hodnoty v panelu.
 - Skupiny z 1.6: Transformace, Ořez / maska, Úpravy. Každá má vlastní časy a easing. Jednotlivé hodnoty (jen X, jen rotace) mají vlastní keyframy jen na Macu, na mobilu je to "zbytečně komplexní".
 - Žádné vysvětlující věty v panelech.
+- 2026-12-26, po vyzkoušení: "Varianta a je super. Ale chci abys mohl nastavovat a přidávat jen properties které už jsou animované. Teď je tam možnost přidat i keyframes na vlastnosti které je nemají."
 
-## Varianty
+## Jen to, co už je animované
+První keyframe skupiny se zakládá jen kosočtvercem v panelu běžného editoru. Editor keyframů novou animaci založit neumí.
+
+- **Řádky:** skupina má řádek, když má keyframe aspoň v jednom klipu na timeline. Řádek drží svoje místo přes celou timeline, aby se při posouvání nepřeskupoval. U klipu, který skupinu nemá, je jeho místo prázdné: bez ikony, nejde vybrat ani do něj přidat.
+- **Hodnoty:** nabídnou se jen ty, které se mezi keyframy skupiny v tom klipu opravdu liší. Dokud se neliší nic (jediný keyframe, nebo všechny stejné), nabídnou se všechny. Tohle rozdělení hodnot je výklad INBOXu, Krystof ho ještě nepotvrdil.
+- Seznam hodnot se během jednoho tahu nemění, jinak by hodnota zmizela pod prstem ve chvíli, kdy se vyrovná s ostatními keyframy.
+- **Tažení v obraze** se řídí stejným seznamem. Jeden prst mění X a Y, dva i velikost a natočení, vždy jen to, co je v nabídce. Když z toho nezbude nic, tah neudělá nic a nevznikne ani keyframe.
+- **Důsledek:** X a Y se berou zvlášť. Když se klip hýbe jen do strany, nejde v obraze posunout nahoru. Když se bude zdát, že obraz drhne, stačí brát X a Y jako jednu polohu.
+- **Smazání posledního keyframu skupiny:** řádek u klipu zmizí, hodnota zůstane, vybere se další skupina klipu. Zpět všechno vrátí.
+- **Klip bez animace pod playheadem:** panel zůstane prázdný a stejně vysoký, kosočtverec je zašedlý. Šipky skočí na nejbližší keyframe v jiném klipu.
+- **Na timeline nezbude žádný keyframe:** editor se zavře. Zpět keyframe vrátí a ikona grafu se zase rozsvítí, editor se sám neotevře.
+- **Ikona grafu** (návrh): aktivní, když má klip pod playheadem aspoň jeden keyframe. V otevřeném editoru je žlutá a zavírá ho.
+
+## Varianty z prvního kola
 Všechny pracují se stejnou ukázkovou animací a umí totéž: vybrat skupinu, posunout keyframe, přidat, smazat, změnit easing úseku u playheadu, upravit hodnotu, zpět a znovu. V obraze jde ve všech táhnout jedním prstem (posun) a dvěma (velikost a natočení).
 
 | | Jak funguje | Dobré | Horší |
@@ -23,10 +38,11 @@ Všechny pracují se stejnou ukázkovou animací a umí totéž: vybrat skupinu,
 
 ## Chování společné všem variantám
 - Na keyframu platí easing pro úsek za ním, na posledním pro úsek před ním. Mimo úseky je easing zašedlý.
-- Úprava hodnoty mimo keyframe založí nový na playheadu, jen u vybrané skupiny. Skupina bez keyframů mění pevnou hodnotu.
+- Úprava hodnoty mimo keyframe založí nový na playheadu, jen u vybrané skupiny. Skupina bez keyframů se v editoru vůbec neukáže.
 - Nový keyframe uprostřed úseku převezme jeho easing.
 - Smazání posledního keyframu skupiny nechá hodnotu, která na něm byla.
-- Keyframe nejde přetáhnout přes souseda (nejblíž jeden snímek). Přichytí se ke keyframům ostatních skupin a ke krajům klipu.
+- Keyframe nejde přetáhnout přes souseda (nejblíž jeden snímek). Přichytí se ke keyframům ostatních skupin a ke krajům klipu, nejdál na poslední snímek klipu.
+- Šipky chodí po keyframech vybrané skupiny přes celou timeline.
 - Jeden tah = jeden krok Zpět.
 
 ## Co editor potřebuje od formátu projektu
@@ -51,16 +67,20 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 - `SharedKeyframe.merge` se musí `curve` naučit, jinak starší verze dostanou jen `ease`.
 - 1.6 `curve` zahodí při změně easingu a při Pozpátku (test `testAFieldFromLaterStaysWithItsKeyframe`). 1.5.2 a Android ho při změně easingu nezahodí, a když tam někdo změní keyframy, po návratu ho dostane jen první skupina (pořadí move, adjust, crop).
 - Rozdělení klipu uprostřed úseku: bezier jde rozdělit přesně na dva, takže se pohyb nemusí změnit. Dnes dostane keyframe na řezu vždy `smooth`.
+- Parita: iPhone, Mac i Android potřebují stejný výpočet, takže vlastní testy v `shared/`.
 
 **Na co si dát v editoru pozor:**
 - Ve starých projektech a po Kopírovat jako vrstvu můžou mít dva keyframy jedné skupiny stejný čas. Editor je musí umět ukázat, vybrat a odtáhnout od sebe.
 - Pozpátku neprohazuje In a Out. Čeká na 1.7, stejně jako easing na řezu.
-- Parita: iPhone, Mac i Android potřebují stejný výpočet, takže vlastní testy v `shared/`.
 
 ## Ověřeno a neověřeno
-- Ověřeno v prohlížeči ve velikosti 402 x 740 a 402 x 640: hlavní tahy ve všech variantách, dva prsty (napodobené), přidat, smazat, zpět, znovu, prázdná skupina.
+- Druhé kolo (jen A), v prohlížeči ve velikosti 402 x 740 a 375 x 640: skupina i hodnota bez animace nejde vybrat, přidat ani založit tažením jedním a dvěma prsty, smazání posledního keyframu, zavření editoru a Zpět, klip bez animace, jediný keyframe, posun ke kraji klipu a k sousedovi.
+- První kolo, v prohlížeči ve velikosti 402 x 740 a 402 x 640: hlavní tahy ve všech variantách, dva prsty (napodobené), přidat, smazat, zpět, znovu, prázdná skupina.
 - Neověřeno na skutečném iPhonu. Haptika na webu není, v appce bude (přichycení, přechod přes keyframe).
+- V ukázce schválně chybí Ořez (není animovaný nikde) a Natočení, třetí klip má jediný keyframe a poslední žádný.
 - Ukázka zjednodušuje: Ořez je obdélník s kulatými rohy, Úpravy mají čtyři hodnoty. V appce budou hodnoty z panelů Oříznout a Úpravy.
 
 ## Rozhodnutí
 - 2026-12-26: nic se neslučuje, dokud Krystof nevybere variantu.
+- 2026-12-26: Krystof vybral A (Řádky). B, C a D se dál nerozvíjejí, zůstávají v `varianty.html`.
+- 2026-12-26: v editoru jdou upravovat a přidávat jen vlastnosti, které už jsou animované (Krystof). Do appky se zatím nic neslučuje.
