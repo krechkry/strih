@@ -32,6 +32,29 @@
    "pro": false
   },
   {
+   "id": "tool.Replace",
+   "kind": "tool",
+   "title": {
+    "en": "Replace",
+    "cs": "Nahradit"
+   },
+   "text": {
+    "en": "Swaps the GIF for another one. Its place, length, keyframes, effects, color and everything else you set stay, so you can try one GIF after another.",
+    "cs": "Vymění GIF za jiný. Místo, délka, keyframy, efekty, barva i všechno ostatní, co jsi nastavil, zůstane, takže můžeš zkoušet jeden GIF po druhém."
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Replace",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Edit",
    "kind": "tool",
    "title": {

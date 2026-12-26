@@ -107,7 +107,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .audioFX, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .audioFX, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats, .gifReplace: return true
         default: return false
         }
     }
@@ -142,6 +142,7 @@ struct EditorView: View {
         case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
         case .fx: return 560
+        case .gifReplace: return 500
         case .adjustArea: return model.editedArea?.shape.drawn == true ? 560 : 400
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
@@ -300,6 +301,7 @@ struct EditorView: View {
         case .autoMix: AutoMixSheet(model: model)
         case .fx: FXSheet(model: model)
         case .adjustArea: AdjustAreaSheet(model: model)
+        case .gifReplace: StickerSheet(model: model, replacing: true)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject || model.trackFix?.settings.forStab == true ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -647,6 +649,7 @@ struct EditorView: View {
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
             // an adjustment layer's Area panel (iOS 1.5.2 28): only while one is selected
             if sheet == .adjustArea && model.selectedAdjustmentIndex == nil { sheet = nil }
+            if sheet == .gifReplace && model.gifLayer == nil { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
             guard let item = items.first else { return }
@@ -1078,6 +1081,10 @@ struct EditorView: View {
                 } else if let oi = model.selectedOverlayIndex {
                     let o = model.project.overlays[oi]
                     ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
+                    // another GIF in its place, everything set on it stays (iOS 1.6 10)
+                    if o.isGif {
+                        ToolButton(icon: "arrow.triangle.2.circlepath", label: "Replace") { model.pause(); sheet = .gifReplace }
+                    }
                     if o.isText {
                         ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
                     }
@@ -2175,7 +2182,7 @@ extension EditorView {
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
     case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, audioFX
-    case adjustArea
+    case adjustArea, gifReplace
     var id: String { rawValue }
 }
 

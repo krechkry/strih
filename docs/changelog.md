@@ -47,6 +47,9 @@ NEW IN 1.6
 - A tool that is on has a soft plate in the color of its group instead of turning lime.
 - Undo and Redo survive closing a project. Open it again within five minutes and you can go back and forward as if you had never left, also when you worked on another project meanwhile.
 - The bottom bar remembers where you left it: go from clip to clip and the same tool is still under your finger, also for 15 seconds after you tap away.
+- Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
+- Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
+- Dances and imported GIFs are added many times faster.
 - New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
 - Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
@@ -93,6 +96,9 @@ NOVINKY V 1.6
 - Zapnutý nástroj má jemnou podložku v barvě své skupiny, místo aby zlimetkověl.
 - Zpět a Znovu přežijí zavření projektu. Otevři ho do pěti minut a můžeš se vracet tam i zpátky, jako bys ho nezavřel, i když jsi mezitím dělal na jiném projektu.
 - Dolní lišta si pamatuje, kde jsi skončil: přejdeš z klipu na klip a stejný nástroj máš pořád pod prstem, i 15 sekund po ťuknutí mimo.
+- Barevná vrstva: v Pozadí dá Přidat barevnou vrstvu jednu barvu přes celý obraz jako vrstvu. Barvu vybereš stejně jako u GIFu a pak ji můžeš prolnout, oříznout do tvaru, animovat nebo dát pod text. Vyplní obraz při každém poměru stran a video může být klidně jen z barvy a textu.
+- Nahradit u GIFu: vyměň šipku za jinou šipku, za kruh, za tančícího zelenýho týpka nebo za vlastní GIF. Místo, délka, keyframy, efekty i barva zůstanou. Zkoušíš jeden po druhém rovnou ve videu a celé je to jeden krok Zpět.
+- Tance a importované GIFy se přidávají mnohem rychleji.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
 - Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.

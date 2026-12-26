@@ -20,6 +20,8 @@ final class MyGifs: ObservableObject {
     }
 
     nonisolated static let madePrefix = "made-"
+    /// Its copy in the project's media.
+    nonisolated static let layerPrefix = "mygif-"
     /// The kinds of files taken in (animated or still: a still PNG with see-through edges is a fine sticker too).
     nonisolated static let types: [UTType] = [.gif, .png, .webP, UTType(filenameExtension: "apng")].compactMap { $0 }
 
@@ -73,7 +75,7 @@ final class MyGifs: ObservableObject {
     /// A copy in the project media folder (what `EditorModel.addMediaOverlay` puts into the project).
     nonisolated static func copyToMedia(_ item: Item) -> URL? {
         Paths.ensure()
-        let dest = Paths.mediaURL("mygif-" + UUID().uuidString + "." + item.url.pathExtension.lowercased())
+        let dest = Paths.mediaURL(layerPrefix + UUID().uuidString + "." + item.url.pathExtension.lowercased())
         do { try FileManager.default.copyItem(at: item.url, to: dest) } catch { return nil }
         return dest
     }
@@ -86,7 +88,7 @@ extension EditorModel {
             showNote(loc("This picture can't be opened."))
             return
         }
-        await addMediaOverlay(url: url, isVideo: false)
+        await addMediaOverlay(url: url, isVideo: false, gif: GifItem.mine(item.id).id)
         // the animated file was turned into a movie: its copy isn't needed any more
         if GifVideo.isAnimated(url) { try? FileManager.default.removeItem(at: url) }
     }

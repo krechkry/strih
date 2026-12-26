@@ -261,6 +261,13 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Málo paměti:** v `onTrimMemory` historii zavřených projektů pustit.
 - Rychlá kontrola: stejné případy jako `Tests/ClosedHistoryTests.swift`.
 
+## Převzít z iOS 1.6: barevná vrstva a Nahradit u GIFu (iOS 1.6 10, 2026-12-26)
+- [ ] **Barevná vrstva:** druh `sticker` s id `solid` a barvou. Dnes ji Android přečte a uloží, ale nenakreslí (`Stickers.kt` id nezná). Nakreslit plochu barvy přes celé plátno, základní velikost vrstvy je celé plátno (`baseFraction` 1 x 1, ne 70 %), bez de-squeeze. Název Barva, nástroj Barva, Vyplnit.
+- [ ] **Tlačítko Přidat barevnou vrstvu** v panelu Pozadí, bez vysvětlující věty: limetková, na místě přehrávací hlavy, panel Barva se otevře. Kapátko vrstvu po dobu výběru schová.
+- [ ] **Nahradit** u GIFu hned za Rozdělit (skupina střihu). Pravidla, co zůstane a jak se přepočítá velikost, jsou v `Bombocut/Model/GifReplace.swift` (`Overlay.showing`), jeden krok Zpět v `EditorModel.swapGif`.
+- [ ] **Nová pole vrstvy** `gif` (id dlaždice z knihovny) a `gifColor` (barva kresleného GIFu, než ho nahradil GIF bez barvy).
+- Rychlá kontrola: stejné případy jako `Tests/GifReplaceTests.swift` a `Tests/SolidLayerTests.swift`.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

@@ -134,6 +134,8 @@ TOOLS = {
              "nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, "
              "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
              "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
+    "Replace": ("Swaps the GIF for another one. Its place, length, keyframes, effects, color and everything else you set stay, so you can try one GIF after another.",
+                "Vymění GIF za jiný. Místo, délka, keyframy, efekty, barva i všechno ostatní, co jsi nastavil, zůstane, takže můžeš zkoušet jeden GIF po druhém."),
     "Color": ("The color of the GIF or the color layer: lime, or any color you pick.", "Barva GIFu nebo barevné vrstvy: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
              "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."),

@@ -130,6 +130,10 @@ struct Overlay: Codable, Hashable, Identifiable {
     /// An animated GIF (1.5): seconds of footage per loop (a video layer repeating the GIF, see GifVideo); its
     /// edges snap to the loop ends. nil for everything else.
     var loop: Double?
+    /// A GIF from the library that isn't a drawing (iOS 1.6 10): its tile (`GifItem.id`), so Replace shows which one it is.
+    var gif: String?
+    /// The color of the drawing it was before Replace, for when it becomes a drawing again.
+    var gifColor: RGBA?
     /// Adjustment layers (iOS 1.5.2 28): the part of the picture they work on (nil: the whole frame). See AdjustArea.
     var area: AdjustArea?
     /// A video layer's sound (1.6): only its Autotune is set here; the effects of Audio FX go on after it.
@@ -224,7 +228,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, log, speech, audioFX
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, log, speech, audioFX, gif, gifColor
     }
 
     var isOff: Bool { disabled == true }
@@ -272,6 +276,8 @@ struct Overlay: Codable, Hashable, Identifiable {
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
+        gif = try? c.decodeIfPresent(String.self, forKey: .gif)
+        gifColor = try? c.decodeIfPresent(RGBA.self, forKey: .gifColor)
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
         log = try? c.decodeIfPresent(LogCurve.self, forKey: .log)
         speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)

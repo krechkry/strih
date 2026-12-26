@@ -2,6 +2,20 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Barevná vrstva a Nahradit u GIFu (iOS 1.6 10)
+Krystof: "přidej možnost vytvořit si jenom jako solid color overlay" a "u GIFů, abych měl v bottom bar možnost prohodit GIF za jiný, i když už ho mám přidaný".
+- **Barevná vrstva je uložená jako kreslená samolepka s id `solid`,** ne jako nový druh vrstvy. Nový druh by 1.5.2, Android i Mac nepřečetly a projekt by otevřely jen na koukání. Takhle ho otevřou, upraví i uloží a vrstva v něm zůstane. **Omezení:** barvu tam není vidět, v náhledu ani v exportu, a vrstva se jmenuje GIF. Projekt ji proto nehlásí v `needs`.
+- **Vyplní plátno vždycky.** Její základní velikost je celé plátno, ne 70 % jako u obrázku, takže sedí i po změně poměru stran a po Resetu. Barva se kreslí přímo při skládání obrazu, žádný soubor ani velký obrázek.
+- **Nová vrstva je limetková** (jako GIFy) a hned se otevře Barva. Kapátko ji na chvíli schová, jinak by bralo barvu z ní.
+- **Panel Pozadí je bez vysvětlující věty.**
+- **Nahradit je hned za Rozdělit,** v bílé skupině. Panel je pod videem, takže je výměna rovnou vidět, a použitý GIF má limetkový rámeček. Štítek NOVÉ nemá, novinky jsou jen velké věci.
+- **Stejně velké místo = stejná plocha.** GIF jiného tvaru drží střed a zabere stejnou plochu, tažení a keyframy se přepočítají stejným násobkem. Výměna tam a zpátky nic neposune.
+- **Rychlost:** mezi dvěma tanci a mezi dvěma obyčejnými GIFy zůstane, jaká na vrstvě byla. Jinak hraje tanec do tempa projektu a ostatní svojí rychlostí.
+- **Zahodí se jen to, co patřilo starému souboru:** jeho stabilizace, tracking uvnitř obrazu a odkaz do Fotek. Track (přilepení k záběru) zůstane.
+- **GIF se převádí na video mnohem rychleji** (`GifVideo`): zakóduje se jen jedna smyčka a ostatní jsou její kopie. Dřív se minuta snímků kódovala celá a zkoušet tance po jednom by nešlo.
+- U GIFů vložených před 1.6 (kromě kreslených) panel neví, který to je, tak nic neoznačí. Nahradit funguje i tak.
+- Kód: `Model/GifReplace.swift`, `Editor/GifReplaceEdits.swift`, testy `GifReplaceTests`, `SolidLayerTests`.
+
 ## 2026-12-26: Stabilizace přibližuje nejvýš o 10 % a panel je bez vět (iOS 1.6 01)
 Krystof: "ještě mi vadí ten pevný zoom limit default 25%. U většiny klipů je to hrozně moc a stabilizace je dostatečná i na 5-10%. [...] A to oranžové upozornění dej pryč, je tam zase všude hrozně moc textu."
 - **Výchozí Max zoom 10 %** (byl 25). Přeměřeno na 74 záběrech z FX30 a 4 z iPhonu: 54 ze 74 záběrů víc stejně nepotřebuje, u ostatních zbude o něco víc otřesu, ale cukání se nevrátí nikde. S 8 % je delší sklo znatelně horší. [stabilizace.md](stabilizace.md)

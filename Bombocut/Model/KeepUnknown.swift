@@ -118,6 +118,12 @@ struct Extra: Codable, Hashable, Sendable {
         self = Extra(keys: keys, unread: box?.unread ?? [:], inside: inside)
     }
 
+    /// The field `key` got another content: what was kept for the old one goes.
+    mutating func drop(_ key: String) {
+        guard let b = box else { return }
+        self = Extra(keys: b.keys.filter { $0.key != key }, unread: b.unread, inside: b.inside.filter { $0.key != key })
+    }
+
     fileprivate struct Inside: Hashable, Sendable {
         var beside: [String: JSONValue]            // next to the known case
         var under: [String: [String: JSONValue]]   // in its values (only while it is still that case)
