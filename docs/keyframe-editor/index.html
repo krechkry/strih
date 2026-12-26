@@ -54,6 +54,10 @@ canvas { display: block; width: 100%; height: 100%; }
 #chips.many span { gap: 4px; }
 #chips.many small { font-size: 10px; }
 #chips.many b { font-size: 12px; }
+/* a pair is one pill in two halves, each half can be picked for the slider */
+#chips .l { margin-right: -4px; }
+#chips .l span { border-radius: 16px 0 0 16px; }
+#chips .r span { border-radius: 0 16px 16px 0; }
 #chips [aria-pressed="true"] span { background: #fff; color: #000; }
 #chips [aria-pressed="true"] small { color: rgba(0, 0, 0, .6); }
 
@@ -120,13 +124,15 @@ const pct = v => Math.round(v * 100) + ' %', num = v => String(Math.round(v * 10
 const deg = v => String(Math.round(v)).replace('-', '\u2212') + '°';
 const GROUPS = {
   t: { name: 'Transformace', short: 'Transform.', icon: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
-    p: { s: ['Velikost', 0.2, 3, 1, pct], x: ['X', -1, 1, 0, num], y: ['Y', -1, 1, 0, num], r: ['Natočení', -180, 180, 0, deg] } },
+    pairs: ['xy'], p: { s: ['Velikost', 0.2, 3, 1, pct], x: ['X', -1, 1, 0, num], y: ['Y', -1, 1, 0, num], r: ['Natočení', -180, 180, 0, deg] } },
   c: { name: 'Ořez', short: 'Ořez', icon: '<path d="M7 2v15h15M2 7h15v15"/>',
-    p: { w: ['Šířka', 0.08, 1, 1, pct], h: ['Výška', 0.08, 1, 1, pct], q: ['Rohy', 0, 1, 0, pct], x: ['X', -0.5, 0.5, 0, num], y: ['Y', -0.5, 0.5, 0, num] } },
+    pairs: ['wh', 'xy'], p: { w: ['Šířka', 0.08, 1, 1, pct], h: ['Výška', 0.08, 1, 1, pct], q: ['Rohy', 0, 1, 0, pct], x: ['X', -0.5, 0.5, 0, num], y: ['Y', -0.5, 0.5, 0, num] } },
   a: { name: 'Úpravy', short: 'Úpravy', icon: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
     p: { sat: ['Sytost', -1, 1, 0, num], e: ['Expozice', -1, 1, 0, num], w: ['Teplota', -1, 1, 0, num], o: ['Krytí', 0, 1, 1, pct] } },
 };
 const GS = ['t', 'c', 'a'];
+/* two values that are one thing (a place, a size): when one of them is animated, both are */
+const pairOf = (g, n) => (GROUPS[g].pairs || []).map(p => [...p]).find(p => p.includes(n)) || [n];
 const defs = g => Object.fromEntries(Object.entries(GROUPS[g].p).map(([k, d]) => [k, d[3]]));
 
 /* ---------- easing, the same maths as Ease in Look.swift ---------- */
@@ -173,12 +179,12 @@ const has = (g, c = cur()) => c.keys[g].length > 0;
 const rowsG = () => GS.filter(g => clips.some(c => has(g, c)));
 /* the group being edited: the picked one, or the first one this clip has, or none */
 const G = () => has(S.g) ? S.g : GS.find(g => has(g)) || null;
-/* values that really change between keyframes; while nothing changes yet, all of them. A drag keeps the list it began with. */
+/* values that really change between keyframes, a pair always whole; while nothing changes yet, all of them. A drag keeps the list it began with. */
 function props(g = G(), c = cur()) {
   if (S.hold && S.hold.g === g) return S.hold.p;
   const P = GROUPS[g].p, ks = c.keys[g], all = Object.keys(P);
   const moving = all.filter(n => ks.some(k => Math.abs(k.v[n] - ks[0].v[n]) > (P[n][2] - P[n][1]) * 1e-4));
-  return moving.length ? moving : all;
+  return moving.length ? all.filter(n => pairOf(g, n).some(m => moving.includes(m))) : all;
 }
 const prop = (g = G()) => { const l = props(g); return l.includes(S.p[g]) ? S.p[g] : l[0]; };
 
@@ -458,7 +464,7 @@ function drawPanel() {
   const P = GROUPS[g].p, list = props(g), v = valAt(cur(), g, local()), n = prop(g), is = g + list;
   if (chipsFor !== is) {
     chipsFor = is; $('chips').classList.toggle('many', list.length > 3);
-    $('chips').innerHTML = list.map(n => `<button data-p="${n}" style="flex:${room(P[n])} 1 0"><span><small>${P[n][0]}</small><b></b></span></button>`).join('');
+    $('chips').innerHTML = list.map(n => `<button data-p="${n}" class="${pairOf(g, n).length < 2 ? '' : pairOf(g, n)[0] === n ? 'l' : 'r'}" style="flex:${room(P[n])} 1 0"><span><small>${P[n][0]}</small><b></b></span></button>`).join('');
   }
   for (const b of $('chips').children) { const m = b.dataset.p; b.querySelector('b').textContent = P[m][4](v[m]); b.setAttribute('aria-pressed', m === n); }
   const d = P[n], f = (v[n] - d[1]) / (d[2] - d[1]), w = $('slider').clientWidth - 28;
@@ -600,7 +606,8 @@ const rowsTouch = touch($('rows'), {
       if (Math.abs(to.x) < 0.02) to.x = 0; if (Math.abs(to.y) < 0.012) to.y = 0;
     } else if (g === 'c') {
       const r = -s.t.r * Math.PI / 180, lx = (px * Math.cos(r) - py * Math.sin(r)) / s.t.s, ly = (px * Math.sin(r) + py * Math.cos(r)) / s.t.s;
-      to = { x: s.c.x + lx / V.w, y: s.c.y + ly / V.h, w: s.c.w * z, h: s.c.h * z };
+      const { w, h } = s.c, k = clamp(z, Math.max(P.w[1] / w, P.h[1] / h), Math.min(P.w[2] / w, P.h[2] / h)); // the shape stays, also at the limits
+      to = { x: s.c.x + lx / V.w, y: s.c.y + ly / V.h, w: w * k, h: h * k };
     } else { const n = can[0]; to[n] = s.a[n] + px / 260 * (P[n][2] - P[n][1]); }
     const ch = Object.fromEntries(can.map(n => [n, clamp(to[n], P[n][1], P[n][2])]));
     setVals(ch);

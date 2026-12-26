@@ -15,14 +15,27 @@ Prototyp: `docs/keyframe-editor/index.html` (jen A, Krystof ho má jako soukrom�
 První keyframe skupiny se zakládá jen kosočtvercem v panelu běžného editoru. Editor keyframů novou animaci založit neumí.
 
 - **Řádky:** skupina má řádek, když má keyframe aspoň v jednom klipu na timeline. Řádek drží svoje místo přes celou timeline, aby se při posouvání nepřeskupoval. U klipu, který skupinu nemá, je jeho místo prázdné: bez ikony, nejde vybrat ani do něj přidat.
-- **Hodnoty:** nabídnou se jen ty, které se mezi keyframy skupiny v tom klipu opravdu liší. Dokud se neliší nic (jediný keyframe, nebo všechny stejné), nabídnou se všechny. Tohle rozdělení hodnot je výklad INBOXu, Krystof ho ještě nepotvrdil.
+- **Hodnoty:** nabídnou se jen ty, které se mezi keyframy skupiny v tom klipu opravdu liší. Dvojice se bere vždy celá, viz níž. Dokud se neliší nic (jediný keyframe, nebo všechny stejné), nabídnou se všechny. Tohle rozdělení hodnot je výklad INBOXu, Krystof ho ještě nepotvrdil.
 - Seznam hodnot se během jednoho tahu nemění, jinak by hodnota zmizela pod prstem ve chvíli, kdy se vyrovná s ostatními keyframy.
-- **Tažení v obraze** se řídí stejným seznamem. Jeden prst mění X a Y, dva i velikost a natočení, vždy jen to, co je v nabídce. Když z toho nezbude nic, tah neudělá nic a nevznikne ani keyframe.
-- **Důsledek:** X a Y se berou zvlášť. Když se klip hýbe jen do strany, nejde v obraze posunout nahoru. Když se bude zdát, že obraz drhne, stačí brát X a Y jako jednu polohu.
+- **Tažení v obraze** se řídí stejným seznamem. Jeden prst mění polohu, dva i velikost a natočení, vždy jen to, co je v nabídce. Když z toho nezbude nic, tah neudělá nic a nevznikne ani keyframe.
 - **Smazání posledního keyframu skupiny:** řádek u klipu zmizí, hodnota zůstane, vybere se další skupina klipu. Zpět všechno vrátí.
 - **Klip bez animace pod playheadem:** panel zůstane prázdný a stejně vysoký, kosočtverec je zašedlý. Šipky skočí na nejbližší keyframe v jiném klipu.
 - **Na timeline nezbude žádný keyframe:** editor se zavře. Zpět keyframe vrátí a ikona grafu se zase rozsvítí, editor se sám neotevře.
 - **Ikona grafu** (návrh): aktivní, když má klip pod playheadem aspoň jeden keyframe. V otevřeném editoru je žlutá a zavírá ho.
+
+## Dvojice hodnot
+Dvě hodnoty, které jsou jedna věc, se berou jako jedna: když se mezi keyframy mění aspoň jedna, jsou animované obě.
+
+- **Poloha X a Y** (Transformace i Ořez). Klip, který se hýbe jen do strany, jde v obraze táhnout kamkoliv. Když se poloha nemění vůbec, nenabídne se X ani Y a tah jedním prstem neudělá nic.
+- **Šířka a výška Ořezu.** Měly stejný problém: když byla animovaná jen šířka, dva prsty výřez jen zploštily. Teď mění velikost a drží tvar, i na krajích rozsahu. Každou zvlášť mění posuvník.
+- **Podoba:** jedna pilulka rozdělená na dvě půlky, ukazuje se vždy celá. Ťuknutím se vybere půlka a tu mění posuvník. Dvě čísla v jedné buňce by potřebovala další krok, jak říct posuvníku, které z nich mění.
+- **Mezi dvojice nepatří** Velikost a Natočení (Transformace), Rohy (Ořez) a hodnoty Úprav. Každá je sama za sebe.
+
+V ukázce nejsou, v appce by se měly brát stejně (návrh):
+- **Kotevní bod X a Y:** v obraze se táhne jako jeden křížek. Pozor, `setAnchor` mění i polohu, aby obraz zůstal na místě.
+- **Roztáhnout X a Y:** ukázat společně. Jestli se mění spolu, řídí dál přepínač "Propojit X a Y" v panelu.
+- **Elipsa ořezu:** střed (`cx`, `cy`) a poloměry (`rx`, `ry`).
+- **Obdélník ořezu** je uložený jako čtyři hrany. Poloha a velikost se z nich počítají, takže animace jediné hrany znamená, že se mění obojí.
 
 ## Posouvat jde jen na aktivním řádku
 Aktivní řádek je vybraná skupina v klipu pod playheadem.
@@ -41,7 +54,7 @@ Aktivní řádek je vybraná skupina v klipu pod playheadem.
 Chyba z 2026-12-26 (Krystof, iPhone): záložky ležely uvnitř timeline a ta si dotyk zabrala pro sebe. Záložka ťuknutí nedostala a timeline ho vzala jako ťuknutí na čas, který leží pod záložkou, tedy skoro na začátek. Pro appku: záložky nesmí ležet pod gestem timeline.
 
 ## Řádek hodnot
-Název a číslo jsou vedle sebe v pilulce vysoké 32 bodů, dotyková plocha je 44 bodů. Šířka se řídí nejdelším číslem, takže se při změně hodnoty nehýbe. Ušetřených 16 bodů dostal obraz.
+Název a číslo jsou vedle sebe v pilulce vysoké 32 bodů, dotyková plocha je 44 bodů. Šířka se řídí nejdelším číslem, takže se při změně hodnoty nehýbe. Ušetřených 16 bodů dostal obraz. Dvojice je jedna pilulka se dvěma půlkami, každá má vlastní dotykovou plochu.
 
 ## Varianty z prvního kola
 Všechny pracují se stejnou ukázkovou animací a umí totéž: vybrat skupinu, posunout keyframe, přidat, smazat, změnit easing úseku u playheadu, upravit hodnotu, zpět a znovu. V obraze jde ve všech táhnout jedním prstem (posun) a dvěma (velikost a natočení).
@@ -96,6 +109,7 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 - Druhé kolo (jen A), v prohlížeči ve velikosti 402 x 740 a 375 x 640: skupina i hodnota bez animace nejde vybrat, přidat ani založit tažením jedním a dvěma prsty, smazání posledního keyframu, zavření editoru a Zpět, klip bez animace, jediný keyframe, posun ke kraji klipu a k sousedovi.
 - Třetí kolo, v prohlížeči ve velikosti 402 x 740: tah, podržení a ťuknutí na keyframu aktivního řádku, jiného řádku a stejného řádku jiného klipu.
 - Čtvrté kolo, v prohlížeči ve velikosti 402 x 740 a 375 x 700: skutečný klik na záložky, napodobený prst s ujetím do 8 bodů na záložce, keyframu, křivce úseku, klipu a v obraze, 1 až 5 hodnot v řádku. Dotyk v iOS simulátoru se vyzkoušet nepodařilo.
+- Páté kolo (dvojice), v prohlížeči ve velikosti 375 x 700: animované jen X, jen Y, poloha beze změny, posuvník na každé půlce, dva prsty na Ořezu včetně krajů rozsahu, pět hodnot v řádku, znovu ťuknutí ze čtvrtého kola. Prsty byly napodobené, na iPhonu neověřeno.
 - První kolo, v prohlížeči ve velikosti 402 x 740 a 402 x 640: hlavní tahy ve všech variantách, dva prsty (napodobené), přidat, smazat, zpět, znovu, prázdná skupina.
 - Krystof zkoušel třetí kolo na iPhonu (našel záložky a vysoký řádek hodnot). Oprava na iPhonu zatím neověřená. Haptika na webu není, v appce bude (přichycení, přechod přes keyframe).
 - V ukázce schválně chybí Ořez (není animovaný nikde) a Natočení, třetí klip má jediný keyframe a poslední žádný.
@@ -108,3 +122,4 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 - 2026-12-26: na neaktivním řádku nejde začít posouvat keyframe (Krystof), ťuknutí řádek jen vybere.
 - 2026-12-26: řádek hodnot je nižší, název a číslo vedle sebe (Krystof chtěl tenčí).
 - 2026-12-26: ťuknutí na záložku řádku nikdy nemění čas, ani když klip skupinu nemá.
+- 2026-12-26: X a Y jsou jedna poloha (Krystof: "Spoj to."). Stejně spojená je šířka a výška Ořezu.
