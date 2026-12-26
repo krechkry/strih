@@ -40,8 +40,7 @@ enum Analyzer {
             guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the stack.") }
             (reader, out) = try await stackReader(sub, maxSide: maxSide, fps: 30)
         }
-        reader.timeRange = CMTimeRange(start: CMTime(seconds: t0, preferredTimescale: 600),
-                                       end: CMTime(seconds: t1, preferredTimescale: 600))
+        reader.timeRange = try await range(of: source, in: reader, from: t0, to: t1, scale: 600)
         reader.add(out)
         guard reader.startReading() else { throw reader.error ?? CompositionBuilder.err("Could not read the clip.") }
         var next = t0
@@ -129,14 +128,21 @@ enum Analyzer {
             // several shots, zoomed and turned: no single camera reading its lines out
             camera = false
         }
-        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 60000),
-                                       end: CMTime(seconds: to, preferredTimescale: 60000))
+        reader.timeRange = try await range(of: source, in: reader, from: from, to: to, scale: 60000)
         reader.add(out)
         guard let m = try SteadyReader.measure(reader, out, orientation: orientation, lines: camera, cuts: cuts, from: from, to: to,
                                                progress: progress, isCancelled: isCancelled), m.readable else {
             throw CompositionBuilder.err("Could not read the clip.")
         }
         return m
+    }
+
+    /// A composed picture ends with its last clip. Every trimmed clip in it is laid on whole ticks, so a few of them together
+    /// end a hair before the Stack's own time does, and a reader asked for that hair reads nothing at all (-11841).
+    private static func range(of source: Source, in reader: AVAssetReader, from: Double, to: Double, scale: CMTimeScale) async throws -> CMTimeRange {
+        var end = CMTime(seconds: to, preferredTimescale: scale)
+        if case .stack = source { end = min(end, try await reader.asset.load(.duration)) }
+        return CMTimeRange(start: CMTime(seconds: from, preferredTimescale: scale), end: end)
     }
 
     /// A reader of a Stack's own picture (its clips as they play), composed small.
