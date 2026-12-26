@@ -23235,6 +23235,26 @@
           }
         }
       }
+    },
+    "Reading the gyro": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čtu gyro"
+          }
+        }
+      }
+    },
+    "Leave it empty to find it from the image.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nech prázdné a pozná se z obrazu."
+          }
+        }
+      }
     }
   }
 }

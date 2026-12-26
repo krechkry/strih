@@ -24,9 +24,12 @@ struct StabilizeSheet: View {
                         subject
                         analyze
                     } else {
-                        note(model.selectedStackIndex != nil
-                             ? "BOMBOCUT measures how the picture of the whole stack shakes, tilts and wobbles (each shot on its own), then smooths it out on top of its clips and zooms in slightly to hide the edges."
-                             : "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges.")
+                        VStack(alignment: .leading, spacing: 0) {
+                            note(model.selectedStackIndex != nil
+                                 ? "BOMBOCUT measures how the picture of the whole stack shakes, tilts and wobbles (each shot on its own), then smooths it out on top of its clips and zooms in slightly to hide the edges."
+                                 : "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges.")
+                            GyroPart(model: model)
+                        }
                         analyze
                         Button { pick(.subject) } label: {
                             Label("Hold a subject in place", systemImage: "viewfinder").font(.subheadline.weight(.bold))
@@ -129,7 +132,10 @@ struct StabilizeSheet: View {
 
     @ViewBuilder private func settings(_ st: Stabilization) -> some View {
         let set = st.steady, usual = SteadySettings()
-        SteadyNote(stabilization: st, aspect: model.editedAspect)
+        VStack(alignment: .leading, spacing: 0) {
+            SteadyNote(stabilization: st, aspect: model.editedAspect)
+            GyroPart(model: model)
+        }
         slider("Strength", set.power, in: 0...1, reset: usual.power) { $0.steady.power = $1 }
         if set.way != .tripod {
             slider("Calmness", set.calm, in: 0...1, reset: usual.calm) { $0.steady.calm = $1 }
@@ -170,7 +176,10 @@ struct StabilizeSheet: View {
     // MARK: On a subject
 
     @ViewBuilder private var subject: some View {
-        note("The picked subject stays where it is, the rest of the picture moves around it.")
+        VStack(alignment: .leading, spacing: 0) {
+            note("The picked subject stays where it is, the rest of the picture moves around it.")
+            GyroPart(model: model, held: true)
+        }
         if let tr = model.editedTracking {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Smoothness").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)

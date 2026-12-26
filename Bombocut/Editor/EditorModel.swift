@@ -236,6 +236,11 @@ final class EditorModel: ObservableObject {
     var detectTask: Task<Void, Never>?
     @Published var openTrackSheet = false
     var analysisTask: Task<Void, Never>?
+    /// Clips whose camera's gyro is being read (`GyroEdits.swift`), one after another.
+    @Published var gyroReads: [UUID: GyroRead] = [:]
+    var gyroLast: Task<Void, Never>?
+    /// What a clip that isn't measured yet should be stabilized by, once somebody said it.
+    @Published var steadyWants: [UUID: SteadyGyro] = [:]
 
     /// True while the user drags the timeline, so playback time doesn't fight the scroll.
     /// When the timeline last scrolled, flung or zoomed (by a finger), and whether it is doing so now: a transition
@@ -1196,6 +1201,7 @@ final class EditorModel: ObservableObject {
 
     func undo() {
         guard let prev = undoStack.popLast() else { return }
+        stopGyro()
         redoStack.append(project)
         project = prev
         settled = prev   // as it was: nothing to settle
@@ -1205,6 +1211,7 @@ final class EditorModel: ObservableObject {
 
     func redo() {
         guard let next = redoStack.popLast() else { return }
+        stopGyro()
         undoStack.append(project)
         project = next
         settled = next
@@ -2914,10 +2921,13 @@ final class EditorModel: ObservableObject {
         if liveSnapshot == nil { liveSnapshot = project }
     }
 
+    /// Something is being held or typed: it is one undo step, written when it ends.
+    var editOpen: Bool { !closed && (liveSnapshot != nil || lookSnapshot != nil || cutEditBefore != nil) }
+
     /// Typing in a caption or a text (or a slider being held) is written only when it ends. iOS can close the app in
     /// the background with the keyboard still up: every line corrected until then was lost (audit 1.5.2).
     private func saveOpenEdit() {
-        guard !closed, liveSnapshot != nil || lookSnapshot != nil || cutEditBefore != nil else { return }
+        guard editOpen else { return }
         var now = project
         now.settleGaps(from: settled)
         now.settleLooks()
@@ -2965,19 +2975,30 @@ final class EditorModel: ObservableObject {
         let c = project.clips[i]
         let id = c.id
         let held = holdsSubject
+        let wish = c.stabilization?.gyro ?? steadyWants[id]
+        stopGyro(id)
         analysis = AnalysisState(title: "Analyzing shake", progress: 0)
         analysisTask = Task {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
+                    // (the gyro of a camera that writes it down is read after the picture, that is the last bit)
+                    let gyro = await GyroCamera.of(c) != nil, part = gyro ? 0.95 : 1
                     let motion = try await Task.detached(priority: .userInitiated) {
                         try await Analyzer.cameraMotion(.file(c.mediaFile), from: c.inPoint, to: c.outPoint, progress: { f in
-                            Task { @MainActor in self.analysis?.progress = f }
+                            Task { @MainActor in self.analysis?.progress = f * part }
                         }, isCancelled: { flag.isSet })
                     }.value
+                    var st = Stabilization(motion, like: c.stabilization)
+                    if gyro, !flag.isSet {
+                        analysis = AnalysisState(title: "Reading the gyro", progress: part)
+                        st = await SteadyBy.lined(c, st, wish: wish, stopped: { flag.isSet })
+                    }
+                    if flag.isSet { throw CancellationError() }
                     guard let j = project.clips.firstIndex(where: { $0.id == id }) else { return }
+                    steadyWants[id] = nil
                     mutateLook {
-                        $0.clips[j].stabilization = Stabilization(motion, like: c.stabilization)
+                        $0.clips[j].stabilization = st
                         if held { $0.clips[j].tracking?.mode = .off }
                     }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -2993,6 +3014,7 @@ final class EditorModel: ObservableObject {
     func removeStabilization() {
         if let k = selectedStackIndex { mutateLook { $0.stacks[k].stabilization = nil }; return }
         guard let i = selectedIndex else { return }
+        stopGyro(project.clips[i].id)
         mutateLook { $0.clips[i].stabilization = nil }
     }
 
