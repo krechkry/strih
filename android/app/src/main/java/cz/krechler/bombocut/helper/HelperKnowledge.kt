@@ -69,7 +69,18 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer)
+    }
+
+    /** Replace on a GIF and the color layer (iPhone 1.6) aren't on Android yet: Bombo doesn't offer them. Goes away with
+     *  the port (docs/android.md, barevná vrstva a Nahradit u GIFu). */
+    internal fun beforeColorLayer(all: List<HelperEntry>): List<HelperEntry> = all.mapNotNull { e ->
+        when (e.id) {
+            "tool.Replace" -> null
+            "tool.Background" -> e.copy(text = HelperEntry.Words("The color behind and around your clips.", "Barva za klipy a kolem nich."))
+            "tool.Color" -> e.copy(text = HelperEntry.Words("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."))
+            else -> e
+        }
     }
 
     /** Audio FX (iPhone 1.6) isn't on Android yet, its button here is still Autotune: Bombo knows that one and none of

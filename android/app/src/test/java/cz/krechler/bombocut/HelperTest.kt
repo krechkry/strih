@@ -123,6 +123,8 @@ class HelperTest {
         // Audio FX is the iPhone's for now: no effect Android doesn't have is ever offered, Autotune is found
         assertTrue(HelperKnowledge.entries.none { it.kind == "effect" || it.anchor == "tool.Audio FX" })
         assertEquals("tool.Autotune", HelperKnowledge.search("autotune").first().id)
+        // neither are Replace on a GIF and the color layer
+        assertTrue(HelperKnowledge.entries.none { it.id == "tool.Replace" || "color layer" in it.text.en })
         assertTrue("round button" in tools.first { it.id == "tool.Transition" }.where!!.en)
     }
 
