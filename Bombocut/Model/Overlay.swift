@@ -576,7 +576,8 @@ extension Overlay {
         }
         if t > 0.0005 {
             let local = m.duration - t
-            m.keyframes = m.keyframes.halves(at: local).first
+            // (its end as the uncut layer shows it there)
+            m.keyframes = m.keyframes.filter { $0.t < local - 0.001 } + keyframes.held(at: h + local).shifted(-h)
             m.duration = local
         }
         return m

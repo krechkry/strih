@@ -228,9 +228,11 @@ extension Array where Element == Keyframe {
     /// Cut in two at time `s`: each half keeps its keyframes, and every group that has some gets one at the cut in both,
     /// so nothing jumps.
     func halves(at s: Double) -> (first: [Keyframe], second: [Keyframe]) {
-        func cuts() -> [Keyframe] { KeyGroup.allCases.compactMap { g in value(g, at: s).map { Keyframe(t: s, $0) } } }
-        return (filter { $0.t < s - 0.001 } + cuts(), cuts() + filter { $0.t > s + 0.001 })
+        (filter { $0.t < s - 0.001 } + held(at: s), held(at: s) + filter { $0.t > s + 0.001 })
     }
+
+    /// New keyframes at time `s` holding what shows there, for every group that has some.
+    func held(at s: Double) -> [Keyframe] { KeyGroup.allCases.compactMap { g in value(g, at: s).map { Keyframe(t: s, $0) } } }
 
     /// Moved in time.
     func shifted(_ dt: Double) -> [Keyframe] { map { var k = $0; k.t += dt; return k } }

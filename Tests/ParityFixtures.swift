@@ -239,6 +239,17 @@ final class ParityFixtures: XCTestCase {
         let rich = String(data: try enc.encode(Self.richProject()), encoding: .utf8)!
         try add("rich", input: rich)
         for (name, json) in Self.legacyJSON { try add(name, input: json) }
+        // keyframes of their own for each function (iOS 1.6 11): Android plays the shared ones and hands both lists back
+        var groups = Self.richProject()
+        groups.name = "Keyframes by function"
+        let left = { var c = CropRect(); c.left = 0.2; return c }()
+        groups.clips[1].keyframes = [Keyframe(id: Self.u(120), t: 3.5, .move(ClipTransform(x: 0.1))), Keyframe(id: Self.u(121), t: 4, .crop(CropRect())),
+                                     Keyframe(id: Self.u(122), t: 4.5, .adjust(AdjustLook(opacity: 0.4)), ease: .quad, easeDir: .in),
+                                     Keyframe(id: Self.u(123), t: 6, .move(ClipTransform(x: 0.4, scale: 2))), Keyframe(id: Self.u(124), t: 7, .crop(left)),
+                                     Keyframe(id: Self.u(125), t: 8, .adjust(AdjustLook(opacity: 1)))]
+        groups.overlays[1].keyframes = [Keyframe(id: Self.u(126), t: 0, .move(ClipTransform())), Keyframe(id: Self.u(127), t: 1, .adjust(AdjustLook(opacity: 0.5)))]
+        groups.stacks[0].keyframes = [Keyframe(id: Self.u(128), t: 1, .crop(left))]
+        try add("group-keyframes", input: String(data: try enc.encode(groups), encoding: .utf8)!)
         // everything 1.5 to 1.5.2 brought: effects, areas, 3D, cut styles, crops, masks (shared/projects)
         struct Input: Codable { var name: String, json: String }
         let newer = folder.deletingLastPathComponent().appendingPathComponent("projects/v152.json")
