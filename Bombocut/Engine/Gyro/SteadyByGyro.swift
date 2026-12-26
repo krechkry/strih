@@ -187,6 +187,9 @@ extension Stabilization {
     var helped: Int { motion?.isGyro != true && gyroRecord?.mixed == true ? gyro?.lost?.count ?? 0 : 0 }
 
     fileprivate mutating func put(_ m: StabMotion) {
+        // (how sharp the frames are comes from the picture, whoever tells how they move)
+        var m = m
+        if m.sharp == nil { m.sharp = motion?.sharp }
         guard motion != m else { return }
         motion = m
         path = m.plainPath()
@@ -228,6 +231,7 @@ extension StabMotion {
         // (a hair more, so what is a whole byte stays the same one)
         var m = StabMotion(aspect: aspect, t: f.t, moves: f.moves, sure: f.sure.map { $0 + 1e-6 }, cuts: cuts, readout: readout, guess: guess)
         m.extra = extra
+        m.sharp = sharp
         return (m, g)
     }
     fileprivate static func pack(_ v: [StabVec]) -> String { v.flatMap { x in (0..<8).map { Float(x[$0]) } }.withUnsafeBufferPointer { Data(buffer: $0) }.base64EncodedString() }
@@ -242,5 +246,13 @@ extension StabMotion {
                 return v
             }
         }
+    }
+}
+
+extension Stabilization {
+    /// What the drawing evens the sharpness out by; nil: it doesn't.
+    var even: EvenSource? {
+        guard evenSharp == true, isNew, let m = byPicture ?? motion, m.hasSharpness else { return nil }
+        return EvenSource(motion: m, ends: path.count > 1 ? [path[0].t, path[path.count - 1].t] : [])
     }
 }

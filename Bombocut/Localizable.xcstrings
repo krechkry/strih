@@ -612,6 +612,26 @@
         }
       }
     },
+    "Even out sharpness" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrovnat ostrost"
+          }
+        }
+      }
+    },
+    "There wasn't enough memory to even out the sharpness, so the video is without it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na vyrovnání ostrosti nezbyla paměť, video je bez něj."
+          }
+        }
+      }
+    },
     "Fix wobble" : {
       "localizations" : {
         "cs" : {

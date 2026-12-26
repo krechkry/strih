@@ -20,6 +20,8 @@ struct ClipRenderInfo {
     var steps: FrameSteps? = nil       // held frames (Stop Motion, Slow Shutter): the track holds them already
     var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
     var media = ""                     // the clip's file (what its transition's mask was found in)
+    var seeThrough = false             // footage with an alpha channel
+    var pixels = CGSize.zero           // of the file that is read
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -56,8 +58,19 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
     let layers: [ClipLayer]            // bottom first
     let cut: CutInfo?
     let overlayTracks: [UUID: OverlayTrack]
+    /// Seconds between the video's frames, and how big they are.
+    let frame: Double
+    let size: CGSize
+    /// Sharpness is evened out where it is on (`SteadyEvener`).
+    let even: Bool
+    /// Frames before this time are never seen: they are only read for evening out the ones after them.
+    var quietUntil = -Double.infinity
 
-    init(timeRange: CMTimeRange, layers: [ClipLayer], cut: CutInfo? = nil, overlayTracks: [UUID: OverlayTrack] = [:]) {
+    init(timeRange: CMTimeRange, layers: [ClipLayer], cut: CutInfo? = nil, overlayTracks: [UUID: OverlayTrack] = [:],
+         frame: Double = 1.0 / 30, size: CGSize = .zero, even: Bool = true) {
+        self.frame = frame
+        self.size = size
+        self.even = even
         self.timeRange = timeRange
         self.layers = layers
         self.cut = cut
@@ -229,6 +242,19 @@ enum CompositionBuilder {
         return "\(CMFormatDescriptionGetMediaSubType(f)) \(alpha) \(CameraVideo(f).bits) \(curve)"
     }
 
+    /// How big the frames of a file are, as they lie in it.
+    private static func pixels(_ formats: [CMFormatDescription]) -> CGSize {
+        guard let d = formats.first.map(CMVideoFormatDescriptionGetDimensions) else { return .zero }
+        return CGSize(width: Int(d.width), height: Int(d.height))
+    }
+
+    /// Footage that may have see-through parts.
+    private static func seeThrough(_ formats: [CMFormatDescription]) -> Bool {
+        guard let f = formats.first else { return false }
+        return [kCMVideoCodecType_AppleProRes4444, kCMVideoCodecType_AppleProRes4444XQ, kCMVideoCodecType_HEVCWithAlpha].contains(CMFormatDescriptionGetMediaSubType(f))
+            || CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_ContainsAlphaChannel) as? Bool ?? false
+    }
+
     /// Sound that can follow other sound on one track: the same codec, sample rate and channels, turned up the same
     /// (the boost past 0 dB is per track).
     private static func kind(_ formats: [CMFormatDescription], boost: Double) -> String {
@@ -369,7 +395,7 @@ enum CompositionBuilder {
 
     static func build(project: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
                       endCard: Bool = false, light: Bool = false, bare: Bool = false,
-                      hdr: Bool = false, sharing: Bool = true) async throws -> BuiltComposition {
+                      hdr: Bool = false, sharing: Bool = true, even: Bool = true) async throws -> BuiltComposition {
         let comp = AVMutableComposition()
         let lanes = [Lane(comp), Lane(comp)]
         var stackVolume: [UUID: Double] = [:]
@@ -517,7 +543,7 @@ enum CompositionBuilder {
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
                                       bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
-                                      media: clip.mediaFile)
+                                      media: clip.mediaFile, seeThrough: Self.seeThrough(formats), pixels: Self.pixels(formats))
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
@@ -748,7 +774,7 @@ enum CompositionBuilder {
                 }
                 if any {
                     overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
-                                                       from: time(o.start), pixelAspect: par)
+                                                       from: time(o.start), pixelAspect: par, seeThrough: Self.seeThrough(formats), pixels: Self.pixels(formats))
                 } else {
                     layerTracks.giveBack(track)
                 }
@@ -772,7 +798,7 @@ enum CompositionBuilder {
             if steps != nil {
                 if holdFrames(min(len, r.duration.seconds / speed)) {
                     overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
-                                                       from: time(o.start), pixelAspect: par)
+                                                       from: time(o.start), pixelAspect: par, seeThrough: Self.seeThrough(formats), pixels: Self.pixels(formats))
                 } else {
                     layerTracks.giveBack(track)
                     continue
@@ -780,7 +806,7 @@ enum CompositionBuilder {
             } else if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
                 overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
-                                                   from: time(o.start), pixelAspect: par)
+                                                   from: time(o.start), pixelAspect: par, seeThrough: Self.seeThrough(formats), pixels: Self.pixels(formats))
             } else {
                 layerTracks.giveBack(track)
                 continue
@@ -914,14 +940,14 @@ enum CompositionBuilder {
                                                                      length: (min(a.end, p.end) - p.start).seconds,
                                                                      stillTrackID: still?.id, stillAt: still?.at ?? 0,
                                                                      frame: frameTime.seconds),
-                                                        overlayTracks: overlayTracks))
+                                                        overlayTracks: overlayTracks, frame: frameTime.seconds, size: renderSize, even: even))
                     t = r.end
                 }
             }
             let soloEnd = i == placed.count - 1 ? total : min(placed[i + 1].start, p.end)
             if soloEnd > t {
                 instructions.append(ClipInstruction(timeRange: CMTimeRange(start: t, end: soloEnd), layers: [p.layer],
-                                                    overlayTracks: overlayTracks))
+                                                    overlayTracks: overlayTracks, frame: frameTime.seconds, size: renderSize, even: even))
                 t = soloEnd
             }
         }

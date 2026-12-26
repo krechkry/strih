@@ -261,6 +261,14 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Málo paměti:** v `onTrimMemory` historii zavřených projektů pustit.
 - Rychlá kontrola: stejné případy jako `Tests/ClosedHistoryTests.swift`.
 
+## Převzít z iOS 1.6: Vyrovnat ostrost (iOS 1.6 01, 2026-12-26)
+Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té doby Android projekt otevře a hraje bez vyrovnání.
+- [ ] **Uložená data nechat být:** `Stabilization.evenSharp` a `StabMotion.sharp` při uložení neztratit.
+- [ ] **Plán** (`Bombocut/Model/SteadyEven.swift`) přepsat řádek po řádku, jsou to obyčejná čísla.
+- [ ] **Obrazy** (`Bombocut/Engine/SteadyEvener.swift`): deset malých výpočtů v textu pro Metal, na Androidu GLES 3.1 nebo Vulkan. Mění se jen záběr před stabilizací.
+- [ ] **Export části** musí přečíst i snímky před ní (`EvenPlan.lead`), jinak vyjde jinak než celé video.
+- Rychlá kontrola: stejné případy jako `Tests/EvenSharpTests.swift`.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

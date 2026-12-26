@@ -46,8 +46,9 @@ struct Stabilization: Codable, Hashable {
     var movingZoom: Bool?       // the zoom changes through the clip instead of one for all of it
     var fixWobble: Bool?        // straightens the wobble of the line by line readout
     var gyro: SteadyGyro?       // by the camera's gyro or by the picture, only where the camera wrote one (Sony)
+    var evenSharp: Bool?        // the frames the shake blurred get closer to the sharp ones (`EvenPlan`), nil: off
 
-    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom, motion, way, power, movingZoom, fixWobble, gyro }
+    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom, motion, way, power, movingZoom, fixWobble, gyro, evenSharp }
 
     init(strength: Double, path: [PathSample], mode: StabMode = .smooth, maxZoom: Double = 0.15) {
         self.strength = strength
@@ -68,6 +69,7 @@ struct Stabilization: Codable, Hashable {
         movingZoom = try? c.decodeIfPresent(Bool.self, forKey: .movingZoom)
         fixWobble = try? c.decodeIfPresent(Bool.self, forKey: .fixWobble)
         gyro = try? c.decodeIfPresent(SteadyGyro.self, forKey: .gyro)
+        evenSharp = try? c.decodeIfPresent(Bool.self, forKey: .evenSharp)
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 
@@ -213,8 +215,11 @@ extension StabCurve {
 
     /// The time of the analysis at time s: the same, unless the record was moved or stretched since (a Stack trimmed at
     /// its start, or its speed changed).
-    private func measured(_ s: Double, _ c: SteadyCurve) -> Double {
-        guard t.count == 2, let a = c.t.first, let b = c.t.last, t[1] - t[0] > 1e-6 else { return s }
+    private func measured(_ s: Double, _ c: SteadyCurve) -> Double { Self.measured(s, ends: t, of: c.t) }
+
+    /// `ends`: where the first and the last frame of the analysis are now, `frames`: where they were measured.
+    static func measured(_ s: Double, ends t: [Double], of frames: [Double]) -> Double {
+        guard t.count == 2, let a = frames.first, let b = frames.last, t[1] - t[0] > 1e-6 else { return s }
         if abs(a - t[0]) < 1e-6 && abs(b - t[1]) < 1e-6 { return s }
         return a + (s - t[0]) * (b - a) / (t[1] - t[0])
     }

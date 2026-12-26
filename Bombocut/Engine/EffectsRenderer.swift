@@ -116,6 +116,7 @@ final class StackStore: @unchecked Sendable {
         /// The log its picture is in: its clips' one, when none of them has a filter that already converts it.
         var log: LogCurve? = nil
         var stab: StabCurve? = nil     // on Stack time, canvas aspect
+        var even: EvenSource? = nil    // its picture's sharpness is evened out
         var track: TrackCurve? = nil
     }
 
@@ -130,7 +131,7 @@ final class StackStore: @unchecked Sendable {
         for s in p.stacks where s.hasLayer {
             guard let t = p.stackTime(s) else { continue }
             let l = Layer(id: s.id, start: t.start, duration: max(t.end - t.start, 0.01), stack: s, log: p.log(of: s),
-                          stab: s.stabilization?.curve(aspect: p.canvas.aspect), track: s.tracking?.curve())
+                          stab: s.stabilization?.curve(aspect: p.canvas.aspect), even: s.stabilization?.even, track: s.tracking?.curve())
             for id in s.clipIDs { d[id] = l }
         }
         lock.lock()

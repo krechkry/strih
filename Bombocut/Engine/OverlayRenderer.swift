@@ -11,7 +11,7 @@ final class OverlayStore: @unchecked Sendable {
     private var canvasAspect = 9.0 / 16
     private var outline: UUID?
     /// Stabilization and subject tracking curves of video overlays copied from clips (worked out once per change).
-    private var motion: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
+    private var motion: [UUID: (stab: StabCurve?, track: TrackCurve?, even: EvenSource?)] = [:]
 
     /// The overlay whose cut-out gets a lime outline in the preview (its Mask panel is open). Never in exports.
     var outlineOverlay: UUID? {
@@ -134,7 +134,7 @@ final class OverlayStore: @unchecked Sendable {
         lock.lock()
         let old = list, oldMotion = motion
         lock.unlock()
-        var m: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
+        var m: [UUID: (stab: StabCurve?, track: TrackCurve?, even: EvenSource?)] = [:]
         // A clip's subject tracking and stabilization copied into the layers are baked into the layer's own picture
         // (see `reframe`): they reframe what is inside the layer, never where the layer is on the canvas, so they
         // don't fight its pin or placement. Crop and mask then go on that reframed picture.
@@ -143,7 +143,7 @@ final class OverlayStore: @unchecked Sendable {
                let kept = oldMotion[o.id] {
                 m[o.id] = kept
             } else {
-                m[o.id] = (o.stabilization?.curve(aspect: o.aspect ?? 16.0 / 9), o.tracking?.curve())
+                m[o.id] = (o.stabilization?.curve(aspect: o.aspect ?? 16.0 / 9), o.tracking?.curve(), o.stabilization?.even)
             }
         }
         lock.lock()
@@ -153,7 +153,7 @@ final class OverlayStore: @unchecked Sendable {
         lock.unlock()
     }
 
-    func motion(_ id: UUID) -> (stab: StabCurve?, track: TrackCurve?)? {
+    func motion(_ id: UUID) -> (stab: StabCurve?, track: TrackCurve?, even: EvenSource?)? {
         lock.lock(); defer { lock.unlock() }
         return motion[id]
     }
@@ -218,13 +218,19 @@ struct OverlayTrack {
     var end = Double.infinity
     /// The file's own pixel shape (anamorphic footage that says so itself), before turning upright.
     var pixelAspect: CGFloat = 1
+    /// Footage with an alpha channel.
+    var seeThrough = false
+    /// How big its frames are in the file that is read.
+    var pixels = CGSize.zero
 
     /// `shown`: the composition track with the layer's picture already in it. Its time is where that picture really is,
     /// not the layer's own length: a layer may last past the last clip, or its file may end sooner. The end card
     /// asked for the frames of such a layer, which are never there.
     /// `from`: where this layer was put in (layers that never meet share a track; it is the last one on it so far).
     init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, from: CMTime = .zero,
-         pixelAspect: CGFloat = 1) {
+         pixelAspect: CGFloat = 1, seeThrough: Bool = false, pixels: CGSize = .zero) {
+        self.seeThrough = seeThrough
+        self.pixels = pixels
         self.trackID = trackID
         self.prefTransform = prefTransform
         self.pixelAspect = pixelAspect

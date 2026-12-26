@@ -759,7 +759,8 @@ struct ExportSheet: View {
     }
 
     /// `light`: motion blur and smooth slow motion by simple blending (after an export ran short of memory).
-    private func start(light: Bool = false) {
+    /// `even`: with the sharpness evened out where it is on.
+    private func start(light: Bool = false, even: Bool = true) {
         // Bombo's practice project: nothing is rendered or saved to Photos, the practice just ends here
         if HelperAnchors.shared.practice { dismiss(); return }
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
@@ -767,6 +768,7 @@ struct ExportSheet: View {
         let keepRobo = MusicFeature.robo && withRobo
         let range = usedPart
         let exp = Exporter()
+        exp.even = even
         exporter = exp
         let w = WorkSteps(title: "Exporting", steps: ["Getting clips and sound ready", "Building the timeline",
                                                       "Rendering the video", "Saving to Photos"])
@@ -793,7 +795,8 @@ struct ExportSheet: View {
                 let raw = await SpeechCleanup.shared.leftOut(in: project)
                     ? loc("Some of the sound couldn't be cleaned up, enhanced or given its effects: it's in the video as it was recorded.") : nil
                 let without = DamagedMedia.leftOut(in: project)
-                let note = [raw, without].compactMap { $0 }.joined(separator: "\n\n")
+                let uneven = exp.evenLeftOut ? loc("There wasn't enough memory to even out the sharpness, so the video is without it.") : nil
+                let note = [raw, without, uneven].compactMap { $0 }.joined(separator: "\n\n")
                 do {
                     try await Exporter.saveToPhotos(url)
                     w.done(3)
@@ -812,6 +815,8 @@ struct ExportSheet: View {
                 if let said = Self.stoppedItself(error) {
                     // (cancelled at that very moment: the screen already went back)
                     if Task.isCancelled { return }
+                    // evening out the sharpness takes memory: once more without it before giving up
+                    if error is Exporter.LowMemory, even, EvenFrames.used(in: project) { start(light: light, even: false); return }
                     UINotificationFeedbackGenerator().notificationOccurred(error is Exporter.Stuck ? .error : .warning)
                     phase = said
                     return

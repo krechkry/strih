@@ -107,6 +107,7 @@ final class HeavyFX: @unchecked Sendable {
     func memoryWarning() {
         lock.lock(); defer { lock.unlock() }
         tightUntil = CFAbsoluteTimeGetCurrent() + Self.memoryHold
+        SteadyEvener.preview.letGo()
         masks.removeAll()
     }
 

@@ -302,6 +302,8 @@ struct LookState: Hashable {
     var look: Look
     var keyframes: [Keyframe]
     var stab: StabCurve? = nil
+    /// The sharpness of its frames is evened out (nil: off).
+    var even: EvenSource? = nil
     var track: TrackCurve? = nil
     var mask: SubjectMask? = nil
     var motionBlur = 0.0
@@ -318,6 +320,9 @@ struct LookState: Hashable {
     var desqueeze: CGFloat = 1
     /// The clip's video effects (Effects panel), in order.
     var fxs: [ClipFX] = []
+
+    /// The most the clip is ever made bigger by its own scale and keyframes.
+    var biggestScale: Double { keyframes.reduce(look.transform.scale) { max($0, $1.look.transform.scale) } }
 
     func look(atSource s: Double) -> Look {
         guard let first = keyframes.first else { return look }

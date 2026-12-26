@@ -97,32 +97,78 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         var between = false
     }
 
+    /// Evens out the sharpness: the preview's one, or one of this export's own.
+    private lazy var ownEvener = SteadyEvener()
+    private func evener(_ preview: Bool) -> SteadyEvener { preview ? .preview : ownEvener }
+
+    /// What is evened out in the frame being drawn (its plans), by clip, layer or Stack.
+    typealias Evened = [UUID: EvenPlan]
+
     func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
         guard let instr = request.videoCompositionInstruction as? ClipInstruction, let first = instr.layers.first else {
             request.finish(with: CompositionBuilder.err("Missing frame."))
             return
         }
         let t = request.compositionTime.seconds
+        // (a hot phone, Low Power Mode: the preview shows the frames as they were shot)
+        let (even, over) = first.info.preview && PowerSaver.on ? ([:], 0) : instr.evened(at: t)
+        if over > 0, !first.info.preview { SteadyEvener.missed += over }
+        evener(first.info.preview).only(Set(even.keys))
+        if t < instr.quietUntil - instr.frame / 2, !instr.layers.contains(where: { StackStore.shared.layer($0.info.clipID).map { even[$0.id] != nil } ?? false }) {
+            quiet(request, instr, t, even)
+            return
+        }
         RenderProbe.shared.mark(t, instr.layers.count > 1 ? "transition" : "clip")
-        prepare(first, request, t) { a in
+        prepare(first, request, t, even) { a in
             if instr.layers.count > 1 {
-                self.prepare(instr.layers[1], request, t) { b in
+                self.prepare(instr.layers[1], request, t, even) { b in
                     let both = [a, b].compactMap { $0 }
                     guard !both.isEmpty else { request.finish(with: CompositionBuilder.err("Missing frame.")); return }
                     // a transition: the second clip comes in over the first (only one there: draw that one)
-                    self.finish(request, instr, both, t, cut: both.count == 2 ? instr.cut : nil)
+                    self.finish(request, instr, both, t, even, cut: both.count == 2 ? instr.cut : nil)
                 }
             } else if let a {
-                self.finish(request, instr, [a], t, cut: nil)
+                self.finish(request, instr, [a], t, even, cut: nil)
             } else {
                 request.finish(with: CompositionBuilder.err("Missing frame."))
             }
         }
     }
 
+    /// A frame nobody sees, read only so the ones after it can be evened out.
+    private func quiet(_ request: AVAsynchronousVideoCompositionRequest, _ instr: ClipInstruction, _ t: Double, _ even: Evened) {
+        autoreleasepool {
+            for l in instr.layers where even[l.info.clipID] != nil { prepare(l, request, t, even) { _ in } }
+            for (id, plan) in even {
+                if let o = instr.overlayTracks[id], let pb = sourceFrame(request, o.trackID) { _ = evenedLayer(pb, o, id, plan, t, request.renderContext.size, preview: instr.layers[0].info.preview) }
+            }
+            guard let out = request.renderContext.newPixelBuffer() else {
+                request.finish(with: CompositionBuilder.err("Missing frame."))
+                return
+            }
+            request.finish(withComposedVideoFrame: out)
+        }
+    }
+
+    /// A video layer's frame with its sharpness evened out (nil: as it was shot).
+    private func evenedLayer(_ pb: CVPixelBuffer, _ o: OverlayTrack, _ id: UUID, _ plan: EvenPlan, _ t: Double, _ size: CGSize, preview: Bool) -> CIImage? {
+        guard let step = plan.step(at: t) else { return nil }
+        let log = OverlayStore.shared.current.overlays.first { $0.id == id }?.log != nil
+        return evener(preview).even(.init(image: CIImage(video: pb), buffer: pb, turn: Self.orientation(for: o.prefTransform), space: Self.space(of: pb),
+                                          range: Self.range(of: pb), contrast: Self.contrast(log: log)), id, plan, step: step, long: preview ? max(size.width, size.height) : 0)
+    }
+
+    /// How a frame's numbers are kept while it is evened out: those of LOG and HDR go below 0 and above 1.
+    private static func range(of pb: CVPixelBuffer) -> SteadyEvener.Range {
+        CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_64RGBAHalf ? .wide : .plain
+    }
+
+    /// The same difference of light is about half the difference of numbers in LOG.
+    private static func contrast(log: Bool) -> Float { log ? 0.5 : hdr ? 0.75 : 1 }
+
     /// Gets a clip's source frame for time t, through the frame engine when it needs smooth slow motion or
     /// motion blur. nil when the frame is missing.
-    private func prepare(_ layer: ClipLayer, _ request: AVAsynchronousVideoCompositionRequest, _ t: Double,
+    private func prepare(_ layer: ClipLayer, _ request: AVAsynchronousVideoCompositionRequest, _ t: Double, _ even: Evened,
                          _ done: @escaping (Prepared?) -> Void) {
         guard let src = sourceFrame(request, layer.trackID) else { done(nil); return }
         let info = layer.info
@@ -138,13 +184,28 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // editor playback works at most at the output size (1080p): a 4K source is scaled down first, so its
         // color, effects and masks are worked out on a quarter of the pixels (export keeps the full source)
         let render = request.renderContext.size
-        let most = max(render.width, render.height) * CGFloat(max(1, look.transform.scale))
-        func ready(_ img: CIImage, between: Bool = false) {
+        // evened out: one size all the time, a zoom that moves would start it anew with every frame
+        let plan = even[info.clipID], step = plan?.step(at: t)
+        let zoom = step == nil ? look.transform.scale : state.biggestScale
+        let most = max(render.width, render.height) * CGFloat(max(1, zoom))
+        /// `plain`: `img` is just this frame.
+        func ready(_ img: CIImage, between: Bool = false, plain: CVPixelBuffer? = nil) {
             // (frames from the frame engine are already about the output size)
             let long = max(img.extent.width, img.extent.height)
             let cap = info.preview && long.isFinite && long > 0 ? min(1, most / long) : 1
-            let small = cap < 0.95 ? img.transformed(by: CGAffineTransform(scaleX: cap, y: cap)) : img
+            var small = cap < 0.95 ? img.transformed(by: CGAffineTransform(scaleX: cap, y: cap)) : img
+            if let plan, let step, let evened = self.evener(info.preview).even(.init(
+                image: small, buffer: cap < 0.95 ? nil : plain, turn: Self.orientation(for: info.transform), space: Self.space(of: src),
+                range: Self.range(of: src), contrast: Self.contrast(log: state.log != nil)), info.clipID, plan, step: step) { small = evened }
             done(Prepared(layer: layer, source: small, look: look, state: state, srcT: srcT, heldT: heldT, between: between))
+        }
+        /// Evening out needs the frames one after another: while something is evened out, the frame engine is waited for.
+        func inTurn(_ work: (@escaping (CIImage) -> Void) -> Void, _ then: @escaping (CIImage) -> Void) {
+            guard !even.isEmpty else { work(then); return }
+            let came = DispatchSemaphore(value: 0), box = Box()
+            work { box.image = $0; came.signal() }
+            came.wait()
+            if let img = box.image { then(img) }
         }
         // the frame engine works at (about) the output size, not the source's 4K: much faster, same look
         let work = SmoothFrames.workSize(source: CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src)),
@@ -170,8 +231,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     return
                 }
                 RenderProbe.shared.mark("smooth slow motion")
-                SmoothFrames.shared.interpolate(cur: src, next: next, phase: phase, time: srcTime, work: work,
-                                                preview: info.preview) { img in
+                inTurn({ SmoothFrames.shared.interpolate(cur: src, next: next, phase: phase, time: srcTime, work: work,
+                                                         preview: info.preview, completion: $0) }) { img in
                     var image = img
                     if state.motionBlur > 0.001 {
                         image = SmoothFrames.average(src, nil, next, state.motionBlur * 0.5)
@@ -189,12 +250,14 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 return
             }
             RenderProbe.shared.mark("motion blur")
-            SmoothFrames.shared.motionBlur(cur: src, prev: blurPrev, next: blurNext, strength: motionBlur,
-                                           time: srcTime, work: work, preview: info.preview) { img in ready(img) }
+            inTurn({ SmoothFrames.shared.motionBlur(cur: src, prev: blurPrev, next: blurNext, strength: motionBlur,
+                                                    time: srcTime, work: work, preview: info.preview, completion: $0) }) { img in ready(img) }
             return
         }
-        ready(CIImage(video: src))
+        ready(CIImage(video: src), plain: src)
     }
+
+    private final class Box: @unchecked Sendable { var image: CIImage? }
 
     private static func lightBlur(_ img: CIImage, _ cur: CVPixelBuffer, _ prev: CVPixelBuffer?, _ next: CVPixelBuffer?,
                                   _ amount: Double) -> CIImage {
@@ -203,14 +266,14 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     }
 
     private func finish(_ request: AVAsynchronousVideoCompositionRequest, _ instr: ClipInstruction, _ clips: [Prepared],
-                        _ t: Double, cut: CutInfo?) {
+                        _ t: Double, _ even: Evened, cut: CutInfo?) {
         autoreleasepool {
             let size = request.renderContext.size
             let frame = CGRect(origin: .zero, size: size)
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
                 guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
-                let img = CIImage(video: pb)
+                let img = even[id].flatMap { self.evenedLayer(pb, ot, id, $0, t, size, preview: instr.layers[0].info.preview) } ?? CIImage(video: pb)
                 return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,
                         ot.prefTransform)
             }
@@ -225,10 +288,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     StackStore.shared.layer(clips[1].layer.info.clipID)?.id == a.id ? a : nil }
                 : nil
             var image = clipImage(clips[0], t: t, size: size, hasOverlays: hasOverlays, video: videoFrame, masked: &masked,
-                                  withStack: shared == nil && !bare)
+                                  withStack: shared == nil && !bare, even: even)
             if clips.count > 1, let cut {
                 let top = clipImage(clips[1], t: t, size: size, hasOverlays: hasOverlays, video: videoFrame, masked: &masked,
-                                    withStack: shared == nil && !bare)
+                                    withStack: shared == nil && !bare, even: even)
                 // the look as the Transition panel's sliders have it right now (preview only)
                 let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
                                   start: cut.start, length: cut.length, stillTrackID: cut.stillTrackID,
@@ -242,7 +305,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                         var out = morphed
                         if let shared {
                             out = self.stackLayer(out, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,
-                                                  video: videoFrame, masked: &m)
+                                                  video: videoFrame, masked: &m, even: even)
                         }
                         self.complete(request, out, t: t, masked: m, hasOverlays: hasOverlays, preview: preview, bare: bare,
                                       video: videoFrame)
@@ -287,7 +350,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 }
                 if let shared {
                     image = stackLayer(image, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,
-                                       video: videoFrame, masked: &masked)
+                                       video: videoFrame, masked: &masked, even: even)
                 }
             }
             complete(request, image, t: t, masked: masked, hasOverlays: hasOverlays, preview: preview, bare: bare,
@@ -457,7 +520,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// subject mask with the overlays behind the subject, and the frame effects.
     private func clipImage(_ p: Prepared, t: Double, size: CGSize, hasOverlays: Bool,
                            video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool,
-                           withStack: Bool = true) -> CIImage {
+                           withStack: Bool = true, even: Evened = [:]) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let info = p.layer.info, state = p.state, srcT = p.srcT
         // disabled: its place on the timeline shows the background, nothing of the clip
@@ -630,7 +693,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {
             image = stackLayer(image, st, t: t, size: size, preview: info.preview, hasOverlays: hasOverlays, video: video,
-                               masked: &masked)
+                               masked: &masked, even: even)
         }
         return image
     }
@@ -643,7 +706,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// under it (no background, no subject mask), the looks only where the layers are.
     func stackLayer(_ img: CIImage, _ l: StackStore.Layer, t: Double, size: CGSize, preview: Bool, hasOverlays: Bool,
                     video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool,
-                    transparent: Bool = false) -> CIImage {
+                    transparent: Bool = false, even: Evened = [:]) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let s = l.stack
         // the Stack's own texts, pictures and videos: on its clips' picture, so its layer goes over them too
@@ -653,6 +716,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             img = OverlayRenderer.shared.draw(on: img, at: t, size: size, behindOnly: masked ? false : nil, preview: preview,
                                               under: l.id, hdr: Self.hdr, video: video)
         }
+        // its picture is put together now: its sharpness evened out before anything is done to it
+        if let plan = even[l.id], let step = plan.step(at: t),
+           let evened = evener(preview).even(.init(image: img.cropped(to: frame), space: outSpace, range: Self.hdr ? .wide : .plain,
+                                                   contrast: Self.contrast(log: l.log != nil)), l.id, plan, step: step) { img = evened }
         let bypass = preview && LookStore.shared.bypassEffects
         let local = t - l.start
         let length = max(l.duration, 0.01)

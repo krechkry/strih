@@ -41,6 +41,16 @@ final class Exporter: @unchecked Sendable {
     /// Below this much free memory an export stops itself (iOS ends an app that keeps going).
     private static let memoryFloor = 180 * 1024 * 1024
 
+    /// Even out the sharpness where it is on (off: a second try after there wasn't enough memory).
+    var even = true
+    /// The finished video went out without it, all of it or in places.
+    private(set) var evenLeftOut = false
+    /// How much memory is free now (tests stand in for a small phone here). 0: it can't be told.
+    var memory: @Sendable () -> Int = { os_proc_available_memory() }
+
+    /// The frames of two clips at a time, and what drawing them takes, above what an export stops itself at.
+    static func roomToEven(_ free: Int) -> Bool { free <= 0 || free > memoryFloor + 2 * SteadyEvener.need }
+
     private var stoppedForMemory: Bool { lock.lock(); defer { lock.unlock() }; return _lowMemory }
     private var stoppedForSpace: Bool { lock.lock(); defer { lock.unlock() }; return _lowSpace }
     private var isFinishing: Bool { lock.lock(); defer { lock.unlock() }; return _finishing }
@@ -289,7 +299,7 @@ final class Exporter: @unchecked Sendable {
     func export(project: Project, settings: ExportSettings, endCard: Bool = false, light: Bool = false, hdr: Bool = false,
                 keepRobo: Bool = false, range: ExportRange? = nil, work: WorkSteps? = nil,
                 progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        let light = light || hdr
+        let lighter = light, light = light || hdr
         // robo songs are for cutting to: the export goes out without them (the real song is added on the platform),
         // unless the robo song is wanted on purpose (as a joke)
         var project = project
@@ -315,9 +325,13 @@ final class Exporter: @unchecked Sendable {
         if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
         await work?.done(0)
         await work?.working(1, String(format: loc("%lld clips, effects, captions and sound"), project.footage.count))
+        // evening out the sharpness needs memory for the frames before: without enough of it the video goes out without it
+        // (and says so) instead of the app being closed
+        let evens = EvenFrames.used(in: project), even = evens && self.even && !lighter && Self.roomToEven(memory())
+        SteadyEvener.missed = 0
         let built = try await CompositionBuilder.build(project: project,
                                                        renderSize: CGSize(width: w, height: h),
-                                                       fps: settings.fps, endCard: endCard, light: light, hdr: hdr)
+                                                       fps: settings.fps, endCard: endCard, light: light, hdr: hdr, even: even)
         await work?.done(1)
         // part of the timeline: the stretches read and where they go in the file (nil: all of it, as before)
         let plan = ExportPlan.make(range: range, total: built.duration, cardStart: built.cardStart,
@@ -329,7 +343,13 @@ final class Exporter: @unchecked Sendable {
         defer { if !begun { Self.written(out) } }   // (later it's in use until it is whole or let go)
         Self.removeOldExports()
 
-        // Reader
+        // Reader. A part: what is evened out in its first frame goes by the frames before it. They are read too and never seen.
+        var first = plan?.segments[0].source, videoComposition = built.videoComposition
+        if even, let part = first, let lead = EvenFrames.lead(videoComposition, part.start.seconds) {
+            let fd = videoComposition.frameDuration
+            videoComposition = EvenFrames.quiet(videoComposition, until: part.start.seconds)
+            first = CMTimeRange(start: CMTimeMultiply(fd, multiplier: Int32((lead / fd.seconds).rounded())), end: part.end)
+        }
         let vTracks = try await built.composition.loadTracks(withMediaType: .video)
         /// A reader for the frames of `range` (nil: all of it).
         func videoReader(_ range: CMTimeRange?) throws -> (AVAssetReader, AVAssetReaderVideoCompositionOutput) {
@@ -339,12 +359,12 @@ final class Exporter: @unchecked Sendable {
                 kCVPixelBufferPixelFormatTypeKey as String: hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
                                                                 : kCVPixelFormatType_32BGRA,
             ])
-            o.videoComposition = built.videoComposition
+            o.videoComposition = videoComposition
             o.alwaysCopiesSampleData = false
             r.add(o)
             return (r, o)
         }
-        let (reader, vOut) = try videoReader(plan?.segments[0].source)
+        let (reader, vOut) = try videoReader(first)
 
         var aOut: AVAssetReaderAudioMixOutput?
         var aReader: AVAssetReader?
@@ -504,7 +524,7 @@ final class Exporter: @unchecked Sendable {
         // a part: every sample moved to its place in the file (each pump keeps its own place in the plan)
         let vCursor = plan.map(PlanCursor.init), aCursor = plan.map(PlanCursor.init)
         var videoStage: ((CMSampleBuffer) -> CMSampleBuffer?)?
-        if let vCursor { videoStage = { ExportPlan.retimed($0, vCursor.segment) } }
+        if let vCursor { videoStage = { $0.presentationTimeStamp < vCursor.segment.source.start ? nil : ExportPlan.retimed($0, vCursor.segment) } }
         if let aCursor {
             let m = masterStage
             masterStage = { sb in
@@ -559,6 +579,7 @@ final class Exporter: @unchecked Sendable {
             throw e ?? CompositionBuilder.err("Writing failed.")
         }
         guard isWhole() else { await closed(); throw reason(need) }
+        evenLeftOut = evens && (!even || SteadyEvener.missed > 0)
         Self.written(out)
         progress(1)
         return out

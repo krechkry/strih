@@ -817,17 +817,25 @@ final class SteadyMeasure {
     private var cuts: [Int] = []
     private var whole: [StabVec?] = []
     private var left: [[SteadyTracker.Left]] = []
+    private var sharp: [Double] = []
     private let basis: StabBasis
+    private let w: Int, h: Int
     let aspect: Double
 
     init(w: Int, h: Int) {
         tracker = SteadyTracker(w: w, h: h)
+        (self.w, self.h) = (w, h)
         aspect = Double(w) / Double(h)
         basis = StabBasis(aspect: aspect)
     }
 
     func add(_ time: Double, cut: Bool = false, fill: (UnsafeMutablePointer<Float>) -> Void) {
-        let s = tracker.next(cut: cut && !t.isEmpty, fill: fill)
+        var crisp = 0.0
+        let s = tracker.next(cut: cut && !t.isEmpty) { p in
+            fill(p)
+            crisp = Self.sharpness(p, w, h)
+        }
+        sharp.append(crisp)
         if s.cut && !t.isEmpty { cuts.append(t.count) }
         t.append(time)
         moves.append(basis.strengths(ofMove: s.move))
@@ -838,9 +846,33 @@ final class SteadyMeasure {
 
     var keys: Int { tracker.keys }
 
+    /// How sharp a gray picture is: how much its points differ from their neighbours (rms), without its very edges.
+    static func sharpness(_ p: UnsafePointer<Float>, _ w: Int, _ h: Int) -> Double {
+        let x0 = max(1, w * 3 / 100), x1 = w - x0, y0 = max(1, h * 3 / 100), y1 = h - y0
+        guard x1 > x0, y1 > y0 else { return 0 }
+        var sum = 0.0
+        for y in y0..<y1 {
+            let q = p + y * w
+            var line: Float = 0
+            for x in x0..<x1 {
+                let side: Float = q[x - 1] + q[x + 1], over: Float = q[x - w] + q[x + w]
+                let l: Float = 4 * q[x] - side - over
+                line += l * l
+            }
+            sum += Double(line)
+        }
+        return (sum / Double((x1 - x0) * (y1 - y0))).squareRoot()
+    }
+
+    func finish(lines: Bool = true, flipped: Bool = false) -> StabMotion {
+        var m = moved(lines: lines, flipped: flipped)
+        m.sharp = StabMotion.pack(sharp: sharp)
+        return m
+    }
+
     /// `lines`: whether the frames come straight from a camera (a composed picture has no single readout). `flipped`: they
     /// were turned half around to be upright, so the last line is on top.
-    func finish(lines: Bool = true, flipped: Bool = false) -> StabMotion {
+    private func moved(lines: Bool, flipped: Bool) -> StabMotion {
         var m = moves
         let marks = [0] + cuts + [m.count]
         for (a, b) in zip(marks, marks.dropFirst()) where a < b {

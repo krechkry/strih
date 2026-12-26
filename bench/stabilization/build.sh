@@ -16,5 +16,5 @@ swiftc -O -swift-version 5 -o "$OUT/stabbench" main.swift Gyro.swift Synth.swift
   $ROOT/Bombocut/Engine/Gyro/{CameraFile,CameraPath,GyroAdvice,GyroMotion,SonyMotion,SonyTags}.swift \
   $ROOT/Bombocut/Model/KeepUnknown.swift $ROOT/Bombocut/Model/SteadyMath.swift $ROOT/Bombocut/Model/SteadyPath.swift \
   $ROOT/Bombocut/Model/SteadyCurve.swift $ROOT/Bombocut/Engine/SteadyTracker.swift $ROOT/Bombocut/Engine/SteadyReader.swift \
-  $ROOT/Bombocut/Engine/SteadyRenderer.swift $ROOT/Bombocut/Model/SteadyJob.swift $ROOT/Bombocut/Model/SteadyGyro.swift
+  $ROOT/Bombocut/Engine/SteadyRenderer.swift $ROOT/Bombocut/Model/SteadyJob.swift $ROOT/Bombocut/Model/SteadyGyro.swift $ROOT/Bombocut/Model/SteadyEven.swift
 echo "$OUT/stabbench"

@@ -178,7 +178,21 @@ struct StabilizeSheet: View {
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
         .disabled(byHand == nil)
         .opacity(byHand == nil ? 0.55 : 1)
+        even(st)
         buttons(again: "Analyze again", "arrow.clockwise", { model.analyzeStabilization(); dismiss() }, remove: { model.removeStabilization() })
+    }
+
+    private func even(_ st: Stabilization) -> some View {
+        HStack {
+            Image(systemName: "circle.lefthalf.striped.horizontal").font(.body.weight(.semibold)).frame(width: 24)
+            Text("Even out sharpness").font(.body.weight(.semibold))
+            Spacer()
+            Toggle("", isOn: Binding(get: { st.evenSharp ?? false }, set: { model.setEvenSharp($0) }))
+                .labelsHidden().tint(Theme.accent)
+                .accessibilityLabel(loc("Even out sharpness"))
+        }
+        .padding(.horizontal, 14).frame(height: 56)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
     }
 
     // MARK: On a subject
@@ -193,6 +207,8 @@ struct StabilizeSheet: View {
                     .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = $0.hold != nil ? 0 : 0.5 }; model.liveEditEnded() }
             }
         }
+        // (only when the camera's shake was measured too: that is what tells how the frames follow on)
+        if let st = model.editedStabilization, st.isNew { even(st) }
         buttons(again: "Pick again", "viewfinder", { model.startSubjectStabilization() }, remove: { model.removeSubjectStabilization() })
     }
 

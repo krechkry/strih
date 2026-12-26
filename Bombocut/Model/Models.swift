@@ -229,8 +229,8 @@ enum SpeedCurve {
 
 /// Maps timeline time inside a clip to source time, for constant speed or a curve.
 /// The composition is built from exactly these segments, so durations always match.
-struct Retime {
-    struct Seg {
+struct Retime: Hashable {
+    struct Seg: Hashable {
         var src0: Double
         var srcLen: Double
         var out0: Double
@@ -444,7 +444,7 @@ struct Clip: Identifiable, Codable, Hashable {
 
     var lookState: LookState {
         LookState(fill: fill, look: staticLook, keyframes: keyframes,
-                  stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
+                  stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), even: stabilization?.even, track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
                   filter: filter, log: log, key: key,
                   spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fxs: fxs)

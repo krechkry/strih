@@ -140,6 +140,26 @@ Krystof: "U většiny klipů je to hrozně moc a stabilizace je dostatečná i n
 - Gyro, Stack a vrstvy jedou podle stejné výchozí hodnoty (`SteadySettings.maxZoom`).
 - **Panel bez vět:** oranžové upozornění a vysvětlivky pod režimy jsou pryč, kolik se opravdu přibližuje, ukazuje malé číslo u posuvníku. Věta zůstala jen tam, kde něco nejde.
 
+### Vyrovnat ostrost (2026-12-26)
+Po stabilizaci bliká ostrost: ruka některé snímky rozmaže a jiné ne, v originálu to schová otřes. Přepínač Vyrovnat ostrost (výchozí vypnuto) to srovná. Skok ostrosti mezi sousedními snímky, měřeno v hotovém exportu z appky:
+
+| Záběr z iPhonu | Export | Bez | S vyrovnáním |
+|---|---|---|---|
+| silnice | 4K | 26.7 % | 11.1 % |
+| silnice | 1080p | 22.0 % | 8.2 % |
+| voda, dlouhé sklo | 4K | 73.3 % | 27.1 % |
+| voda, dlouhé sklo | 1080p | 66.1 % | 22.4 % |
+
+- **Jak:** `Model/SteadyEven.swift` (`EvenPlan`) rozhodne bez obrazů, který snímek si půjčuje od kterého, jak se mezi nimi obraz pohnul, kde se začíná znovu a o kolik se který zjemní. `Engine/SteadyEvener.swift` to udělá s obrazy na grafice, `Engine/EvenFrames.swift` to zapojí do střihu, exportu části a zastaveného náhledu.
+- **Kolik ostrosti má každý snímek,** se zapíše při analýze (`StabMotion.sharp`, dva bajty na snímek). Zapnuto je `Stabilization.evenSharp`. Starší verze obojí přejdou.
+- **Půjčení:** z minulého hotového snímku, srovnaného podle změřeného pohybu a po kouscích doladěného. Jen tam, kde sedí tón i hrubší kresba a kde ho má minulý snímek víc. Kde pohyb nešel změřit, nepůjčuje se nic (může tam být nepoznaný střih).
+- **Pevné začátky stojí málo:** silnice 9.0 % proti 8.8 % bez nich, voda 22.2 proti 22.1 %.
+- **Čas na Macu Studiu (simulátor, bez kódování videa):** snímek 4K exportu 8.0 bez a 11.5 ms s vyrovnáním, náhled 1080p 5.2 a 8.8 ms. Samotná grafika 1.5 ms ve 4K, paměť 47 MB ve 4K a 22 MB v 1080p, v náhledu k tomu pár posledních snímků po 8 MB. **Na iPhonu neměřeno.**
+- **Kde nepomůže:** prudký švenk (rozmazané jsou všechny snímky), nový kraj obrazu a první snímky po střihu. Voda bliká dál jasem (přepálené odlesky, 4.7 %).
+- Záběry s průhledností (ProRes 4444, HEVC s alfou) se nevyrovnávají. Záběry nad 4K se počítají ve velikosti 4K.
+- LOG a HDR mají stejný postup s přísnější tónovou maskou, vyzkoušené jen na umělých záběrech.
+- Testy: `EvenSharpTests`.
+
 ### Okraje (2026-12-25, po druhém buildu)
 Stabilizovaný klip je vždycky čistý obdélník, ať je zmenšený, posunutý, otočený nebo ve 3D: `SteadyRenderer.render` (kreslí větší rám a pak ořízne, za krajem záběru průhledno), `SteadyWarp.fillsPicture` (přesná kontrola každého snímku na konci `StabMotion.steady`) a u Na objekt `placement(...).held` (objekt se drží uvnitř vlastního rámu klipu). Hlídá to `Tests/SteadyEdgesTests.swift` přes celou appku: klip, všechny režimy, vrstva, Stack, Na objekt, 3D, náhled i export.
 

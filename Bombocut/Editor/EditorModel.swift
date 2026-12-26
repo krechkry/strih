@@ -126,6 +126,8 @@ final class EditorModel: ObservableObject {
                 let cutRedraw = CutStyleRenderer.live.setPlaying(isPlaying)
                 // heavy effects drew lighter while playing (`HeavyFX`): paused, the frame at full editor quality
                 let heavyRedraw = HeavyFX.shared.setPlaying(isPlaying)
+                SteadyEvener.preview.setPlaying(isPlaying)
+                evenFill?.cancel()
                 if cutRedraw || heavyRedraw { refreshFrame() }
                 if !isPlaying { applyDeferredRebuild() }
                 if !isPlaying { voiceoverPlaybackStopped() }
@@ -793,8 +795,22 @@ final class EditorModel: ObservableObject {
         if !seeking { chaseSeek() }
     }
 
+    private var evenFill: Task<Void, Never>?
+
+    /// The paused frame of a clip whose sharpness is evened out: while the playhead moves it is shown as it was shot,
+    /// once it rests, the frames before it are read beside and it is drawn like in the export.
+    private func evenPaused() {
+        evenFill?.cancel()
+        guard !isPlaying, !closed, EvenFrames.used(in: project) else { return }
+        evenFill = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, !isPlaying, !PowerSaver.on, analysis == nil, let item = player.currentItem, let vc = item.videoComposition else { return }
+            if await EvenFrames.fill(item.asset, vc, player.currentTime().seconds), !Task.isCancelled, item === player.currentItem { refreshFrame() }
+        }
+    }
+
     private func chaseSeek() {
-        guard let t = seekTarget, player.currentItem != nil else { seeking = false; return }
+        guard let t = seekTarget, player.currentItem != nil else { seeking = false; evenPaused(); return }
         seeking = true
         seekTarget = nil
         player.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
@@ -980,6 +996,7 @@ final class EditorModel: ObservableObject {
             return nil
         })
         findLogs()
+        if EvenFrames.used(in: project) { SteadyEvener.warm() }
         // speech settings without their cleaned sound yet: make it, then build again with it
         let speechWork = SpeechCleanup.shared.missing(in: project)
         if !speechWork.isEmpty {
@@ -3037,6 +3054,62 @@ final class EditorModel: ObservableObject {
                 } catch {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
                 }
+            } onCancel: { flag.set() }
+            analysis = nil
+            analysisTask = nil
+        }
+    }
+
+    /// Evening out the sharpness on or off. A clip measured before that existed is measured once more first.
+    func setEvenSharp(_ on: Bool) {
+        guard let st = editedStabilization, analysis == nil else { return }
+        liveEditBegan()
+        editStabilization { $0.evenSharp = on ? true : nil }
+        liveEditEnded()
+        guard on else { return }
+        SteadyEvener.warm()
+        if st.motion?.hasSharpness != true { measureSharpness() }
+    }
+
+    /// How sharp each frame is, for a clip or a Stack measured before that was written down. Nothing else changes, so it is
+    /// no undo step.
+    private func measureSharpness() {
+        guard let old = editedStabilization?.motion, let times = old.frames?.t, let first = times.first, let last = times.last, analysis == nil else { return }
+        let what: Analyzer.Source, from: Double, to: Double, cuts: [Double], id: UUID
+        if let k = selectedStackIndex, let t = project.stackTime(project.stacks[k]) {
+            id = project.stacks[k].id
+            (what, from, to, cuts) = (.stack(project, id), 0, t.end - t.start, Analyzer.stackCuts(project, id))
+        } else if let i = selectedIndex {
+            id = project.clips[i].id
+            (what, from, to, cuts) = (.file(project.clips[i].mediaFile), first, last + (last - first) / Double(max(times.count - 1, 1)) / 2, [])
+        } else { return }
+        pause()
+        analysis = AnalysisState(title: "Analyzing shake", progress: 0)
+        /// The record of the same clip or Stack, wherever it is by now.
+        func change(_ c: (inout Stabilization) -> Void) {
+            if let k = project.stacks.firstIndex(where: { $0.id == id }), var st = project.stacks[k].stabilization { c(&st); project.stacks[k].stabilization = st }
+            if let i = project.clips.firstIndex(where: { $0.id == id }), var st = project.clips[i].stabilization { c(&st); project.clips[i].stabilization = st }
+        }
+        analysisTask = Task {
+            let flag = CancelFlag()
+            await withTaskCancellationHandler {
+                do {
+                    let m = try await Task.detached(priority: .userInitiated) {
+                        try await Analyzer.cameraMotion(what, from: from, to: to, cuts: cuts, progress: { f in
+                            Task { @MainActor in self.analysis?.progress = f }
+                        }, isCancelled: { flag.isSet })
+                    }.value
+                    if flag.isSet || closed { throw CancellationError() }
+                    let sharp = m.sharpness ?? [], own = m.frames?.t ?? []
+                    guard !sharp.isEmpty, own.count == sharp.count else { throw CompositionBuilder.err("Could not read the clip.") }
+                    // (the same frames, or the nearest ones: a Stack may have been read at other moments)
+                    let there = StabMotion.pack(sharp: times.map { sharp[SteadyCurve.index(at: $0 + 1e-4, in: own)] })
+                    change { $0.take(sharp: there) }
+                } catch {
+                    change { $0.evenSharp = nil }
+                    if !(error is CancellationError) { showNote(error.localizedDescription) }
+                }
+                if !closed { store.save(project); publishLook() }
             } onCancel: { flag.set() }
             analysis = nil
             analysisTask = nil

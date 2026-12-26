@@ -26,6 +26,8 @@ struct StabMotion: Codable, Hashable {
     /// packed: speed and bend (`SteadyFrame`) of the first four ways, 32-bit. A version that doesn't know it works them
     /// out from the moves like for any other footage.
     var within: String?
+    /// How sharp each frame is, packed: two bytes a frame (`EvenPlan` evens it out). nil: measured before that existed.
+    var sharp: String?
 
     init(aspect: Double, t: [Double], moves m: [StabVec], sure: [Double], cuts: [Int], readout: [Double], guess: [Double]? = nil) {
         self.aspect = aspect
@@ -166,7 +168,9 @@ struct SteadyCurve: Hashable {
     }
 
     /// The frame on screen at source time s: the last one that started (a video shows a frame until the next one).
-    func index(at s: Double) -> Int {
+    func index(at s: Double) -> Int { Self.index(at: s, in: t) }
+
+    static func index(at s: Double, in t: [Double]) -> Int {
         guard let first = t.first, s > first else { return 0 }
         var lo = 0, hi = t.count - 1
         let x = s + 1e-7

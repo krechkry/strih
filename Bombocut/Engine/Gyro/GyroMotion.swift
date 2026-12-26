@@ -365,6 +365,7 @@ extension StabMotion {
         // (a hair more, so what is a whole byte stays the same one)
         var out = StabMotion(aspect: aspect, t: t, moves: m, sure: s.map { $0 + 1e-6 }, cuts: cuts, readout: readout, guess: guess)
         out.extra = extra
+        out.sharp = sharp
         return (out, lost)
     }
 }
