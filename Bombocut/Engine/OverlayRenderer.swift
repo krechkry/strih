@@ -384,7 +384,7 @@ final class OverlayRenderer: @unchecked Sendable {
         var o = o
         if preview && LookStore.shared.bypassEffects { o.effects = Effects(); o.filter = nil }
         // a keyframed crop: the one at this moment (iOS 1.4.1)
-        if o.keys.contains(where: { $0.crop != nil }) { o.crop = o.crop(at: t) }
+        if o.keyframes.has(.crop) { o.crop = o.crop(at: t) }
         var img: CIImage
         var natural = false   // text keeps its rendered pixel size; pictures fit the canvas
         switch o.kind {
@@ -539,9 +539,9 @@ final class OverlayRenderer: @unchecked Sendable {
                 // two halves of a cut layer have other keyframes, but still that same size.
                 let canvas = PaperSheet.side(size) / Double(max(min(size.width, size.height), 1))
                 var zoomed: Double?
-                if !o.keys.isEmpty {
+                if o.keyframes.has(.move) {
                     zoomed = fx.paperSettings.isStill ? max(Double(abs(o.transform.scale)), 0.25)
-                        : o.keys.map { Double(abs($0.transform.scale)) }.max()
+                        : o.keyframes.compactMap(\.transform).map { Double(abs($0.scale)) }.max()
                 }
                 looked = PaperRenderer.layer(own, fx.paperSettings, at: local, box: box,
                                              side: canvas * Double(canvasShortInLayer(zoomed: zoomed)), key: "layer \(o.id)",

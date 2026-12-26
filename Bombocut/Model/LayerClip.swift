@@ -31,9 +31,9 @@ extension Overlay {
         func placed(_ t: ClipTransform) -> ClipTransform { var n = t; n.scale = t.scale * k; return n }
         c.transform = placed(transform)
         let rt = c.retime
-        c.keyframes = keys.map { q in
-            Keyframe(t: rt.source(atLocal: q.t), look: Look(transform: placed(q.transform), opacity: q.opacity), ease: q.ease, easeDir: q.easeDir, crop: q.crop)
-        }
+        c.keyframes = keyframes.map { var k = $0; k.t = rt.source(atLocal: k.t); return k }
+        c.keyframes.editTransforms { $0 = placed($0) }
+        c.opacity = opacity
         return c
     }
 }

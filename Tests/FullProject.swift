@@ -37,6 +37,10 @@ enum FullProject {
             return f
         }()
         c.transform.stretchX = 1.2
+        // each function's keyframes on their own (iOS 1.6 11)
+        c.keyframes = [Keyframe(id: u(470), t: 3.5, .move(ClipTransform(x: 0.1))), Keyframe(id: u(471), t: 4, .crop(c.crop ?? CropRect()), ease: .linear),
+                       Keyframe(id: u(472), t: 5, .adjust(AdjustLook(opacity: 0.4)), ease: .quad, easeDir: .in),
+                       Keyframe(id: u(473), t: 6, .move(ClipTransform(x: 0.4, scale: 2)))]
         // every effect, each with its settings
         c.fxs = FXKind.allCases.map { ClipFX.remembered($0) }
         if let k = c.moreFX?.firstIndex(where: { $0.kind == .censor }) ?? nil {
@@ -115,12 +119,12 @@ enum FullProject {
 
     /// Every type a project is saved from, `extra` holders all (the test fails when one is missing in `make`).
     static let types: Set<String> = [
-        "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "Look", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropEllipse",
+        "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "AdjustLook", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropEllipse",
         "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "AudioFXItem", "Stabilization", "StabMotion", "PathSample", "Tracking",
         "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",
         "ContactShadowFX", "StopMotionFX", "SlowShutterFX", "CensorFX", "CensorBox", "CensorAreaTrack", "CensorFaceTrack", "CensorEyeTrack", "EyeSample",
-        "LensBlurFX", "HeliosFX", "DadcamFX", "LowQualityFX", "GaussianBlurFX", "InvertColorFX", "WiggleFX", "PaperFX", "ClipStack", "Overlay", "OverlayKey",
+        "LensBlurFX", "HeliosFX", "DadcamFX", "LowQualityFX", "GaussianBlurFX", "InvertColorFX", "WiggleFX", "PaperFX", "ClipStack", "Overlay",
         "CaptionStyle", "OverlayPin", "PinSample", "AdjustArea", "AudioItem", "AudioReverse", "SongMap", "Section", "Accent", "Guesses", "Captions",
         "CaptionCue", "CaptionWord", "AutoMixState", "AutoMixSettings", "AutoMixSource", "AutoMixDuck", "TimeSpan", "ProjectTempo", "ExportRange", "PhotosRef",
     ]

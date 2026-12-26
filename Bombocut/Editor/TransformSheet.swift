@@ -318,14 +318,10 @@ struct TransformTabView: View {
             Text(loc("Mirror")).font(.subheadline.weight(.heavy))
             HStack(spacing: 6) {
                 TransformChip(title: "Horizontal", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", on: c.flipX) {
-                    var n = c
-                    n.flipX.toggle()
-                    model.setCropShape(n)
+                    model.setMirror(x: !c.flipX, y: c.flipY)
                 }
                 TransformChip(title: "Vertical", icon: "arrow.up.and.down.righttriangle.up.righttriangle.down", on: c.flipY) {
-                    var n = c
-                    n.flipY.toggle()
-                    model.setCropShape(n)
+                    model.setMirror(x: c.flipX, y: !c.flipY)
                 }
             }
         }

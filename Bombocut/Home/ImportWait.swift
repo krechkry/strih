@@ -187,6 +187,7 @@ struct ImportTip: Equatable {
         ImportTip(text: "Tip: swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is.", icon: "rectangle.on.rectangle"),
         ImportTip(text: "Tip: copied a picture, a video or some text? The Paste button drops it straight into your project.", icon: "doc.on.clipboard"),
         ImportTip(text: "Tip: the diamond button adds a keyframe at the playhead. Change a value somewhere else and it moves between the two.", icon: "diamond"),
+        ImportTip(text: "Tip: moves, colors and crops each have their own keyframes. Open the panel and its diamonds light up on the timeline.", icon: "diamond"),
         ImportTip(text: "Tip: Retain size in Track keeps a tracked subject the same size, even when it walks toward the camera.", icon: "scope"),
         ImportTip(text: "Tip: shaky footage? Stabilize smooths it right on your phone.", icon: "camera.viewfinder"),
         ImportTip(text: "Tip: Motion blur makes fast moves and speed ramps look like they were filmed that way.", icon: "wind"),

@@ -28,7 +28,7 @@ final class GifReplaceTests: XCTestCase {
         o.anim.inAnim = .slideUp
         o.anim.outAnim = .fade
         o.fxs = [ClipFX.remembered(.dropShadow), ClipFX.remembered(.wiggle), ClipFX.remembered(.gaussianBlur)]
-        o.keys = [OverlayKey(t: 0, transform: o.transform, opacity: 0.7), OverlayKey(t: 2, transform: ClipTransform(x: 0.3, y: 0.1, scale: 0.8), opacity: 1)]
+        o.sharedKeyframes = [OverlayKey(t: 0, transform: o.transform, opacity: 0.7), OverlayKey(t: 2, transform: ClipTransform(x: 0.3, y: 0.1, scale: 0.8), opacity: 1)].map(\.shared)
         o.mask = SubjectMask(kind: .subject)
         o.crop = CropRect()
         o.crop?.left = 0.1
@@ -74,7 +74,7 @@ final class GifReplaceTests: XCTestCase {
         r.kind = .adjustment
         (r.aspect, r.gif, r.gifColor, r.loop, r.speed, r.volume, r.track) = (nil, nil, nil, nil, 1, 1, nil)
         r.transform.scale = 1
-        for k in r.keys.indices { r.keys[k].transform.scale = 1 }
+        r.keyframes.editTransforms { $0.scale = 1 }
         return r
     }
 
@@ -218,14 +218,15 @@ final class GifReplaceTests: XCTestCase {
             var o = dressed()
             o.transform.anchorX = 0.4
             o.transform.anchorY = -0.3
-            o.keys[1].transform.anchorX = -0.5
+            let last = o.keyframes.lastIndex { $0.group == .move }!
+            o.keyframes[last].transform?.anchorX = -0.5
             let n = o.showing(.movie(file: "w.mov", length: 60, loop: 1, aspect: 3, pace: 1), id: "mine.w", canvasAspect: A)
             let canvas = CGSize(width: 1000 * A, height: 1000)
             func middle(_ o: Overlay, _ t: ClipTransform) -> CGPoint {
                 let b = o.baseFraction(canvasAspect: A)
                 return CGPoint.zero.applying(t.onCanvas(b.width * canvas.width, b.height * canvas.height, canvas: canvas))
             }
-            for (a, b) in [(middle(o, o.transform), middle(n, n.transform)), (middle(o, o.keys[1].transform), middle(n, n.keys[1].transform))] {
+            for (a, b) in [(middle(o, o.transform), middle(n, n.transform)), (middle(o, o.keyframes[last].transform!), middle(n, n.keyframes[last].transform!))] {
                 XCTAssertEqual(a.x, b.x, accuracy: 0.001)
                 XCTAssertEqual(a.y, b.y, accuracy: 0.001)
             }

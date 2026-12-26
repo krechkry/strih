@@ -16,7 +16,7 @@ final class StackMoveTests: XCTestCase {
         p.clips = clips(5)
         var a = ClipStack(clipIDs: p.clips[0...3].map(\.id))
         a.fxs = [ClipFX.factory(.vhs)]
-        a.keyframes = [Keyframe(t: 1, look: Look()), Keyframe(t: 7, look: Look())]
+        a.sharedKeyframes = [SharedKeyframe(t: 1, look: Look()), SharedKeyframe(t: 7, look: Look())]
         p.stacks = [a]
         let b = ClipStack(clipIDs: [p.clips[1].id, p.clips[2].id])
         p.putStack(b)
@@ -131,7 +131,7 @@ final class StackMoveTests: XCTestCase {
         var p = Project(name: "members")
         p.clips = clips(5)
         var st = ClipStack(clipIDs: [p.clips[2].id])
-        st.keyframes = [Keyframe(t: 0.5, look: Look())]
+        st.sharedKeyframes = [SharedKeyframe(t: 0.5, look: Look())]
         p.stacks = [st]
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
@@ -204,7 +204,7 @@ final class StackMoveTests: XCTestCase {
         p.clips = (0..<4).map { Clip(mediaFile: "\($0).mov", sourceDuration: 4) }
         var st = ClipStack(clipIDs: [p.clips[2].id])
         st.speed = 2
-        st.keyframes = [Keyframe(t: 0.5, look: Look())]                    // 1 s into the third clip
+        st.sharedKeyframes = [SharedKeyframe(t: 0.5, look: Look())]                    // 1 s into the third clip
         let mine = Overlay(kind: .text("A"), start: 9.6, duration: 0.4)   // 3.2 s into the third clip
         let after = Overlay(kind: .text("B"), start: 11, duration: 1)     // 1 s into the fourth
         p.overlays = [mine, after]

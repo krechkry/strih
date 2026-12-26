@@ -2,8 +2,23 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-26: Vyrovnat ostrost, přepínač ve Stabilizaci (iOS 1.6 01)
-Krystof na výsledek zkoušky s doporučením počkat na další verzi: "Přidej to do dalšího buildu 1.6, zatím testuju a na nic extra jsem nenarazil."
+## 2026-12-26: Keyframy podle funkcí (iOS 1.6 11)
+Krystof: "Keyframey by se měly vztahovat vždycky jen na to, co měníš. [...] pokud keyframeuju masku nebo adjustments nebo cokoliv, tak to musí být jako další vrstva. Zatím bych to rozdělil jednoduše jenom podle jednotlivých features nebo menus."
+- **Tři skupiny, platí pro klip, vrstvu i Stack:** Transformace (poloha, velikost, natočení, roztažení, bod otáčení, 3D), Úpravy (světlo, barvy, filmové efekty a průhlednost, protože se nastavuje tam), Oříznout (obdélník, elipsa, křivka). Každá má vlastní časy, plynulost i mazání. Skupina bez keyframů má pevnou hodnotu. Dělení po jednotlivých hodnotách až někdy na Macu.
+- **Co se keyframovat nedalo, nedá se dál.** Vrstva má v Úpravách keyframy jen na průhlednost, efekty vrstvy platí pro celou vrstvu.
+- **S čím pracuje kosočtverec, šipky a Plynulost:** s otevřeným panelem. Panel vrstvy s průhledností (Prolnutí) = průhlednost, ostatní části panelu textu = poloha. Bez panelu Transformace, stejně jako prsty v náhledu (volba INBOXu). Vrstva úprav bez nakreslené oblasti nemá co posouvat, tam jde o průhlednost. Přichytávání jezdce bere keyframy všech skupin, aby šly srovnat pod sebe.
+- **Plynulost z panelu:** nové tlačítko vedle šipek, ukáže se od dvou keyframů. Panel zakrývá řádek s Přehrát, takže by se jinak na plynulost masky nedalo dostat. Po zavření se vrátí do panelu, ze kterého přišla.
+- **Časová osa:** otevřená skupina plné kosočtverce, ostatní menší a z poloviny průhledné. Ve stejném čase stojí vedle sebe. Žádný nový text v panelech.
+- **Zrcadlit platí pro celý klip.** Je v panelu Transformace, ale uložené s ořezem, takže by jinak z Transformace přidávalo keyframe ořezu. Staré projekty, kde se zrcadlení přepínalo na keyframu, hrají dál stejně.
+- **Použít na** nahradí na cíli jen svoji skupinu, ostatní keyframy cíle zůstanou. Kde se kopíruje pevná hodnota, keyframy té skupiny zmizí (dřív zůstaly a nic neměnily).
+- **Staré projekty:** společný keyframe se při otevření rozdělí. Skupina, která se na žádném nemění, se stane pevnou hodnotou. Když se nemění nic (jediný keyframe), zůstane Transformaci. Časy ani plynulost se nemění, takže obraz je stejný (300 klipů a Stacků a 200 vrstev s náhodnými keyframy proti výpočtu z 1.5.2, `GroupKeyframesTests`). Výjimka: vrstva s papírem na "Stojí" a jinou velikostí na keyframech si keyframy polohy nechá, protože papír se řídí její pevnou velikostí.
+- **Soubor má dva seznamy.** `keyframes` (u vrstvy `keys`) jsou dál společné keyframy, které čte 1.5.2, Android i Mac. Nový `groupKeys` drží keyframy po skupinách a zapíše se, jen když to společné neumí říct. Projekt, který to nepoužívá, má soubor jako dřív. `format` ani `needs` se nemění, takže ho 1.5.2 i Android dál upraví.
+- **Co uvidí 1.5.2 a Android:** na každém keyframu přesně totéž. Mezi nimi se skupiny s různou plynulostí vejdou do jedné, rozdíl je nejvýš pár setin dráhy, a kde by byl větší, přibude pomocný keyframe. Když tam keyframy nikdo nezmění, vrátí se do 1.6 přesně. Když je změní, platí to, co tam udělal, a keyframy se znovu rozdělí. Nic se neztratí potichu.
+- **Místo pro další:** položka `groupKeys` je `{of, id, t, ease, easeDir, value}`. Jednotlivá hodnota (třeba jen X) bude další `of` s menší `value`, táhla křivky další pole keyframu. Verze, která `of` nezná, otevře projekt jen k prohlížení.
+- Kód: `Model/Keyframes.swift`, `Editor/KeyMarks.swift`, `EditorModel.keyGroup`.
+
+## 2026-12-26: Korekce blikání, přepínač ve Stabilizaci (iOS 1.6 01)
+Krystof na výsledek zkoušky s doporučením počkat na další verzi: "Přidej to do dalšího buildu 1.6, zatím testuju a na nic extra jsem nenarazil." Název: "A bude se to jmenovat Korekce Blikání / Flicker correction".
 - **Výchozí vypnuto,** v panelu jen název, žádná věta. Na telefonu to nikdo neměřil. Vypnuto je obraz bod po bodu stejný jako předtím (porovnáno s `v1.6` v 15 kombinacích).
 - **Obojí ze zkoušky, s přísnou maskou:** detail z minulého hotového snímku a lehké zjemnění nejostřejších. Kraj člověka je čistý, i kdyby to stálo kus vody.
 - **Pracuje na záběru, jak byl natočený,** ještě před stabilizací, barvami a efekty. Díky tomu ho nezmění nic, co se s klipem udělá, a stejně funguje s ořezem, 3D, maskou, gyrem i Na objekt.

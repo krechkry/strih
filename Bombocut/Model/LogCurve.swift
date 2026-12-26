@@ -55,7 +55,7 @@ extension Effects {
 
     /// One way of counting for everything on a clip (its fixed look and all its keyframes): the old one as soon as one
     /// of them was set in an older version, so nothing jumps between two keyframes. Nothing set at all: the newest.
-    static func settle(_ fixed: inout Effects, _ keys: inout [Keyframe]) {
+    static func settle(_ fixed: inout Effects, _ keys: inout [SharedKeyframe]) {
         let old = fixed.countsOldWay || keys.contains { $0.look.effects.countsOldWay }
         func set(_ e: inout Effects) {
             let m = old ? 1 : max(e.math, newestMath)

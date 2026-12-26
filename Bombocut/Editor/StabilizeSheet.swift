@@ -182,14 +182,15 @@ struct StabilizeSheet: View {
         buttons(again: "Analyze again", "arrow.clockwise", { model.analyzeStabilization(); dismiss() }, remove: { model.removeStabilization() })
     }
 
+    /// Evens out how sharp the frames are (`SteadyEvener`).
     private func even(_ st: Stabilization) -> some View {
         HStack {
             Image(systemName: "circle.lefthalf.striped.horizontal").font(.body.weight(.semibold)).frame(width: 24)
-            Text("Even out sharpness").font(.body.weight(.semibold))
+            Text("Flicker correction").font(.body.weight(.semibold))
             Spacer()
             Toggle("", isOn: Binding(get: { st.evenSharp ?? false }, set: { model.setEvenSharp($0) }))
                 .labelsHidden().tint(Theme.accent)
-                .accessibilityLabel(loc("Even out sharpness"))
+                .accessibilityLabel(loc("Flicker correction"))
         }
         .padding(.horizontal, 14).frame(height: 56)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))

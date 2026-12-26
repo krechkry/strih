@@ -513,7 +513,7 @@ final class PaperFXTests: XCTestCase {
         let fixed = try drawn(o, at: 3)
         var small = o.transform
         small.scale *= 0.02
-        o.keys = [OverlayKey(t: 0, transform: small, opacity: 1), OverlayKey(t: 2, transform: o.transform, opacity: 1)]
+        o.sharedKeyframes = [OverlayKey(t: 0, transform: small, opacity: 1), OverlayKey(t: 2, transform: o.transform, opacity: 1)].map(\.shared)
         let grown = try drawn(o, at: 3)
         XCTAssertLessThan(red(fixed).filter { $0 > 0.05 }.min()!, 0.8)
         for (a, b) in zip(fixed, grown) { XCTAssertEqual(a, b, accuracy: 0.01) }
@@ -689,13 +689,13 @@ final class PaperFXTests: XCTestCase {
         var small = layer.transform
         small.scale *= 0.3
         // (evenly, also behind the cut: a new keyframe at the cut eases, that would be the move, not the paper)
-        layer.keys = [OverlayKey(t: 0, transform: small, opacity: 1, ease: .linear),
-                      OverlayKey(t: 1.2, transform: layer.transform, opacity: 1, ease: .linear)]
+        layer.sharedKeyframes = [OverlayKey(t: 0, transform: small, opacity: 1, ease: .linear),
+                      OverlayKey(t: 1.2, transform: layer.transform, opacity: 1, ease: .linear)].map(\.shared)
         layer.fxs = paper(0)
         var (a, b) = try XCTUnwrap(EditorModel.overlayHalves(layer, at: 0.6))
         XCTAssertNotEqual(a.id, b.id)
-        for k in a.keys.indices { a.keys[k].ease = .linear }
-        for k in b.keys.indices { b.keys[k].ease = .linear }
+        for k in a.keyframes.indices { a.keyframes[k].ease = .linear }
+        for k in b.keyframes.indices { b.keyframes[k].ease = .linear }
         var whole = Project(name: "layer"), cut = whole
         var under = clip
         under.fxs = []

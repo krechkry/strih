@@ -46,7 +46,7 @@ final class StackTests: XCTestCase {
     func testOuterSpeedIsNotSavedButComesBack() throws {
         var p = project()
         p.stacks[0].speed = 0.5
-        p.stacks[0].keyframes = [Keyframe(t: 1, look: Look())]
+        p.stacks[0].sharedKeyframes = [SharedKeyframe(t: 1, look: Look())]
         p.stacks[0].anim.inAnim = .fade
         p.stacks[0].fadeIn = 0.4
         p.syncStackSpeeds()
@@ -68,24 +68,24 @@ final class StackTests: XCTestCase {
         b.transform.scale = 2
         a.opacity = 1
         b.opacity = 0
-        s.keyframes = [Keyframe(t: 0, look: a, ease: .linear), Keyframe(t: 2, look: b, ease: .linear)]
+        s.sharedKeyframes = [SharedKeyframe(t: 0, look: a, ease: .linear), SharedKeyframe(t: 2, look: b, ease: .linear)]
         XCTAssertEqual(s.look(at: 1).transform.scale, 2.0.squareRoot(), accuracy: 1e-9)   // zoom moves in even steps
         XCTAssertEqual(s.look(at: 1).opacity, 0.5, accuracy: 1e-9)
         XCTAssertEqual(s.look(at: 5).transform.scale, 2, accuracy: 1e-9)
         // a change between keyframes adds one there
-        ClipStack.applyLook(&s, at: 1) { $0.opacity = 1 }
-        XCTAssertEqual(s.keyframes.count, 3)
-        XCTAssertEqual(s.keyframes[1].t, 1, accuracy: 1e-9)
+        s.editLook(at: 1) { $0.opacity = 1 }
+        XCTAssertEqual(s.keyframes.of(.adjust).map(\.t), [0, 1, 2])
+        XCTAssertEqual(s.keyframes.of(.move).map(\.t), [0, 2])   // (its placement has nothing to do with it)
         // no keyframes: the fixed look changes
         var f = ClipStack(clipIDs: [])
-        ClipStack.applyLook(&f, at: 3) { $0.transform.x = 0.2 }
+        f.editLook(at: 3) { $0.transform.x = 0.2 }
         XCTAssertTrue(f.keyframes.isEmpty)
         XCTAssertEqual(f.transform.x, 0.2, accuracy: 1e-9)
     }
 
     func testSpeedChangeKeepsKeyframesOnTheirMoments() {
         var s = ClipStack(clipIDs: [])
-        s.keyframes = [Keyframe(t: 2, look: Look())]
+        s.sharedKeyframes = [SharedKeyframe(t: 2, look: Look())]
         s.scaleTime(1.0 / 2)    // 1x -> 2x
         XCTAssertEqual(s.keyframes[0].t, 1, accuracy: 1e-9)
     }
@@ -94,7 +94,7 @@ final class StackTests: XCTestCase {
         var s = ClipStack(clipIDs: [UUID(), UUID()])
         var a = Look(), b = Look()
         b.transform.scale = 3
-        s.keyframes = [Keyframe(t: 0, look: a, ease: .linear), Keyframe(t: 4, look: b, ease: .linear)]
+        s.sharedKeyframes = [SharedKeyframe(t: 0, look: a, ease: .linear), SharedKeyframe(t: 4, look: b, ease: .linear)]
         a.opacity = 1
         var z = AutoZoom()
         z.start = AutoZoom.Framing(zoom: 1)
@@ -107,7 +107,7 @@ final class StackTests: XCTestCase {
         let (x, y) = s.halves(at: 2, length: 4, firstIDs: [s.clipIDs[0]], secondIDs: [s.clipIDs[1]])
         XCTAssertNotEqual(x.id, y.id)
         XCTAssertEqual(x.keyframes.last?.t ?? -1, 2, accuracy: 1e-9)
-        XCTAssertEqual(x.keyframes.last?.look.transform.scale ?? 0, 3.0.squareRoot(), accuracy: 1e-9)
+        XCTAssertEqual(x.keyframes.last?.transform?.scale ?? 0, 3.0.squareRoot(), accuracy: 1e-9)
         XCTAssertEqual(y.keyframes.first?.t ?? -1, 0, accuracy: 1e-9)
         XCTAssertEqual(y.keyframes.last?.t ?? -1, 2, accuracy: 1e-9)
         // AutoZoom carries on: the first ends where the second starts
@@ -122,7 +122,7 @@ final class StackTests: XCTestCase {
         var s = ClipStack(clipIDs: [])
         var a = Look(), b = Look()
         b.transform.x = 1
-        s.keyframes = [Keyframe(t: 0, look: a, ease: .linear), Keyframe(t: 1, look: b, ease: .linear)]
+        s.sharedKeyframes = [SharedKeyframe(t: 0, look: a, ease: .linear), SharedKeyframe(t: 1, look: b, ease: .linear)]
         a.opacity = 1
         let m = FrameCompositor.stackMotion(s, transform: { s.look(at: $0).transform }, local: 0.5, length: 1, amount: 0.5)
         XCTAssertEqual(m.dx, 1, accuracy: 1e-6)     // one canvas width per second, half-frame shutter

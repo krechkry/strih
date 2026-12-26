@@ -35,7 +35,8 @@ enum BlendMode: String, Codable, CaseIterable {
     }
 }
 
-/// A keyframe of an overlay: where it sits and how visible it is at `t` seconds after the overlay starts.
+/// A layer's keyframe the way it is in the file, about everything at once (see `SharedKeyframe`): where it sits and how
+/// visible it is at `t` seconds after the layer starts.
 struct OverlayKey: Codable, Hashable, Identifiable {
     var extra = Extra()
     var id = UUID()
@@ -98,7 +99,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     var style = Overlay.defaultTextStyle   // text look (font, color, outline, box, size)
     var aspect: Double?                // picture / video width ÷ height, upright
     var behindSubject = false          // drawn behind the masked subject (when the clip has a mask)
-    var keys: [OverlayKey] = []        // keyframes for move / scale / rotate / opacity (sorted by time)
+    var keyframes: [Keyframe] = []     // its placement, opacity and crop over time (sorted by time, from its start)
     var volume = 1.0                   // video overlays: their sound (0 = muted)
     /// Disabled: keeps its place on the timeline, but isn't drawn and plays no sound.
     var disabled: Bool?
@@ -225,8 +226,9 @@ struct Overlay: Codable, Hashable, Identifiable {
         }
     }
 
-    enum CodingKeys: String, CodingKey {
-        case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, volume, anim, track
+        case keys, groupKeys
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
         case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, log, speech, audioFX, gif, gifColor
     }
@@ -252,7 +254,6 @@ struct Overlay: Codable, Hashable, Identifiable {
         style = try c.decodeIfPresent(CaptionStyle.self, forKey: .style) ?? Overlay.defaultTextStyle
         aspect = try c.decodeIfPresent(Double.self, forKey: .aspect)
         behindSubject = try c.decodeIfPresent(Bool.self, forKey: .behindSubject) ?? false
-        keys = try c.decodeIfPresent([OverlayKey].self, forKey: .keys) ?? []
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? 1
         track = try c.decodeIfPresent(Int.self, forKey: .track)
         anim = (try? c.decodeIfPresent(AnimPair.self, forKey: .anim)) ?? AnimPair()
@@ -287,6 +288,61 @@ struct Overlay: Codable, Hashable, Identifiable {
         if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {
             extra.keepInside("kind", raw: raw, value: kind)
         }
+        let shared = try c.decodeIfPresent([OverlayKey].self, forKey: .keys) ?? []
+        takeKeyframes(shared: shared.map(\.shared), own: (try? ProjectCoder.items(Keyframe.self, c, .groupKeys, ReadLog.of(d))) ?? nil)
+    }
+
+    /// Like the built-in encoding, but with the keyframes in their two lists (Keyframes.swift). Every key has its line
+    /// here, the compiler asks for a new one.
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        let shared = sharedKeyframes
+        for k in CodingKeys.allCases {
+            switch k {
+            case .extra: try c.encode(extra, forKey: k)
+            case .id: try c.encode(id, forKey: k)
+            case .kind: try c.encode(kind, forKey: k)
+            case .start: try c.encode(start, forKey: k)
+            case .duration: try c.encode(duration, forKey: k)
+            case .transform: try c.encode(transform, forKey: k)
+            case .opacity: try c.encode(opacity, forKey: k)
+            case .blend: try c.encode(blend, forKey: k)
+            case .style: try c.encode(style, forKey: k)
+            case .aspect: try c.encodeIfPresent(aspect, forKey: k)
+            case .behindSubject: try c.encode(behindSubject, forKey: k)
+            case .volume: try c.encode(volume, forKey: k)
+            case .anim: try c.encode(anim, forKey: k)
+            case .track: try c.encodeIfPresent(track, forKey: k)
+            case .keys: try c.encode(shared.map(OverlayKey.init), forKey: k)
+            case .groupKeys: try c.encodeIfPresent(ownKeyframes(shared), forKey: k)
+            case .effects: try c.encode(effects, forKey: k)
+            case .speed: try c.encode(speed, forKey: k)
+            case .mask: try c.encodeIfPresent(mask, forKey: k)
+            case .stabilization: try c.encodeIfPresent(stabilization, forKey: k)
+            case .tracking: try c.encodeIfPresent(tracking, forKey: k)
+            case .crop: try c.encodeIfPresent(crop, forKey: k)
+            case .autoZoom: try c.encodeIfPresent(autoZoom, forKey: k)
+            case .speedCurve: try c.encodeIfPresent(speedCurve, forKey: k)
+            case .curveIn: try c.encodeIfPresent(curveIn, forKey: k)
+            case .curveSpan: try c.encodeIfPresent(curveSpan, forKey: k)
+            case .pin: try c.encodeIfPresent(pin, forKey: k)
+            case .filter: try c.encodeIfPresent(filter, forKey: k)
+            case .asset: try c.encodeIfPresent(asset, forKey: k)
+            case .key: try c.encodeIfPresent(key, forKey: k)
+            case .spinTrigger: try c.encodeIfPresent(spinTrigger, forKey: k)
+            case .desqueeze: try c.encodeIfPresent(desqueeze, forKey: k)
+            case .disabled: try c.encodeIfPresent(disabled, forKey: k)
+            case .fx: try c.encodeIfPresent(fx, forKey: k)
+            case .moreFX: try c.encodeIfPresent(moreFX, forKey: k)
+            case .loop: try c.encodeIfPresent(loop, forKey: k)
+            case .area: try c.encodeIfPresent(area, forKey: k)
+            case .log: try c.encodeIfPresent(log, forKey: k)
+            case .speech: try c.encodeIfPresent(speech, forKey: k)
+            case .audioFX: try c.encodeIfPresent(audioFX, forKey: k)
+            case .gif: try c.encodeIfPresent(gif, forKey: k)
+            case .gifColor: try c.encodeIfPresent(gifColor, forKey: k)
+            }
+        }
     }
 
     /// The speed curve as timing (nil at a constant speed).
@@ -300,102 +356,23 @@ struct Overlay: Codable, Hashable, Identifiable {
         return true
     }
 
-    /// Placement and opacity at timeline time `now` (keyframes, or the fixed values without them).
+    /// Placement and opacity at timeline time `now` (their keyframes, or the fixed values without them).
     func pose(at now: Double) -> (transform: ClipTransform, opacity: Double) {
-        guard let first = keys.first else { return (transform, opacity) }
+        guard !keyframes.isEmpty else { return (transform, opacity) }
         let s = now - start
-        if keys.count == 1 || s <= first.t { return (first.transform, first.opacity) }
-        let last = keys[keys.count - 1]
-        if s >= last.t { return (last.transform, last.opacity) }
-        var i = 0
-        while i < keys.count - 2 && s > keys[i + 1].t { i += 1 }
-        let a = keys[i], b = keys[i + 1]
-        var f = min(max((s - a.t) / max(b.t - a.t, 1e-9), 0), 1)
-        f = a.ease.apply(f, a.easeDir ?? .both)
-        let l = Look.lerp(Look(transform: a.transform, opacity: a.opacity), Look(transform: b.transform, opacity: b.opacity), f)
-        return (l.transform, l.opacity)
+        return (keyframes.transform(at: s) ?? transform, keyframes.adjust(at: s)?.opacity ?? opacity)
     }
 
-    /// The crop at timeline time `now`: the fixed one, or, once a keyframe has its own crop, the keyframes' crops
-    /// (a keyframe without one uses the fixed crop) blended with the same easing as the placement (iOS 1.4.1).
-    func crop(at now: Double) -> CropRect? {
-        guard keys.contains(where: { $0.crop != nil }) else { return crop }
-        func value(_ k: OverlayKey) -> CropRect { k.crop ?? crop ?? CropRect() }
-        let s = now - start
-        let first = keys[0], last = keys[keys.count - 1]
-        let out: CropRect
-        if keys.count == 1 || s <= first.t {
-            out = value(first)
-        } else if s >= last.t {
-            out = value(last)
-        } else {
-            var i = 0
-            while i < keys.count - 2 && s > keys[i + 1].t { i += 1 }
-            let a = keys[i], b = keys[i + 1]
-            var f = min(max((s - a.t) / max(b.t - a.t, 1e-9), 0), 1)
-            f = a.ease.apply(f, a.easeDir ?? .both)
-            out = CropRect.lerp(value(a), value(b), f)
-        }
-        // (a curve with too few points yet still is what the Crop panel shows and adds to, inbox 2026-12-23)
-        return out == CropRect() ? nil : out
-    }
+    /// The crop at timeline time `now`: its keyframes', or the fixed one.
+    func crop(at now: Double) -> CropRect? { keyframes.crop(crop, at: now - start) }
 
-    /// A crop change at timeline time `now`: the fixed crop, or with keyframes the keyframe there (a new one if none).
-    mutating func editCrop(at now: Double, _ change: (inout CropRect) -> Void) {
-        guard !keys.isEmpty else {
-            var r = crop ?? CropRect()
-            change(&r)
-            crop = r
-            return
-        }
-        let shown = crop(at: now)
-        if let k = key(at: now) {
-            var r = keys[k].crop ?? shown ?? CropRect()
-            change(&r)
-            keys[k].crop = r
-        } else {
-            var k = cutKey(at: now)
-            var r = shown ?? CropRect()
-            change(&r)
-            k.crop = r
-            keys.append(k)
-            keys.sort { $0.t < $1.t }
-        }
-    }
+    /// Timeline time `now` for a keyframe (seconds from its start, on the layer).
+    func keyTime(_ now: Double) -> Double { min(max(now - start, 0), duration) }
 
-    /// A new keyframe at timeline time `now` holding what shows there: placement, opacity and (once the crop has
-    /// keyframes) the crop, so adding it changes nothing.
-    func cutKey(at now: Double, t: Double? = nil) -> OverlayKey {
-        let p = pose(at: now)
-        var k = OverlayKey(t: t ?? min(max(now - start, 0), duration), transform: p.transform, opacity: p.opacity)
-        if keys.contains(where: { $0.crop != nil }) { k.crop = crop(at: now) }
-        return k
-    }
-
-    /// Index of the keyframe at timeline time `now` (within about a frame).
-    func key(at now: Double) -> Int? {
-        keys.firstIndex { abs($0.t - (now - start)) < 0.025 }
-    }
-
-    /// Changes placement / opacity at `now`: the fixed values, the keyframe there, or a new keyframe.
+    /// Changes placement / opacity at `now`: the fixed values, the keyframe there, or a new keyframe. Each of the two
+    /// has its own keyframes.
     mutating func changePose(at now: Double, _ change: (inout ClipTransform, inout Double) -> Void) {
-        if keys.isEmpty {
-            var t = transform, o = opacity
-            change(&t, &o)
-            transform = t
-            opacity = o
-            return
-        }
-        if let k = key(at: now) {
-            var kk = keys[k]
-            change(&kk.transform, &kk.opacity)
-            keys[k] = kk
-        } else {
-            var k = cutKey(at: now)
-            change(&k.transform, &k.opacity)
-            keys.append(k)
-            keys.sort { $0.t < $1.t }
-        }
+        editLook(at: keyTime(now)) { l in change(&l.transform, &l.opacity) }
     }
 
     /// Size on the canvas before its transform (fraction of canvas width / height) for pictures and videos:
@@ -423,6 +400,42 @@ extension Captions {
             m.start = max(0, n.time - 0.001)
             return m
         }
+    }
+}
+
+// MARK: Keyframes (see Keyframes.swift)
+
+extension Overlay: Keyframed {
+    static var keysEffects: Bool { false }
+
+    func isHere(_ s: Double) -> (Double) -> Bool { { abs($0 - s) < 0.025 } }
+
+    /// An adjustment layer without a drawn area has no place, only its opacity can change.
+    var restGroup: KeyGroup { isAdjustment && !hasDrawnArea ? .adjust : .move }
+
+    /// A sheet of Paper Texture that stays is as big as the layer's fixed size, not its keyframes' (`OverlayRenderer`):
+    /// a layer from an older version whose keyframes are all another size keeps them, so the paper looks the same.
+    func keepsStill(_ t: ClipTransform) -> Bool {
+        fxs.contains { $0.kind == .paper && $0.paperSettings.isStill } && (t.scale != transform.scale || abs(t.scale) < 0.25)
+    }
+
+    /// What the keyframes can be about on this layer.
+    func canKey(_ g: KeyGroup) -> Bool {
+        switch g {
+        case .move: return !isAdjustment || hasDrawnArea
+        case .adjust: return true
+        case .crop: return isMedia
+        }
+    }
+}
+
+extension OverlayKey {
+    var shared: SharedKeyframe {
+        SharedKeyframe(extra: extra, id: id, t: t, look: Look(transform: transform, opacity: opacity), ease: ease, easeDir: easeDir, crop: crop)
+    }
+
+    init(_ s: SharedKeyframe) {
+        self.init(extra: s.extra, id: s.id, t: s.t, transform: s.look.transform, opacity: s.look.opacity, ease: s.ease, easeDir: s.easeDir, crop: s.crop)
     }
 }
 
@@ -557,19 +570,14 @@ extension Overlay {
             if case .video(let file, let srcDur, let inPoint) = kind {
                 m.kind = .video(file: file, sourceDuration: srcDur, inPoint: isCurved ? sourceTime(at: cut) : inPoint + h * speed)
             }
-            if !keys.isEmpty {
-                m.keys = [cutKey(at: cut, t: 0)]
-                    + keys.filter { $0.t > h + 0.001 }.map { var k = $0; k.t -= h; return k }
-            }
+            m.keyframes = keyframes.halves(at: h).second.shifted(-h)
             m.start = cut
             m.duration -= h
         }
         if t > 0.0005 {
             let local = m.duration - t
-            if !m.keys.isEmpty {
-                // as the uncut layer shows it there
-                m.keys = m.keys.filter { $0.t < local - 0.001 } + [cutKey(at: m.start + local, t: local)]
-            }
+            // (its end as the uncut layer shows it there)
+            m.keyframes = m.keyframes.filter { $0.t < local - 0.001 } + keyframes.held(at: h + local).shifted(-h)
             m.duration = local
         }
         return m

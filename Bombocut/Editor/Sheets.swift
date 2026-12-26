@@ -803,7 +803,7 @@ struct ExportSheet: View {
                 let raw = await SpeechCleanup.shared.leftOut(in: project)
                     ? loc("Some of the sound couldn't be cleaned up, enhanced or given its effects: it's in the video as it was recorded.") : nil
                 let without = DamagedMedia.leftOut(in: project)
-                let uneven = exp.evenLeftOut ? loc("There wasn't enough memory to even out the sharpness, so the video is without it.") : nil
+                let uneven = exp.evenLeftOut ? loc("There wasn't enough memory for Flicker correction, so the video is without it.") : nil
                 let note = [raw, without, uneven].compactMap { $0 }.joined(separator: "\n\n")
                 do {
                     try await Exporter.saveToPhotos(url)

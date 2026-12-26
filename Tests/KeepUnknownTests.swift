@@ -35,7 +35,9 @@ final class KeepUnknownTests: XCTestCase {
         if a == b { return nil }
         switch (a, b) {
         case (.object(let x)?, .object(let y)?):
-            for k in Set(x.keys).union(y.keys).sorted() { if let d = difference(x[k], y[k], path + "." + k) { return d } }
+            // (next to `groupKeys` the shared keyframes are written anew from those, with what they carry)
+            let made: Set<String> = x["groupKeys"] != nil && y["groupKeys"] != nil ? ["keyframes", "keys"] : []
+            for k in Set(x.keys).union(y.keys).subtracting(made).sorted() { if let d = difference(x[k], y[k], path + "." + k) { return d } }
             return nil
         case (.array(let x)?, .array(let y)?) where x.count == y.count:
             for i in x.indices { if let d = difference(x[i], y[i], path + "[\(i)]") { return d } }

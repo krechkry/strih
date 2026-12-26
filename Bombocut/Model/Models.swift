@@ -363,7 +363,7 @@ struct Clip: Identifiable, Codable, Hashable {
     var transform = ClipTransform()
     var opacity = 1.0
     var effects = Effects()
-    var keyframes: [Keyframe] = [] // sorted by source time; when present they drive the look
+    var keyframes: [Keyframe] = [] // sorted by source time; each is about one thing (Keyframes.swift)
     var aspect: Double?            // source width / height, upright
     var smoothSlowMo = false       // invent in-between frames when slowed down
     var mask: SubjectMask?         // subject cut-out for background effects / overlays behind the subject
@@ -428,18 +428,9 @@ struct Clip: Identifiable, Codable, Hashable {
         LookState(fill: fill, look: staticLook, keyframes: keyframes, crop: crop).crop(atSource: s)
     }
 
-    /// A crop change at source time s: the fixed crop, or with keyframes the keyframe there (a new one if none).
+    /// A crop change at source time s: the fixed crop, or with crop keyframes the one there (a new one if none).
     mutating func editCrop(atSource s: Double, _ change: (inout CropRect) -> Void) {
-        guard !keyframes.isEmpty else {
-            var r = crop ?? CropRect()
-            change(&r)
-            crop = r
-            return
-        }
-        let rt = retime
-        let here = rt.local(atSource: s)
-        CropRect.edit(&keyframes, now: crop(atSource: s), at: s, look: look(atSource: s),
-                      isHere: { abs(rt.local(atSource: $0.t) - here) < 0.025 }, change)
+        editCrop(at: s, change)
     }
 
     var lookState: LookState {
@@ -496,10 +487,10 @@ struct Clip: Identifiable, Codable, Hashable {
         self.pitchCorrect = Defaults.keepPitch
     }
 
-    enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case extra, id, mediaFile, sourceDuration, inPoint, outPoint, volume, fill, speed
         case curveSticks
-        case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
+        case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, groupKeys, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
         case fadeIn, fadeOut, filter, log, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, audioFX
     }
@@ -524,7 +515,7 @@ struct Clip: Identifiable, Codable, Hashable {
         aspect = try c.decodeIfPresent(Double.self, forKey: .aspect)
         opacity = try c.decodeIfPresent(Double.self, forKey: .opacity) ?? 1
         effects = try c.decodeIfPresent(Effects.self, forKey: .effects) ?? Effects()
-        keyframes = try c.decodeIfPresent([Keyframe].self, forKey: .keyframes) ?? []
+        var shared = try c.decodeIfPresent([SharedKeyframe].self, forKey: .keyframes) ?? []
         stabilization = try c.decodeIfPresent(Stabilization.self, forKey: .stabilization)
         tracking = try c.decodeIfPresent(Tracking.self, forKey: .tracking)
         smoothSlowMo = try c.decodeIfPresent(Bool.self, forKey: .smoothSlowMo) ?? false
@@ -555,15 +546,74 @@ struct Clip: Identifiable, Codable, Hashable {
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects
         if motionBlur == 0 {
-            motionBlur = max(effects.motionBlur, keyframes.map(\.look.effects.motionBlur).max() ?? 0)
+            motionBlur = max(effects.motionBlur, shared.map(\.look.effects.motionBlur).max() ?? 0)
         }
         effects.motionBlur = 0
-        for i in keyframes.indices { keyframes[i].look.effects.motionBlur = 0 }
-        Effects.settle(&effects, &keyframes)
+        for i in shared.indices { shared[i].look.effects.motionBlur = 0 }
+        Effects.settle(&effects, &shared)
         // projects from before the switch: on when an amount was set
         motionBlurOn = savedOn ?? (motionBlur > 0.001)
         if motionBlur < 0.001 { motionBlur = 0.5 }
         extra = try c.decode(Extra.self, forKey: .extra)
+        takeKeyframes(shared: shared, own: (try? ProjectCoder.items(Keyframe.self, c, .groupKeys, ReadLog.of(d))) ?? nil)
+        settleLook()
+    }
+
+    /// Like the built-in encoding, but with the keyframes in their two lists (Keyframes.swift). Every key has its line
+    /// here, the compiler asks for a new one.
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        let shared = sharedKeyframes
+        for k in CodingKeys.allCases {
+            switch k {
+            case .extra: try c.encode(extra, forKey: k)
+            case .id: try c.encode(id, forKey: k)
+            case .mediaFile: try c.encode(mediaFile, forKey: k)
+            case .sourceDuration: try c.encode(sourceDuration, forKey: k)
+            case .inPoint: try c.encode(inPoint, forKey: k)
+            case .outPoint: try c.encode(outPoint, forKey: k)
+            case .volume: try c.encode(volume, forKey: k)
+            case .fill: try c.encode(fill, forKey: k)
+            case .speed: try c.encode(speed, forKey: k)
+            case .curveSticks: try c.encodeIfPresent(curveSticks, forKey: k)
+            case .speedCurve: try c.encodeIfPresent(speedCurve, forKey: k)
+            case .pitchCorrect: try c.encode(pitchCorrect, forKey: k)
+            case .transform: try c.encode(transform, forKey: k)
+            case .aspect: try c.encodeIfPresent(aspect, forKey: k)
+            case .opacity: try c.encode(opacity, forKey: k)
+            case .effects: try c.encode(effects, forKey: k)
+            case .keyframes: try c.encode(shared, forKey: k)
+            case .groupKeys: try c.encodeIfPresent(ownKeyframes(shared), forKey: k)
+            case .stabilization: try c.encodeIfPresent(stabilization, forKey: k)
+            case .tracking: try c.encodeIfPresent(tracking, forKey: k)
+            case .smoothSlowMo: try c.encode(smoothSlowMo, forKey: k)
+            case .mask: try c.encodeIfPresent(mask, forKey: k)
+            case .motionBlur: try c.encode(motionBlur, forKey: k)
+            case .motionBlurOn: try c.encode(motionBlurOn, forKey: k)
+            case .blurDirection: try c.encode(blurDirection, forKey: k)
+            case .anim: try c.encode(anim, forKey: k)
+            case .cut: try c.encodeIfPresent(cut, forKey: k)
+            case .speech: try c.encodeIfPresent(speech, forKey: k)
+            case .still: try c.encode(still, forKey: k)
+            case .reversed: try c.encodeIfPresent(reversed, forKey: k)
+            case .asset: try c.encodeIfPresent(asset, forKey: k)
+            case .autoZoom: try c.encodeIfPresent(autoZoom, forKey: k)
+            case .stack: try c.encodeIfPresent(stack, forKey: k)
+            case .crop: try c.encodeIfPresent(crop, forKey: k)
+            case .fadeIn: try c.encode(fadeIn, forKey: k)
+            case .fadeOut: try c.encode(fadeOut, forKey: k)
+            case .filter: try c.encodeIfPresent(filter, forKey: k)
+            case .log: try c.encodeIfPresent(log, forKey: k)
+            case .key: try c.encodeIfPresent(key, forKey: k)
+            case .spinTrigger: try c.encodeIfPresent(spinTrigger, forKey: k)
+            case .desqueeze: try c.encodeIfPresent(desqueeze, forKey: k)
+            case .disabled: try c.encodeIfPresent(disabled, forKey: k)
+            case .fx: try c.encodeIfPresent(fx, forKey: k)
+            case .moreFX: try c.encodeIfPresent(moreFX, forKey: k)
+            case .loop: try c.encodeIfPresent(loop, forKey: k)
+            case .audioFX: try c.encodeIfPresent(audioFX, forKey: k)
+            }
+        }
     }
 
     /// Needs the neighbouring source frames while rendering (motion blur or smooth slow motion).
@@ -666,6 +716,16 @@ struct Clip: Identifiable, Codable, Hashable {
     }
 }
 
+extension Clip: Keyframed {
+    static var keysEffects: Bool { true }
+
+    func isHere(_ s: Double) -> (Double) -> Bool {
+        let rt = retime
+        let here = rt.local(atSource: s)
+        return { abs(rt.local(atSource: $0) - here) < 0.025 }
+    }
+}
+
 /// Where a reversed clip came from: the original file and the part of it that was reversed.
 struct ReverseOrigin: Codable, Hashable {
     var extra = Extra()
@@ -683,6 +743,13 @@ extension Clip {
 
     /// Keyframes on the other time axis (source time s becomes `pivot - s`); easing stays with its stretch.
     static func mirrored(_ keys: [Keyframe], pivot: Double) -> [Keyframe] {
+        // each function's keyframes have stretches of their own
+        var all = KeyGroup.allCases.flatMap { mirroredGroup(keys.of($0), pivot: pivot) }
+        all.sortByTime()
+        return all
+    }
+
+    private static func mirroredGroup(_ keys: [Keyframe], pivot: Double) -> [Keyframe] {
         let flipped = keys.map { k -> Keyframe in var n = k; n.t = pivot - k.t; return n }.sorted { $0.t < $1.t }
         var out = flipped
         for i in out.indices {

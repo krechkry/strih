@@ -43,7 +43,7 @@ final class CropRectKeyframeTests: XCTestCase {
         drag(model) { $0.left = 0.5; $0.right = 0.1; $0.bottom = 0.3 }
 
         let c = model.project.clips[0]
-        XCTAssertEqual(c.keyframes.count, 2)
+        XCTAssertEqual(c.keyframes.map(\.group), [.crop, .crop])
         model.scrub(to: 0.5)
         XCTAssertEqual(model.editedCrop?.left ?? -1, 0.1, accuracy: 1e-6)
         XCTAssertEqual(model.editedCrop?.top ?? -1, 0.2, accuracy: 1e-6)
@@ -83,7 +83,7 @@ final class CropRectKeyframeTests: XCTestCase {
         drag(model) { $0.left = 0.5; $0.bottom = 0.3 }
 
         let o = model.project.overlays[0]
-        XCTAssertEqual(o.keys.count, 2)
+        XCTAssertEqual(o.keyframes.map(\.group), [.crop, .crop])
         XCTAssertEqual(o.crop(at: 0.5)?.left ?? -1, 0.1, accuracy: 1e-6)
         XCTAssertEqual(o.crop(at: 0.5)?.top ?? -1, 0.2, accuracy: 1e-6)
         XCTAssertEqual(o.crop(at: 3.5)?.left ?? -1, 0.5, accuracy: 1e-6)
@@ -107,13 +107,13 @@ final class CropRectKeyframeTests: XCTestCase {
         p.clips = (0..<3).map { _ in var n = still; n.id = UUID(); return n }
         var a = CropRect(); a.left = 0.1
         var b = CropRect(); b.left = 0.5; b.radius = 0.4
-        var k0 = Keyframe(t: p.clips[0].inPoint + 1, look: p.clips[0].staticLook, ease: .linear); k0.crop = a
-        var k1 = Keyframe(t: p.clips[0].inPoint + 3, look: p.clips[0].staticLook, ease: .linear); k1.crop = b
-        p.clips[0].keyframes = [k0, k1]
+        var k0 = SharedKeyframe(t: p.clips[0].inPoint + 1, look: p.clips[0].staticLook, ease: .linear); k0.crop = a
+        var k1 = SharedKeyframe(t: p.clips[0].inPoint + 3, look: p.clips[0].staticLook, ease: .linear); k1.crop = b
+        p.clips[0].sharedKeyframes = [k0, k1]
         // the third clip had a crop of its own on a keyframe: it is replaced
         var old = CropRect(); old.top = 0.4
-        var k2 = Keyframe(t: p.clips[2].inPoint + 2, look: p.clips[2].staticLook); k2.crop = old
-        p.clips[2].keyframes = [k2]
+        var k2 = SharedKeyframe(t: p.clips[2].inPoint + 2, look: p.clips[2].staticLook); k2.crop = old
+        p.clips[2].sharedKeyframes = [k2]
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
         model.selectedClipID = p.clips[0].id

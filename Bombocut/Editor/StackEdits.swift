@@ -11,10 +11,10 @@ extension EditorModel {
         return min(max(currentTime - t.start, 0), t.end - t.start)
     }
 
-    /// Index of Stack k's keyframe under the playhead (within about a frame).
-    func stackKeyAtPlayhead(_ k: Int) -> Int? {
-        let here = stackLocal(k)
-        return project.stacks[k].keyframes.firstIndex { abs($0.t - here) < 0.5 / Self.fps + 1e-3 }
+    /// Index of Stack k's keyframe under the playhead (within about a frame), of the function being edited.
+    func stackKeyAtPlayhead(_ k: Int, _ group: KeyGroup? = nil) -> Int? {
+        let here = stackLocal(k), g = group ?? keyGroup
+        return project.stacks[k].keyframes.firstIndex { $0.group == g && abs($0.t - here) < 0.5 / Self.fps + 1e-3 }
     }
 
     /// The Stack's placement where the playhead is (its keyframes; the preview's handles follow it).
@@ -23,45 +23,18 @@ extension EditorModel {
         return st.look(at: min(max(currentTime - t.start, 0), t.end - t.start)).transform
     }
 
-    /// Timeline times of Stack k's keyframes.
-    func stackKeyTimes(_ k: Int) -> [Double] {
-        guard let t = project.stackTime(project.stacks[k]) else { return [] }
-        return project.stacks[k].keyframes.map { t.start + $0.t }
-    }
-
     /// Diamond with a Stack selected: add a keyframe at the playhead, or remove the one that is there.
     func toggleStackKey(_ k: Int) {
         playheadIntoSelected()
         pause()
         let here = stackLocal(k)
         if let j = stackKeyAtPlayhead(k) {
-            mutateLook { p in
-                let removed = p.stacks[k].keyframes.remove(at: j)
-                // last one gone: keep the picture as it was (its crop too)
-                if p.stacks[k].keyframes.isEmpty {
-                    p.stacks[k].look = removed.look
-                    if let c = removed.crop { p.stacks[k].crop = c.isEmpty ? nil : c }
-                }
-            }
+            mutateLook { $0.stacks[k].removeKeyframe(j) }
         } else {
-            let look = project.stacks[k].look(at: here)
-            var key = Keyframe(t: here, look: look)
-            key.crop = project.stacks[k].crop(at: here)
-            mutateLook { p in
-                p.stacks[k].keyframes.append(key)
-                p.stacks[k].keyframes.sort { $0.t < $1.t }
-            }
+            let g = keyGroup
+            mutateLook { $0.stacks[k].addKeyframe(g, at: here) }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
-    }
-
-    /// The keyframe of Stack k whose easing the Easing panel edits.
-    func stackEaseKey(_ k: Int) -> Int? {
-        let keys = project.stacks[k].keyframes
-        guard keys.count >= 2 else { return nil }
-        if let j = stackKeyAtPlayhead(k) { return min(j, keys.count - 2) }
-        let here = stackLocal(k)
-        return min(max((keys.lastIndex { $0.t <= here }) ?? 0, 0), keys.count - 2)
     }
 
     /// A Stack keyframe tapped in the timeline: select the Stack and go there.
@@ -414,7 +387,7 @@ extension EditorModel {
         }
     }
 
-    /// Fit or fill every clip of the selected Stack (their keyframes too).
+    /// Fit or fill every clip of the selected Stack, all the time (what moved them goes).
     func fitStack(fill: Bool) {
         guard let st = selectedStack else { return }
         pause()
@@ -428,8 +401,7 @@ extension EditorModel {
                 let fillB = Clip.baseFraction(aspect: a, fill: true, canvasAspect: A)
                 let t = ClipTransform(x: 0, y: 0, scale: fill ? fillB.width / max(fitB.width, 1e-6) : 1, rotation: 0)
                 c.fill = false
-                c.transform = t
-                for j in c.keyframes.indices { c.keyframes[j].look.transform = t }
+                c.hold(.move(t))
                 p.clips[i] = c
             }
         }

@@ -101,7 +101,7 @@ struct AdjustAreaSheet: View {
                                  isOn: a.invert) { on in model.changeArea { $0.invert = on } }
                         if a.shape.drawn {
                             PanelBreak()
-                            Text(loc("Keyframes: the diamond above the timeline keeps the area's place, size and the opacity at the playhead. Track makes the area follow a point of the video under it."))
+                            Text(loc("Keyframes: the diamond above the timeline keeps the area's place and size at the playhead. Track makes the area follow a point of the video under it."))
                                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                             Button { model.resetAreaPlace() } label: {

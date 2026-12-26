@@ -2459,6 +2459,21 @@
    "pro": false
   },
   {
+   "id": "tip.moves-colors-and-crops-each-have-their-own-keyfr",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Moves, colors and crops each have their own keyframes. Open the panel and its diamonds light up on the timeline.",
+    "cs": "Pohyb, barvy i ořez mají každý svoje keyframy. Otevři panel a jeho kosočtverce se na časové ose rozsvítí."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
    "id": "tip.retain-size-in-track-keeps-a-tracked-subject-the",
    "kind": "tip",
    "title": null,

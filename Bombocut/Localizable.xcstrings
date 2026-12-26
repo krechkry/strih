@@ -612,22 +612,22 @@
         }
       }
     },
-    "Even out sharpness" : {
+    "Flicker correction" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyrovnat ostrost"
+            "value" : "Korekce blikání"
           }
         }
       }
     },
-    "There wasn't enough memory to even out the sharpness, so the video is without it." : {
+    "There wasn't enough memory for Flicker correction, so the video is without it." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na vyrovnání ostrosti nezbyla paměť, video je bez něj."
+            "value" : "Na korekci blikání nezbyla paměť, video je bez ní."
           }
         }
       }
@@ -16022,6 +16022,16 @@
         }
       }
     },
+    "Tip: moves, colors and crops each have their own keyframes. Open the panel and its diamonds light up on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: pohyb, barvy i ořez mají každý svoje keyframy. Otevři panel a jeho kosočtverce se na časové ose rozsvítí."
+          }
+        }
+      }
+    },
     "Tip: Retain size in Track keeps a tracked subject the same size, even when it walks toward the camera.": {
       "localizations": {
         "cs": {
@@ -21292,6 +21302,16 @@
         }
       }
     },
+    "Adjust and Crop can change over time too. Each has a diamond on its left and keyframes of its own, so they never touch the clip's moves. Tap Adjust." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měnit v čase se můžou i Úpravy a Oříznout. Každý ten panel má vlevo kosočtverec a svoje vlastní keyframy, takže se pohybů klipu nedotknou. Ťukni na Úpravy."
+          }
+        }
+      }
+    },
     "Fast is quick and good with people. Precise follows flat, textured things." : {
       "localizations" : {
         "cs" : {
@@ -21312,12 +21332,32 @@
         }
       }
     },
+    "Here it is. Tap it: the first keyframe of Adjust. The arrows next to it jump to the previous and the next one." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tady je. Ťukni na něj: první keyframe Úprav. Šipky vedle něj skočí na předchozí a na další."
+          }
+        }
+      }
+    },
     "Keyframes make things change over time. The diamond next to Play saves how the clip looks at the white line. Tap it." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keyframy mění věci v čase. Kosočtverec vedle Přehrát si uloží, jak klip vypadá na bílé čáře. Ťukni na něj."
+          }
+        }
+      }
+    },
+    "Keyframes make things change over time. The diamond next to Play saves where the clip is and how big it is at the white line. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy mění věci v čase. Kosočtverec vedle Přehrát si uloží, kde klip je a jak je velký na bílé čáře. Ťukni na něj."
           }
         }
       }
@@ -21978,6 +22018,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keyframy: kosočtverec nad časovou osou uloží na místě přehrávání polohu a velikost oblasti i krytí. Track nechá oblast sledovat bod ve videu pod ní."
+          }
+        }
+      }
+    },
+    "Keyframes: the diamond above the timeline keeps the area's place and size at the playhead. Track makes the area follow a point of the video under it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy: kosočtverec nad časovou osou uloží na místě přehrávání polohu a velikost oblasti. Track nechá oblast sledovat bod ve videu pod ní."
           }
         }
       }

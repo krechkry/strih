@@ -261,7 +261,7 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Málo paměti:** v `onTrimMemory` historii zavřených projektů pustit.
 - Rychlá kontrola: stejné případy jako `Tests/ClosedHistoryTests.swift`.
 
-## Převzít z iOS 1.6: Vyrovnat ostrost (iOS 1.6 01, 2026-12-26)
+## Převzít z iOS 1.6: Korekce blikání (iOS 1.6 01, 2026-12-26)
 Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té doby Android projekt otevře a hraje bez vyrovnání.
 - [ ] **Uložená data nechat být:** `Stabilization.evenSharp` a `StabMotion.sharp` při uložení neztratit.
 - [ ] **Plán** (`Bombocut/Model/SteadyEven.swift`) přepsat řádek po řádku, jsou to obyčejná čísla.
@@ -282,6 +282,15 @@ Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otev
 - [ ] **Dvě sady fotek:** pole `family` v efektu chybí = tři listy z 1.5.2 (`clean-1.jpg`, 2048 bodů, posun, zrcadlení, otočení 45°), `2` = pět podobných (`clean-b1.jpg`, 1536 bodů). Který list kde leží, je v `Bombocut/Model/PaperFX.swift` (`sheet`), čísla ke kontrole v `Tests/PaperFXTests.swift`.
 - [ ] **Nový efekt:** `family` 2, Náhodné otočení 0. Zapamatované nastavení bez `family` dostane nové listy a otočení 0 (`PaperFX.last`).
 - [ ] **Paměť:** hotové fotky držet nejvýš do 51 MB, nejdéle nepoužitá jde pryč (`PaperRenderer.photo`).
+
+## Převzít z iOS 1.6: keyframy podle funkcí (iOS 1.6 11, 2026-12-26)
+Dokud to Android nemá, projekt otevře, hraje společné `keyframes` (u vrstvy `keys`) a pole `groupKeys` nese s sebou. Hlídá to případ `group-keyframes` ve `shared/parity/projects.json`. Když tady někdo keyframy změní, iPhone pozná, že seznamy nesedí, a vezme si ten společný.
+- [ ] **Model** (`Bombocut/Model/Keyframes.swift`): skupiny `move`, `adjust` (barvy a průhlednost, u vrstvy jen průhlednost) a `crop`, jeden seznam seřazený podle času. Čtení: `groupKeys` platí, jen když z něj vyjde stejný společný seznam jako v souboru (`takeKeyframes`), jinak společný rozdělit (`SharedKeyframe.split`). Zápis obou seznamů (`merge`, `ownKeyframes`).
+- [ ] **Úpravy:** změna zapisuje jen do skupiny, která se opravdu změnila (`editLook`, `editCrop`). Rozdělení, zkrácení, Pozpátku, rychlost, Nahradit, Kopírovat jako vrstvu a Použít na po skupinách.
+- [ ] **Editor:** kosočtverec, šipky a Plynulost podle otevřeného panelu (`EditorModel.keyGroup`), bez panelu Transformace. Tlačítko Plynulost vedle šipek. Zrcadlit platí pro celý klip.
+- [ ] **Časová osa:** `Editor/KeyMarks.swift`, otevřená skupina plná, ostatní menší a tlumené, ve stejném čase vedle sebe.
+- [ ] **Bombo:** průvodce Keyframy a text panelu Oblast podle iPhonu (nové texty už jsou v `Localizable.xcstrings`, staré tam zůstaly jen kvůli Androidu), pak smazat `HelperKnowledge.ownKeyframes`.
+- Rychlá kontrola: stejné případy jako `Tests/GroupKeyframesTests.swift`.
 
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.

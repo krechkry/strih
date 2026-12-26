@@ -23,11 +23,11 @@ final class CropKeyframeTests: XCTestCase {
         var clip = Clip(mediaFile: "a.mp4", sourceDuration: 10)
         clip.crop = ellipse(0.2, 0.1, feather: 0)
         // a keyframe at 2 s and one at 6 s, the second with the ellipse moved, bigger and softer
-        var a = Keyframe(t: 2, look: clip.staticLook, ease: .linear)
+        var a = SharedKeyframe(t: 2, look: clip.staticLook, ease: .linear)
         a.crop = ellipse(0.2, 0.1, feather: 0)
-        var b = Keyframe(t: 6, look: clip.staticLook, ease: .linear)
+        var b = SharedKeyframe(t: 6, look: clip.staticLook, ease: .linear)
         b.crop = ellipse(0.8, 0.3, feather: 0.4)
-        clip.keyframes = [a, b]
+        clip.sharedKeyframes = [a, b]
 
         let mid = clip.crop(atSource: 4)?.ellipse
         XCTAssertEqual(mid?.cx ?? 0, 0.5, accuracy: 1e-9)
@@ -43,19 +43,19 @@ final class CropKeyframeTests: XCTestCase {
     func testEditingWithKeyframesChangesOnlyTheKeyframeThere() {
         var clip = Clip(mediaFile: "a.mp4", sourceDuration: 10)
         clip.crop = ellipse(0.5, 0.2)
-        clip.keyframes = [Keyframe(t: 1, look: clip.staticLook), Keyframe(t: 5, look: clip.staticLook)]
+        clip.keyframes = [Keyframe(t: 1, .crop(clip.crop!)), Keyframe(t: 5, .crop(clip.crop!))]
         // moving the ellipse with the playhead on the second keyframe
         clip.editCrop(atSource: 5) { $0.ellipse?.cx = 0.9 }
         XCTAssertEqual(clip.crop(atSource: 5)?.ellipse?.cx ?? 0, 0.9, accuracy: 1e-9)
         XCTAssertEqual(clip.crop(atSource: 1)?.ellipse?.cx ?? 0, 0.5, accuracy: 1e-9)
         XCTAssertEqual(clip.keyframes.count, 2)
-        // the fixed crop is untouched (it is what keyframes without their own crop use)
+        // the fixed crop is untouched
         XCTAssertEqual(clip.crop?.ellipse?.cx ?? 0, 0.5, accuracy: 1e-9)
     }
 
     func testEditingBetweenKeyframesAddsOne() {
         var clip = Clip(mediaFile: "a.mp4", sourceDuration: 10)
-        clip.keyframes = [Keyframe(t: 1, look: clip.staticLook), Keyframe(t: 5, look: clip.staticLook)]
+        clip.keyframes = [Keyframe(t: 1, .crop(CropRect())), Keyframe(t: 5, .crop(CropRect()))]
         clip.editCrop(atSource: 3) { $0.left = 0.25 }
         XCTAssertEqual(clip.keyframes.count, 3)
         XCTAssertEqual(clip.keyframes.map(\.t), [1, 3, 5])
@@ -64,17 +64,17 @@ final class CropKeyframeTests: XCTestCase {
 
     func testStackCropFollowsItsKeyframes() {
         var s = ClipStack(clipIDs: [])
-        s.keyframes = [Keyframe(t: 0, look: s.look, ease: .linear), Keyframe(t: 2, look: s.look, ease: .linear)]
+        s.keyframes = [Keyframe(t: 0, .crop(CropRect()), ease: .linear), Keyframe(t: 2, .crop(CropRect()), ease: .linear)]
         s.editCrop(at: 2) { $0.right = 0.4 }
         XCTAssertEqual(s.crop(at: 1)?.right ?? 0, 0.2, accuracy: 1e-9)
         XCTAssertNil(s.crop(at: 0))
     }
 
     func testOldKeyframesDecodeWithoutACrop() throws {
-        let k = Keyframe(t: 1, look: Look())
+        let k = SharedKeyframe(t: 1, look: Look())
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(k)) as! [String: Any]
         json.removeValue(forKey: "crop")
-        let back = try JSONDecoder().decode(Keyframe.self, from: JSONSerialization.data(withJSONObject: json))
+        let back = try JSONDecoder().decode(SharedKeyframe.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(back.crop)
     }
 }
