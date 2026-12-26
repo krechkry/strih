@@ -361,12 +361,12 @@ final class GyroPanelTests: GyroFilmCase {
     // MARK: On the screen
 
     /// How high the gyro's part of the panel is, in points.
-    private func height(_ m: EditorModel, held: Bool = false) async throws -> CGFloat {
+    private func height(_ m: EditorModel) async throws -> CGFloat {
         final class Seen { var height: CGFloat = -1 }
         let seen = Seen(), scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let w = UIWindow(windowScene: scene)
         w.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
-        w.rootViewController = UIHostingController(rootView: VStack { GyroPart(model: m, held: held).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { seen.height = $0 }; Spacer() })
+        w.rootViewController = UIHostingController(rootView: VStack { GyroPart(model: m).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { seen.height = $0 }; Spacer() })
         w.isHidden = false
         defer { w.isHidden = true }
         try await Task.sleep(for: .seconds(0.8))
@@ -376,15 +376,13 @@ final class GyroPanelTests: GyroFilmCase {
     /// A clip from a phone has nothing about a gyro in the panel, not even a gap.
     func testOnlyClipsWithAGyroShowIt() async throws {
         let c = clip(try await film(60), 2), silent = clip(try await film(60, silent: true), 2), bare = try await copied(c)
-        for held in [false, true] {
-            let nothing = try await height(editor([bare]), held: held)
-            XCTAssertLessThanOrEqual(nothing, 0, "held \(held)")
-        }
-        let all = try await height(editor([c])), some = try await height(editor([silent])), note = try await height(editor([c]), held: true)
-        XCTAssertGreaterThan(all, 120)
-        XCTAssertGreaterThan(some, 50)
-        XCTAssertLessThan(some, all, "nothing to choose, only why")
-        XCTAssertGreaterThan(note, 30)
+        let nothing = try await height(editor([bare]))
+        XCTAssertLessThanOrEqual(nothing, 0)
+        let all = try await height(editor([c])), some = try await height(editor([silent]))
+        // one line with the label and one with the choice, no sentence under them
+        XCTAssertTrue((70...95).contains(all), "\(all)")
+        // nothing to choose, only why
+        XCTAssertTrue((45...85).contains(some), "\(some)")
         for (one, shows) in [(c, true), (silent, false), (bare, false)] {
             var other = one
             other.id = UUID()

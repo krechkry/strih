@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Stabilizace přibližuje nejvýš o 10 % a panel je bez vět (iOS 1.6 01)
+Krystof: "ještě mi vadí ten pevný zoom limit default 25%. U většiny klipů je to hrozně moc a stabilizace je dostatečná i na 5-10%. [...] A to oranžové upozornění dej pryč, je tam zase všude hrozně moc textu."
+- **Výchozí Max zoom 10 %** (byl 25). Přeměřeno na 74 záběrech z FX30 a 4 z iPhonu: 54 ze 74 záběrů víc stejně nepotřebuje, u ostatních zbude o něco víc otřesu, ale cukání se nevrátí nikde. S 8 % je delší sklo znatelně horší. [stabilizace.md](stabilizace.md)
+- **Pořád jen tolik, kolik záběr potřebuje.** Posuvník jde do 50 %. Zoom se nevybírá zkoušením několika ořezů (patenty).
+- **Uložené klipy mají dál svoje číslo,** i po Analyzovat znovu. Klipy z prvních buildů 1.6 tedy 25 %, dvojité ťuknutí na posuvník dá 10. Klip změřený před 1.6 dostane po nové analýze 10, pokud si ho člověk sám nenastavil.
+- **Na objekt se nemění.** Strop by tam znamenal, že objekt nestojí.
+- **Oranžové upozornění pryč bez náhrady,** stejně tak věty pod režimy, posuvníky a gyrem. U Max zoomu je malé číslo, kolik se opravdu přibližuje. Věta zůstala jen jako důvod, proč něco nejde (gyro, starší verze, vlnění se nenašlo). Popis režimu si přečte VoiceOver.
+
 ## 2026-12-26: Efekty nepřetékají přes okraj obrazu (iOS 1.6 01)
 Krystof na otázku, jestli Lens Blur, Helios a Wiggle ve zmenšeném Stacku opravit do 1.6: "Jo oprav."
 - **Příčina je stejná jako u stabilizace:** Core Image vyhodí ořez, který je stejně velký jako obraz sám. Dokud obraz vyplňuje plátno, není nic vidět. Jakmile se hotový obraz zmenší nebo posune, kreslí se jeho krajní pixely dál přes celé plátno.

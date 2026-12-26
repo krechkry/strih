@@ -120,8 +120,10 @@ struct SteadySettings: Hashable {
     /// 0...1: how slowly the camera may change its mind. (0.15 since 25 December 2026, Krystof on his own handheld shots:
     /// 0.5 was far too much. What is saved in a project stays.)
     var calm = 0.15
-    /// The most it may zoom in.
-    var maxZoom = 0.25
+    /// The most it may zoom in; it takes only as much as the shot needs. (0.1 since 26 December 2026, Krystof: 0.25 was far
+    /// too much for most clips. 54 of the 74 measured ones need no more, on the rest a bit more of the shake stays, without
+    /// jerks. What is saved in a project stays.)
+    var maxZoom = 0.1
     /// The zoom changes through the clip (only as much as each part needs) instead of one for all of it.
     var movingZoom = false
     /// Straightens the wobble of cameras that read the picture out line by line.
@@ -153,10 +155,6 @@ struct SteadyCurve: Hashable {
     /// How much of the time the correction leans on the edge of what the zoom hides (0...1): a lot of it means the
     /// shake is bigger than the zoom allows and some of it had to stay.
     var pressed = 0.0
-
-    /// The shake didn't fit into the zoom and a part of it stays. (On the bench clips the ones that came out calm lean
-    /// on the edge at most 2 % of the time, the ones with a visible rest 4 to 15 %. Tripod uses all the room by design.)
-    var isShort: Bool { way != .tripod && pressed > 0.03 }
 
     static func == (l: SteadyCurve, r: SteadyCurve) -> Bool {
         l.aspect == r.aspect && l.lens == r.lens && l.readout == r.readout && l.way == r.way && l.t == r.t && l.frames == r.frames

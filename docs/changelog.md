@@ -10,14 +10,15 @@ EN
 NEW IN 1.6
 - New stabilizer. It follows every frame of your footage, holds the camera steady or lets it glide in a straight, calm move, and no longer lets go in the middle of a big shake. Panning, walking and orbits stay the way you shot them.
 - Modes for different shots: Automatic picks one for you, Perspective is the best for most handheld shots, No perspective and Shift only for shots that lean or bend, Tripod for a camera that stood still, and On subject keeps a person or a thing in its place.
-- Strength, Calmness and Max zoom sliders (up to 50 %), and the zoom can stay constant or move slowly with the shot. Changing any of it needs no new analysis.
+- It zooms in by 10 % at most, and only as much as the shot needs. Give it more room with Max zoom, up to 50 %.
+- Strength and Calmness sliders, and the zoom can stay constant or move slowly with the shot. Changing any of it needs no new analysis.
 - Fix wobble straightens the jelly look of quick moves. When it isn't found by itself, you can turn it on by hand.
 - On subject: tap a person or a thing and it stays in its place, the rest of the picture moves around it.
 - LOG footage is measured properly too.
-- Footage from Sony cameras that write their gyro into the file has one more choice, Go by: Automatic, Gyro or Image. Automatic follows the image and takes the gyro where the image gets lost. One sentence tells you whether the gyro can be used on this clip and why. When the lens doesn't say its focal length, you can type it in.
+- Footage from Sony cameras that write their gyro into the file has one more choice, Go by: Automatic, Gyro or Image. Automatic follows the image and takes the gyro where the image gets lost. A label tells you whether the gyro can be used on this clip. When the lens doesn't say its focal length, you can type it in.
 - A Stack of several trimmed clips can always be stabilized and tracked. It used to end with an error now and then.
 - Effects stay inside the picture. A clip with Lens Blur, Helios or Wiggle in a Stack you made smaller used to spill over the whole canvas, and so it did in the Pop and slide transitions. Grain, Bloom and Halation have clean edges there too.
-- The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
+- The panel shows how much it really zoomed in.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
 - Audio FX: one new button instead of Autotune, with 18 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, Panning, and Autotune the way you know it.
 - Power cut works at the end, at the start (the sound gets up to speed from a stop) or at both. Panning moves the sound to the left or right ear, great together with Next door.
@@ -54,14 +55,15 @@ CS
 NOVINKY V 1.6
 - Nová stabilizace. Sleduje každý snímek záběru, drží kameru na místě nebo ji nechá plynule jet rovně a už nepovolí uprostřed velkého otřesu. Panning, chůze a orbit zůstanou, jak jsi je natočil.
 - Režimy pro různé záběry: Automaticky vybere sama, Perspektiva je nejlepší pro většinu záběrů z ruky, Bez perspektivy a Jen posun na záběry, které se naklání nebo ohýbají, Stativ pro kameru, která stála, a Na objekt drží člověka nebo věc na místě.
-- Posuvníky Síla, Hladkost a Max. přiblížení (až 50 %), zoom může být stálý, nebo se pomalu měnit se záběrem. Nic z toho nepotřebuje novou analýzu.
+- Přibližuje nejvýš o 10 % a vždycky jen tolik, kolik záběr potřebuje. Víc místa jí dáš posuvníkem Max. přiblížení, až 50 %.
+- Posuvníky Síla a Hladkost, zoom může být stálý, nebo se pomalu měnit se záběrem. Nic z toho nepotřebuje novou analýzu.
 - Opravit vlnění narovná rosolovitý obraz při rychlých pohybech. Když se samo nenajde, zapneš ho ručně.
 - Na objekt: ťukni na člověka nebo věc a zůstane na místě, zbytek obrazu se hýbe kolem.
 - Pořádně se měří i LOG záběry.
-- Záběry z kamer Sony, které do souboru zapisují gyro, mají navíc volbu Podle čeho: Automaticky, Gyro nebo Obraz. Automaticky jede podle obrazu a gyro použije tam, kde se obraz ztratí. Jedna věta řekne, jestli gyro u tohohle klipu použít jde a proč. Když objektiv nezapsal ohnisko, dá se napsat.
+- Záběry z kamer Sony, které do souboru zapisují gyro, mají navíc volbu Podle čeho: Automaticky, Gyro nebo Obraz. Automaticky jede podle obrazu a gyro použije tam, kde se obraz ztratí. Štítek řekne, jestli gyro u tohohle klipu použít jde. Když objektiv nezapsal ohnisko, dá se napsat.
 - Stack z několika zkrácených klipů jde stabilizovat a sledovat vždycky. Dřív to občas skončilo chybou.
 - Efekty zůstanou uvnitř obrazu. Klip s Rozmazáním objektivu, Heliosem nebo Wiggle ve zmenšeném Stacku se dřív rozlil přes celé plátno a stejně tak v přechodech, které klipem hýbou (Pop, Doleva, Nahoru a další). Čisté okraje tam má i Grain, Záře a Halation.
-- Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
+- Panel ukáže, o kolik obraz opravdu přiblížil.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
 - Audio FX: jedno nové tlačítko místo Autotune a v něm 18 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu, Panning a Autotune, jak ho znáš.
 - Výpadek proudu umí konec, začátek (zvuk se rozjede ze stání) nebo obojí. Panning přesune zvuk do levého nebo pravého ucha, výborný dohromady se Za zdí.

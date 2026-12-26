@@ -178,6 +178,46 @@ func brief(_ c: Clip, _ list: [(String, SteadySettings)], truth: Truth?) {
     print(out)
 }
 
+/// The usual settings with other ends of the zoom: shake, jerks, the zoom really used, how much of the time it leans on
+/// the end, and the worst half a second (jerks there, and the most jerks the original has anywhere).
+func rooms(_ c: Clip, _ list: [Double], blindly: Bool) {
+    let n = c.t.count, A = c.motion.aspect, dt = (c.t[n - 1] - c.t[0]) / Double(n - 1)
+    let see = measured(c.motion), name = c.url.deletingPathExtension().lastPathComponent
+    var all = [untouched(n)], pressed = [0.0]
+    if let b = before(c.old, aspect: A, n: n, times: c.t) { all.append(b); pressed.append(0) }
+    for z in list {
+        var s = SteadySettings()
+        s.maxZoom = z
+        guard let k = c.motion.curve(s) else { continue }
+        all.append(after(k, name: String(format: "%.2f", z)))
+        pressed.append(k.pressed)
+    }
+    if blindly { blind(c, all); return }
+    for (r, p) in zip(all, pressed) {
+        let q = Scorer.score(r, frames: n, dt: dt, aspect: A, follow: see)
+        print(String(format: "%@;%@;%.3f;%.3f;%.2f;%.3f;%.3f", name, r.name, q.shake, q.jerk, q.zoomMost, p, worst(r, n, dt, A, see)))
+    }
+}
+
+/// The most jerks in any half a second, px of 1080 a frame.
+func worst(_ r: Result, _ n: Int, _ dt: Double, _ A: Double, _ follow: (Int, (x: Double, y: Double)) -> (x: Double, y: Double)) -> Double {
+    var each = [Double](repeating: 0, count: n)
+    for g in Scorer.grid {
+        let q = (x: g.x * A / (16.0 / 9), y: g.y)
+        var last = SIMD2<Double>.zero
+        for i in 1..<n {
+            let c = r.target(i, follow(i, r.source(i - 1, q))), v = SIMD2(c.x - q.x, c.y - q.y)
+            if i > 1 { let d = v - last; each[i] += (d * d).sum() / Double(Scorer.grid.count) }
+            last = v
+        }
+    }
+    let w = max(2, Int(0.5 / dt))
+    guard n > w else { return 0 }
+    var sum = each[0..<w].reduce(0, +), most = sum
+    for i in w..<n { sum += each[i] - each[i - w]; most = max(most, sum) }
+    return (most / Double(w)).squareRoot() * 1080
+}
+
 /// How far outside the footage the worst point of the frame's edge looks, px of 1080 (it would show as a smear).
 func edge(_ r: Result, _ n: Int, _ A: Double) -> Double {
     var worst = 0.0

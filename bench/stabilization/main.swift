@@ -6,6 +6,7 @@ import AVFoundation
 //   stabbench synth [part of a name]      made-up shots with a known shake
 //   stabbench clip FILE --from S --to S   a real clip, measured by itself. --truth FOLDER: against the camera's gyro,
 //                                         --far: shake of distant things by the gyro, --readout, --ways: errors against it
+//                                         --zooms 0.05,0.1: less and less room for the zoom (--picture: from the picture),
 //                                         --blind: from the finished picture, --brief: one line, --cache FOLDER: keeps
 //                                         the measured motion for the next run
 //   stabbench gyro FILE [--focal MM]      the camera's gyro (Sony) and the picture, both drawn by the app's stabilizer and
@@ -179,6 +180,10 @@ case "clip":
             if let k = c.motion.curve(set) { l.append(after(k, name: "nova " + name)) }
         }
         blind(c, l); break
+    }
+    if let z = option("zooms") {
+        // the same clip with less and less room: what is left, and the worst half a second of it
+        rooms(c, z.components(separatedBy: ",").compactMap(Double.init), blindly: args.contains("--picture")); break
     }
     if args.contains("--brief") { brief(c, sets.filter { ["auto", "bez perspektivy", "stativ"].contains($0.0) }, truth: truth); break }
     if args.contains("--lines"), let g = truth { readoutCheck(c, g); break }

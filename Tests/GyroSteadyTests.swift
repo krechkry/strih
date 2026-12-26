@@ -451,7 +451,8 @@ final class GyroSteadyTests: GyroFilmCase {
             return b.localizedString(forKey: key, value: "?", table: nil)
         }
         var a = GyroAdvice(camera(30, 1920, 1080))
-        for r in [GyroAdvice.Reason.everythingRecorded, .sensorRecorded, .lensRecorded, .lensSilent, .sensorSilent, .noGyro, .stoodStill] {
+        // (the ones the app says: why the gyro can't be used)
+        for r in [GyroAdvice.Reason.lensSilent, .sensorSilent, .noGyro] {
             a.reason = r
             XCTAssertEqual(try text(a.why(.english), "cs"), a.why(.czech))
         }
@@ -466,8 +467,11 @@ final class GyroSteadyTests: GyroFilmCase {
             st.gyro = SteadyGyro(why: why.rawValue, made: st.motion!.mark)
             let w = GyroWords(st, k)
             XCTAssertEqual(w.good, why == .helped)
-            XCTAssertTrue(w.why.hasSuffix("."), w.why)
-            XCTAssertLessThan(w.why.count, 110, w.why)
+            // a reason only where the gyro can't be used, and a short one
+            XCTAssertEqual(w.why.isEmpty, [.helped, .enough, .still].contains(why), "\(why)")
+            XCTAssertEqual(w.label, loc(why == .helped ? "Recommended" : w.why.isEmpty ? "Not needed" : "Not possible"))
+            if !w.why.isEmpty { XCTAssertTrue(w.why.hasSuffix("."), w.why) }
+            XCTAssertLessThan(w.why.count, 60, w.why)
         }
     }
 

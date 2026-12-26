@@ -8,7 +8,7 @@ OPRAVENO
 - Klip s Wiggle nebo Rozmazáním objektivu ve zmenšeném Stacku, i v přechodu Pop: kolem jen pozadí.
 
 GYRO (NOVÉ, JEN ZÁBĚRY ZE SONY)
-- Klip z iCloud Drive, složka Bombocut gyro test > Stabilizace: přibylo Podle čeho (Automaticky, Gyro, Obraz) a věta proč. Porovnej všechny tři, zkus i export.
+- Klip z iCloud Drive, složka Bombocut gyro test > Stabilizace: Podle čeho (Automaticky, Gyro, Obraz). Porovnej, zkus i export.
 - Dlouhý záběr (10 minut a víc) přepni na Gyro: jak dlouho čte, hřeje, nespadne appka? Jde Zrušit?
 - Objektiv bez elektroniky: Ohnisko napiš, pak ho nech prázdné.
 - U videa z iPhonu v panelu nic nepřibylo.
@@ -18,12 +18,12 @@ TRACKING (NOVÉ)
 - Při sledování mají body stopy, puštěné jsou křížky. Sedí to s obrazem?
 - Ruka přes obličej, otočení do profilu, tma: najde ho zase?
 - Jak dlouho trvá minuta videa? Hřeje telefon?
-- Text přilepený na logo, Cenzura oblasti, Stack. Dřív otrackované je stejné.
+- Text přilepený na logo, Cenzura oblasti, Stack. Dřív sledované je stejné.
 
 STABILIZACE (OPRAVENO PODLE TEBE)
 - Klip z cesty v lese: Analyzovat znovu. Stromy se nemají houpat proti cestě a vlnění se má najít.
-- Když se vlnění nenajde, jde Opravit vlnění zapnout ručně.
-- Hladkost začíná na 15. Porovnej s 30 a 50, co je nejlepší?
+- Nový klip přiblíží nejvýš o 10 %. Stačí to? Dřívější klipy mají dál 25, dvojité ťuknutí na Max. přiblížení dá 10.
+- Hladkost 15 porovnej s 30 a 50.
 - Na objekt: ťukni na věc, dej Sledovat. Zůstane na místě?
 
 EXPORT
@@ -38,7 +38,7 @@ PODLE TVÝCH POZNÁMEK (NOVÉ)
 
 JESTLI JSI NESTIHL V PRVNÍM BUILDU
 - Starší projekty vypadají, zní a trvají stejně, i export.
-- Stabilizace: všechny režimy, jak dlouho měří.
+- Stabilizace: všechny režimy.
 - Audio FX: víc efektů a Pořadí, dlouhá písnička, echo přes střih.
 - LOG: přepálené okno a Expozice dolů, Apple Log ve 4K.
 - Text před první klip, GIF za poslední, Prázdný projekt, projekt z Macu s víc timelinami.
@@ -52,7 +52,7 @@ FIXED
 - Make a stabilized clip smaller, move and turn it, in 3D too: straight edges and only the background around. Also a video layer, a Stack and On subject.
 
 GYRO (NEW, SONY FOOTAGE ONLY)
-- Sony clip > Stabilize: Go by (Automatic, Gyro, Image) and why. Compare them. A 10 minute shot: how long does it read, does it get hot? iPhone videos show nothing new.
+- Sony clip > Stabilize: Go by (Automatic, Gyro, Image). Compare them. A 10 minute shot: how long does it read, does it get hot? iPhone videos show nothing new.
 
 TRACKING (NEW)
 - Clip > Track, box a face: it says Object: face and shows the points it holds on to. Then a thing, a whole person, a smooth wall (it warns you).
@@ -61,7 +61,7 @@ TRACKING (NEW)
 
 STABILIZER (FIXED AFTER YOUR TEST)
 - The walk through the wood: Analyze again. The trees shouldn't swim over the road and the wobble should be found. If it isn't, Fix wobble goes on by hand.
-- Smoothness starts at 15. Compare it with 30 and 50. On subject: tap a thing, press Track, it stays in place.
+- A new clip zooms in by 10 % at most. Is it enough? Compare Calmness 15, 30 and 50. On subject: tap a thing, press Track, it stays in place.
 - The phone gets full during an export: you are told so.
 
 FROM YOUR NOTES (NEW)

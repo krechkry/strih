@@ -93,11 +93,11 @@ extension EditorModel {
 }
 
 /// What a clip is stabilized by. Only clips from a camera that writes its gyro into the file have this, for all others there
-/// is nothing to choose and nothing shows, no gap either: it goes right under the text above it.
+/// is nothing to choose and nothing shows, no gap either.
 struct GyroPart: View {
     @ObservedObject var model: EditorModel
-    /// A subject is held in its place: that goes by the picture whatever is picked.
-    var held = false
+    /// On which side of it something is.
+    var gap = VerticalEdge.top
     @State private var camera: (of: UUID, says: GyroCamera)?
     /// A Stack with footage that has a gyro.
     @State private var inside: UUID?
@@ -115,18 +115,14 @@ struct GyroPart: View {
         // (it is there also while there is nothing to show, else nobody would look)
         VStack(alignment: .leading, spacing: 0) {
             if let c = clip, let camera, camera.of == id {
-                Color.clear.frame(height: 16)
-                if held {
-                    GyroNote("What is held in its place always goes by the image, the gyro knows nothing about it.")
-                } else {
-                    let st = c.stabilization.flatMap { $0.isNew ? $0 : nil }
-                    GyroRows(model: model, id: c.id, camera: camera.says, motion: st?.motion, gyro: st?.gyro,
-                             reading: model.gyroReads[c.id]?.id, wish: st == nil ? model.steadyWants[c.id] : nil)
-                        .equatable()
-                }
-            } else if let id, inside == id, !held {
-                Color.clear.frame(height: 16)
-                GyroNote("A Stack is stabilized by its image. By the gyro only a single clip can be.")
+                let st = c.stabilization.flatMap { $0.isNew ? $0 : nil }
+                GyroRows(model: model, id: c.id, camera: camera.says, motion: st?.motion, gyro: st?.gyro,
+                         reading: model.gyroReads[c.id]?.id, wish: st == nil ? model.steadyWants[c.id] : nil)
+                    .equatable()
+                    .padding(gap == .top ? .top : .bottom, 16)
+            } else if let id, inside == id {
+                GyroNote(loc("The gyro works on single clips only."))
+                    .padding(gap == .top ? .top : .bottom, 16)
             }
         }
         .task(id: key) { await look(key) }
@@ -148,11 +144,11 @@ private struct GyroNote: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(loc(text)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// The choice, whether the gyro is any good on this clip and why, and the lens when it didn't say. Drawn again only when
+/// The choice, whether the gyro is any good on this clip (why, only when it can't be used), and the lens when it didn't say. Drawn again only when
 /// something of it changes: telling which analysis the record belongs to goes through all of it, too much for every move
 /// of a slider.
 private struct GyroRows: View, Equatable {
@@ -183,27 +179,27 @@ private struct GyroRows: View, Equatable {
         let words = GyroWords(measured, camera)
         let by = model.project.clips.first { $0.id == id }.map(model.steadyBy) ?? .auto
         VStack(alignment: .leading, spacing: 10) {
-            if camera.answer != .impossible {
-                Text("Go by").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                HStack(spacing: 8) {
-                    ForEach(SteadyGyro.By.allCases, id: \.self) { b in chip(b, on: b == by) }
+            HStack(spacing: 8) {
+                if camera.answer != .impossible {
+                    Text("Go by").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    Spacer()
                 }
-            }
-            if let reading { GyroWait { model.stopGyro(id) }.id(reading) }
-            VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
                     Text(verbatim: "Gyro").font(.footnote.weight(.bold))
                     Text(verbatim: words.label).font(.caption.weight(.bold))
                         .foregroundStyle(words.good ? .black : .white)
                         .padding(.horizontal, 8).frame(minHeight: 20)
                         .background(words.good ? Theme.accent : Theme.panel2, in: Capsule())
-                    Text(verbatim: camera.about).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
-                Text(verbatim: words.why).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
+            if camera.answer != .impossible {
+                HStack(spacing: 8) {
+                    ForEach(SteadyGyro.By.allCases, id: \.self) { b in chip(b, on: b == by) }
+                }
+            }
+            if let reading { GyroWait { model.stopGyro(id) }.id(reading) }
+            if !words.why.isEmpty { GyroNote(words.why) }
             if camera.needsFocal, camera.answer == .recommended && by != .picture || by == .gyro { lens }
         }
     }
@@ -270,7 +266,7 @@ private struct GyroRows: View, Equatable {
             }
             Button(loc("Cancel"), role: .cancel) {}
         } message: {
-            Text(verbatim: loc("The lens doesn't write its focal length into the file.") + " " + loc("Leave it empty to find it from the image."))
+            Text("Leave it empty to find it from the image.")
         }
         .onChange(of: asking) { _, on in if !on { model.textMenuOpen = false } }
     }

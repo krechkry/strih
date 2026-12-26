@@ -622,46 +622,6 @@
         }
       }
     },
-    "Straightens the jelly look of quick moves" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Narovná rosolovitý obraz při rychlých pohybech"
-          }
-        }
-      }
-    },
-    "No wobble found in this shot" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V tomhle záběru se žádné vlnění nenašlo"
-          }
-        }
-      }
-    },
-    "Tap a person or a thing in the picture and it stays in its place, the rest moves around it." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ťukni v obraze na člověka nebo věc. Zůstane na místě a zbytek se hýbe kolem."
-          }
-        }
-      }
-    },
-    "On subject: tap a person or a thing in the picture and it stays in its place." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na objekt: ťukni v obraze na člověka nebo věc a zůstane na místě."
-          }
-        }
-      }
-    },
     "Tap a person or a thing, or box it. It stays in its place, the rest of the picture moves around it." : {
       "localizations" : {
         "cs" : {
@@ -682,16 +642,6 @@
         }
       }
     },
-    "Not found by itself, try turning it on" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Samo se nenašlo, zkus ho zapnout"
-          }
-        }
-      }
-    },
     "Hold a subject in place" : {
       "localizations" : {
         "cs" : {
@@ -708,16 +658,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vybraný objekt zůstane na místě a zbytek obrazu se hýbe kolem něj."
-          }
-        }
-      }
-    },
-    "Analyzed by an older version. Analyze again for the new stabilizer: calmer, without jerks and wobble, with more modes." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analyzováno starší verzí. Nová stabilizace je klidnější, bez cukání a vlnění a má víc režimů: dej Analyzovat znovu."
           }
         }
       }
@@ -818,26 +758,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teď: %@."
-          }
-        }
-      }
-    },
-    "Zoomed in %lld %%, all that Max zoom allows. With more of it this shot would be calmer." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přiblíženo o %lld %%, víc Max. přiblížení nedovolí. S vyšším by byl tenhle záběr klidnější."
-          }
-        }
-      }
-    },
-    "Zoomed in %lld %% to hide the moving edges." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přiblíženo o %lld %%, aby nebyly vidět okraje."
           }
         }
       }
@@ -4220,16 +4140,6 @@
         }
       }
     },
-    "Analyzed by an older version (shake only). Analyze again to also straighten tilting and zoom wobble.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analyzovala to starší verze (jen otřesy). Analyzuj znovu a vyrovná se i naklánění a houpání."
-          }
-        }
-      }
-    },
     "Analyzing shake": {
       "localizations": {
         "cs": {
@@ -4566,36 +4476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "BOMBOCUT dělá jeden filmař. Díky tvému nákupu budou dál chodit updaty a na tvém názoru fakt záleží."
-          }
-        }
-      }
-    },
-    "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BOMBOCUT změří, jak se kamera v klipu třese, naklání a houpe (co se v záběru hýbe, nevadí), pak to vyhladí a lehce přiblíží, aby nebyly vidět okraje."
-          }
-        }
-      }
-    },
-    "BOMBOCUT measures how the picture of the whole stack shakes, tilts and wobbles (each shot on its own), then smooths it out on top of its clips and zooms in slightly to hide the edges.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BOMBOCUT změří, jak se obraz celé skupiny třese, naklání a kymácí (každý záběr zvlášť), pak to nad jejími klipy vyhladí a trochu přiblíží, aby nebyly vidět okraje."
-          }
-        }
-      }
-    },
-    "BOMBOCUT measures the camera shake in this clip, then smooths it out and zooms in slightly to hide the edges. Takes a few seconds per minute of footage.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BOMBOCUT změří otřesy kamery v klipu, vyhladí je a lehce přiblíží obraz, aby nebyly vidět okraje. Zabere to pár sekund na minutu videa."
           }
         }
       }
@@ -8558,16 +8438,6 @@
         }
       }
     },
-    "Holds the shot still as if on a tripod. Where the camera really moves, it follows as little as the zoom allows.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drží záběr na místě jako ze stativu. Kde se kamera opravdu hýbe, jde za ní jen tolik, kolik přiblížení dovolí."
-          }
-        }
-      }
-    },
     "Horizontal": {
       "localizations": {
         "cs": {
@@ -10764,16 +10634,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybrat barvu z videa"
-          }
-        }
-      }
-    },
-    "Pick a subject (a rider, a face, a sign). BOMBOCUT tracks it through the clip and holds it in place, so the shake and the movement go into everything around it.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vyber objekt (jezdce, obličej, ceduli). BOMBOCUT ho sleduje celým klipem a drží ho na místě, takže otřesy a pohyb přejdou na všechno kolem."
           }
         }
       }
@@ -15728,16 +15588,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oddálit timeline"
-          }
-        }
-      }
-    },
-    "Zoomed in %lld %% to hide the moving edges. More zoom lets it take out bigger shakes.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přiblíženo o %lld %%, aby nebyly vidět okraje. Víc přiblížení odstraní i větší otřesy."
           }
         }
       }
@@ -22546,16 +22396,6 @@
         }
       }
     },
-    "A Stack is stabilized by its image. By the gyro only a single clip can be.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skupina se stabilizuje podle obrazu. Podle gyra jde jen jednotlivý klip."
-          }
-        }
-      }
-    },
     "as the last time": {
       "localizations": {
         "cs": {
@@ -22946,16 +22786,6 @@
         }
       }
     },
-    "Frames: %lld.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snímků: %lld."
-          }
-        }
-      }
-    },
     "from the image": {
       "localizations": {
         "cs": {
@@ -22986,36 +22816,6 @@
         }
       }
     },
-    "In quick moves the image gets lost and the gyro doesn't.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V rychlém pohybu se obraz ztrácí, gyro ne."
-          }
-        }
-      }
-    },
-    "It goes by the image.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jede se podle obrazu."
-          }
-        }
-      }
-    },
-    "It goes by the turning of the camera alone. When you walk, near things still move.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jede se jen podle natočení kamery. Při chůzi se blízké věci dál hýbou."
-          }
-        }
-      }
-    },
     "Not needed": {
       "localizations": {
         "cs": {
@@ -23036,42 +22836,12 @@
         }
       }
     },
-    "Only the sensor was stabilizing and its movement is in the file.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stabilizoval jen čip a jeho pohyb je v souboru zapsaný."
-          }
-        }
-      }
-    },
     "Recommended": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Doporučeno"
-          }
-        }
-      }
-    },
-    "Stabilization in the camera was off, so the gyro knows the whole movement.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stabilizace v kameře byla vypnutá, gyro zná celý pohyb."
-          }
-        }
-      }
-    },
-    "The camera hardly moved, there is nothing to fix.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kamera se skoro nehýbala, není co opravovat."
           }
         }
       }
@@ -23106,22 +22876,122 @@
         }
       }
     },
-    "The clip is too short to line the gyro up.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klip je moc krátký, gyro se nemá podle čeho srovnat."
-          }
-        }
-      }
-    },
     "The gyro can't be used on this clip.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Gyro u tohohle klipu použít nejde."
+          }
+        }
+      }
+    },
+    "now %lld %%": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "teď %lld %%"
+          }
+        }
+      }
+    },
+    "No wobble found": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlnění se nenašlo"
+          }
+        }
+      }
+    },
+    "Analyzed by an older version.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzováno starší verzí."
+          }
+        }
+      }
+    },
+    "The gyro works on single clips only.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyro jde jen u jednotlivého klipu."
+          }
+        }
+      }
+    },
+    "The focal length is missing, type it in.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chybí ohnisko, napiš ho."
+          }
+        }
+      }
+    },
+    "The clip is too short for the gyro.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip je na gyro moc krátký."
+          }
+        }
+      }
+    },
+    "Analyzed by an older version (shake only). Analyze again to also straighten tilting and zoom wobble.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzovala to starší verze (jen otřesy). Analyzuj znovu a vyrovná se i naklánění a houpání."
+          }
+        }
+      }
+    },
+    "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BOMBOCUT změří, jak se kamera v klipu třese, naklání a houpe (co se v záběru hýbe, nevadí), pak to vyhladí a lehce přiblíží, aby nebyly vidět okraje."
+          }
+        }
+      }
+    },
+    "Holds the shot still as if on a tripod. Where the camera really moves, it follows as little as the zoom allows.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drží záběr na místě jako ze stativu. Kde se kamera opravdu hýbe, jde za ní jen tolik, kolik přiblížení dovolí."
+          }
+        }
+      }
+    },
+    "Pick a subject (a rider, a face, a sign). BOMBOCUT tracks it through the clip and holds it in place, so the shake and the movement go into everything around it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber objekt (jezdce, obličej, ceduli). BOMBOCUT ho sleduje celým klipem a drží ho na místě, takže otřesy a pohyb přejdou na všechno kolem."
+          }
+        }
+      }
+    },
+    "Zoomed in %lld %% to hide the moving edges. More zoom lets it take out bigger shakes.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přiblíženo o %lld %%, aby nebyly vidět okraje. Víc přiblížení odstraní i větší otřesy."
           }
         }
       }
@@ -23136,62 +23006,12 @@
         }
       }
     },
-    "The gyro doesn't match this image. See if Image isn't calmer.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gyro na tenhle obraz nesedí. Zkus, jestli není klidnější Obraz."
-          }
-        }
-      }
-    },
-    "The image got lost in places, the gyro is used there.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obraz se místy ztratil, tam se použilo gyro."
-          }
-        }
-      }
-    },
     "the image says %@": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "z obrazu vychází %@"
-          }
-        }
-      }
-    },
-    "The image was measured well all the way, the gyro has nothing to improve.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obraz se změřil dobře celý, gyro nemá co zlepšit."
-          }
-        }
-      }
-    },
-    "The lens didn't write its focal length and the image doesn't tell it. Type it in.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objektiv nezapsal ohnisko a z obrazu se nepoznalo. Napiš ho."
-          }
-        }
-      }
-    },
-    "The lens doesn't write its focal length into the file.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objektiv svoje ohnisko do souboru nezapisuje."
           }
         }
       }
@@ -23212,26 +23032,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Originál tohohle klipu tu teď není, gyro z něj nejde přečíst."
-          }
-        }
-      }
-    },
-    "The sensor and the lens were stabilizing and both movements are in the file.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stabilizoval čip i objektiv a pohyb obou je v souboru zapsaný."
-          }
-        }
-      }
-    },
-    "What is held in its place always goes by the image, the gyro knows nothing about it.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Co se drží na místě, jde vždycky podle obrazu. Gyro o tom nic neví."
           }
         }
       }

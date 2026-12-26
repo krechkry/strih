@@ -210,9 +210,9 @@ final class SteadyTests: XCTestCase {
         let tight = try zoom { $0.maxZoom = 0.03 }
         XCTAssertLessThanOrEqual(tight.zoom, 1.051)
         XCTAssertGreaterThan(jerk(moves, tight), jerk(moves, full))
-        // and it says so: the shake didn't fit
-        XCTAssertFalse(full.isShort, "\(full.pressed)")
-        XCTAssertTrue(tight.isShort, "\(tight.pressed)")
+        // the shake didn't fit
+        XCTAssertLessThan(full.pressed, 0.03)
+        XCTAssertGreaterThan(tight.pressed, 0.03)
         // a moving zoom is never bigger than the constant one
         let moving = try zoom { $0.movingZoom = true }
         XCTAssertTrue(moving.frames.allSatisfy { $0.zoom <= full.zoom + 0.002 })
@@ -351,6 +351,36 @@ final class SteadyTests: XCTestCase {
         XCTAssertNil(c.pose(at: 0.03).warp)
         let again = String(decoding: try JSONEncoder().encode(s), as: UTF8.self)
         for key in ["motion", "way", "power", "movingZoom", "fixWobble"] { XCTAssertFalse(again.contains(key), key) }
+    }
+
+    /// 10 % at most since 26 December 2026. What was analyzed before keeps its own number, through saving, a copy and a new
+    /// analysis.
+    func testTheUsualZoom() throws {
+        let m = motion(shake(200, size: 3))
+        XCTAssertEqual(SteadySettings().maxZoom, 0.1)
+        XCTAssertEqual(Stabilization(m).maxZoom, 0.1)
+        let most = try XCTUnwrap(m.curve(SteadySettings())).zoom
+        XCTAssertLessThanOrEqual(most, 1.121)
+        XCTAssertGreaterThan(most, 1.05)
+        // a small shake takes less than that
+        let little = try XCTUnwrap(motion(shake(200, size: 0.15)).curve(SteadySettings())).zoom
+        XCTAssertLessThan(little, 1.05)
+        XCTAssertGreaterThan(little, 1.001)
+
+        // the first builds of 1.6 wrote 0.25 into every clip
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(Stabilization(m))) as? [String: Any])
+        json["maxZoom"] = 0.25
+        let was = try JSONDecoder().decode(Stabilization.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(was.steady.maxZoom, 0.25)
+        XCTAssertGreaterThan(try XCTUnwrap(m.curve(was.steady)).zoom, 1.2)
+        XCTAssertEqual(Stabilization(m, like: was).steady.maxZoom, 0.25)
+        // before 1.6 it was 15 %, which nobody chose: analyzed again it gets the usual one of today
+        let old = Stabilization(strength: 0.6, path: was.path)
+        XCTAssertEqual(old.maxZoom, 0.15)
+        XCTAssertEqual(Stabilization(m, like: old).steady.maxZoom, 0.1)
+        var chosen = old
+        chosen.maxZoom = 0.2
+        XCTAssertEqual(Stabilization(m, like: chosen).steady.maxZoom, 0.2)
     }
 
     func testRecordForOlderVersions() throws {

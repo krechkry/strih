@@ -5,6 +5,9 @@ import SwiftUI
 struct StabilizeSheet: View {
     @ObservedObject var model: EditorModel
     @Environment(\.closePanel) private var dismiss
+    /// How much the edited clip is zoomed in now and the mode Automatic picked (worked out beside, so the panel never
+    /// waits for it).
+    @State private var now: (zoom: Double, way: StabWay)?
 
     var body: some View {
         ScrollView {
@@ -12,10 +15,14 @@ struct StabilizeSheet: View {
                 Text("Stabilize").font(.title3.weight(.heavy))
                 if model.selectedIndex != nil || model.selectedStackIndex != nil {
                     if let st = model.editedStabilization {
-                        if st.way == .subject || st.isNew { modes(st.way ?? .auto) }
                         if st.way == .subject {
+                            modes(.subject)
                             subject
                         } else if st.isNew {
+                            VStack(alignment: .leading, spacing: 0) {
+                                modes(st.way ?? .auto)
+                                GyroPart(model: model)
+                            }
                             settings(st)
                         } else {
                             older(st)
@@ -25,12 +32,9 @@ struct StabilizeSheet: View {
                         analyze
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
-                            note(model.selectedStackIndex != nil
-                                 ? "BOMBOCUT measures how the picture of the whole stack shakes, tilts and wobbles (each shot on its own), then smooths it out on top of its clips and zooms in slightly to hide the edges."
-                                 : "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges.")
-                            GyroPart(model: model)
+                            GyroPart(model: model, gap: .bottom)
+                            analyze
                         }
-                        analyze
                         Button { pick(.subject) } label: {
                             Label("Hold a subject in place", systemImage: "viewfinder").font(.subheadline.weight(.bold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -38,7 +42,7 @@ struct StabilizeSheet: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.white)
-                        note("Tap a person or a thing in the picture and it stays in its place, the rest moves around it.")
+                        .accessibilityHint(loc(StabWay.subject.hint))
                     }
                 }
             }
@@ -46,14 +50,15 @@ struct StabilizeSheet: View {
         }
         .scrollIndicators(.hidden)
         .presentationBackground(Theme.panel)
+        .task(id: model.editedStabilization) {
+            guard let c = model.editedStabilization?.curve(aspect: model.editedAspect) else { now = nil; return }
+            guard let job = c.steady else { now = (c.crop - 1, .auto); return }
+            let done = await Task.detached(priority: .userInitiated) { job.curve }.value
+            if !Task.isCancelled { now = done.map { ($0.zoom - 1, $0.way) } }
+        }
     }
 
     // MARK: Parts
-
-    private func note(_ text: String, _ color: Color = Theme.muted) -> some View {
-        Text(loc(text)).font(.footnote.weight(.semibold)).foregroundStyle(color)
-            .fixedSize(horizontal: false, vertical: true)
-    }
 
     private func chip(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -79,12 +84,17 @@ struct StabilizeSheet: View {
         model.liveEditEnded()
     }
 
-    private func slider(_ title: String, _ value: Double, in range: ClosedRange<Double>, reset: Double, percent: Bool = false,
+    /// `used`: how much of it the clip really takes.
+    private func slider(_ title: String, _ value: Double, in range: ClosedRange<Double>, reset: Double, percent: Bool = false, used: Double? = nil,
                         _ set: @escaping (inout Stabilization, Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
+                if let used {
+                    Text(verbatim: String(format: loc("now %lld %%"), Int((used * 100).rounded())))
+                        .font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                }
                 Text(verbatim: "\(Int((value * 100).rounded()))" + (percent ? " %" : "")).font(.subheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { value }, set: { v in model.editStabilization { set(&$0, v) } }), in: range,
@@ -94,12 +104,13 @@ struct StabilizeSheet: View {
         }
     }
 
-    private func modes(_ now: StabWay) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(StabWay.allCases, id: \.self) { w in chip(w.title, on: now == w) { pick(w) } }
+    private func modes(_ on: StabWay) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            ForEach(StabWay.allCases, id: \.self) { w in
+                chip(w.title, on: on == w) { pick(w) }
+                    .accessibilityHint(loc(w.hint))
+                    .accessibilityValue(w == .auto && on == .auto ? now.map { String(format: loc("Now: %@."), loc($0.way.title)) } ?? "" : "")
             }
-            if now != .subject { note("On subject: tap a person or a thing in the picture and it stays in its place.") }
         }
     }
 
@@ -132,16 +143,12 @@ struct StabilizeSheet: View {
 
     @ViewBuilder private func settings(_ st: Stabilization) -> some View {
         let set = st.steady, usual = SteadySettings()
-        VStack(alignment: .leading, spacing: 0) {
-            SteadyNote(stabilization: st, aspect: model.editedAspect)
-            GyroPart(model: model)
-        }
         slider("Strength", set.power, in: 0...1, reset: usual.power) { $0.steady.power = $1 }
         if set.way != .tripod {
             slider("Calmness", set.calm, in: 0...1, reset: usual.calm) { $0.steady.calm = $1 }
         }
         PanelBreak()
-        slider("Max zoom", set.maxZoom, in: 0.03...0.5, reset: usual.maxZoom, percent: true) { $0.steady.maxZoom = $1 }
+        slider("Max zoom", set.maxZoom, in: 0.03...0.5, reset: usual.maxZoom, percent: true, used: now?.zoom) { $0.steady.maxZoom = $1 }
         HStack(spacing: 8) {
             chip("Constant zoom", on: !set.movingZoom) { change { $0.steady.movingZoom = false } }
             chip("Moving zoom", on: set.movingZoom) { change { $0.steady.movingZoom = true } }
@@ -152,9 +159,10 @@ struct StabilizeSheet: View {
             Image(systemName: "water.waves").font(.body.weight(.semibold)).frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Fix wobble").font(.body.weight(.semibold))
-                Text(loc(wobbles ? "Straightens the jelly look of quick moves" : byHand != nil ? "Not found by itself, try turning it on" : "No wobble found in this shot"))
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                if byHand == nil {
+                    Text("No wobble found").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
             }
             Spacer()
             Toggle("", isOn: Binding(get: { wobbles && set.fixWobble }, set: { on in
@@ -176,10 +184,6 @@ struct StabilizeSheet: View {
     // MARK: On a subject
 
     @ViewBuilder private var subject: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            note("The picked subject stays where it is, the rest of the picture moves around it.")
-            GyroPart(model: model, held: true)
-        }
         if let tr = model.editedTracking {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Smoothness").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
@@ -200,15 +204,10 @@ struct StabilizeSheet: View {
         }
         if st.mode == .smooth {
             slider("Strength", st.strength, in: 0...1, reset: 0.6) { $0.strength = $1 }
-        } else {
-            note("Holds the shot still as if on a tripod. Where the camera really moves, it follows as little as the zoom allows.")
         }
         PanelBreak()
-        slider("Max zoom", st.maxZoom, in: 0.03...0.4, reset: 0.15, percent: true) { $0.maxZoom = $1 }
-        if let curve = st.curve(aspect: model.editedAspect) {
-            note(String(format: loc("Zoomed in %lld %% to hide the moving edges. More zoom lets it take out bigger shakes."), Int(((curve.crop - 1) * 100).rounded())))
-        }
-        note("Analyzed by an older version. Analyze again for the new stabilizer: calmer, without jerks and wobble, with more modes.", .orange)
+        slider("Max zoom", st.maxZoom, in: 0.03...0.4, reset: 0.15, percent: true, used: now?.zoom) { $0.maxZoom = $1 }
+        Text("Analyzed by an older version.").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
         buttons(again: "Analyze again", "arrow.clockwise", { model.analyzeStabilization(); dismiss() }, remove: { model.removeStabilization() })
     }
 }
@@ -225,7 +224,7 @@ extension StabWay {
         }
     }
 
-    /// When to use it.
+    /// When to use it (read out by VoiceOver).
     var hint: String {
         switch self {
         case .auto: return "Picks the mode by how the camera moved."
@@ -234,37 +233,6 @@ extension StabWay {
         case .shift: return "Only moves the picture, never turns or bends it."
         case .tripod: return "Stands still as if on a tripod. For a camera that stayed in one place: in a walking shot the picture would lean."
         case .subject: return "The picked subject stays where it is, the rest of the picture moves around it."
-        }
-    }
-}
-
-/// What the mode does and how much it had to zoom in (worked out beside, so the panel never waits for it).
-private struct SteadyNote: View {
-    let stabilization: Stabilization
-    let aspect: Double
-    @State private var zoom: Double?
-    @State private var short = false
-    @State private var way: StabWay?
-
-    var body: some View {
-        let set = stabilization.steady
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: loc(set.way.hint) + (set.way == .auto && way != nil ? " " + String(format: loc("Now: %@."), loc(way!.title)) : ""))
-            if let zoom {
-                Text(String(format: loc(short ? "Zoomed in %lld %%, all that Max zoom allows. With more of it this shot would be calmer."
-                                              : "Zoomed in %lld %% to hide the moving edges."), Int((zoom * 100).rounded())))
-                    .foregroundStyle(short ? .orange : Theme.muted)
-            }
-        }
-        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-        .fixedSize(horizontal: false, vertical: true)
-        .task(id: stabilization) {
-            guard let job = stabilization.curve(aspect: aspect)?.steady else { return }
-            let c = await Task.detached(priority: .userInitiated) { job.curve }.value
-            guard !Task.isCancelled else { return }
-            zoom = c.map { $0.zoom - 1 }
-            way = c?.way
-            short = c?.isShort ?? false
         }
     }
 }

@@ -110,12 +110,42 @@ Krystof natočil sestřih z ruky při chůzi (iPhone na výšku, Blackmagic Came
 - S 15 je zoom poloviční a kamera se hýbe volněji, ale zbude dvakrát víc otřesu než s 50 a na 55 ze 74 záběrů i víc než s 1.5.2. Nejvíc je to znát při chůzi: na Krystofově první cestě 8.0 místo 1.8, a zoom tam stejně zůstane na 25 %. Cuká pořád mnohem míň než 1.5.2.
 - **Na objekt nedržel nikdy, ani v 1.5.** Dráha objektu se vyhlazovala přes 0,8 s, takže otřes ruky nesledoval, a zoom šel kolem středu obrazu a objekt odsouval. Na záběru s rybníkem: v originálu se keřík houpal o 110 bodů (z 1920), dřív o 90, teď o 10. Zoom 65 %. Oprava patří přesně tomu snímku, který je na obrazovce, takže objekt stojí i u 24 snímků v exportu 30, u 60 fps a ve zpomalení (testy). Zbylých 10 je nepřesnost sledování (rychlá metoda), pomoct má nové sledování z iOS 1.6 06.
 
+### Menší výchozí zoom (2026-12-26)
+Krystof: "U většiny klipů je to hrozně moc a stabilizace je dostatečná i na 5-10%." Výchozí Max zoom je **10 %** (byl 25). Posuvník jde dál do 50 % a vždycky se vezme jen tolik, kolik záběr potřebuje. Uložené klipy mají dál svoje číslo.
+
+74 záběrů z FX30, Hladkost 15, body z výšky 1080 (měřeno pohybem, který změřil motor, ne z hotového obrazu). Nejhorší půlvteřina = nejvíc škubání v kterékoli půlvteřině klipu:
+
+| Max zoom | Originál | 5 % | 8 % | 10 % | 15 % | 25 % |
+|---|---|---|---|---|---|---|
+| otřes, prostřední záběr | 6.0 | 3.1 | 3.0 | 3.0 | 3.0 | 3.0 |
+| otřes, těžké záběry (horní desetina) | 24.8 | 19.9 | 16.9 | 15.9 | 13.2 | 11.6 |
+| škubání, prostřední | 1.10 | 0.06 | 0.05 | 0.05 | 0.05 | 0.05 |
+| škubání, těžké | 3.6 | 1.1 | 0.8 | 0.5 | 0.3 | 0.3 |
+| nejhorší půlvteřina, těžké | 9.9 | 3.8 | 2.7 | 1.8 | 0.9 | 0.8 |
+| záběrů, které narazí na strop | | 37 | 24 | 20 | 13 | 7 |
+
+Čtyři originály z iPhonu, škubání stejným měřením:
+
+| Záběr | Originál | 5 % | 8 % | 10 % | 25 % |
+|---|---|---|---|---|---|
+| 48 mm, cesta v lese | 6.4 | 1.1 | 0.8 | 0.8 | 0.6 |
+| 13 mm | 6.8 | 1.9 | 1.5 | 1.3 | 0.9 |
+| 48 mm, druhý záběr | 11.0 | 6.7 | 5.8 | 5.1 | 3.0 |
+| 120 mm | 12.7 | 2.0 | 1.2 | 1.1 | 0.7 |
+
+- **Proč 10 a ne 8:** na širokáči je to stejné, ale na delším skle je s 8 % o sedminu víc otřesu (11.3 proti 9.8) a klipy z iPhonu škubou o 9 až 16 % víc.
+- **Cukání menší strop nevrátil.** Ani jeden ze 78 klipů neškube víc než originál, ani v nejhorší půlvteřině. Přeměřeno u klipů z iPhonu i z hotového obrazu: škubání s 10 % je na dvou ze čtyř menší než s 25 %, na dvou větší, a všude menší než v originálu.
+- **Cena:** těžké záběry (dlouhé sklo při chůzi, prudké švenky) mají asi o třetinu víc otřesu než s 25 %. Tam pomůže posuvník.
+- **Na objekt strop nemá a zůstává.** Zoom je tam přesně tak velký, aby objekt stál a nebylo vidět okraj. Rybník potřebuje 65 %, protože se objekt v záběru posune o dvě pětiny šířky. S 10 % se vejde devět setin, takže by se objekt víc než ze tří čtvrtin hýbal dál.
+- Gyro, Stack a vrstvy jedou podle stejné výchozí hodnoty (`SteadySettings.maxZoom`).
+- **Panel bez vět:** oranžové upozornění a vysvětlivky pod režimy jsou pryč, kolik se opravdu přibližuje, ukazuje malé číslo u posuvníku. Věta zůstala jen tam, kde něco nejde.
+
 ### Okraje (2026-12-25, po druhém buildu)
 Stabilizovaný klip je vždycky čistý obdélník, ať je zmenšený, posunutý, otočený nebo ve 3D: `SteadyRenderer.render` (kreslí větší rám a pak ořízne, za krajem záběru průhledno), `SteadyWarp.fillsPicture` (přesná kontrola každého snímku na konci `StabMotion.steady`) a u Na objekt `placement(...).held` (objekt se drží uvnitř vlastního rámu klipu). Hlídá to `Tests/SteadyEdgesTests.swift` přes celou appku: klip, všechny režimy, vrstva, Stack, Na objekt, 3D, náhled i export.
 
 ### Kde je to slabé
 - Na objekt: když se vybere uprostřed snímku, může být v místě výběru drobný skok o jeden snímek otřesu (sledování dopředu začíná až dalším snímkem).
-- Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Panel to napíše oranžově, pomůže větší Max zoom (jde do 50 %).
+- Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Pomůže větší Max zoom (jde do 50 %).
 - Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane. Od 2026-12-25 je menší a rozložené po celém obraze.
 - Prudké švenky uprostřed chůze: tam se obraz pořád pohne víc, než zoom dovolí.
 - Hodně přiblížený záběr s velkým pohybem (tři klipy ze 74): pohyb je mnohem větší než povolený zoom, otřes nezmenší dřívější ani nová, nová jen cuká asi o polovinu míň.
@@ -156,7 +186,7 @@ Stabilizovaný klip je vždycky čistý obdélník, ať je zmenšený, posunutý
 - Stabilizace neodstraní rozmazání z otřesu, to je v obraze napořád.
 
 ### Na iPhonu (iOS 1.6 08, 2026-12-26)
-- Stejná volba jako na Macu: Podle čeho (Automaticky / Gyro / Obraz), štítek, jedna věta proč a Ohnisko, když ho objektiv nezapsal. Panel je `GyroPart` v `Bombocut/Editor/GyroEdits.swift`, přepínání `EditorModel.setSteadyBy` a `setSteadyLens`, čtení po analýze `SteadyBy.lined`.
+- Stejná volba jako na Macu: Podle čeho (Automaticky / Gyro / Obraz), štítek (věta proč jen když gyro použít nejde, od 2026-12-26) a Ohnisko, když ho objektiv nezapsal. Panel je `GyroPart` v `Bombocut/Editor/GyroEdits.swift`, přepínání `EditorModel.setSteadyBy` a `setSteadyLens`, čtení po analýze `SteadyBy.lined`.
 - Do projektu přibyla dvě nepovinná pole, `Stabilization.gyro` a `StabMotion.within`. Klip bez gyra je nemá a uloží se stejně jako dřív.
 - Hlídá to `Tests/GyroPanelTests.swift` přes celý editor (měření, volba před ním i po něm, Zpět, Zrušit, posuvník držený při čtení, ohnisko, kopie, půlka, vrstva, uložení, starší projekt, Stack, export) a `Tests/GyroSteadyTests.swift` (samotný výpočet).
 - **Neměřené na telefonu:** čas, paměť a zahřátí. Na Mac Studiu 15 s záběru 0,1 s a 7 MB, 10 minut 3,6 s a 115 MB, 30 minut 11 s a 335 MB.

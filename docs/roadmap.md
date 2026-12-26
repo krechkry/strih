@@ -579,11 +579,13 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
 
 - [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Zadání, jak to funguje, čísla a slabá místa: [stabilizace.md](stabilizace.md)
   - [x] Nový motor z obrazu a panel s režimy na iPhonu (iOS 1.6 01, 2026-12-23, na `v1.6`). Šest srovnávacích videí je v `assets/nahledy/stabilizace-2026-12/` (mimo git). Celá sada testů, parity i build na `v1.6` prošly na GitHubu 2026-12-23
-  - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, jestli výchozí zoom do 25 % není moc, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
+  - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
   - [x] Opravy po prvním testu na iPhonu (2026-12-25): stromy se při chůzi nehoupou, vlnění se pozná (na všech 4 originálech z iPhonu a na 73 ze 75 záběrů z FX30), když ne, jde zapnout ručně, výchozí Hladkost 15, Na objekt se dá vybrat a opravdu drží. Srovnání: `assets/nahledy/stabilizace-2026-12/oprava-1-cesta.mp4` a `oprava-2-rybnik.mp4` (mimo git)
   - [x] Export při plném telefonu (2026-12-25): když místo dojde uprostřed zápisu, appka to napíše a průběh nezůstane viset.
   - [x] Zmenšený stabilizovaný klip měl kolem sebe roztažené okraje (2026-12-25): opraveno ve všech režimech, i vrstva, Stack a 3D. Srovnání `assets/nahledy/stabilizace-2026-12/okraje-pred-a-po.jpg` (mimo git).
   - [x] Efekty nepřetékají přes okraj obrazu (2026-12-26, Krystof: "Jo oprav."): Lens Blur, Helios a Wiggle ve zmenšeném Stacku, v přechodech, které klipem hýbou, a pod Třesením kamery na vrstvě úprav, slaběji i Grain, Záře, Halation a Zřetelnost do mínusu. `CIImage.bounded`, test `FXEdgesTests`. Chyba je i ve verzi 1.5. Půjde až do dalšího buildu po 2612260746
+  - [x] Výchozí Max zoom 10 % místo 25 a panel Stabilizace bez vět a oranžového upozornění (2026-12-26, Krystof). [decisions.md](decisions.md)
+  - [ ] Mac: převzít výchozí Max zoom 10 % a zkrátit panel stejně. Osm textů, které panel na Macu ještě používá, v katalogu po sloučení chybí (seznam je v poznámce pro Mac)
   - [ ] Mac: převzít `Engine/Bounded.swift` a čtyři místa, kde se používá, Core Image na Macu dělá totéž (přeměřeno)
   - [ ] Krystof: v dalším buildu 1.6 u klipu z první cesty dát Analyzovat znovu (bez toho se nic nezmění) a porovnat Hladkost 15, 30 a 50. Na objekt na záběru s rybníkem
   - [x] Gyro z Blackmagic Camera: v originálech není, jen video, zvuk a časový kód (2026-12-25)
