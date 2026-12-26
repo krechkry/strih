@@ -10,6 +10,16 @@ Krystof: "ještě mi vadí ten pevný zoom limit default 25%. U většiny klipů
 - **Na objekt se nemění.** Strop by tam znamenal, že objekt nestojí.
 - **Oranžové upozornění pryč bez náhrady,** stejně tak věty pod režimy, posuvníky a gyrem. U Max zoomu je malé číslo, kolik se opravdu přibližuje. Věta zůstala jen jako důvod, proč něco nejde (gyro, starší verze, vlnění se nenašlo). Popis režimu si přečte VoiceOver.
 
+## 2026-12-26: Zpět a Znovu po zavření projektu (iOS 1.6 08)
+Krystof: "chci aby si bombocut pamatoval 5 minut moji [undo]/redo historii i po tom co vypnu projekt."
+- **Pět minut od zavření,** čas běží i v jiném projektu a mimo appku. Každé další zavření začíná nových pět minut. Žádné nastavení, žádný text v appce.
+- **Vrátí se, jen když je projekt přesně ten zavřený.** Novější verze z iCloudu nebo jiná změna = historie se zahodí, Zpět by tu změnu potichu vzalo.
+- **Práce, která doběhne po zavření** (titulky, překlad, tracking), je další krok Zpět a pět minut neprodlouží. Nové jméno z domovské obrazovky krok není a po Zpět zůstane. Kopie projektu začíná bez historie, smazaný projekt ji ztratí hned.
+- **Smazaný klip po Zpět hraje.** Úklid médií (i Smazat nepoužitá videa v Úložišti) nechá soubory, které zná už jen historie zavřeného projektu, a vrátí se k nim, až historie skončí. Úložiště je do té doby neukazuje jako nepoužité.
+- **Nejvýš tři zavřené projekty** (běžný projekt s 200 kroky má asi 11 MB, extrémní s 200 klipy a 3000 slovy 80 MB). Když telefonu dochází paměť, historie zavřených projektů jde pryč, otevřený projekt si svoji nechá.
+- **Jen v paměti, na disk ne.** Změřeno na Mac Studiu: běžný projekt s 200 kroky je 40 MB (sbalené 5 MB) a zápis trvá 2 s, extrémní 226 MB (26 MB) a 10 s, telefon by byl pomalejší. To při každém zavření není levné. **Omezení:** když appku někdo vypne nebo ji iOS mezitím ukončí, historie je pryč. Krystof 2026-12-26: "To je v pohodě, jde mi o to když je appka opened." Do iCloudu historie nejde nikdy.
+- Kód: `Bombocut/Model/ClosedHistory.swift`, testy `ClosedHistoryTests`.
+
 ## 2026-12-26: Efekty nepřetékají přes okraj obrazu (iOS 1.6 01)
 Krystof na otázku, jestli Lens Blur, Helios a Wiggle ve zmenšeném Stacku opravit do 1.6: "Jo oprav."
 - **Příčina je stejná jako u stabilizace:** Core Image vyhodí ořez, který je stejně velký jako obraz sám. Dokud obraz vyplňuje plátno, není nic vidět. Jakmile se hotový obraz zmenší nebo posune, kreslí se jeho krajní pixely dál přes celé plátno.
