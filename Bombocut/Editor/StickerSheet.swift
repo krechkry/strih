@@ -35,7 +35,7 @@ struct StickerSheet: View {
         LibraryShelfView(library: .gifs, categories: GifLibrary.categories,
                          emptyHint: "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project.",
                          leading: [GifLibrary.mine], showsAll: false, fallback: GifLibrary.fallback,
-                         opensAt: replacing ? currentShelf : nil) { shelf, favorites, toggle in
+                         opensAt: replacing ? currentShelf : nil, scrollsFrom: replacing ? .some(current) : nil) { shelf, favorites, toggle in
             shelfView(shelf, favorites: favorites, toggle: toggle)
         }
     }
@@ -53,19 +53,12 @@ struct StickerSheet: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(loc("Replace")).font(.title3.weight(.heavy)).padding(.horizontal, 20)
-            ScrollViewReader { scroll in
-                ScrollView {
-                    shelves.padding(.horizontal, 20).padding(.bottom, 30)
-                }
-                .scrollIndicators(.hidden)
-                .onAppear {
-                    model.gifPanelOpened()
-                    if let id = current { DispatchQueue.main.async { scroll.scrollTo(id, anchor: .center) } }
-                }
-            }
+            Text(loc("Replace")).font(.title3.weight(.heavy))
+            shelves
         }
+        .padding(.horizontal, 20)
         .padding(.top, 8)
+        .onAppear { model.gifPanelOpened() }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .sheet(isPresented: Binding(get: { makerVideo != nil }, set: { if !$0 { makerVideo = nil } })) {
             if let url = makerVideo {

@@ -1872,6 +1872,23 @@ struct EditorView: View {
             model.scrub(to: 1.2)
             try? await Task.sleep(for: .seconds(0.8))
             model.selectStack(st.id)
+        case "background": sheet = .background
+        case "solid":
+            // a color layer at half strength over the video, its Color panel open (iOS 1.6 10)
+            model.addSolid()
+            model.setOverlay { $0.opacity = 0.5 }
+        case "gif", "gifreplace", "gifdance":
+            // an arrow with a shadow, selected; its Replace panel; another GIF tapped in it (iOS 1.6 10)
+            model.addSticker(.basic(.arrow))
+            model.setOverlay { o in
+                o.transform = ClipTransform(x: 0.1, y: -0.2, scale: 0.7, rotation: 0.5)
+                o.fxs = [ClipFX.factory(.dropShadow)]
+            }
+            guard mode != "gif" else { break }
+            sheet = .gifReplace
+            guard mode == "gifdance" else { break }
+            try? await Task.sleep(for: .seconds(2))
+            model.replaceGif(with: .dance(.squat))
         case "copyfx":
             // a clip with effects, a Stack and an adjustment layer: picking where the clip's effects go (iOS 1.5 24)
             guard clips.count > 2 else { break }
