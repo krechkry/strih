@@ -51,10 +51,19 @@ final class GifReplaceTests: XCTestCase {
         return m
     }
 
+    /// The dances as small movies made before (a big one takes GitHub's Mac half a minute to encode).
+    private func quickDances(_ m: EditorModel) async throws {
+        let small = try gif(40, 40, frames: 4)
+        for d in BomboDance.allCases {
+            let made = try await GifVideo.make(from: small.url, exactLoop: d.loop)
+            m.gifMovies[GifItem.dance(d).id] = .movie(file: made.url.lastPathComponent, length: made.loop * 16, loop: made.loop, aspect: 1, pace: 1)
+        }
+    }
+
     /// A tile tapped, waited for until it is on the layer.
     private func tap(_ m: EditorModel, _ item: GifItem) async throws {
         m.replaceGif(with: item)
-        for _ in 0..<600 where m.gifLoading != nil { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1200 where m.gifLoading != nil { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertNil(m.gifLoading)
         XCTAssertEqual(m.gifLayer?.gifID, item.id)
     }
@@ -102,6 +111,7 @@ final class GifReplaceTests: XCTestCase {
         defer { m.tearDown() }
         let before = m.project.overlays, A = m.project.canvas.aspect
         let was = m.project.overlays[0]
+        try await quickDances(m)
         for item in [thin, .dance(.squat), .mine(wide.id), .sticker(.bombo), .mine(still.id), .dance(.armWave), thin] {
             try await tap(m, item)
             let o = m.project.overlays[0]
@@ -140,6 +150,7 @@ final class GifReplaceTests: XCTestCase {
         m.replaceGif(with: arrow)
         XCTAssertFalse(m.canUndo)
         XCTAssertEqual(m.project.overlays, before)
+        try await quickDances(m)
         try await tap(m, thin)
         try await tap(m, .dance(.sway))
         XCTAssertTrue(m.canUndo)
@@ -187,6 +198,7 @@ final class GifReplaceTests: XCTestCase {
         let tempo = ProjectTempo(bpm: 120)
         let m = editor(dressed(), tempo: tempo)
         defer { m.tearDown() }
+        try await quickDances(m)
         try await tap(m, .dance(.squat))
         XCTAssertEqual(m.project.overlays[0].speed, 120.0 / 132, accuracy: 1e-9)
         try await tap(m, .mine(own.id))

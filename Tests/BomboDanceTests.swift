@@ -1,4 +1,6 @@
 import AVFoundation
+import ImageIO
+import UniformTypeIdentifiers
 import XCTest
 @testable import Bombocut
 
@@ -31,8 +33,20 @@ final class BomboDanceTests: XCTestCase {
     /// were, exactly on the beat to the end of the movie.
     func testEveryLoopIsTheFirstOne() async throws {
         let dance = BomboDance.squat
-        let made = try await GifVideo.make(from: try XCTUnwrap(dance.url), exactLoop: dance.loop)
-        defer { try? FileManager.default.removeItem(at: made.url) }
+        // a small one of as many frames (the real one takes GitHub's Mac half a minute): a bar that moves, nothing around
+        let small = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(small as CFURL, UTType.png.identifier as CFString, 24, nil))
+        for k in 0..<24 {
+            let ctx = try XCTUnwrap(CGContext(data: nil, width: 80, height: 80, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.setFillColor(red: 0.9, green: 1, blue: 0.35, alpha: 1)
+            ctx.fill(CGRect(x: 20 + k, y: 10, width: 20, height: 60))
+            CGImageDestinationAddImage(dest, try XCTUnwrap(ctx.makeImage()),
+                                       [kCGImagePropertyPNGDictionary: [kCGImagePropertyAPNGDelayTime: dance.loop / 24]] as CFDictionary)
+        }
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        let made = try await GifVideo.make(from: small, exactLoop: dance.loop)
+        defer { for u in [small, made.url] { try? FileManager.default.removeItem(at: u) } }
         XCTAssertEqual(made.loop, dance.loop, accuracy: 1e-9)
         let asset = AVURLAsset(url: made.url)
         let length = try await asset.load(.duration).seconds, loops = (length / dance.loop).rounded()
@@ -49,13 +63,13 @@ final class BomboDanceTests: XCTestCase {
             XCTAssertEqual(CMSampleBufferGetPresentationTimeStamp(s).seconds, Double(n) * dance.loop / 24, accuracy: 1e-3)
             CVPixelBufferLockBaseAddress(pb, .readOnly)
             let row = CVPixelBufferGetBytesPerRow(pb), base = CVPixelBufferGetBaseAddress(pb)!.assumingMemoryBound(to: UInt8.self)
-            let line = stride(from: 0, to: 720 * 4, by: 1).map { base[360 * row + $0] }
+            let line = stride(from: 0, to: 80 * 4, by: 1).map { base[40 * row + $0] }
             CVPixelBufferUnlockBaseAddress(pb, .readOnly)
             if n < 24 { first.append(line) } else { XCTAssertEqual(line, first[n % 24], "frame \(n)") }
             n += 1
         }
         XCTAssertEqual(n, Int(loops) * 24)
         XCTAssertEqual(first[0][3], 0, "see-through at the side")
-        XCTAssertTrue(first[0].enumerated().contains { $0.offset % 4 == 3 && $0.element > 250 }, "the green guy in the middle")
+        XCTAssertTrue(first[0].enumerated().contains { $0.offset % 4 == 3 && $0.element > 250 }, "the bar in the middle")
     }
 }
