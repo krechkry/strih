@@ -174,6 +174,8 @@ final class CutMaskTests: XCTestCase {
     func testStillBeforeTheCutThenEachFramesOwn() async throws {
         let file = try await footage()
         defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        // an editor another test left playing: a slow Mac then keeps the mask before for a frame or two, on purpose
+        _ = CutStyleRenderer.live.setPlaying(false)
         let seen = Seen()
         let ctx = CIContext(options: [.workingColorSpace: NSNull()])
         CutStyleRenderer.finder = { img, r, _ in
