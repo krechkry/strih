@@ -585,7 +585,8 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [x] Zmenšený stabilizovaný klip měl kolem sebe roztažené okraje (2026-12-25): opraveno ve všech režimech, i vrstva, Stack a 3D. Srovnání `assets/nahledy/stabilizace-2026-12/okraje-pred-a-po.jpg` (mimo git).
   - [x] Efekty nepřetékají přes okraj obrazu (2026-12-26, Krystof: "Jo oprav."): Lens Blur, Helios a Wiggle ve zmenšeném Stacku, v přechodech, které klipem hýbou, a pod Třesením kamery na vrstvě úprav, slaběji i Grain, Záře, Halation a Zřetelnost do mínusu. `CIImage.bounded`, test `FXEdgesTests`. Chyba je i ve verzi 1.5. Půjde až do dalšího buildu po 2612260746
   - [x] Výchozí Max zoom 10 % místo 25 a panel Stabilizace bez vět a oranžového upozornění (2026-12-26, Krystof). [decisions.md](decisions.md)
-  - [ ] Mac: převzít výchozí Max zoom 10 % a zkrátit panel stejně. Osm textů, které panel na Macu ještě používá, v katalogu po sloučení chybí (seznam je v poznámce pro Mac)
+  - [ ] Krystof: rozhodnout o vyrovnání ostrosti proti blikání po stabilizaci (zkouška na Macu 2026-12-26, nic z toho není v appce). Příčina je rozmazání z otřesu už v originálu. Srovnání `assets/nahledy/stabilizace-2026-12/ostrost-1-silnice.mp4` a `ostrost-2-voda.mp4` (mimo git): blikání klesne asi na polovinu. Doporučení: do 1.6 ne, do další verze jako přepínač
+  - [ ] Mac: převzít výchozí Max zoom 10 % a zkrátit panel stejně. Devět textů, které panel na Macu ještě používá, v katalogu po sloučení chybí (seznam je v poznámce pro Mac)
   - [ ] Mac: převzít `Engine/Bounded.swift` a čtyři místa, kde se používá, Core Image na Macu dělá totéž (přeměřeno)
   - [ ] Krystof: v dalším buildu 1.6 u klipu z první cesty dát Analyzovat znovu (bez toho se nic nezmění) a porovnat Hladkost 15, 30 a 50. Na objekt na záběru s rybníkem
   - [x] Gyro z Blackmagic Camera: v originálech není, jen video, zvuk a časový kód (2026-12-25)
