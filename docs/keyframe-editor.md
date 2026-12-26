@@ -30,15 +30,17 @@ Všechny pracují se stejnou ukázkovou animací a umí totéž: vybrat skupinu,
 - Jeden tah = jeden krok Zpět.
 
 ## Co editor potřebuje od formátu projektu
-Porovnáno s rozpracovaným `Model/Keyframes.swift` na větvi `claude/ios-16-11-keyframy` (2026-12-26, ještě nesloučeno, může se změnit).
+Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-12-26). V paměti i v souboru je jeden plochý seznam seřazený podle času, skupinu dá `keyframes.of(.crop)`. `groupKeys` se do souboru zapíše, jen když totéž neumí říct společný seznam `keyframes`.
 
 | Potřeba | Stav v 1.6 |
 |---|---|
 | Vlastní `id`, čas, easing a směr u každého keyframu každé skupiny | Je (`groupKeys`: `of`, `t`, `ease`, `easeDir`, `value`) |
-| Krytí ve stejné skupině u klipu, Stacku i vrstvy | Je, v Úpravách (`adjust`) |
-| Neznámá pole keyframu přežijí uložení ve starší verzi | Je (`extra`) |
+| Krytí ve stejné skupině u klipu, Stacku i vrstvy | Je, v Úpravách (`adjust`). U vrstvy je v té skupině jen krytí, její efekty platí pro celou vrstvu |
+| Neznámá pole keyframu přežijí uložení ve starší verzi | Je (`extra`), přežije i kopii, posun a rozdělení. Nový keyframe na řezu ho nemá |
 | Smazání posledního keyframu nechá jeho hodnotu | Je (`removeKeyframe`) |
 | Řádky A, úseky C a obraz D | Nic dalšího nepotřebují |
+| Posun keyframu v čase | Chybí, napsat v 1.7: zastavit o souseda, nejblíž jeden snímek (dnes to nic nehlídá) |
+| Práce s keyframem podle `id` | Chybí, dnešní funkce berou index nebo čas |
 | Vlastní tvar easingu (jen B, nebo A s úchyty) | Chybí, návrh níž |
 
 **Vlastní easing, návrh pro 1.7:** nepovinné pole keyframu `curve: [x1, y1, x2, y2]`, úchyty bezieru od (0, 0) do (1, 1). `x` 0 až 1, `y` smí ven (přestřelení, v návrhu -0,4 až 1,4) a výsledná hodnota se ořízne na svůj rozsah.
@@ -46,7 +48,13 @@ Porovnáno s rozpracovaným `Model/Keyframes.swift` na větvi `claude/ios-16-11-
 - `curve` platí jen s `ease: bezier` bez směru, jinak se ignoruje. Když tedy někdo v 1.6 vybere jiný easing, vyhraje ten.
 - Nový typ do `Ease` nepřidávat, starší verze by ho nepřečetly.
 - Do společného seznamu `keyframes` (1.5, Android, Mac) se zapíše nejbližší hotový easing, stejně jako to 1.6 dělá u různých skupin (`SharedKeyframe.merge`).
-- Rozdělení klipu uprostřed úseku: bezier jde rozdělit přesně na dva, takže se pohyb nemusí změnit.
+- `SharedKeyframe.merge` se musí `curve` naučit, jinak starší verze dostanou jen `ease`.
+- 1.6 `curve` zahodí při změně easingu a při Pozpátku (test `testAFieldFromLaterStaysWithItsKeyframe`). 1.5.2 a Android ho při změně easingu nezahodí, a když tam někdo změní keyframy, po návratu ho dostane jen první skupina (pořadí move, adjust, crop).
+- Rozdělení klipu uprostřed úseku: bezier jde rozdělit přesně na dva, takže se pohyb nemusí změnit. Dnes dostane keyframe na řezu vždy `smooth`.
+
+**Na co si dát v editoru pozor:**
+- Ve starých projektech a po Kopírovat jako vrstvu můžou mít dva keyframy jedné skupiny stejný čas. Editor je musí umět ukázat, vybrat a odtáhnout od sebe.
+- Pozpátku neprohazuje In a Out. Čeká na 1.7, stejně jako easing na řezu.
 - Parita: iPhone, Mac i Android potřebují stejný výpočet, takže vlastní testy v `shared/`.
 
 ## Ověřeno a neověřeno
