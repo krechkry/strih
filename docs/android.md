@@ -261,6 +261,12 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Málo paměti:** v `onTrimMemory` historii zavřených projektů pustit.
 - Rychlá kontrola: stejné případy jako `Tests/ClosedHistoryTests.swift`.
 
+## Převzít z iOS 1.6: Textura papíru (iOS 1.6 09, 2026-12-26)
+Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otevře jen k prohlížení. Až se bude stavět, rovnou obojí:
+- [ ] **Dvě sady fotek:** pole `family` v efektu chybí = tři listy z 1.5.2 (`clean-1.jpg`, 2048 bodů, posun, zrcadlení, otočení 45°), `2` = pět podobných (`clean-b1.jpg`, 1536 bodů). Který list kde leží, je v `Bombocut/Model/PaperFX.swift` (`sheet`), čísla ke kontrole v `Tests/PaperFXTests.swift`.
+- [ ] **Nový efekt:** `family` 2, Náhodné otočení 0. Zapamatované nastavení bez `family` dostane nové listy a otočení 0 (`PaperFX.last`).
+- [ ] **Paměť:** hotové fotky držet nejvýš do 51 MB, nejdéle nepoužitá jde pryč (`PaperRenderer.photo`).
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

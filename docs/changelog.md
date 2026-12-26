@@ -51,6 +51,7 @@ NEW IN 1.6
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
 - Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
 - The Track panel shows your clip with the uncertain places marked. Tap one to check it. Projects you have already tracked stay as they are.
+- Paper Texture no longer flickers. Clean, Mid and Dirty each have five sheets of the same paper instead of three different ones: the big folds and stains stay where they are, only the grain and the small things change. For a wilder picture turn up Random rotation. Projects that already have Paper Texture look exactly the same, put the effect on again to get the new paper.
 
 CS
 NOVINKY V 1.6
@@ -97,6 +98,7 @@ NOVINKY V 1.6
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
 - Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
 - Panel Tracking ukáže klip s vyznačenými nejistými místy. Ťukni na ně a zkontroluj je. Co už máš otrackované, zůstane, jak je.
+- Textura papíru už nebliká. Čistý, Použitý i Špinavý mají každý pět listů stejného papíru místo tří úplně jiných: velké záhyby a skvrny zůstávají na místě, mění se jen zrno a drobnosti. Kdo chce divočejší obraz, přidá Náhodné otočení. Projekty, které Texturu papíru už mají, vypadají přesně stejně, nový papír dostaneš, když efekt přidáš znovu.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

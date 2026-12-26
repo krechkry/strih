@@ -2,6 +2,23 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Textura papíru má rodiny podobných listů (iOS 1.6 09)
+Krystof: "přidej víc variant textur papíru, teď je jich hodně málo a hodně blikají. Chci, aby [...] byly podobný, ale měly malé změny. [...] udělej aspoň 4-5 variant pro každou úroveň."
+- **Pět listů v každém stupni, vždycky jeden papír.** Velké záhyby a skvrny jsou na všech pěti stejné a na stejném místě, každý list má navíc vlastní drobné záhyby, zrno a kapky z jiného místa stejné fotky. Průměrný jas a kontrast jsou v rodině srovnané. Špinavý má skvrny a cákance, kolečka od hrnku v nových listech nejsou (jeden výrazný tvar pořád na stejném místě by působil jako vodoznak).
+- **Co se mění u nového listu:** jen který z pěti to je. Neposouvá se, nezrcadlí a neotáčí, na střihu taky neskočí. **Náhodné otočení začíná na 0°** (bylo 45°) a s ním roste i posun, úplně vpravo je to stejně divoké jako dřív. Posuvníky ani texty v panelu se neměnily.
+- **Blikání před a po** (skoky mezi sousedními listy, stupnice 0 až 255, Síla 50 %, 1080 x 1920):
+
+| | Skok jasu, plocha | Skok jasu, světlý záběr | Změna velkých tvarů, plocha | Změna bodů, plocha |
+|---|---|---|---|---|
+| Čistý | 4,53 → 0,01 | 2,82 → 0,01 | 4,71 → 0,94 | 7,37 → 5,08 |
+| Použitý | 1,49 → 0,03 | 0,92 → 0,05 | 4,43 → 1,67 | 5,35 → 3,61 |
+| Špinavý | 5,02 → 0,06 | 3,12 → 0,06 | 12,47 → 1,49 | 14,17 → 3,33 |
+
+- **Staré projekty beze změny.** Pole `family` v efektu: chybí = tři listy z 1.5.2 a jejich střídání, `2` = nové rodiny. Obraz staré a nové verze porovnaný bit po bitu je shodný (čtyři nastavení, tři velikosti). Platí to i pro zkopírovaný efekt a uložené sady v Oblíbených. Nové listy dostane nově přidaný efekt a Obnovit výchozí. Zapamatované nastavení z 1.5.2 si nechá stupeň, Sílu a Držet snímky, otočení začne na 0°.
+- **Projekt z 1.6 v 1.5.2:** otevře se a jde upravovat, papír ukáže postaru a pole `family` přežije uložení. Proto nestačilo přidávat další jméno vedle `fx.paper`. Android (a Mac, dokud papír neumí) ho otevře jen k prohlížení jako dosud.
+- **Fotky:** jen z originálů, které už máme (ambientCG Paper 001 a 003, Surface Imperfections 002 a 012, všechno CC0), nic nového se nestahovalo. Postup: `tools/paper-sheets.swift`, zdroje v `PaperTextures/sources.json`. Appka naroste o 4,1 MB.
+- **Paměť:** nové listy mají stranu 1536 bodů místo 2048, takže pět jich zabere 11,9 MB, tři staré 12,7 MB. Všechny fotky dohromady mají strop 51 MB (tolik co v 1.5.2), nejdéle nepoužitá jde pryč.
+
 ## 2026-12-26: Stabilizace přibližuje nejvýš o 10 % a panel je bez vět (iOS 1.6 01)
 Krystof: "ještě mi vadí ten pevný zoom limit default 25%. U většiny klipů je to hrozně moc a stabilizace je dostatečná i na 5-10%. [...] A to oranžové upozornění dej pryč, je tam zase všude hrozně moc textu."
 - **Výchozí Max zoom 10 %** (byl 25). Přeměřeno na 74 záběrech z FX30 a 4 z iPhonu: 54 ze 74 záběrů víc stejně nepotřebuje, u ostatních zbude o něco víc otřesu, ale cukání se nevrátí nikde. S 8 % je delší sklo znatelně horší. [stabilizace.md](stabilizace.md)
