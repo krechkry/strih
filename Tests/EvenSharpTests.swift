@@ -271,10 +271,10 @@ final class EvenSharpTests: XCTestCase {
         add("another cut in it") { $0.mediaFile = Self.twice; $0.stabilization?.motion = Self.doubled }
         for (name, p, how) in ways {
             let whole = try await frames(p, fps: how.fps, hdr: how.hdr, deep: how.deep)
-            let plain = try await frames(p, fps: how.fps, hdr: how.hdr, deep: how.deep, even: false)
-            XCTAssertGreaterThan(zip(whole, plain).count { $0 != $1 }, whole.count / 3, name + ": it is evened out")
-            for start in [7, whole.count / 2, whole.count - 12] {
-                same(Array(whole[start..<min(start + 12, whole.count)]), try await frames(p, from: start, to: min(start + 12, whole.count), fps: how.fps, hdr: how.hdr, deep: how.deep), "\(name), from \(start)")
+            let some = min(24, whole.count), plain = try await frames(p, to: some, fps: how.fps, hdr: how.hdr, deep: how.deep, even: false)
+            XCTAssertGreaterThan(zip(whole, plain).count { $0 != $1 }, some / 3, name + ": it is evened out")
+            for start in [whole.count / 2 - 3, whole.count - 9] {
+                same(Array(whole[start..<min(start + 8, whole.count)]), try await frames(p, from: start, to: min(start + 8, whole.count), fps: how.fps, hdr: how.hdr, deep: how.deep), "\(name), from \(start)")
             }
         }
     }

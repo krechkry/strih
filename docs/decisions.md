@@ -14,6 +14,37 @@ Krystof na výsledek zkoušky s doporučením počkat na další verzi: "Přidej
 - **Klip stabilizovaný dřívějším buildem 1.6** se při zapnutí jednou přeměří, nic jiného se na něm nezmění.
 - **Patenty:** rozmazávací jádro se neodhaduje a ostrý snímek se k porovnání nerozmazává (US 8,532,421). Snímky se poznají jen podle množství jemné kresby.
 
+## 2026-12-26: Barevná vrstva a Nahradit u GIFu (iOS 1.6 10)
+Krystof: "přidej možnost vytvořit si jenom jako solid color overlay" a "u GIFů, abych měl v bottom bar možnost prohodit GIF za jiný, i když už ho mám přidaný".
+- **Barevná vrstva je uložená jako kreslená samolepka s id `solid`,** ne jako nový druh vrstvy. Nový druh by 1.5.2, Android i Mac nepřečetly a projekt by otevřely jen na koukání. Takhle ho otevřou, upraví i uloží a vrstva v něm zůstane. **Omezení:** barvu tam není vidět, v náhledu ani v exportu, a vrstva se jmenuje GIF. Projekt ji proto nehlásí v `needs`.
+- **Vyplní plátno vždycky.** Její základní velikost je celé plátno, ne 70 % jako u obrázku, takže sedí i po změně poměru stran a po Resetu. Barva se kreslí přímo při skládání obrazu, žádný soubor ani velký obrázek.
+- **Nová vrstva je limetková** (jako GIFy) a hned se otevře Barva. Kapátko ji na chvíli schová, jinak by bralo barvu z ní.
+- **Panel Pozadí je bez vysvětlující věty.**
+- **Nahradit je hned za Rozdělit,** v bílé skupině. Panel je pod videem, takže je výměna rovnou vidět, a použitý GIF má limetkový rámeček. Štítek NOVÉ nemá, novinky jsou jen velké věci.
+- **Stejně velké místo = stejná plocha.** GIF jiného tvaru drží střed a zabere stejnou plochu, tažení a keyframy se přepočítají stejným násobkem. Výměna tam a zpátky nic neposune.
+- **Rychlost:** mezi dvěma tanci a mezi dvěma obyčejnými GIFy zůstane, jaká na vrstvě byla. Jinak hraje tanec do tempa projektu a ostatní svojí rychlostí.
+- **Zahodí se jen to, co patřilo starému souboru:** jeho stabilizace, tracking uvnitř obrazu a odkaz do Fotek. Track (přilepení k záběru) zůstane.
+- **GIF se převádí na video mnohem rychleji** (`GifVideo`): zakóduje se jen jedna smyčka a ostatní jsou její kopie. Dřív se minuta snímků kódovala celá a zkoušet tance po jednom by nešlo.
+- U GIFů vložených před 1.6 (kromě kreslených) panel neví, který to je, tak nic neoznačí. Nahradit funguje i tak.
+- Kód: `Model/GifReplace.swift`, `Editor/GifReplaceEdits.swift`, testy `GifReplaceTests`, `SolidLayerTests`.
+
+## 2026-12-26: Textura papíru má rodiny podobných listů (iOS 1.6 09)
+Krystof: "přidej víc variant textur papíru, teď je jich hodně málo a hodně blikají. Chci, aby [...] byly podobný, ale měly malé změny. [...] udělej aspoň 4-5 variant pro každou úroveň."
+- **Pět listů v každém stupni, vždycky jeden papír.** Velké záhyby a skvrny jsou na všech pěti stejné a na stejném místě, každý list má navíc vlastní drobné záhyby, zrno a kapky z jiného místa stejné fotky. Průměrný jas a kontrast jsou v rodině srovnané. Špinavý má skvrny a cákance, kolečka od hrnku v nových listech nejsou (jeden výrazný tvar pořád na stejném místě by působil jako vodoznak).
+- **Co se mění u nového listu:** jen který z pěti to je. Neposouvá se, nezrcadlí a neotáčí, na střihu taky neskočí. **Náhodné otočení začíná na 0°** (bylo 45°) a s ním roste i posun, úplně vpravo je to stejně divoké jako dřív. Posuvníky ani texty v panelu se neměnily.
+- **Blikání před a po** (skoky mezi sousedními listy, stupnice 0 až 255, Síla 50 %, 1080 x 1920):
+
+| | Skok jasu, plocha | Skok jasu, světlý záběr | Změna velkých tvarů, plocha | Změna bodů, plocha |
+|---|---|---|---|---|
+| Čistý | 4,53 → 0,01 | 2,82 → 0,01 | 4,71 → 0,94 | 7,37 → 5,08 |
+| Použitý | 1,49 → 0,03 | 0,92 → 0,05 | 4,43 → 1,67 | 5,35 → 3,61 |
+| Špinavý | 5,02 → 0,06 | 3,12 → 0,06 | 12,47 → 1,49 | 14,17 → 3,33 |
+
+- **Staré projekty beze změny.** Pole `family` v efektu: chybí = tři listy z 1.5.2 a jejich střídání, `2` = nové rodiny. Obraz staré a nové verze porovnaný bit po bitu je shodný (čtyři nastavení, tři velikosti). Platí to i pro zkopírovaný efekt a uložené sady v Oblíbených. Nové listy dostane nově přidaný efekt a tlačítko Resetovat. Zapamatované nastavení z 1.5.2 si nechá stupeň, Sílu a Držet snímky, otočení začne na 0°.
+- **Projekt z 1.6 v 1.5.2:** otevře se a jde upravovat, papír ukáže postaru a pole `family` přežije uložení. Proto nestačilo přidávat další jméno vedle `fx.paper`. Android (a Mac, dokud papír neumí) ho otevře jen k prohlížení jako dosud.
+- **Fotky:** jen z originálů, které už máme (ambientCG Paper 001 a 003, Surface Imperfections 002 a 012, všechno CC0), nic nového se nestahovalo. Postup: `tools/paper-sheets.swift`, zdroje v `PaperTextures/sources.json`. Appka naroste o 4,1 MB.
+- **Paměť:** nové listy mají stranu 1536 bodů místo 2048, takže pět jich zabere 11,9 MB, tři staré 12,7 MB. Všechny fotky dohromady mají strop 51 MB (tolik co v 1.5.2), nejdéle nepoužitá jde pryč.
+
 ## 2026-12-26: Stabilizace přibližuje nejvýš o 10 % a panel je bez vět (iOS 1.6 01)
 Krystof: "ještě mi vadí ten pevný zoom limit default 25%. U většiny klipů je to hrozně moc a stabilizace je dostatečná i na 5-10%. [...] A to oranžové upozornění dej pryč, je tam zase všude hrozně moc textu."
 - **Výchozí Max zoom 10 %** (byl 25). Přeměřeno na 74 záběrech z FX30 a 4 z iPhonu: 54 ze 74 záběrů víc stejně nepotřebuje, u ostatních zbude o něco víc otřesu, ale cukání se nevrátí nikde. S 8 % je delší sklo znatelně horší. [stabilizace.md](stabilizace.md)

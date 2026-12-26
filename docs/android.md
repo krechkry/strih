@@ -269,6 +269,19 @@ Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té do
 - [ ] **Export části** musí přečíst i snímky před ní (`EvenPlan.lead`), jinak vyjde jinak než celé video.
 - Rychlá kontrola: stejné případy jako `Tests/EvenSharpTests.swift`.
 
+## Převzít z iOS 1.6: barevná vrstva a Nahradit u GIFu (iOS 1.6 10, 2026-12-26)
+- [ ] **Barevná vrstva:** druh `sticker` s id `solid` a barvou. Dnes ji Android přečte a uloží, ale nenakreslí (`Stickers.kt` id nezná). Nakreslit plochu barvy přes celé plátno, základní velikost vrstvy je celé plátno (`baseFraction` 1 x 1, ne 70 %), bez de-squeeze. Název Barva, nástroj Barva, Vyplnit.
+- [ ] **Tlačítko Přidat barevnou vrstvu** v panelu Pozadí, bez vysvětlující věty: limetková, na místě přehrávací hlavy, panel Barva se otevře. Kapátko vrstvu po dobu výběru schová.
+- [ ] **Nahradit** u GIFu hned za Rozdělit (skupina střihu). Pravidla, co zůstane a jak se přepočítá velikost, jsou v `Bombocut/Model/GifReplace.swift` (`Overlay.showing`), jeden krok Zpět v `EditorModel.swapGif`.
+- [ ] **Nová pole vrstvy** `gif` (id dlaždice z knihovny) a `gifColor` (barva kresleného GIFu, než ho nahradil GIF bez barvy).
+- Rychlá kontrola: stejné případy jako `Tests/GifReplaceTests.swift` a `Tests/SolidLayerTests.swift`.
+
+## Převzít z iOS 1.6: Textura papíru (iOS 1.6 09, 2026-12-26)
+Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otevře jen k prohlížení. Až se bude stavět, rovnou obojí:
+- [ ] **Dvě sady fotek:** pole `family` v efektu chybí = tři listy z 1.5.2 (`clean-1.jpg`, 2048 bodů, posun, zrcadlení, otočení 45°), `2` = pět podobných (`clean-b1.jpg`, 1536 bodů). Který list kde leží, je v `Bombocut/Model/PaperFX.swift` (`sheet`), čísla ke kontrole v `Tests/PaperFXTests.swift`.
+- [ ] **Nový efekt:** `family` 2, Náhodné otočení 0. Zapamatované nastavení bez `family` dostane nové listy a otočení 0 (`PaperFX.last`).
+- [ ] **Paměť:** hotové fotky držet nejvýš do 51 MB, nejdéle nepoužitá jde pryč (`PaperRenderer.photo`).
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

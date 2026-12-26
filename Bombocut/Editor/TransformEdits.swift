@@ -172,7 +172,7 @@ extension EditorModel {
         if selectedStackIndex != nil { return nil }
         if let oi = selectedOverlayIndex {
             let o = project.overlays[oi]
-            return o.isMedia ? (o.desqueeze ?? 1) : nil
+            return o.isMedia && !o.kind.isSolid ? (o.desqueeze ?? 1) : nil
         }
         return selectedIndex.map { project.clips[$0].desqueeze ?? 1 }
     }

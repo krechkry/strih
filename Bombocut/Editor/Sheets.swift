@@ -75,9 +75,17 @@ struct BackgroundSheet: View {
                          began: { model.liveEditBegan() },
                          live: { c in model.editBackground([c.r, c.g, c.b]) },
                          ended: { model.liveEditEnded() })
-            Text("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+            // a color over the video instead of behind it (iOS 1.6 10)
+            Button { model.pause(); model.addSolid() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus.square.fill")
+                    Text("Add color layer")
+                }
+                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

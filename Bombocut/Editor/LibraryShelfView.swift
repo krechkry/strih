@@ -22,6 +22,11 @@ struct LibraryShelfView<Content: View>: View {
     var moreFavorites = false
     /// The heart comes last in the row and the chosen chip is lime (Audio FX, as Krystof approved it 2026-12-24).
     var heartLast = false
+    /// It opens here whatever was open last (Replace: where the layer's GIF is).
+    var opensAt: String?
+    /// The chips stay and only the tiles scroll, from this tile's id when it is there (Replace). Nil: all of it is part of
+    /// the panel's own scroll view.
+    var scrollsFrom: String??
     @ViewBuilder let content: (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content
 
     @AppStorage private var favoritesRaw: String
@@ -33,7 +38,7 @@ struct LibraryShelfView<Content: View>: View {
 
     init(library: LibraryShelf.Library, categories: [LibraryCategory], emptyHint: String,
          leading: [LibraryCategory] = [], showsAll: Bool = true, fallback: String = LibraryShelf.all,
-         moreFavorites: Bool = false, heartLast: Bool = false,
+         moreFavorites: Bool = false, heartLast: Bool = false, opensAt: String? = nil, scrollsFrom: String?? = nil,
          @ViewBuilder content: @escaping (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content) {
         self.library = library
         self.categories = categories
@@ -43,6 +48,8 @@ struct LibraryShelfView<Content: View>: View {
         self.fallback = fallback
         self.moreFavorites = moreFavorites
         self.heartLast = heartLast
+        self.opensAt = opensAt
+        self.scrollsFrom = scrollsFrom
         self.content = content
         _favoritesRaw = AppStorage(wrappedValue: "", library.favoritesKey)
         _shelfRaw = AppStorage(wrappedValue: "", library.shelfKey)
@@ -54,13 +61,35 @@ struct LibraryShelfView<Content: View>: View {
     private var anyFavorites: [String] { moreFavorites ? favorites + ["saved"] : favorites }
 
     private var current: String {
-        shelf ?? LibraryShelf.opening(last: shelfRaw, favorites: anyFavorites, categories: (leading + categories).map(\.id),
+        shelf ?? opensAt ?? LibraryShelf.opening(last: shelfRaw, favorites: anyFavorites, categories: (leading + categories).map(\.id),
                                        fallback: fallback)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             chips
+            if let from = scrollsFrom {
+                ScrollViewReader { scroll in
+                    ScrollView { tiles.padding(.bottom, 30) }
+                        .scrollIndicators(.hidden)
+                        .onAppear { if let from { DispatchQueue.main.async { scroll.scrollTo(from, anchor: .center) } } }
+                }
+            } else {
+                tiles
+            }
+        }
+        .onAppear {
+            if shelf == nil {
+                shelf = opensAt ?? LibraryShelf.opening(last: shelfRaw, favorites: anyFavorites, categories: (leading + categories).map(\.id),
+                                       fallback: fallback)
+            }
+        }
+        // tapped, or the library opened right there
+        .onChange(of: current, initial: true) { _, id in if library == .gifs { news.tapped(.gifs(id)) } }
+    }
+
+    private var tiles: some View {
+        VStack(alignment: .leading, spacing: 12) {
             content(current, favorites) { id in
                 favoritesRaw = LibraryShelf.encode(LibraryShelf.toggling(id, in: favorites))
             }
@@ -74,14 +103,6 @@ struct LibraryShelfView<Content: View>: View {
                 .padding(.top, 2)
             }
         }
-        .onAppear {
-            if shelf == nil {
-                shelf = LibraryShelf.opening(last: shelfRaw, favorites: anyFavorites, categories: (leading + categories).map(\.id),
-                                       fallback: fallback)
-            }
-        }
-        // tapped, or the library opened right there
-        .onChange(of: current, initial: true) { _, id in if library == .gifs { news.tapped(.gifs(id)) } }
     }
 
     private var chips: some View {

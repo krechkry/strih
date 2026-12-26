@@ -9,8 +9,11 @@ import UniformTypeIdentifiers
 /// (Create your own, GifMakerSheet.swift), kept for every project; Favorites (the heart, or hold a GIF);
 /// Bombo: the green guy dancing on the beat (BomboDance.swift, iOS 1.5 06) and our own drawings (Stickers.swift);
 /// Basic: circles, arrows, rays, underlines and marks drawn on, then wiggling (BasicGifs.swift).
+/// `replacing` (iOS 1.6 10): the same library as a panel under the video, a tap puts the GIF on the selected layer instead
+/// of its own (GifReplaceEdits.swift). The panel stays open, the GIF on the layer has a lime frame.
 struct StickerSheet: View {
     @ObservedObject var model: EditorModel
+    var replacing = false
     @ObservedObject private var mine = MyGifs.shared
     @Environment(\.dismiss) private var dismiss
     @State private var photosOpen = false
@@ -24,16 +27,57 @@ struct StickerSheet: View {
     @State private var makerVideo: URL?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                // Mine, Favorites and the categories on top, like Effects (iOS 1.5.2 34, Krystof 2026-12-22)
-                LibraryShelfView(library: .gifs, categories: GifLibrary.categories,
-                                 emptyHint: "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project.",
-                                 leading: [GifLibrary.mine], showsAll: false, fallback: GifLibrary.fallback) { shelf, favorites, toggle in
-                    shelfView(shelf, favorites: favorites, toggle: toggle)
+        pickers(Group { if replacing { panel } else { library } })
+    }
+
+    /// Mine, Favorites and the categories on top, like Effects (iOS 1.5.2 34, Krystof 2026-12-22)
+    private var shelves: some View {
+        LibraryShelfView(library: .gifs, categories: GifLibrary.categories,
+                         emptyHint: "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project.",
+                         leading: [GifLibrary.mine], showsAll: false, fallback: GifLibrary.fallback,
+                         opensAt: replacing ? currentShelf : nil, scrollsFrom: replacing ? .some(current) : nil) { shelf, favorites, toggle in
+            shelfView(shelf, favorites: favorites, toggle: toggle)
+        }
+    }
+
+    // MARK: Replace (iOS 1.6 10)
+
+    /// The tile of the GIF on the layer.
+    private var current: String? { replacing ? model.gifLayer?.gifID : nil }
+
+    /// The category it is in.
+    private var currentShelf: String? {
+        guard let id = current else { return nil }
+        return GifLibrary.items(mine: mine.items.map(\.id)).first { $0.id == id }?.categories.first
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(loc("Replace")).font(.title3.weight(.heavy))
+            shelves
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .onAppear { model.gifPanelOpened() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .sheet(isPresented: Binding(get: { makerVideo != nil }, set: { if !$0 { makerVideo = nil } })) {
+            if let url = makerVideo {
+                NavigationStack {
+                    GifMakerView(video: url) { item in makerVideo = nil; kept(item) }
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) { EndButton(end: .close, inBar: true) { makerVideo = nil } }
+                        }
                 }
-                .padding(16)
+                .presentationBackground(Theme.bg)
             }
+        }
+    }
+
+    // MARK: The library
+
+    private var library: some View {
+        NavigationStack {
+            ScrollView { shelves.padding(16) }
             .background(Theme.bg.ignoresSafeArea())
             .navigationDestination(item: $makerVideo) { url in
                 GifMakerView(video: url) { item in kept(item) }
@@ -48,6 +92,11 @@ struct StickerSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationBackground(Theme.bg)
+    }
+
+    /// Photos, Files and the question before a GIF of yours is deleted.
+    private func pickers<V: View>(_ v: V) -> some View {
+        v
         .photosPicker(isPresented: $photosOpen, selection: $photoItem, matching: forMaker ? .videos : .images,
                       photoLibrary: .shared())
         .onChange(of: photoItem) { _, item in
@@ -94,7 +143,7 @@ struct StickerSheet: View {
         let items = LibraryShelf.filter(GifLibrary.items(mine: mine.items.map(\.id)), shelf: shelf, favorites: favorites,
                                         id: \.id, categories: \.categories)
         VStack(alignment: .leading, spacing: 10) {
-            if let note = Self.note(shelf) {
+            if !replacing, let note = Self.note(shelf) {
                 Text(loc(note))
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -103,6 +152,7 @@ struct StickerSheet: View {
                 if shelf == GifLibrary.mine.id { mineActions }
                 ForEach(items) { item in
                     tile(item, liked: favorites.contains(item.id)) { toggle(item.id) }
+                        .id(item.id)
                 }
             }
         }
@@ -142,14 +192,24 @@ struct StickerSheet: View {
     /// Delete for your own).
     private func tile(_ item: GifItem, liked: Bool, toggle: @escaping () -> Void) -> some View {
         let name = title(item)
+        let on = current == item.id
         return Button { add(item) } label: {
             VStack(spacing: 6) {
                 picture(item)
                     .frame(maxWidth: .infinity)
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay {
+                        if on { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.accent, lineWidth: 2.5) }
+                        if replacing, model.gifLoading == item.id {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 14).fill(.black.opacity(0.55))
+                                ProgressView().tint(.white)
+                            }
+                        }
+                    }
                 Text(name)
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(on ? Theme.accent : .white)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
@@ -164,6 +224,7 @@ struct StickerSheet: View {
             }
         }
         .accessibilityLabel(name)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func title(_ item: GifItem) -> String {
@@ -189,6 +250,7 @@ struct StickerSheet: View {
     }
 
     private func add(_ item: GifItem) {
+        if replacing { model.replaceGif(with: item); return }
         switch item {
         case .mine(let file):
             guard let m = mine.items.first(where: { $0.id == file }) else { return }
@@ -232,6 +294,7 @@ struct StickerSheet: View {
             model.showNote(loc("This picture can't be opened."))
             return
         }
+        if replacing { model.replaceGif(with: .mine(item.id)); return }
         dismiss()
         Task { await model.addMyGif(item) }
     }

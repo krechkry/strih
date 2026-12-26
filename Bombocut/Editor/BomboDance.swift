@@ -58,6 +58,7 @@ extension EditorModel {
         var o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: start,
                         duration: GifLoop.startLength(loop: gif.loop / speed, atLeast: min(Defaults.layerLength, room), most: most))
         o.loop = gif.loop
+        o.gif = GifItem.dance(dance).id
         o.speed = speed
         o.volume = 0
         if gif.size.height > 0 { o.aspect = gif.size.width / gif.size.height }

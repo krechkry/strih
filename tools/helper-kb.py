@@ -134,7 +134,9 @@ TOOLS = {
              "nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, "
              "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
              "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
-    "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
+    "Replace": ("Swaps the GIF for another one. Its place, length, keyframes, effects, color and everything else you set stay, so you can try one GIF after another.",
+                "Vymění GIF za jiný. Místo, délka, keyframy, efekty, barva i všechno ostatní, co jsi nastavil, zůstane, takže můžeš zkoušet jeden GIF po druhém."),
+    "Color": ("The color of the GIF or the color layer: lime, or any color you pick.", "Barva GIFu nebo barevné vrstvy: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
              "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."),
     "Stack": ("Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",
@@ -151,7 +153,8 @@ TOOLS = {
             "Tempo projektu: zadáš ho a doby se ukážou jako mřížka v timeline."),
     "Aspect": ("The shape of the video: tall for Stories and TikTok, wide, square and more.",
                "Tvar videa: na výšku pro Stories a TikTok, na šířku, čtverec a další."),
-    "Background": ("The color behind and around your clips.", "Barva za klipy a kolem nich."),
+    "Background": ("The color behind and around your clips. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
+                   "Barva za klipy a kolem nich. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."),
     "Fades": ("The sound comes in and goes out softly.", "Nástup a doznění: zvuk pomalu nastoupí a pomalu odejde."),
     "Beats": ("Finds the beats of the song so clip edges, texts and captions snap to them.",
               "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),

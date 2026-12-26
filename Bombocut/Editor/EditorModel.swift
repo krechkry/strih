@@ -5643,6 +5643,21 @@ final class EditorModel: ObservableObject {
         selectOverlay(o.id)
     }
 
+    /// A layer of one color over the whole frame at the playhead, its Color panel open (iOS 1.6 10). The project's
+    /// background stays as it is.
+    func addSolid() {
+        let at = newLayerPlace(length: Defaults.layerLength)
+        let o = Overlay(kind: .sticker(Sticker.solid.id, color: .lime), start: at.start, duration: at.duration)
+        mutateLook { p in
+            var n = o
+            p.placeNewOverlay(&n)
+            p.overlays.append(n)
+        }
+        selectOverlay(o.id)
+        overlayTab = OverlaySheet.Tab.style.rawValue
+        openOverlayPanel = true
+    }
+
     /// Adjustment layer at the playhead (Defaults.layerLength), on top of whatever it covers, panel open on Adjust.
     func addAdjustment() {
         guard duration > 0 else { return }   // nothing under it
@@ -5658,7 +5673,7 @@ final class EditorModel: ObservableObject {
 
     /// Picture or video from Photos, placed at the playhead. `filter`: the conversion of a video shot in LOG.
     func addMediaOverlay(url: URL, isVideo: Bool, at time: Double? = nil, fitCanvas: Bool = false,
-                         blend: BlendMode = .normal, asset: String? = nil, filter: LookFilter? = nil) async {
+                         blend: BlendMode = .normal, asset: String? = nil, filter: LookFilter? = nil, gif tile: String? = nil) async {
         let when = time ?? currentTime
         var o: Overlay
         if isVideo {
@@ -5683,6 +5698,7 @@ final class EditorModel: ObservableObject {
             o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: at.start,
                         duration: GifLoop.startLength(loop: gif.loop, atLeast: min(Defaults.layerLength, at.duration), most: at.duration))
             o.loop = gif.loop
+            o.gif = tile
             o.volume = 0
             if gif.size.height > 0 { o.aspect = gif.size.width / gif.size.height }
             o.blend = blend
@@ -5693,6 +5709,7 @@ final class EditorModel: ObservableObject {
             let at = newLayerPlace(at: when, length: Defaults.layerLength)
             o = Overlay(kind: .image(file: url.lastPathComponent), start: at.start, duration: at.duration)
             if img.size.height > 0 { o.aspect = img.size.width / img.size.height }
+            o.gif = tile
             o.asset = asset
             let new = o
             mutateLook { p in var n = new; p.placeNewOverlay(&n); p.overlays.append(n) }
@@ -5719,6 +5736,44 @@ final class EditorModel: ObservableObject {
         guard o != before else { return }
         let timing = o.start != before.start || o.duration != before.duration || o.kind != before.kind
         if video && timing { mutate { $0.overlays[i] = o } } else { mutateLook { $0.overlays[i] = o } }
+    }
+
+    // MARK: Replace a GIF (iOS 1.6 10, see GifReplaceEdits.swift)
+
+    /// The tile whose movie is being made.
+    @Published var gifLoading: String?
+    var gifTask: Task<Void, Never>?
+    /// Movies made for tiles since the project was opened, by tile.
+    var gifMovies: [String: GifPicture] = [:]
+    /// The tries in the Replace panel: the layer before the first one, and how the project looked after the last. They
+    /// are one undo step.
+    private var gifTries: (before: Overlay, steps: Int, after: [Overlay])?
+
+    func gifTriesEnded() { gifTries = nil }
+
+    /// The layer as it was before the tries, while nothing else was changed (or undone) since the last one.
+    func gifBefore(_ id: UUID) -> Overlay? {
+        guard let t = gifTries, t.before.id == id, undoStack.count == t.steps, project.overlays == t.after else { return nil }
+        return t.before
+    }
+
+    /// Another GIF in the layer (nil: the one from before the tries, and their undo step goes).
+    func swapGif(_ id: UUID, to picture: GifPicture?, id tile: String) {
+        guard let i = project.overlays.firstIndex(where: { $0.id == id }) else { return }
+        let tried = gifBefore(id)
+        let old = project.overlays[i]
+        if let picture {
+            if tried == nil { pushUndo(project) } else { redoStack.removeAll() }
+            // always from the layer as it was, so a GIF in between loses nothing
+            project.overlays[i] = (tried ?? old).showing(picture, id: tile, canvasAspect: project.canvas.aspect)
+        } else {
+            guard let tried else { return }
+            project.overlays[i] = tried
+            undoStack.removeLast()
+        }
+        // a movie needs its own track: the video is built again
+        if old.kind.isVideo || project.overlays[i].kind.isVideo { commit() } else { commitLook() }
+        gifTries = picture == nil ? nil : (tried ?? old, undoStack.count, project.overlays)
     }
 
     /// Opacity slider: the fixed value, or the keyframe at the playhead.
@@ -7783,6 +7838,11 @@ extension EditorModel {
     /// the video shows the color under it, lifting it hands the color to the control that asked.
     func startEyedropper(_ pick: @escaping (RGBA) -> Void) {
         pause()
+        // a color layer covers the video the color is picked from: out of the way meanwhile
+        if let i = selectedOverlayIndex, project.overlays[i].kind.isSolid, OverlayStore.shared.hidden == nil {
+            OverlayStore.shared.hidden = project.overlays[i].id
+            refreshFrame()
+        }
         eyedropper = EyedropperRequest(pick: pick)
         eyedropperFrame = nil
         guard let item = player.currentItem else { return }
@@ -7832,6 +7892,10 @@ extension EditorModel {
         if let c, let r = eyedropper { r.pick(c) }
         eyedropper = nil
         eyedropperFrame = nil
+        if let id = OverlayStore.shared.hidden, project.overlays.first(where: { $0.id == id })?.kind.isSolid == true {
+            OverlayStore.shared.hidden = nil
+            refreshFrame()
+        }
         if LookStore.shared.bypassKey {
             LookStore.shared.bypassKey = false
             refreshFrame()

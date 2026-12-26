@@ -1,5 +1,5 @@
 {
-  "about": "Photos of real paper for the Paper Texture effect. Every source is CC0 1.0 (checked on its own page on 2026-12-23). Made from the originals by tools/paper-textures.swift: gray, evenly lit, the paper itself white, repeating with no seam. To use other scans, make a picture the same way and save it under the same name.",
+  "about": "Photos of real paper for the Paper Texture effect. Every source is CC0 1.0 (checked on its own page on 2026-12-23). Made from the originals by tools/paper-textures.swift: gray, evenly lit, the paper itself white, repeating with no seam. The families of alike sheets (clean-b1 to dirty-b5, iOS 1.6) are made by tools/paper-sheets.swift: the big folds and stains are the same on all five, the small folds, grain and drops are from other parts of the same photos. The single papers (clean-1 to dirty-3) are used by projects from 1.5.2, don't change them. To use other scans, make a picture the same way and save it under the same name.",
   "license": "CC0-1.0",
   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
   "sources": {
@@ -22,6 +22,21 @@
     "mid-3": { "from": ["flyleaf-851-04"], "make": "flyleaf-851-04.jpg --crop 0.2,0.05,0.64 --flat 0.3 --gain 2 --quality 0.5" },
     "dirty-1": { "from": ["flyleaf-851-04", "SurfaceImperfections002"], "make": "flyleaf-851-04.jpg --crop 0.2,0.05,0.64 --flat 0.3 --gain 2 --stain SurfaceImperfections002_2K-JPG_Opacity.jpg,0.6 --quality 0.5" },
     "dirty-2": { "from": ["Paper003", "SurfaceImperfections006"], "make": "Paper003_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.4 --stain SurfaceImperfections006_2K-JPG_Opacity.jpg,0.45 --quality 0.5" },
-    "dirty-3": { "from": ["Paper005", "SurfaceImperfections012"], "make": "Paper005_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.6 --stain SurfaceImperfections012_2K-JPG_Opacity.jpg,0.5 --quality 0.5" }
+    "dirty-3": { "from": ["Paper005", "SurfaceImperfections012"], "make": "Paper005_2K-JPG_NormalGL.jpg --normal --tiled --flat 0.3 --gain 1.6 --stain SurfaceImperfections012_2K-JPG_Opacity.jpg,0.5 --quality 0.5" },
+    "clean-b1": { "from": ["Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT clean" },
+    "clean-b2": { "from": ["Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT clean" },
+    "clean-b3": { "from": ["Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT clean" },
+    "clean-b4": { "from": ["Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT clean" },
+    "clean-b5": { "from": ["Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT clean" },
+    "mid-b1": { "from": ["Paper003", "Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT mid" },
+    "mid-b2": { "from": ["Paper003", "Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT mid" },
+    "mid-b3": { "from": ["Paper003", "Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT mid" },
+    "mid-b4": { "from": ["Paper003", "Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT mid" },
+    "mid-b5": { "from": ["Paper003", "Paper001"], "make": "tools/paper-sheets.swift ORIGINALS OUT mid" },
+    "dirty-b1": { "from": ["Paper003", "Paper001", "SurfaceImperfections002", "SurfaceImperfections012"], "make": "tools/paper-sheets.swift ORIGINALS OUT dirty" },
+    "dirty-b2": { "from": ["Paper003", "Paper001", "SurfaceImperfections002", "SurfaceImperfections012"], "make": "tools/paper-sheets.swift ORIGINALS OUT dirty" },
+    "dirty-b3": { "from": ["Paper003", "Paper001", "SurfaceImperfections002", "SurfaceImperfections012"], "make": "tools/paper-sheets.swift ORIGINALS OUT dirty" },
+    "dirty-b4": { "from": ["Paper003", "Paper001", "SurfaceImperfections002", "SurfaceImperfections012"], "make": "tools/paper-sheets.swift ORIGINALS OUT dirty" },
+    "dirty-b5": { "from": ["Paper003", "Paper001", "SurfaceImperfections002", "SurfaceImperfections012"], "make": "tools/paper-sheets.swift ORIGINALS OUT dirty" }
   }
 }

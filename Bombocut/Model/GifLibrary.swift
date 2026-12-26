@@ -58,6 +58,7 @@ extension Sticker {
         switch self {
         case .meme, .bombo, .bomboFilled, .cinema: return GifLibrary.bombo
         case .basic: return GifLibrary.basics
+        case .solid: return ""   // not a GIF
         }
     }
 }

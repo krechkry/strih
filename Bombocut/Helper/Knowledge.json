@@ -32,6 +32,29 @@
    "pro": false
   },
   {
+   "id": "tool.Replace",
+   "kind": "tool",
+   "title": {
+    "en": "Replace",
+    "cs": "Nahradit"
+   },
+   "text": {
+    "en": "Swaps the GIF for another one. Its place, length, keyframes, effects, color and everything else you set stay, so you can try one GIF after another.",
+    "cs": "Vymění GIF za jiný. Místo, délka, keyframy, efekty, barva i všechno ostatní, co jsi nastavil, zůstane, takže můžeš zkoušet jeden GIF po druhém."
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Replace",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Edit",
    "kind": "tool",
    "title": {
@@ -62,8 +85,8 @@
     "cs": "Barva"
    },
    "text": {
-    "en": "The GIF's color: lime, or any color you pick.",
-    "cs": "Barva GIFu: limetková nebo jakákoli, kterou vybereš."
+    "en": "The color of the GIF or the color layer: lime, or any color you pick.",
+    "cs": "Barva GIFu nebo barevné vrstvy: limetková nebo jakákoli, kterou vybereš."
    },
    "where": {
     "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
@@ -1281,8 +1304,8 @@
     "cs": "Pozadí"
    },
    "text": {
-    "en": "The color behind and around your clips.",
-    "cs": "Barva za klipy a kolem nich."
+    "en": "The color behind and around your clips. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
+    "cs": "Barva za klipy a kolem nich. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",

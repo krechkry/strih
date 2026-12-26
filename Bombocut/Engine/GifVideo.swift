@@ -75,12 +75,23 @@ enum GifVideo {
         let repeats = max(GifLoop.repeats(loop: loop, frames: delays.count), Int((atLeast / max(loop, 0.01)).rounded(.up)))
         Paths.ensure()
         let out = Paths.mediaURL("gif-" + UUID().uuidString + ".mov")
+        // one loop is drawn and encoded, the others are copies of its encoded frames: many times quicker (iOS 1.6 10,
+        // Replace shows a tapped GIF at once)
+        let one = FileManager.default.temporaryDirectory.appendingPathComponent("gif-loop-" + UUID().uuidString + ".mov")
+        defer { try? FileManager.default.removeItem(at: one) }
         do {
-            try await write(src, steps: steps, clock: clock, repeats: repeats, width: w, height: h, to: out, alpha: true)
+            try await write(src, steps: steps, clock: clock, width: w, height: h, to: one, alpha: true)
         } catch {
+            try Task.checkCancellation()
             // no HEVC-with-alpha encoder here (some simulators): the same movie without see-through parts
+            try? FileManager.default.removeItem(at: one)
+            try await write(src, steps: steps, clock: clock, width: w, height: h, to: one, alpha: false)
+        }
+        do {
+            try await repeated(one, steps: steps, clock: clock, times: repeats, to: out)
+        } catch {
             try? FileManager.default.removeItem(at: out)
-            try await write(src, steps: steps, clock: clock, repeats: repeats, width: w, height: h, to: out, alpha: false)
+            throw error
         }
         return Made(url: out, loop: loop, size: CGSize(width: w, height: h))
     }
@@ -88,8 +99,51 @@ enum GifVideo {
     /// A frame's delay on the movie's 1/600 s clock (at least one tick).
     static func ticks(_ d: Double) -> Int64 { max(1, Int64((d * 600).rounded())) }
 
-    /// `steps`: each frame's length on a `clock` ticks per second clock.
-    private static func write(_ src: CGImageSource, steps: [Int64], clock: Int32, repeats: Int, width w: Int, height h: Int,
+    /// The movie of one loop at `one`, `times` in a row: its encoded frames as they are, each loop on its own times.
+    private static func repeated(_ one: URL, steps: [Int64], clock: Int32, times: Int, to out: URL) async throws {
+        let asset = AVURLAsset(url: one)
+        guard let track = try await asset.loadTracks(withMediaType: .video).first,
+              let format = try await track.load(.formatDescriptions).first else { throw CocoaError(.fileReadCorruptFile) }
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        reader.add(output)
+        guard reader.startReading() else { throw reader.error ?? CocoaError(.fileReadUnknown) }
+        var frames: [CMSampleBuffer] = []
+        while let s = output.copyNextSampleBuffer() { if CMSampleBufferGetNumSamples(s) == 1 { frames.append(s) } }
+        guard frames.count == steps.count else { throw reader.error ?? CocoaError(.fileReadCorruptFile) }
+
+        let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: format)
+        input.expectsMediaDataInRealTime = false
+        input.mediaTimeScale = clock
+        guard writer.canAdd(input) else { throw CocoaError(.fileWriteUnknown) }
+        writer.add(input)
+        guard writer.startWriting() else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+        writer.startSession(atSourceTime: .zero)
+        var tick: Int64 = 0
+        for _ in 0..<times {
+            for (s, d) in zip(frames, steps) {
+                var timing = CMSampleTimingInfo(duration: CMTime(value: d, timescale: clock),
+                                                presentationTimeStamp: CMTime(value: tick, timescale: clock), decodeTimeStamp: .invalid)
+                var copy: CMSampleBuffer?
+                CMSampleBufferCreateCopyWithNewTiming(allocator: nil, sampleBuffer: s, sampleTimingEntryCount: 1, sampleTimingArray: &timing,
+                                                      sampleBufferOut: &copy)
+                while !input.isReadyForMoreMediaData {
+                    guard writer.status == .writing else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+                    try await Task.sleep(for: .milliseconds(3))
+                }
+                guard let copy, input.append(copy) else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+                tick += d
+            }
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: tick, timescale: clock))
+        await writer.finishSafely()
+        guard writer.status == .completed else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+    }
+
+    /// One loop. `steps`: each frame's length on a `clock` ticks per second clock.
+    private static func write(_ src: CGImageSource, steps: [Int64], clock: Int32, width w: Int, height h: Int,
                               to out: URL, alpha: Bool) async throws {
         let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
         var compression: [String: Any] = [
@@ -130,23 +184,16 @@ enum GifVideo {
                        colorSpace: StillVideo.space)
             return pb
         }
-        // each frame drawn once and kept while that fits in memory (most GIFs); a huge one is drawn again each loop
-        let keep = steps.count * w * h * 4 <= 200 * 1024 * 1024
-        var kept: [Int: CVPixelBuffer] = [:]
         var last: CVPixelBuffer?
-
         var tick: Int64 = 0
-        for _ in 0..<repeats {
-            for (i, d) in steps.enumerated() {
-                guard let pb = kept[i] ?? draw(i) ?? last else { throw CocoaError(.fileWriteUnknown) }
-                if keep { kept[i] = pb }
-                last = pb
-                while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(3)) }
-                guard adaptor.append(pb, withPresentationTime: CMTime(value: tick, timescale: clock)) else {
-                    throw writer.error ?? CocoaError(.fileWriteUnknown)
-                }
-                tick += d
+        for (i, d) in steps.enumerated() {
+            guard let pb = draw(i) ?? last else { throw CocoaError(.fileWriteUnknown) }
+            last = pb
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(3)) }
+            guard adaptor.append(pb, withPresentationTime: CMTime(value: tick, timescale: clock)) else {
+                throw writer.error ?? CocoaError(.fileWriteUnknown)
             }
+            tick += d
         }
         input.markAsFinished()
         writer.endSession(atSourceTime: CMTime(value: tick, timescale: clock))

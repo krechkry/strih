@@ -107,7 +107,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .audioFX, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .audioFX, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats, .gifReplace: return true
         default: return false
         }
     }
@@ -116,7 +116,7 @@ struct EditorView: View {
         switch s {
         case .export: return 0
         case .canvas: return 124
-        case .background: return 380
+        case .background: return 330
         case .volume: return 400
         case .speed: return model.selectedStackIndex != nil ? 300 : 620
         case .adjust: return 470
@@ -142,6 +142,7 @@ struct EditorView: View {
         case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
         case .fx: return 560
+        case .gifReplace: return 500
         case .adjustArea: return model.editedArea?.shape.drawn == true ? 560 : 400
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
@@ -300,6 +301,7 @@ struct EditorView: View {
         case .autoMix: AutoMixSheet(model: model)
         case .fx: FXSheet(model: model)
         case .adjustArea: AdjustAreaSheet(model: model)
+        case .gifReplace: StickerSheet(model: model, replacing: true)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject || model.trackFix?.settings.forStab == true ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -647,6 +649,7 @@ struct EditorView: View {
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
             // an adjustment layer's Area panel (iOS 1.5.2 28): only while one is selected
             if sheet == .adjustArea && model.selectedAdjustmentIndex == nil { sheet = nil }
+            if sheet == .gifReplace && model.gifLayer == nil { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
             guard let item = items.first else { return }
@@ -1078,6 +1081,10 @@ struct EditorView: View {
                 } else if let oi = model.selectedOverlayIndex {
                     let o = model.project.overlays[oi]
                     ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
+                    // another GIF in its place, everything set on it stays (iOS 1.6 10)
+                    if o.isGif {
+                        ToolButton(icon: "arrow.triangle.2.circlepath", label: "Replace") { model.pause(); sheet = .gifReplace }
+                    }
                     if o.isText {
                         ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
                     }
@@ -1130,7 +1137,7 @@ struct EditorView: View {
                         ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
                     }
                     // a picture, video or GIF over the whole frame, like Fill on a clip (iOS 1.5 26)
-                    if o.isMedia && !o.kind.isSticker {
+                    if o.isMedia && (!o.kind.isSticker || o.kind.isSolid) {
                         ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fillOverlay() }
                     }
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
@@ -1865,6 +1872,23 @@ struct EditorView: View {
             model.scrub(to: 1.2)
             try? await Task.sleep(for: .seconds(0.8))
             model.selectStack(st.id)
+        case "background": sheet = .background
+        case "solid":
+            // a color layer at half strength over the video, its Color panel open (iOS 1.6 10)
+            model.addSolid()
+            model.setOverlay { $0.opacity = 0.5 }
+        case "gif", "gifreplace", "gifdance":
+            // an arrow with a shadow, selected; its Replace panel; another GIF tapped in it (iOS 1.6 10)
+            model.addSticker(.basic(.arrow))
+            model.setOverlay { o in
+                o.transform = ClipTransform(x: 0.1, y: -0.2, scale: 0.7, rotation: 0.5)
+                o.fxs = [ClipFX.factory(.dropShadow)]
+            }
+            guard mode != "gif" else { break }
+            sheet = .gifReplace
+            guard mode == "gifdance" else { break }
+            try? await Task.sleep(for: .seconds(2))
+            model.replaceGif(with: .dance(.squat))
         case "copyfx":
             // a clip with effects, a Stack and an adjustment layer: picking where the clip's effects go (iOS 1.5 24)
             guard clips.count > 2 else { break }
@@ -2175,7 +2199,7 @@ extension EditorView {
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
     case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, audioFX
-    case adjustArea
+    case adjustArea, gifReplace
     var id: String { rawValue }
 }
 
