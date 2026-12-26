@@ -14,7 +14,7 @@ Krystof: "přidej víc variant textur papíru, teď je jich hodně málo a hodn�
 | Použitý | 1,49 → 0,03 | 0,92 → 0,05 | 4,43 → 1,67 | 5,35 → 3,61 |
 | Špinavý | 5,02 → 0,06 | 3,12 → 0,06 | 12,47 → 1,49 | 14,17 → 3,33 |
 
-- **Staré projekty beze změny.** Pole `family` v efektu: chybí = tři listy z 1.5.2 a jejich střídání, `2` = nové rodiny. Obraz staré a nové verze porovnaný bit po bitu je shodný (čtyři nastavení, tři velikosti). Platí to i pro zkopírovaný efekt a uložené sady v Oblíbených. Nové listy dostane nově přidaný efekt a Obnovit výchozí. Zapamatované nastavení z 1.5.2 si nechá stupeň, Sílu a Držet snímky, otočení začne na 0°.
+- **Staré projekty beze změny.** Pole `family` v efektu: chybí = tři listy z 1.5.2 a jejich střídání, `2` = nové rodiny. Obraz staré a nové verze porovnaný bit po bitu je shodný (čtyři nastavení, tři velikosti). Platí to i pro zkopírovaný efekt a uložené sady v Oblíbených. Nové listy dostane nově přidaný efekt a tlačítko Resetovat. Zapamatované nastavení z 1.5.2 si nechá stupeň, Sílu a Držet snímky, otočení začne na 0°.
 - **Projekt z 1.6 v 1.5.2:** otevře se a jde upravovat, papír ukáže postaru a pole `family` přežije uložení. Proto nestačilo přidávat další jméno vedle `fx.paper`. Android (a Mac, dokud papír neumí) ho otevře jen k prohlížení jako dosud.
 - **Fotky:** jen z originálů, které už máme (ambientCG Paper 001 a 003, Surface Imperfections 002 a 012, všechno CC0), nic nového se nestahovalo. Postup: `tools/paper-sheets.swift`, zdroje v `PaperTextures/sources.json`. Appka naroste o 4,1 MB.
 - **Paměť:** nové listy mají stranu 1536 bodů místo 2048, takže pět jich zabere 11,9 MB, tři staré 12,7 MB. Všechny fotky dohromady mají strop 51 MB (tolik co v 1.5.2), nejdéle nepoužitá jde pryč.
