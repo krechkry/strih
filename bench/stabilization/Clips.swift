@@ -192,20 +192,21 @@ func edge(_ r: Result, _ n: Int, _ A: Double) -> Double {
 
 /// Measurements kept between runs (while tuning the path the footage needn't be read again).
 struct Kept: Codable { var t: [Double]; var old: [PathSample]; var motion: StabMotion; var w: Double; var h: Double; var fps: Double; var msNew: Double; var msOld: Double }
-func kept(_ url: URL, from: Double, to: Double, in dir: String?, fresh: Bool) -> Clip {
-    guard let dir else { return analyze(url, from: from, to: to) }
+func kept(_ url: URL, from: Double, to: Double, in dir: String?, fresh: Bool, oldToo: Bool = true) -> Clip {
+    guard let dir else { return analyze(url, from: from, to: to, oldToo: oldToo) }
     let f = URL(fileURLWithPath: dir).appendingPathComponent(url.deletingPathExtension().lastPathComponent + String(format: "-%.1f-%.1f.json", from, to))
     if !fresh, let d = try? Data(contentsOf: f), let k = try? JSONDecoder().decode(Kept.self, from: d) {
         return Clip(url: url, from: from, to: to, t: k.t, size: CGSize(width: k.w, height: k.h), fps: k.fps, old: k.old, motion: k.motion, msNew: k.msNew, msOld: k.msOld)
     }
-    let c = analyze(url, from: from, to: to)
+    let c = analyze(url, from: from, to: to, oldToo: oldToo)
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     try? JSONEncoder().encode(Kept(t: c.t, old: c.old, motion: c.motion, w: c.size.width, h: c.size.height, fps: c.fps, msNew: c.msNew, msOld: c.msOld)).write(to: f)
     return c
 }
 
 /// Original, before and new (and the tripod) in one 720p video.
-func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, SteadySettings)]) {
+/// `by`: which analysis each of the sets goes by, when it isn't the clip's own.
+func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, SteadySettings)], by: [StabMotion] = [], span: ClosedRange<Double>? = nil) {
     try? FileManager.default.removeItem(at: out)
     let W = 1280, H = 720
     let wr = try! AVAssetWriter(outputURL: out, fileType: .mp4)
@@ -220,7 +221,7 @@ func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, Stea
     wr.startSession(atSourceTime: .zero)
     let ctx = CIContext(options: [.cacheIntermediates: false])
     let old = Stabilization(strength: 0.6, path: c.old).curve(aspect: Double(c.size.width / c.size.height))
-    let new = sets.map { ($0.0, c.motion.curve($0.1)!) }
+    let new = sets.enumerated().map { i, x in (x.0, (i < by.count ? by[i] : c.motion).curve(x.1)!) }
     let x = open(c)
     x.0.startReading()
     func text(_ s: String) -> CIImage {
@@ -229,7 +230,7 @@ func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, Stea
         let t = f.outputImage!
         return t.composited(over: CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: 0.55)).cropped(to: t.extent.insetBy(dx: -8, dy: -4)))
     }
-    var names = [text("Originál"), text("Dnešní")]
+    var names = [text("Originál")] + (c.old.isEmpty ? [] : [text("Dnešní")])
     names += new.map { text($0.0) }
     let cw = CGFloat(W / 2), ch = CGFloat(H / 2)
     let k = min(cw / c.size.width, ch / c.size.height)
@@ -238,6 +239,7 @@ func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, Stea
         guard let pb = CMSampleBufferGetImageBuffer(sb) else { continue }
         autoreleasepool {
             let t = sb.presentationTimeStamp.seconds
+            if let span, !span.contains(t) { return }
             var img = CIImage(cvPixelBuffer: pb).oriented(x.4)
             img = img.transformed(by: CGAffineTransform(translationX: -img.extent.minX, y: -img.extent.minY))
             // half size first: the cells are small and every version gets the same start
@@ -256,7 +258,7 @@ func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, Stea
                     .concatenating(CGAffineTransform(rotationAngle: p.a)).concatenating(CGAffineTransform(translationX: p.x * z.width, y: p.y * z.height))
                     .concatenating(CGAffineTransform(scaleX: p.crop, y: p.crop)).concatenating(CGAffineTransform(translationX: z.width / 2, y: z.height / 2))
                 cells.append(img.transformed(by: m).cropped(to: full))
-            } else { cells.append(img) }
+            }
             for (_, q) in new { cells.append(SteadyRenderer.render(img, q.warp(at: t), size: z)) }
             var all = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
             for (i, cell) in cells.prefix(4).enumerated() {
@@ -269,7 +271,7 @@ func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, Stea
             CVPixelBufferPoolCreatePixelBuffer(nil, ad.pixelBufferPool!, &o)
             ctx.render(all.cropped(to: CGRect(x: 0, y: 0, width: W, height: H)), to: o!, bounds: CGRect(x: 0, y: 0, width: W, height: H), colorSpace: CGColorSpace(name: CGColorSpace.itur_709))
             while !inp.isReadyForMoreMediaData { usleep(1000) }
-            ad.append(o!, withPresentationTime: CMTime(seconds: t - c.from, preferredTimescale: 60000))
+            ad.append(o!, withPresentationTime: CMTime(seconds: t - max(c.from, span?.lowerBound ?? 0), preferredTimescale: 60000))
             n += 1
         }
     }

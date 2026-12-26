@@ -45,8 +45,9 @@ struct Stabilization: Codable, Hashable {
     var power: Double?          // 0...1, how much of the shake goes
     var movingZoom: Bool?       // the zoom changes through the clip instead of one for all of it
     var fixWobble: Bool?        // straightens the wobble of the line by line readout
+    var gyro: SteadyGyro?       // by the camera's gyro or by the picture, only where the camera wrote one (Sony)
 
-    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom, motion, way, power, movingZoom, fixWobble }
+    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom, motion, way, power, movingZoom, fixWobble, gyro }
 
     init(strength: Double, path: [PathSample], mode: StabMode = .smooth, maxZoom: Double = 0.15) {
         self.strength = strength
@@ -66,6 +67,7 @@ struct Stabilization: Codable, Hashable {
         power = try? c.decodeIfPresent(Double.self, forKey: .power)
         movingZoom = try? c.decodeIfPresent(Bool.self, forKey: .movingZoom)
         fixWobble = try? c.decodeIfPresent(Bool.self, forKey: .fixWobble)
+        gyro = try? c.decodeIfPresent(SteadyGyro.self, forKey: .gyro)
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 

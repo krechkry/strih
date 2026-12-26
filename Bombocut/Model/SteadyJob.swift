@@ -131,7 +131,7 @@ extension Stabilization {
             self.motion?.readout = was.readout
         }
         steady = set
-        if let old { extra = old.extra }
+        if let old { (extra, gyro) = (old.extra, old.gyro?.wish) }
     }
 
     /// The new stabilizer's settings (`strength`, `mode` and `maxZoom` are shared with the versions before it).
