@@ -24,6 +24,13 @@ První keyframe skupiny se zakládá jen kosočtvercem v panelu běžného edito
 - **Na timeline nezbude žádný keyframe:** editor se zavře. Zpět keyframe vrátí a ikona grafu se zase rozsvítí, editor se sám neotevře.
 - **Ikona grafu** (návrh): aktivní, když má klip pod playheadem aspoň jeden keyframe. V otevřeném editoru je žlutá a zavírá ho.
 
+## Posouvat jde jen na aktivním řádku
+Aktivní řádek je vybraná skupina v klipu pod playheadem.
+- **Tah** za keyframe na aktivním řádku ho posune. Tah, který začne na keyframu jiného řádku nebo jiného klipu, s keyframem nehne a nepřepne výběr. Jen posune timeline, jako tah po prázdném místě.
+- **Ťuknutí** na jiný řádek nebo jeho keyframe ho jen vybere. Posunout jde až dalším tahem.
+- Totéž platí pro podržení a každé další gesto, které by keyframem hnulo.
+- **Vzhled:** na aktivním řádku jsou keyframy větší a plně žluté, úsek pod playheadem žlutý. Ostatní řádky i ostatní klipy mají keyframy menší a tlumené (poloviční žlutá, jako timeline v 1.6).
+
 ## Varianty z prvního kola
 Všechny pracují se stejnou ukázkovou animací a umí totéž: vybrat skupinu, posunout keyframe, přidat, smazat, změnit easing úseku u playheadu, upravit hodnotu, zpět a znovu. V obraze jde ve všech táhnout jedním prstem (posun) a dvěma (velikost a natočení).
 
@@ -75,6 +82,7 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 
 ## Ověřeno a neověřeno
 - Druhé kolo (jen A), v prohlížeči ve velikosti 402 x 740 a 375 x 640: skupina i hodnota bez animace nejde vybrat, přidat ani založit tažením jedním a dvěma prsty, smazání posledního keyframu, zavření editoru a Zpět, klip bez animace, jediný keyframe, posun ke kraji klipu a k sousedovi.
+- Třetí kolo, v prohlížeči ve velikosti 402 x 740: tah, podržení a ťuknutí na keyframu aktivního řádku, jiného řádku a stejného řádku jiného klipu.
 - První kolo, v prohlížeči ve velikosti 402 x 740 a 402 x 640: hlavní tahy ve všech variantách, dva prsty (napodobené), přidat, smazat, zpět, znovu, prázdná skupina.
 - Neověřeno na skutečném iPhonu. Haptika na webu není, v appce bude (přichycení, přechod přes keyframe).
 - V ukázce schválně chybí Ořez (není animovaný nikde) a Natočení, třetí klip má jediný keyframe a poslední žádný.
@@ -84,3 +92,4 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 - 2026-12-26: nic se neslučuje, dokud Krystof nevybere variantu.
 - 2026-12-26: Krystof vybral A (Řádky). B, C a D se dál nerozvíjejí, zůstávají v `varianty.html`.
 - 2026-12-26: v editoru jdou upravovat a přidávat jen vlastnosti, které už jsou animované (Krystof). Do appky se zatím nic neslučuje.
+- 2026-12-26: na neaktivním řádku nejde začít posouvat keyframe (Krystof), ťuknutí řádek jen vybere.

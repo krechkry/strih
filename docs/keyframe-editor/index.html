@@ -343,22 +343,23 @@ const clock = t => { t = Math.max(0, t); const m = Math.floor(t / 60 + 1e-6); re
 const fine = t => t.toFixed(2).replace('.', ',') + ' s';
 function head(x, px, y0, y1) { x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 3; x.beginPath(); x.roundRect(px - 1, y0, 2, y1 - y0, 1); x.fill(); x.shadowBlur = 0; }
 
-/* one group's keyframes on a line; the segment at the playhead is lime and carries its curve */
-function lane(x, c, g, X, y, active, seg, pill) {
-  const ks = c.keys[g], here = active ? keyAt(local(), g, c) : null, mine = c === cur();
+/* one group's keyframes on a line. Active = the picked group of the current clip: only these keyframes can be dragged,
+   the others are smaller and half lime, as in the timeline of 1.6 */
+function lane(x, c, g, X, y, active, seg) {
+  const ks = c.keys[g], here = active ? keyAt(local(), g, c) : null;
   ks.forEach((k, i) => {
     const n = ks[i + 1];
     if (!n) return;
-    const a = X(k.t), b = X(n.t), on = mine && i === seg;
-    x.strokeStyle = on ? (active ? LIME : 'rgba(255,255,255,.55)') : 'rgba(255,255,255,.2)'; x.lineWidth = on ? 3 : 2;
+    const a = X(k.t), b = X(n.t), hot = active && i === seg;
+    x.strokeStyle = hot ? LIME : active ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.14)'; x.lineWidth = hot ? 3 : 2;
     x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke();
     if (b - a > 56) {
-      const m = (a + b) / 2, hot = on && active, w = pill && hot ? 46 : 32, h = pill && hot ? 32 : 24;
-      x.fillStyle = hot ? LIME : PANEL2; x.beginPath(); x.roundRect(m - w / 2, y - h / 2, w, h, h / 2); x.fill();
-      curve(x, k, m - 8, y - 5.5, 16, 11, hot ? '#000' : active ? '#fff' : 'rgba(255,255,255,.5)', 2);
+      const m = (a + b) / 2;
+      x.fillStyle = hot ? LIME : PANEL2; x.beginPath(); x.roundRect(m - 16, y - 12, 32, 24, 12); x.fill();
+      curve(x, k, m - 8, y - 5.5, 16, 11, hot ? '#000' : active ? '#fff' : 'rgba(255,255,255,.35)', 2);
     }
   });
-  for (const k of ks) dia(x, X(k.t), y, k === here ? 10 : active ? 8.5 : 7, active && mine ? LIME : active ? '#fff' : 'rgba(255,255,255,.5)', k === here ? '#fff' : null);
+  for (const k of ks) dia(x, X(k.t), y, k === here ? 10 : active ? 8.5 : 6.5, active ? LIME : '#757f3c', k === here ? '#fff' : null);
 }
 
 /* ---------- picture ---------- */
@@ -401,7 +402,7 @@ function drawRows() {
       x.beginPath(); x.roundRect(a, ROW(j) - 21, w, 42, 6); x.fill();
     });
     x.save(); x.beginPath(); x.rect(48, 0, W, H); x.clip();
-    rows.forEach((g, j) => lane(x, c, g, t => AX(s + t), ROW(j), g === picked, i === curI() ? segI(c, g, local()) : -1));
+    rows.forEach((g, j) => lane(x, c, g, t => AX(s + t), ROW(j), g === picked && i === curI(), segI(c, g, local())));
     x.restore();
   });
   if (S.drag && S.snap != null) { x.fillStyle = LIME; x.fillRect(AX(S.drag.s + S.snap) - 0.5, 17, 1, H); }
@@ -524,17 +525,18 @@ const rowsTouch = touch($('rows'), {
     if (g) {
       const all = clips.flatMap((c, i) => c.keys[g].map(k => ({ k, c, s: startOf(i), i })));
       const hit = near(all, a => Math.abs(AX(a.s + a.k.t) - p.x), 24);
-      if (hit) return { g, hit, off: AX(hit.s + hit.k.t) - p.x };
+      // any keyframe can be tapped, only one of the active row can be dragged: elsewhere a drag moves the timeline
+      if (hit) return { g, hit, drag: g === G() && hit.i === curI(), off: AX(hit.s + hit.k.t) - p.x, T: S.T, x: p.x, t: p.time, v: 0 };
     }
     return { g, T: S.T, x: p.x, t: p.time, v: 0 };
   },
-  start(h) { if (h.hit) { begin(); S.g = h.g; S.lock = h.hit.i; S.drag = { k: h.hit.k, s: h.hit.s }; } },
+  start(h) { if (h.drag) { begin(); S.g = h.g; S.lock = h.hit.i; S.drag = { k: h.hit.k, s: h.hit.s }; } },
   move(h, p) {
-    if (h.hit) { moveKey(h.hit.c, h.g, h.hit.k, S.view + (p.x + h.off - $('rows').clientWidth / 2) / S.pps - h.hit.s, 1 / S.pps); S.T = h.hit.s + h.hit.k.t; }
+    if (h.drag) { moveKey(h.hit.c, h.g, h.hit.k, S.view + (p.x + h.off - $('rows').clientWidth / 2) / S.pps - h.hit.s, 1 / S.pps); S.T = h.hit.s + h.hit.k.t; }
     else { S.T = clamp(h.T - p.dx / S.pps, 0, total()); const dt = (p.time - h.t) / 1000; if (dt > 0) h.v = lerp(h.v, (h.x - p.x) / S.pps / dt, 0.5); h.x = p.x; h.t = p.time; }
     draw();
   },
-  up(h, p) { scrubbing = false; if (h.hit) { dropKey(); S.back = true; } else { if (p.time - h.t < 60 && Math.abs(h.v) > 0.6) vel = clamp(h.v, -14, 14); else S.T = snapF(S.T); } },
+  up(h, p) { scrubbing = false; if (h.drag) { dropKey(); S.back = true; } else { if (p.time - h.t < 60 && Math.abs(h.v) > 0.6) vel = clamp(h.v, -14, 14); else S.T = snapF(S.T); } },
   tap(h, p) {
     scrubbing = false; S.back = true;
     S.T = h.hit ? h.hit.s + h.hit.k.t : clamp(snapF(S.view + (p.x - $('rows').clientWidth / 2) / S.pps), 0, total() - 1 / FPS);
