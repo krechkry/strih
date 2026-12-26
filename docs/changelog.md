@@ -48,6 +48,10 @@ NEW IN 1.6
 - A tool that is on has a soft plate in the color of its group instead of turning lime.
 - Undo and Redo survive closing a project. Open it again within five minutes and you can go back and forward as if you had never left, also when you worked on another project meanwhile.
 - The bottom bar remembers where you left it: go from clip to clip and the same tool is still under your finger, also for 15 seconds after you tap away.
+- Every panel has keyframes of its own. Move a clip with keyframes, then animate its mask: the mask gets its own keyframes and the move stays as you made it. The same goes for Adjust. The diamond, the arrows and Easing work with the panel you have open, without a panel they are about the move.
+- On the timeline the keyframes you are working with shine, the others stay small and quiet. Easing now has a button right in the panel.
+- Your older projects look the same. A keyframe that changed nothing in a panel is gone from it.
+- Mirror flips the whole clip, also when its crop has keyframes.
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
 - Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
 - Dances and imported GIFs are added many times faster.
@@ -99,6 +103,10 @@ NOVINKY V 1.6
 - Zapnutý nástroj má jemnou podložku v barvě své skupiny, místo aby zlimetkověl.
 - Zpět a Znovu přežijí zavření projektu. Otevři ho do pěti minut a můžeš se vracet tam i zpátky, jako bys ho nezavřel, i když jsi mezitím dělal na jiném projektu.
 - Dolní lišta si pamatuje, kde jsi skončil: přejdeš z klipu na klip a stejný nástroj máš pořád pod prstem, i 15 sekund po ťuknutí mimo.
+- Každý panel má vlastní keyframy. Rozhýbeš klip a pak animuješ jeho masku: maska dostane svoje keyframy a pohyb zůstane, jak jsi ho udělal. Stejně tak Úpravy. Kosočtverec, šipky i Plynulost patří k panelu, který máš otevřený, bez panelu k pohybu.
+- Na časové ose svítí keyframy, se kterými zrovna děláš, ostatní jsou malé a tlumené. Plynulost má nově tlačítko rovnou v panelu.
+- Starší projekty vypadají stejně. Keyframe, který v některém panelu nic neměnil, v něm už není.
+- Zrcadlit otočí celý klip, i když má ořez keyframy.
 - Barevná vrstva: v Pozadí dá Přidat barevnou vrstvu jednu barvu přes celý obraz jako vrstvu. Barvu vybereš stejně jako u GIFu a pak ji můžeš prolnout, oříznout do tvaru, animovat nebo dát pod text. Vyplní obraz při každém poměru stran a video může být klidně jen z barvy a textu.
 - Nahradit u GIFu: vyměň šipku za jinou šipku, za kruh, za tančícího zelenýho týpka nebo za vlastní GIF. Místo, délka, keyframy, efekty i barva zůstanou. Zkoušíš jeden po druhém rovnou ve videu a celé je to jeden krok Zpět.
 - Tance a importované GIFy se přidávají mnohem rychleji.

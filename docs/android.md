@@ -283,6 +283,15 @@ Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otev
 - [ ] **Nový efekt:** `family` 2, Náhodné otočení 0. Zapamatované nastavení bez `family` dostane nové listy a otočení 0 (`PaperFX.last`).
 - [ ] **Paměť:** hotové fotky držet nejvýš do 51 MB, nejdéle nepoužitá jde pryč (`PaperRenderer.photo`).
 
+## Převzít z iOS 1.6: keyframy podle funkcí (iOS 1.6 11, 2026-12-26)
+Dokud to Android nemá, projekt otevře, hraje společné `keyframes` (u vrstvy `keys`) a pole `groupKeys` nese s sebou. Hlídá to případ `group-keyframes` ve `shared/parity/projects.json`. Když tady někdo keyframy změní, iPhone pozná, že seznamy nesedí, a vezme si ten společný.
+- [ ] **Model** (`Bombocut/Model/Keyframes.swift`): skupiny `move`, `adjust` (barvy a průhlednost, u vrstvy jen průhlednost) a `crop`, jeden seznam seřazený podle času. Čtení: `groupKeys` platí, jen když z něj vyjde stejný společný seznam jako v souboru (`takeKeyframes`), jinak společný rozdělit (`SharedKeyframe.split`). Zápis obou seznamů (`merge`, `ownKeyframes`).
+- [ ] **Úpravy:** změna zapisuje jen do skupiny, která se opravdu změnila (`editLook`, `editCrop`). Rozdělení, zkrácení, Pozpátku, rychlost, Nahradit, Kopírovat jako vrstvu a Použít na po skupinách.
+- [ ] **Editor:** kosočtverec, šipky a Plynulost podle otevřeného panelu (`EditorModel.keyGroup`), bez panelu Transformace. Tlačítko Plynulost vedle šipek. Zrcadlit platí pro celý klip.
+- [ ] **Časová osa:** `Editor/KeyMarks.swift`, otevřená skupina plná, ostatní menší a tlumené, ve stejném čase vedle sebe.
+- [ ] **Bombo:** průvodce Keyframy a text panelu Oblast podle iPhonu (nové texty už jsou v `Localizable.xcstrings`, staré tam zůstaly jen kvůli Androidu), pak smazat `HelperKnowledge.ownKeyframes`.
+- Rychlá kontrola: stejné případy jako `Tests/GroupKeyframesTests.swift`.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 
