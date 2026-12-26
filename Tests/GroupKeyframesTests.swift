@@ -482,6 +482,7 @@ final class GroupKeyframesTests: XCTestCase {
     /// Random keyframes of all three functions come back from the file as they were, and what older versions get is close.
     func testAnyMixComesBack() throws {
         var d = Dice(s: 13)
+        var most = 0.0   // (the values go from 0 to 0.45)
         for n in 0..<200 {
             var c = Clip(mediaFile: "a.mov", sourceDuration: 20)
             for g in KeyGroup.allCases {
@@ -505,10 +506,10 @@ final class GroupKeyframesTests: XCTestCase {
             XCTAssertEqual(Set(old.keys.map(\.id)).count, old.keys.count, "\(n): ids")
             for k in 0...100 {
                 let t = Double(k) * 0.1
-                XCTAssertEqual(old.look(at: t).transform.x, c.look(atSource: t).transform.x, accuracy: 0.05, "\(n) at \(t)")
-                XCTAssertEqual(old.look(at: t).opacity, c.look(atSource: t).opacity, accuracy: 0.05, "\(n) at \(t)")
+                most = max(most, abs(old.look(at: t).transform.x - c.look(atSource: t).transform.x), abs(old.look(at: t).opacity - c.look(atSource: t).opacity))
             }
         }
+        XCTAssertLessThan(most, 0.025)
     }
 
     // MARK: Timeline
