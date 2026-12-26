@@ -1187,7 +1187,8 @@ struct GapTile: View {
 /// playback tick, and without this every tile, its filmstrip and its waveform were too (1.4.1).
 struct ClipTile: View, Equatable {
     static func == (a: ClipTile, b: ClipTile) -> Bool {
-        a.clip == b.clip && a.pxPerSec == b.pxPerSec && a.height == b.height && a.inset == b.inset
+        guard a.keyGroup == b.keyGroup else { return false }
+        return a.clip == b.clip && a.pxPerSec == b.pxPerSec && a.height == b.height && a.inset == b.inset
             && a.selected == b.selected && a.trim == b.trim && a.lifted == b.lifted && a.lead == b.lead
             && a.trail == b.trail && a.rollLead == b.rollLead && a.rollTrail == b.rollTrail && a.rollEdge == b.rollEdge
             && a.rollAtLimit == b.rollAtLimit && a.rollDelta == b.rollDelta && a.showFrames == b.showFrames

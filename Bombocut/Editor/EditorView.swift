@@ -914,7 +914,10 @@ struct EditorView: View {
                 keyframeButton.frame(width: 40)
                 // easing between keyframes: a slide-up panel
                 if model.selectedOverlayIndex != nil || model.selectedIndex != nil || model.selectedStackIndex != nil {
-                    Button { model.pause(); sheet = .easing } label: {
+                    Button {
+                        // over a folded Crop panel: about the crop's keyframes, like its own Easing button
+                        if let s = sheet, s == .crop || s == .adjust || s == .overlay { openEasing(from: s) } else { model.pause(); sheet = .easing }
+                    } label: {
                         Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(sheet == .easing ? Theme.accent : .white.opacity(model.canEase ? 1 : 0.4))
@@ -2027,6 +2030,33 @@ struct EditorView: View {
             UserDefaults.standard.set(0, forKey: "adjustAdvanced")
             try? await Task.sleep(for: .seconds(0.6))
             sheet = .adjust
+        case "keys", "keyscrop", "keysfold", "keysadjust", "keyseasing", "keyslayer":
+            // keyframes by function (iOS 1.6 11): the clip moves, its crop and its colors change at other times
+            guard let first = clips.first else { break }
+            model.mutateLook { p in
+                var c = CropRect()
+                c.left = 0.25
+                c.radius = 0.3
+                var e = Effects()
+                e.saturation = -0.8
+                let keys = [Keyframe(t: 0.6, .move(ClipTransform())), Keyframe(t: 2.2, .move(ClipTransform(scale: 1.4, rotation: 0.2))),
+                            Keyframe(t: 2.2, .crop(CropRect())), Keyframe(t: 3.4, .crop(c)),
+                            Keyframe(t: 1.3, .adjust(AdjustLook())), Keyframe(t: 2.2, .adjust(AdjustLook(effects: e)))]
+                p.clips[0].keyframes = keys
+                p.clips[0].keyframes.sortByTime()
+                var o = Overlay(kind: .text("BOMBOCUT"), start: 0.4, duration: 4)
+                o.keyframes = [Keyframe(t: 0.3, .move(ClipTransform())), Keyframe(t: 1.5, .move(ClipTransform(y: -0.2))),
+                               Keyframe(t: 1.5, .adjust(AdjustLook(opacity: 0.4))), Keyframe(t: 3, .adjust(AdjustLook()))]
+                p.overlays = [o]
+            }
+            if mode == "keyslayer" { model.selectOverlay(model.project.overlays[0].id) } else { model.selectedClipID = first.id }
+            model.scrub(to: 2.2)
+            try? await Task.sleep(for: .seconds(0.6))
+            if mode == "keyscrop" || mode == "keysfold" { model.transformTab = .crop; sheet = .crop }
+            if mode == "keysadjust" { sheet = .adjust }
+            try? await Task.sleep(for: .seconds(0.6))
+            if mode == "keysfold" { foldCrop(true) }
+            if mode == "keyseasing" { openEasing(from: .adjust) }
         case "look", "adjust":
             guard let first = clips.first else { break }
             let id = first.id
