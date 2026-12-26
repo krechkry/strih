@@ -273,6 +273,7 @@ Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té do
 - [ ] **Barevná vrstva:** druh `sticker` s id `solid` a barvou. Dnes ji Android přečte a uloží, ale nenakreslí (`Stickers.kt` id nezná). Nakreslit plochu barvy přes celé plátno, základní velikost vrstvy je celé plátno (`baseFraction` 1 x 1, ne 70 %), bez de-squeeze. Název Barva, nástroj Barva, Vyplnit.
 - [ ] **Tlačítko Přidat barevnou vrstvu** v panelu Pozadí, bez vysvětlující věty: limetková, na místě přehrávací hlavy, panel Barva se otevře. Kapátko vrstvu po dobu výběru schová.
 - [ ] **Nahradit** u GIFu hned za Rozdělit (skupina střihu). Pravidla, co zůstane a jak se přepočítá velikost, jsou v `Bombocut/Model/GifReplace.swift` (`Overlay.showing`), jeden krok Zpět v `EditorModel.swapGif`.
+- [ ] **Bombo:** po přenesení smazat `beforeColorLayer` v `helper/HelperKnowledge.kt`, do té doby o obou novinkách na Androidu mlčí.
 - [ ] **Nová pole vrstvy** `gif` (id dlaždice z knihovny) a `gifColor` (barva kresleného GIFu, než ho nahradil GIF bez barvy).
 - Rychlá kontrola: stejné případy jako `Tests/GifReplaceTests.swift` a `Tests/SolidLayerTests.swift`.
 
