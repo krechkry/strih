@@ -6,6 +6,8 @@ Aktuální texty (popis, klíčová slova, promo text EN + CS) zatím žijí v c
 
 Pravidlo: s každou odeslanou verzí dodat App Store promo text EN + CS a krátký blok "NEW IN 1.x" (viz [changelog.md](changelog.md)). Promo text vždycky vyjmenuje nové funkce (Krystof, 2026-12-25), ne jen cenu a zkušební dobu.
 
+Pravidlo pro Update post (carousel, stories; Krystof, 2026-12-26, platí od 1.6): každá stránka s funkcí ukáže náhled přímo v rozhraní Bombocutu (přehrávač, timeline, spodní lišta, panel té funkce). Může být zjednodušené, ale musí vypadat jako appka, aby bylo jasné, kde to je a jak to funguje. Animace zůstávají.
+
 ## Nahrání z Mac Studia (`upload.sh`)
 
 Ověřeno 2026-11-29 (1.3.2, build 2611291402): `./upload.sh` udělá archive, podepíše a nahraje bez klikání v Xcode.
