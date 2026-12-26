@@ -145,8 +145,8 @@ final class ParityFixtures: XCTestCase {
         a.speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.5, v: 4), SpeedPoint(t: 1, v: 1)]
         a.effects.exposure = 0.2; a.effects.curve = [0, 0.05, 0.5, 0.55, 1, 1]
         a.effects.math = 1   // Adjust from before iOS 1.6 (`math` 2 is in loggrade.json, Android doesn't write it yet)
-        a.keyframes = [Keyframe(id: u(11), t: 2, look: Look(), ease: .smooth),
-                       Keyframe(id: u(12), t: 5, look: Look(transform: ClipTransform(x: 0.1, y: -0.2, scale: 1.5, rotation: 0.3), opacity: 0.7, effects: Effects()), ease: .bezier, easeDir: .out)]
+        a.sharedKeyframes = [SharedKeyframe(id: u(11), t: 2, look: Look(), ease: .smooth),
+                       SharedKeyframe(id: u(12), t: 5, look: Look(transform: ClipTransform(x: 0.1, y: -0.2, scale: 1.5, rotation: 0.3), opacity: 0.7, effects: Effects()), ease: .bezier, easeDir: .out)]
         a.fadeIn = 0.5
         a.speech = { var f = SpeechFX(); f.denoise = 0.7; f.restore = 0.5; return f }()
         // Audio FX (iOS 1.6), one of them from a newer app: Android keeps them
@@ -171,8 +171,8 @@ final class ParityFixtures: XCTestCase {
         p.syncStackSpeeds()
         var t = Overlay(kind: .text("Ahoj světe"), start: 1, duration: 3)
         t.id = u(60); t.track = 0
-        t.keys = [OverlayKey(id: u(61), t: 0, transform: ClipTransform(), opacity: 1),
-                  OverlayKey(id: u(62), t: 2, transform: ClipTransform(x: 0.2, y: 0, scale: 2, rotation: 0), opacity: 0.5)]
+        t.sharedKeyframes = [OverlayKey(id: u(61), t: 0, transform: ClipTransform(), opacity: 1),
+                  OverlayKey(id: u(62), t: 2, transform: ClipTransform(x: 0.2, y: 0, scale: 2, rotation: 0), opacity: 0.5)].map(\.shared)
         var img = Overlay(kind: .image(file: "pic.png"), start: 0.5, duration: 2)
         img.id = u(70); img.track = 1; img.blend = .screen; img.aspect = 1.5
         var vid = Overlay(kind: .video(file: "v.mov", sourceDuration: 10, inPoint: 2), start: 2, duration: 4)

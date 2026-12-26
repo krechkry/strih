@@ -249,7 +249,7 @@ final class EvenSharpTests: XCTestCase {
             c.crop = r
             var a = c.staticLook, b = c.staticLook
             a.transform.scale = 0.8; b.transform.scale = 1.7; b.transform.rotation = 0.3
-            c.keyframes = [Keyframe(t: 0, look: a), Keyframe(t: 3, look: b)]
+            c.sharedKeyframes = [SharedKeyframe(t: 0, look: a), SharedKeyframe(t: 3, look: b)]
         }
         add("in 3D") { $0.transform.tiltY = 0.6; $0.transform.scale = 0.7 }
         add("stop motion") { $0.fxs = [.factory(.stopMotion)] }

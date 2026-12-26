@@ -768,19 +768,22 @@ final class EditorModel: ObservableObject {
 
     private var snappedKey: Double?
 
-    /// Timeline times of the keyframes of what is selected.
-    func selectedKeyframeTimes() -> [Double] {
+    /// Timeline times of the keyframes of what is selected (`g`: only this function's).
+    func selectedKeyframeTimes(_ g: KeyGroup? = nil) -> [Double] {
+        func mine(_ keys: [Keyframe]) -> [Keyframe] { g.map { keys.of($0) } ?? keys }
         if let oi = selectedOverlayIndex {
             let o = project.overlays[oi]
-            return o.keys.map { o.start + $0.t }
+            return mine(o.keyframes).map { o.start + $0.t }
         }
         if let i = selectedIndex {
             let c = project.clips[i]
             let rt = c.retime
             let start = project.clipStarts[i]
-            return c.keyframes.map { start + rt.local(atSource: $0.t) }
+            return mine(c.keyframes).map { start + rt.local(atSource: $0.t) }
         }
-        if let k = selectedStackIndex { return stackKeyTimes(k) }
+        if let k = selectedStackIndex, let t = project.stackTime(project.stacks[k]) {
+            return mine(project.stacks[k].keyframes).map { t.start + $0.t }
+        }
         return []
     }
 
@@ -1543,7 +1546,7 @@ final class EditorModel: ObservableObject {
         var copy = project.clips[i]
         copy.id = UUID()
         // its own keyframes (inbox 2026-12-17: a copy is a copy, never a link)
-        for k in copy.keyframes.indices { copy.keyframes[k].id = UUID() }
+        copy.keyframes = copy.keyframes.renewed
         copy.cut = nil
         let from = project.clips[i].id
         mutate { $0.clips.insert(copy, at: i + 1); $0.joinStack(copy.id, with: from) }
@@ -1633,15 +1636,15 @@ final class EditorModel: ObservableObject {
                 // older clips stored "fill" as a mode: fold it into the scale so everything stays where it was
                 c.fill = false
                 c.transform.scale *= fillScale
-                for k in c.keyframes.indices { c.keyframes[k].look.transform.scale *= fillScale }
+                c.keyframes.editTransforms { $0.scale *= fillScale }
             }
-            Self.applyLook(&c, atSource: s) { $0.transform = ClipTransform(x: 0, y: 0, scale: fill ? fillScale : 1, rotation: 0) }
+            c.editLook(at: s) { $0.transform = ClipTransform(x: 0, y: 0, scale: fill ? fillScale : 1, rotation: 0) }
             p.clips[i] = c
         }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
-    /// Fit or fill every clip at once (all their keyframes too).
+    /// Fit or fill every clip at once, all the time (what moved them goes).
     func fitAll(fill: Bool) {
         pause()
         live = nil
@@ -1654,8 +1657,7 @@ final class EditorModel: ObservableObject {
                 let fillB = Clip.baseFraction(aspect: a, fill: true, canvasAspect: A)
                 let t = ClipTransform(x: 0, y: 0, scale: fill ? fillB.width / max(fitB.width, 1e-6) : 1, rotation: 0)
                 c.fill = false
-                c.transform = t
-                for k in c.keyframes.indices { c.keyframes[k].look.transform = t }
+                c.hold(.move(t))
                 p.clips[i] = c
             }
         }
@@ -1666,7 +1668,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedIndex else { return }
         live = nil
         let s = sourceTime(i)
-        mutateLook { p in Self.applyLook(&p.clips[i], atSource: s) { $0.transform = ClipTransform() } }
+        mutateLook { p in p.clips[i].editLook(at: s) { $0.transform = ClipTransform() } }
     }
 
     // MARK: Looks and keyframes
@@ -1682,12 +1684,13 @@ final class EditorModel: ObservableObject {
         project.clips[i].look(atSource: sourceTime(i))
     }
 
-    /// Index of the keyframe of clip i sitting under the playhead (within about a frame).
-    func keyframeAtPlayhead(_ i: Int) -> Int? {
+    /// Index of the keyframe of clip i sitting under the playhead (within about a frame), of the function being edited.
+    func keyframeAtPlayhead(_ i: Int, _ group: KeyGroup? = nil) -> Int? {
+        let g = group ?? keyGroup
         let c = project.clips[i]
         let rt = c.retime
         let here = currentTime - project.clipStarts[i]
-        return c.keyframes.firstIndex { abs(rt.local(atSource: $0.t) - here) < 0.5 / Self.fps + 1e-3 }
+        return c.keyframes.firstIndex { $0.group == g && abs(rt.local(atSource: $0.t) - here) < 0.5 / Self.fps + 1e-3 }
     }
 
     /// Fingers on the preview move something: a selected layer, Stack or the captions, or the selected clip
@@ -1701,29 +1704,6 @@ final class EditorModel: ObservableObject {
         guard let i = selectedIndex else { return false }
         let start = project.clipStarts[i]
         return currentTime >= start - 0.001 && currentTime <= start + project.clips[i].duration + 0.001
-    }
-
-    /// Changes the look at source time s: the static look, the keyframe there, or a new keyframe.
-    static func applyLook(_ c: inout Clip, atSource s: Double, _ change: (inout Look) -> Void) {
-        if c.keyframes.isEmpty {
-            var l = c.staticLook
-            change(&l)
-            c.staticLook = l
-            return
-        }
-        let rt = c.retime
-        let here = rt.local(atSource: s)
-        if let k = c.keyframes.firstIndex(where: { abs(rt.local(atSource: $0.t) - here) < 0.025 }) {
-            change(&c.keyframes[k].look)
-        } else {
-            var l = c.look(atSource: s)
-            change(&l)
-            var kf = Keyframe(t: s, look: l)
-            // a keyframe added for the look keeps the crop showing there (no jump when crops have keys)
-            if c.keyframes.contains(where: { $0.crop != nil }) { kf.crop = c.crop(atSource: s) }
-            c.keyframes.append(kf)
-            c.keyframes.sort { $0.t < $1.t }
-        }
     }
 
     private var lookSnapshot: Project?
@@ -1775,7 +1755,7 @@ final class EditorModel: ObservableObject {
     /// Live slider change (no undo step until the drag ends).
     func editLook(_ change: (inout Look) -> Void) {
         if let k = selectedStackIndex {
-            ClipStack.applyLook(&project.stacks[k], at: stackLocal(k), change)
+            project.stacks[k].editLook(at: stackLocal(k), change)
             publishLook()
             return
         }
@@ -1786,7 +1766,7 @@ final class EditorModel: ObservableObject {
         }
         guard let i = selectedIndex else { return }
         let s = sourceTime(i)
-        Self.applyLook(&project.clips[i], atSource: s, change)
+        project.clips[i].editLook(at: s, change)
         publishLook()
     }
 
@@ -1799,7 +1779,7 @@ final class EditorModel: ObservableObject {
     func resetParam(_ p: LookParam) {
         if let k = selectedStackIndex {
             let here = stackLocal(k)
-            mutateLook { pr in ClipStack.applyLook(&pr.stacks[k], at: here) { p.set(&$0, p.neutral) } }
+            mutateLook { pr in pr.stacks[k].editLook(at: here) { p.set(&$0, p.neutral) } }
             return
         }
         if let oi = selectedOverlayIndex {
@@ -1809,12 +1789,12 @@ final class EditorModel: ObservableObject {
         }
         guard let i = selectedIndex else { return }
         let s = sourceTime(i)
-        mutateLook { pr in Self.applyLook(&pr.clips[i], atSource: s) { p.set(&$0, p.neutral) } }
+        mutateLook { pr in pr.clips[i].editLook(at: s) { p.set(&$0, p.neutral) } }
     }
 
     func resetAllLook() {
         if let k = selectedStackIndex {
-            mutateLook { $0.stacks[k].keyframes = []; $0.stacks[k].effects = Effects(); $0.stacks[k].opacity = 1 }
+            mutateLook { $0.stacks[k].hold(.adjust(AdjustLook())) }
             return
         }
         if let oi = selectedOverlayIndex {
@@ -1822,11 +1802,7 @@ final class EditorModel: ObservableObject {
             return
         }
         guard let i = selectedIndex else { return }
-        mutateLook { p in
-            p.clips[i].keyframes = []
-            p.clips[i].effects = Effects()
-            p.clips[i].opacity = 1
-        }
+        mutateLook { $0.clips[i].hold(.adjust(AdjustLook())) }
     }
 
     /// The Adjust panel's reset: only the values of the tab that is showing, everywhere on the clip (its fixed look
@@ -1836,17 +1812,22 @@ final class EditorModel: ObservableObject {
     /// Several tabs at once (hold Reset: all of them), one undo step.
     func resetLookTabs(_ tabs: [LookTab]) {
         func reset(_ l: inout Look) { for t in tabs { t.reset(&l) } }
+        func resetKey(_ a: inout AdjustLook) {
+            var l = Look(opacity: a.opacity, effects: a.effects)
+            reset(&l)
+            (a.effects, a.opacity) = (l.effects, l.opacity)
+        }
         if let k = selectedStackIndex {
             mutateLook { pr in
                 var l = pr.stacks[k].look
                 reset(&l)
                 pr.stacks[k].look = l
-                for j in pr.stacks[k].keyframes.indices { reset(&pr.stacks[k].keyframes[j].look) }
+                pr.stacks[k].keyframes.editAdjusts(resetKey)
             }
             return
         }
         if let oi = selectedOverlayIndex {
-            // an overlay's opacity has its own keyframes (Animate), so only its effects reset here
+            // (a layer's opacity isn't among them)
             mutateLook { pr in
                 var l = Look(transform: ClipTransform(), opacity: 1, effects: pr.overlays[oi].effects)
                 reset(&l)
@@ -1859,11 +1840,12 @@ final class EditorModel: ObservableObject {
             var st = pr.clips[i].staticLook
             reset(&st)
             pr.clips[i].staticLook = st
-            for k in pr.clips[i].keyframes.indices { reset(&pr.clips[i].keyframes[k].look) }
+            pr.clips[i].keyframes.editAdjusts(resetKey)
         }
     }
 
-    /// Diamond button: add a keyframe at the playhead, or remove the one that is there.
+    /// Diamond button: add a keyframe at the playhead, or remove the one that is there. Only of the function being
+    /// edited (`keyGroup`), the others' keyframes stay as they are.
     func toggleKeyframe() {
         if let k = selectedStackIndex { toggleStackKey(k); return }
         guard let i = selectedIndex else { return }
@@ -1871,29 +1853,12 @@ final class EditorModel: ObservableObject {
         pause()
         let s = sourceTime(i)
         if let k = keyframeAtPlayhead(i) {
-            mutateLook { p in
-                let removed = p.clips[i].keyframes.remove(at: k)
-                // last one gone: keep the picture as it was (its crop too)
-                if p.clips[i].keyframes.isEmpty {
-                    p.clips[i].staticLook = removed.look
-                    if let c = removed.crop { p.clips[i].crop = c.isEmpty ? nil : c }
-                }
-            }
+            mutateLook { $0.clips[i].removeKeyframe(k) }
         } else {
-            let look = lookAtPlayhead(i)
-            var key = Keyframe(t: s, look: look)
-            key.crop = project.clips[i].crop(atSource: s)
-            mutateLook { p in
-                p.clips[i].keyframes.append(key)
-                p.clips[i].keyframes.sort { $0.t < $1.t }
-            }
+            let g = keyGroup
+            mutateLook { $0.clips[i].addKeyframe(g, at: s) }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
-    }
-
-    func setEase(_ e: Ease) {
-        guard let i = selectedIndex, let k = keyframeAtPlayhead(i) else { return }
-        mutateLook { $0.clips[i].keyframes[k].ease = e }
     }
 
     func jump(toKeyframe kf: Keyframe, in clipID: UUID) {
@@ -1903,9 +1868,9 @@ final class EditorModel: ObservableObject {
         scrub(to: project.clipStarts[i] + project.clips[i].retime.local(atSource: kf.t))
     }
 
-    /// Jump to the previous / next keyframe of the selected clip.
+    /// Jump to the previous / next keyframe of what is selected (of the function being edited).
     func stepKeyframe(_ dir: Int) {
-        let times = selectedKeyframeTimes()
+        let times = selectedKeyframeTimes(keyGroup)
         let target = dir > 0 ? times.first { $0 > currentTime + 0.03 } : times.last { $0 < currentTime - 0.03 }
         if let target { pause(); scrub(to: target) }
     }
@@ -3588,7 +3553,7 @@ final class EditorModel: ObservableObject {
                     if let keep { pin.position = keep.position; pin.rotation = keep.rotation; pin.scale = keep.scale }
                     // picked again: it stays where it showed on the new picked frame (its own placement is the truth there)
                     let o2 = project.overlays[j]
-                    let here = keep != nil && o2.keys.isEmpty ? OverlayStore.shared.shown(o2, at: pickTime) : nil
+                    let here = keep != nil && !o2.keyframes.has(.move) ? OverlayStore.shared.shown(o2, at: pickTime) : nil
                     mutateLook {
                         if let here { $0.overlays[j].transform = here }
                         $0.overlays[j].pin = pin
@@ -3833,6 +3798,13 @@ final class EditorModel: ObservableObject {
     @Published var censorPanelOpen = false
     /// The effect the Effects panel's Adjust is open on (effects stack, iOS 1.5 13).
     @Published var fxFocus: FXKind?
+    /// A panel that keyframes opacity (Adjust, a layer's Composite) is open: the diamond is about that.
+    @Published var opacityPanelOpen = false
+    @Published var blendTabOpen = false
+    /// The part of a layer's panel that shows (Easing closes back into it).
+    var overlayTabShown: String?
+    /// The Easing panel came from another panel: it stays with that one's function.
+    @Published var easingGroup: KeyGroup?
     /// The Transform panel (Transform | Crop | 3D) is open.
     @Published var transformPanelOpen = false { didSet { cropPanelOpen = transformPanelOpen && transformTab == .crop } }
     /// The Transform panel's tab (kept while the app runs: the panel opens where it was left).
@@ -4942,13 +4914,8 @@ final class EditorModel: ObservableObject {
             c.motionBlurOn = s.motionBlurOn
             c.blurDirection = s.blurDirection
         case .adjust:
-            c.effects = look.effects
-            c.opacity = look.opacity
+            c.hold(.adjust(AdjustLook(effects: look.effects, opacity: look.opacity)))
             c.filter = s.filter
-            for k in c.keyframes.indices {
-                c.keyframes[k].look.effects = look.effects
-                c.keyframes[k].look.opacity = look.opacity
-            }
         case .speed:
             c.speed = s.speed
             c.speedCurve = s.speedCurve
@@ -4973,9 +4940,8 @@ final class EditorModel: ObservableObject {
         case .fx:
             c.fxs = s.fxs   // the whole stack, in its order (iOS 1.5 13)
         case .transform:
-            // the placement as it is at the playhead, on the fixed look and every keyframe
-            c.transform = look.transform
-            for k in c.keyframes.indices { c.keyframes[k].look.transform = look.transform }
+            // the placement as it is at the playhead, all the time
+            c.hold(.move(look.transform))
         case .audioFX:
             c.audioFX = s.audioFX
             c.speech = SpeechFX.tuneCopy(s.speech, onto: c.speech)
@@ -4987,47 +4953,26 @@ final class EditorModel: ObservableObject {
 
     /// Crop > Apply to: the whole crop (shape kind, edges, ellipse, curve, soft edge, mirror). A keyframed crop
     /// comes with its keyframes, put at the same part of each clip (a keyframe halfway through the source lands
-    /// halfway through the target); the target's own keyframes show the source's crop there, its own crop is gone.
+    /// halfway through the target); the target's own crop and its keyframes are gone, its other keyframes stay.
     static func copyCrop(from s: Clip, to c: inout Clip) {
         c.crop = s.crop
-        guard s.keyframes.contains(where: { $0.crop != nil }) else {
-            for k in c.keyframes.indices { c.keyframes[k].crop = nil }
-            return
-        }
+        c.keyframes.drop(.crop)
         let srt = s.retime, crt = c.retime
         let sl = max(s.duration, 1e-6), cl = max(c.duration, 1e-6)
-        func sourceCrop(_ f: Double) -> CropRect { s.crop(atSource: srt.source(atLocal: min(max(f, 0), 1) * sl)) ?? CropRect() }
-        for k in c.keyframes.indices { c.keyframes[k].crop = sourceCrop(crt.local(atSource: c.keyframes[k].t) / cl) }
-        for kf in s.keyframes {
-            guard let r = kf.crop else { continue }
-            let ts = crt.source(atLocal: min(max(srt.local(atSource: kf.t) / sl, 0), 1) * cl)
-            let here = crt.local(atSource: ts), look = c.look(atSource: ts)
-            CropRect.edit(&c.keyframes, now: nil, at: ts, look: look,
-                          isHere: { abs(crt.local(atSource: $0.t) - here) < 0.025 }) { $0 = r }
+        for var k in s.keyframes.of(.crop).renewed {
+            k.t = crt.source(atLocal: min(max(srt.local(atSource: k.t) / sl, 0), 1) * cl)
+            c.keyframes.insert(k)
         }
     }
 
     /// The same for picture and video layers (keyframes at the same part of the layer).
     static func copyCrop(from s: Overlay, to o: inout Overlay) {
         o.crop = s.crop
-        guard s.keys.contains(where: { $0.crop != nil }) else {
-            for k in o.keys.indices { o.keys[k].crop = nil }
-            return
-        }
+        o.keyframes.drop(.crop)
         let sl = max(s.duration, 1e-6), ol = max(o.duration, 1e-6)
-        func sourceCrop(_ f: Double) -> CropRect { s.crop(at: s.start + min(max(f, 0), 1) * sl) ?? CropRect() }
-        for k in o.keys.indices { o.keys[k].crop = sourceCrop(o.keys[k].t / ol) }
-        for key in s.keys {
-            guard let r = key.crop else { continue }
-            let at = o.start + min(max(key.t / sl, 0), 1) * ol
-            if let k = o.key(at: at) {
-                o.keys[k].crop = r
-            } else {
-                var n = o.cutKey(at: at)
-                n.crop = r
-                o.keys.append(n)
-                o.keys.sort { $0.t < $1.t }
-            }
+        for var k in s.keyframes.of(.crop).renewed {
+            k.t = min(max(k.t / sl, 0), 1) * ol
+            o.keyframes.insert(k)
         }
     }
 
@@ -5083,25 +5028,10 @@ final class EditorModel: ObservableObject {
             return
         case .overlayTransform:
             guard !o.isAdjustment else { return }
-            // the placement as it is at the playhead; keyframed moves come along (same times from the layer's start),
-            // each keeping the target's own opacity
-            let now = s.pose(at: overlaySourceTime(s)).transform
-            o.transform = now
-            if s.keys.isEmpty {
-                for k in o.keys.indices { o.keys[k].transform = now }
-            } else {
-                let target = o
-                let ownCrop = target.keys.contains { $0.crop != nil }
-                o.keys = s.keys.map { key in
-                    var k = key
-                    // its own keyframes, not the source's (a copy never moves with the source, inbox 2026-12-17)
-                    k.id = UUID()
-                    k.opacity = target.pose(at: target.start + key.t).opacity
-                    // the layer keeps its own crop
-                    k.crop = ownCrop ? target.crop(at: target.start + key.t) : nil
-                    return k
-                }
-            }
+            // the placement as it is at the playhead; keyframed moves come along (same times from the layer's start,
+            // keyframes of its own, inbox 2026-12-17). Its opacity and crop keep theirs.
+            o.hold(.move(s.pose(at: overlaySourceTime(s)).transform))
+            for k in s.keyframes.of(.move).renewed { o.keyframes.insert(k) }
             if s.isText, o.isText {
                 o.style.x = s.style.x
                 o.style.y = s.style.y
@@ -5119,8 +5049,7 @@ final class EditorModel: ObservableObject {
             o.style = st
         }
         if !o.isAdjustment { o.blend = s.blend }
-        o.opacity = s.opacity
-        for k in o.keys.indices { o.keys[k].opacity = s.opacity }
+        o.hold(.adjust(AdjustLook(opacity: s.opacity)))
         if !o.isAdjustment { o.behindSubject = s.behindSubject }
         o.anim = o.isAdjustment ? s.anim.fadesOnly : s.anim
     }
@@ -5786,49 +5715,22 @@ final class EditorModel: ObservableObject {
 
     var overlayKeyAtPlayhead: Int? {
         guard let i = selectedOverlayIndex else { return nil }
-        return project.overlays[i].key(at: currentTime)
+        return project.overlays[i].keyframe(keyGroup, at: currentTime - project.overlays[i].start)
     }
 
-    /// Diamond with an overlay selected: add a keyframe here, or remove the one that is here.
+    /// Diamond with an overlay selected: add a keyframe here, or remove the one that is here (of the function being edited).
     func toggleOverlayKey() {
         guard let i = selectedOverlayIndex else { return }
         let o = project.overlays[i]
         pause()
         if currentTime < o.start || currentTime > o.end { scrub(to: o.start + min(0.01, o.duration / 2)) }
-        let now = currentTime
-        if let k = o.key(at: now) {
-            mutateLook { p in
-                let removed = p.overlays[i].keys.remove(at: k)
-                if p.overlays[i].keys.isEmpty {
-                    p.overlays[i].transform = removed.transform
-                    p.overlays[i].opacity = removed.opacity
-                    // last one gone: keep the crop as it was there
-                    if let c = removed.crop { p.overlays[i].crop = c.isEmpty ? nil : c }
-                }
-            }
+        if let k = overlayKeyAtPlayhead {
+            mutateLook { $0.overlays[i].removeKeyframe(k) }
         } else {
-            var key = o.cutKey(at: now)
-            // a picture or video: the key keeps the crop showing there, so it can change from here on (iOS 1.4.1)
-            if o.isMedia { key.crop = o.crop(at: now) }
-            mutateLook { p in
-                p.overlays[i].keys.append(key)
-                p.overlays[i].keys.sort { $0.t < $1.t }
-            }
+            let g = keyGroup, s = o.keyTime(currentTime)
+            mutateLook { $0.overlays[i].addKeyframe(g, at: s) }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
-    }
-
-    func setOverlayEase(_ e: Ease) {
-        guard let i = selectedOverlayIndex, let k = overlayKeyAtPlayhead else { return }
-        mutateLook { $0.overlays[i].keys[k].ease = e }
-    }
-
-    func stepOverlayKey(_ dir: Int) {
-        guard let i = selectedOverlayIndex else { return }
-        let o = project.overlays[i]
-        let times = o.keys.map { o.start + $0.t }
-        let target = dir > 0 ? times.first { $0 > currentTime + 0.03 } : times.last { $0 < currentTime - 0.03 }
-        if let target { pause(); scrub(to: target) }
     }
 
     /// Held and dragged up or down in its lane: to another row, or a new one (see `Project.moveOverlay`).
@@ -5850,7 +5752,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedOverlayIndex else { return }
         var o = project.overlays[i]
         o.id = UUID()
-        for k in o.keys.indices { o.keys[k].id = UUID() }
+        o.keyframes = o.keyframes.renewed
         // exactly where the original is (same place, same time); it lands in its own row
         let video = o.kind.isVideo
         if video { mutate { $0.overlays.insert(o, at: i + 1) } } else { mutateLook { $0.overlays.insert(o, at: i + 1) } }
@@ -5903,9 +5805,9 @@ final class EditorModel: ObservableObject {
         o.duration = free ? d : min(d, max(0.2, self.duration - s0))
         o.start = s0
         // trimming the head keeps keyframes on the same moments; moving the whole block takes them along
-        if let snap = overlayTimingSnapshot?.overlays.first(where: { $0.id == id }), !snap.keys.isEmpty {
+        if let snap = overlayTimingSnapshot?.overlays.first(where: { $0.id == id }), !snap.keyframes.isEmpty {
             let headTrim = abs(o.start - snap.start) > 1e-6 && abs(o.end - snap.end) < 0.02
-            o.keys = headTrim ? snap.keys.map { var k = $0; k.t += snap.start - o.start; return k } : snap.keys
+            o.keyframes = headTrim ? snap.keyframes.shifted(snap.start - o.start) : snap.keyframes
         }
         project.overlays[i] = o
         publishLook()
@@ -6262,7 +6164,7 @@ final class EditorModel: ObservableObject {
         live = l
         // the real render follows the fingers too (exact, with effects, stabilization and tracking)
         if let i = project.clips.firstIndex(where: { $0.id == l.clipID }), let s = liveSource {
-            Self.applyLook(&project.clips[i], atSource: s) { $0.transform = t }
+            project.clips[i].editLook(at: s) { $0.transform = t }
             LookStore.shared.patch(project.clips[i])
             refreshFrame()
         }
@@ -6327,7 +6229,7 @@ extension EditorModel {
         let len = min(o.duration * ratio, o.maxDuration ?? .infinity, max(0.2, timeline - o.start))
         o.duration = max(0.2, len)
         let d = o.duration
-        o.keys = o.keys.map { var k = $0; k.t = min(k.t * ratio, d); return k }
+        o.keyframes = o.keyframes.map { var k = $0; k.t = min(k.t * ratio, d); return k }
     }
 
     func setOverlaySpeed(_ v: Double) {
@@ -6812,69 +6714,73 @@ extension EditorModel {
 // MARK: Easing between keyframes, AutoZoom
 
 extension EditorModel {
-    /// The keyframe whose easing the Easing panel edits (the ease runs from it to the next one): the keyframe under
-    /// the playhead, or the one the playhead is moving away from.
-    private var easeKeyIndex: Int? {
-        if let oi = selectedOverlayIndex {
-            let o = project.overlays[oi]
-            guard o.keys.count >= 2 else { return nil }
-            if let k = o.key(at: currentTime) { return min(k, o.keys.count - 2) }
-            let local = currentTime - o.start
-            return min(max((o.keys.lastIndex { $0.t <= local }) ?? 0, 0), o.keys.count - 2)
-        }
-        if let k = selectedStackIndex { return stackEaseKey(k) }
-        guard let i = selectedIndex else { return nil }
-        let c = project.clips[i]
-        guard c.keyframes.count >= 2 else { return nil }
-        if let k = keyframeAtPlayhead(i) { return min(k, c.keyframes.count - 2) }
-        let s = sourceTime(i)
-        return min(max((c.keyframes.lastIndex { $0.t <= s }) ?? 0, 0), c.keyframes.count - 2)
+    // Keyframes belong to one function each (iOS 1.6 11): the diamond, the arrows, Easing and the values that show lime
+    // are about the function whose panel is open. Without a panel that is Transform, like the fingers on the preview.
+
+    /// The function being edited.
+    var keyGroup: KeyGroup {
+        var g = easingGroup ?? (cropPanelOpen ? .crop : opacityPanelOpen || blendTabOpen ? .adjust : .move)
+        // a layer that has no such thing (an adjustment layer without a drawn area can't be moved)
+        if let oi = selectedOverlayIndex, !project.overlays[oi].canKey(g) { g = project.overlays[oi].restGroup }
+        return g
     }
 
-    /// Two or more keyframes on what is selected: there is something to ease.
-    var canEase: Bool { easeKeyIndex != nil }
+    /// The keyframes of what is selected.
+    var selectedKeyframes: [Keyframe] {
+        if let oi = selectedOverlayIndex { return project.overlays[oi].keyframes }
+        if let k = selectedStackIndex { return project.stacks[k].keyframes }
+        return selectedIndex.map { project.clips[$0].keyframes } ?? []
+    }
+
+    /// The selection's own time under the playhead (what its keyframes count in).
+    private var selectedKeyTime: Double {
+        if let oi = selectedOverlayIndex { return currentTime - project.overlays[oi].start }
+        if let k = selectedStackIndex { return stackLocal(k) }
+        return selectedIndex.map(sourceTime) ?? 0
+    }
+
+    /// Index of the keyframe under the playhead, in `selectedKeyframes`.
+    private var keyAtPlayhead: Int? {
+        if selectedOverlayIndex != nil { return overlayKeyAtPlayhead }
+        if let k = selectedStackIndex { return stackKeyAtPlayhead(k) }
+        return selectedIndex.flatMap { keyframeAtPlayhead($0) }
+    }
+
+    /// The keyframe whose easing the Easing panel edits (the ease runs from it to the next one of its function): the
+    /// keyframe under the playhead, or the one the playhead is moving away from.
+    private var easeKey: Keyframe? {
+        let keys = selectedKeyframes.of(keyGroup)
+        guard keys.count >= 2 else { return nil }
+        let last = keys.count - 2
+        if let k = keyAtPlayhead, let j = keys.firstIndex(where: { $0.id == selectedKeyframes[k].id }) { return keys[min(j, last)] }
+        let s = selectedKeyTime
+        return keys[min(max(keys.lastIndex { $0.t <= s } ?? 0, 0), last)]
+    }
+
+    /// Two or more keyframes of the function being edited: there is something to ease.
+    var canEase: Bool { easeKey != nil }
 
     /// The easing the panel shows.
-    var currentEase: (ease: Ease, dir: EaseDir)? {
-        guard let k = easeKeyIndex else { return nil }
-        if let oi = selectedOverlayIndex { let key = project.overlays[oi].keys[k]; return (key.ease, key.easeDir ?? .both) }
-        if let s = selectedStackIndex { let key = project.stacks[s].keyframes[k]; return (key.ease, key.easeDir ?? .both) }
-        guard let i = selectedIndex else { return nil }
-        let key = project.clips[i].keyframes[k]
-        return (key.ease, key.easeDir ?? .both)
-    }
+    var currentEase: (ease: Ease, dir: EaseDir)? { easeKey.map { ($0.ease, $0.easeDir ?? .both) } }
 
-    /// The easing from the current keyframe to the next (or between all keyframes of the selection).
+    /// The easing from the current keyframe to the next (or between all keyframes of the function).
     func setEasing(_ e: Ease, _ dir: EaseDir, all: Bool = false) {
-        guard let k = easeKeyIndex else { return }
-        if let oi = selectedOverlayIndex {
-            mutateLook { p in
-                for j in p.overlays[oi].keys.indices where all || j == k {
-                    p.overlays[oi].keys[j].ease = e
-                    p.overlays[oi].keys[j].easeDir = dir == .both ? nil : dir
-                }
+        guard let key = easeKey else { return }
+        func ease(_ keys: inout [Keyframe]) {
+            for j in keys.indices where keys[j].group == key.group && (all || keys[j].id == key.id) {
+                keys[j].ease = e
+                keys[j].easeDir = dir == .both ? nil : dir
             }
-        } else if let s = selectedStackIndex {
-            mutateLook { p in
-                for j in p.stacks[s].keyframes.indices where all || j == k {
-                    p.stacks[s].keyframes[j].ease = e
-                    p.stacks[s].keyframes[j].easeDir = dir == .both ? nil : dir
-                }
-            }
-        } else if let i = selectedIndex {
-            mutateLook { p in
-                for j in p.clips[i].keyframes.indices where all || j == k {
-                    p.clips[i].keyframes[j].ease = e
-                    p.clips[i].keyframes[j].easeDir = dir == .both ? nil : dir
-                }
-            }
+        }
+        mutateLook { p in
+            if let oi = selectedOverlayIndex { ease(&p.overlays[oi].keyframes) }
+            else if let s = selectedStackIndex { ease(&p.stacks[s].keyframes) }
+            else if let i = selectedIndex { ease(&p.clips[i].keyframes) }
         }
     }
 
     /// Previous / next keyframe of what is selected.
-    func stepAnyKeyframe(_ dir: Int) {
-        if selectedOverlayIndex != nil { stepOverlayKey(dir) } else { stepKeyframe(dir) }
-    }
+    func stepAnyKeyframe(_ dir: Int) { stepKeyframe(dir) }
 
     // MARK: Keyframe bar above a panel
 
@@ -6883,34 +6789,16 @@ extension EditorModel {
         selectedStackIndex != nil || selectedOverlayIndex != nil || selectedIndex != nil
     }
 
-    /// A keyframe of what is selected sits under the playhead.
-    var keyHere: Bool {
-        if selectedOverlayIndex != nil { return overlayKeyAtPlayhead != nil }
-        if let k = selectedStackIndex { return stackKeyAtPlayhead(k) != nil }
-        guard let i = selectedIndex else { return false }
-        return keyframeAtPlayhead(i) != nil
-    }
+    /// A keyframe of what is selected sits under the playhead (of the function being edited).
+    var keyHere: Bool { keyAtPlayhead != nil }
 
     func toggleAnyKeyframe() {
         if selectedOverlayIndex != nil { toggleOverlayKey() } else { toggleKeyframe() }
     }
 
-    /// Timeline times of the selection's keyframes.
-    private var selectedKeyTimes: [Double] {
-        if let oi = selectedOverlayIndex {
-            let o = project.overlays[oi]
-            return o.keys.map { o.start + $0.t }
-        }
-        if let k = selectedStackIndex { return stackKeyTimes(k) }
-        guard let i = selectedIndex else { return [] }
-        let c = project.clips[i]
-        let start = project.clipStarts[i]
-        return c.keyframes.map { start + c.retime.local(atSource: $0.t) }
-    }
-
     /// There is a keyframe of the selection before (dir < 0) or after (dir > 0) the playhead.
     func canStepKey(_ dir: Int) -> Bool {
-        let times = selectedKeyTimes
+        let times = selectedKeyframeTimes(keyGroup)
         return dir > 0 ? times.contains { $0 > currentTime + 0.03 } : times.contains { $0 < currentTime - 0.03 }
     }
 
@@ -6918,22 +6806,16 @@ extension EditorModel {
     /// another (with a single keyframe, when that keyframe holds it away from neutral, ready for the next one).
     /// Shown as a lime value and slider handle. Overlays key only their opacity (their effects are whole-layer).
     func isKeyed(_ p: LookParam) -> Bool {
-        if let s = selectedStackIndex {
-            guard let k = stackKeyAtPlayhead(s) else { return false }
-            return Self.varies(project.stacks[s].keyframes.map { p.get($0.look) }, at: k, neutral: p.neutral)
-        }
-        if let oi = selectedOverlayIndex {
-            guard p == .opacity, let k = overlayKeyAtPlayhead else { return false }
-            return Self.varies(project.overlays[oi].keys.map(\.opacity), at: k, neutral: 1)
-        }
-        guard let i = selectedIndex, let k = keyframeAtPlayhead(i) else { return false }
-        return Self.varies(project.clips[i].keyframes.map { p.get($0.look) }, at: k, neutral: p.neutral)
-    }
-
-    private static func varies(_ values: [Double], at k: Int, neutral: Double) -> Bool {
-        guard values.indices.contains(k) else { return false }
-        if values.count == 1 { return abs(values[0] - neutral) > 0.0005 }
-        return values.contains { abs($0 - values[k]) > 0.0005 }
+        if selectedOverlayIndex != nil, p != .opacity { return false }
+        let here: Int?
+        if let oi = selectedOverlayIndex { here = project.overlays[oi].keyframe(.adjust, at: selectedKeyTime) }
+        else if let k = selectedStackIndex { here = stackKeyAtPlayhead(k, .adjust) }
+        else { here = selectedIndex.flatMap { keyframeAtPlayhead($0, .adjust) } }
+        guard let here else { return false }
+        func value(_ k: Keyframe) -> Double { k.adjust.map { p.get(Look(opacity: $0.opacity, effects: $0.effects)) } ?? p.neutral }
+        let now = value(selectedKeyframes[here]), all = selectedKeyframes.of(.adjust).map(value)
+        if all.count == 1 { return abs(now - p.neutral) > 0.0005 }
+        return all.contains { abs($0 - now) > 0.0005 }
     }
 
     // MARK: AutoZoom
@@ -7017,23 +6899,47 @@ extension EditorModel {
         storeCrop(c == CropRect() ? nil : c)
     }
 
+    /// Mirror (Transform panel): for the whole clip, layer or Stack. It is stored with the crop, so the crop's keyframes
+    /// all turn with it, and none is added (the Transform panel never touches another function's keyframes).
+    func setMirror(x: Bool, y: Bool) {
+        func turn<T: Keyframed>(_ v: inout T) {
+            var c = v.crop ?? CropRect()
+            (c.flipX, c.flipY) = (x, y)
+            v.crop = c == CropRect() ? nil : c
+            for k in v.keyframes.indices {
+                guard var c = v.keyframes[k].crop else { continue }
+                (c.flipX, c.flipY) = (x, y)
+                v.keyframes[k].crop = c
+            }
+        }
+        mutateLook { p in
+            if let oi = selectedOverlayIndex {
+                if p.overlays[oi].isMedia { turn(&p.overlays[oi]) }
+            } else if let k = selectedStackIndex {
+                turn(&p.stacks[k])
+            } else if let i = selectedIndex {
+                turn(&p.clips[i])
+            }
+        }
+    }
+
     private func storeCrop(_ v: CropRect?) {
         if let oi = selectedOverlayIndex {
             guard project.overlays[oi].isMedia else { return }
             let now = currentTime
-            if project.overlays[oi].keys.isEmpty {
+            if !project.overlays[oi].keyframes.has(.crop) {
                 guard project.overlays[oi].crop != v else { return }
                 mutateLook { $0.overlays[oi].crop = v }
             } else {
-                // with keyframes the crop belongs to the keyframe at the playhead (iOS 1.4.1)
+                // with crop keyframes it belongs to the one at the playhead (iOS 1.4.1)
                 guard project.overlays[oi].crop(at: now) != v else { return }
-                mutateLook { $0.overlays[oi].editCrop(at: now) { $0 = v ?? CropRect() } }
+                mutateLook { $0.overlays[oi].set(.crop(v ?? CropRect()), at: $0.overlays[oi].keyTime(now)) }
             }
             return
         }
         if let k = selectedStackIndex {
             let here = stackLocal(k)
-            if project.stacks[k].keyframes.isEmpty {
+            if !project.stacks[k].keyframes.has(.crop) {
                 guard project.stacks[k].crop != v else { return }
                 mutateLook { $0.stacks[k].crop = v }
             } else {
@@ -7044,11 +6950,11 @@ extension EditorModel {
         }
         guard let i = selectedIndex else { return }
         let s = sourceTime(i)
-        if project.clips[i].keyframes.isEmpty {
+        if !project.clips[i].keyframes.has(.crop) {
             guard project.clips[i].crop != v else { return }
             mutateLook { $0.clips[i].crop = v }
         } else {
-            // with keyframes the crop belongs to the keyframe at the playhead, so it can change over time
+            // with crop keyframes it belongs to the one at the playhead, so it can change over time
             guard project.clips[i].crop(atSource: s) != v else { return }
             mutateLook { $0.clips[i].editCrop(atSource: s) { $0 = v ?? CropRect() } }
         }
@@ -7058,7 +6964,7 @@ extension EditorModel {
     func editCrop(_ change: (inout CropRect) -> Void) {
         if let oi = selectedOverlayIndex {
             guard project.overlays[oi].isMedia else { return }
-            project.overlays[oi].editCrop(at: currentTime, change)
+            project.overlays[oi].editCrop(at: project.overlays[oi].keyTime(currentTime), change)
             publishLook()
             return
         }
@@ -7140,7 +7046,7 @@ extension EditorModel {
         c.outPoint = newIn + len
         if c0.hasCurve && c0.sticksCurve { c.speedCurve = c.stuckCurve(from: c0) }
         // keyframes stay where they are in the clip (they are kept in source time)
-        c.keyframes = c0.keyframes.map { var k = $0; k.t += shift; return k }
+        c.keyframes = c0.keyframes.shifted(shift)
         project.clips[i] = c
         publishLook()
         slipView?.delta = shift
@@ -7421,12 +7327,10 @@ extension EditorModel {
         if case .video(let file, let srcDur, let inPoint) = o.kind {
             b.kind = .video(file: file, sourceDuration: srcDur, inPoint: o.isCurved ? o.sourceTime(at: cut) : inPoint + local * o.speed)
         }
-        if !o.keys.isEmpty {
-            // each half keeps its keyframes, and both get one at the cut so nothing jumps
-            a.keys = o.keys.filter { $0.t < local - 0.001 } + [o.cutKey(at: cut, t: local)]
-            b.keys = [o.cutKey(at: cut, t: 0)]
-                + o.keys.filter { $0.t > local + 0.001 }.map { var k = $0; k.t -= local; return k }
-        }
+        // each half keeps its keyframes, and both get one at the cut so nothing jumps
+        let keys = o.keyframes.halves(at: local)
+        a.keyframes = keys.first
+        b.keyframes = keys.second.shifted(-local)
         a.anim.outAnim = .none
         b.anim.inAnim = .none
         return (a, b)
@@ -7530,10 +7434,11 @@ extension EditorModel {
         let overW = max(o.baseFraction(canvasAspect: A).width, 1e-6)
         let k = Double(clipW / overW)
         func placed(_ t: ClipTransform) -> ClipTransform { var n = t; n.scale = t.scale * k; return n }
-        let first = c.keyframes.first?.look ?? c.staticLook
-        o.transform = placed(first.transform)
-        o.opacity = first.opacity
-        o.effects = first.effects
+        // (a layer's Adjust is for the whole layer: the first keyframe's)
+        let color = c.keyframes.first { $0.group == .adjust }?.adjust ?? AdjustLook(effects: c.effects, opacity: c.opacity)
+        o.transform = placed(c.keyframes.first { $0.group == .move }?.transform ?? c.transform)
+        o.opacity = color.opacity
+        o.effects = color.effects
         o.log = c.log
         o.fxs = c.fxs   // its effects come along (layers take every effect a clip has, iOS 1.4.1)
         // and what Audio FX does to its sound, for when it is turned up (the Speech settings stay with the clip)
@@ -7544,10 +7449,11 @@ extension EditorModel {
         }
         if !c.keyframes.isEmpty {
             let rt = c.retime
-            o.keys = c.keyframes.map { kf in
-                OverlayKey(t: min(max(rt.local(atSource: kf.t), 0), len), transform: placed(kf.look.transform),
-                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir, crop: kf.crop)
-            }
+            o.keyframes = c.keyframes.renewed.map { var k = $0; k.t = min(max(rt.local(atSource: k.t), 0), len); return k }
+            o.keyframes.editTransforms { $0 = placed($0) }
+            o.keyframes.editAdjusts { $0.effects = Effects() }
+            // only its colors changed: nothing a layer has keyframes for
+            if o.keyframes.of(.adjust).allSatisfy({ $0.adjust?.opacity == color.opacity }) { o.keyframes.drop(.adjust) }
         }
         o.volume = 0   // the clip stays and plays the same sound: twice would be louder, or an echo once moved
         o.anim = c.anim
@@ -7646,7 +7552,7 @@ extension EditorModel {
     func resetStackTransform() {
         guard let k = selectedStackIndex else { return }
         let here = stackLocal(k)
-        mutateLook { ClipStack.applyLook(&$0.stacks[k], at: here) { $0.transform = ClipTransform() } }
+        mutateLook { $0.stacks[k].editLook(at: here) { $0.transform = ClipTransform() } }
     }
 
     // MARK: Moving a Stack on the preview
@@ -7674,7 +7580,7 @@ extension EditorModel {
         if abs(t.scale - 1) < 0.035 { t.scale = 1; guides.insert(.scale) }
         if !guides.subtracting(overlayGuides).isEmpty { UISelectionFeedbackGenerator().selectionChanged() }
         overlayGuides = guides
-        ClipStack.applyLook(&project.stacks[k], at: stackLocal(k)) { $0.transform = t }
+        project.stacks[k].editLook(at: stackLocal(k)) { $0.transform = t }
         StackStore.shared.update(project)
         refreshFrame()
     }
@@ -7800,7 +7706,7 @@ extension EditorModel {
     /// project: the eye on the preview shows only then (Krystof 2026-12-13: it was missing with only an effect on).
     var hasAnyEffects: Bool {
         func on(_ e: Effects) -> Bool { e.hasColor || e.hasCanvasFX }
-        return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil
+        return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { $0.adjust.map { on($0.effects) } ?? false } || $0.filter != nil
                                         || !$0.fxs.isEmpty }
             || project.overlays.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }
             || project.stacks.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }

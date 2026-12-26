@@ -90,9 +90,9 @@ extension Overlay {
     /// becomes a box half the canvas big in the middle, on every keyframe too (only the place and size, the opacity
     /// stays). A placement set before (the area was drawn, then People, then drawn again) is kept.
     mutating func startDrawnArea() {
-        guard transform.isIdentity, keys.allSatisfy({ $0.transform.isIdentity }) else { return }
+        guard transform.isIdentity, keyframes.allSatisfy({ $0.transform?.isIdentity ?? true }) else { return }
         let t = ClipTransform(x: 0, y: 0, scale: AdjustArea.startScale, rotation: 0)
         transform = t
-        for k in keys.indices { keys[k].transform = t }
+        keyframes.editTransforms { $0 = t }
     }
 }

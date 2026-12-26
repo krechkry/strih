@@ -103,7 +103,7 @@ extension Overlay {
             return n
         }
         o.transform = placed(transform)
-        o.keys = keys.map { var q = $0; q.transform = placed($0.transform); return q }
+        o.keyframes.editTransforms { $0 = placed($0) }
         return o
     }
 }

@@ -127,6 +127,11 @@ struct OverlaySheet: View {
                 takeRequestedTab()
             }
             .onChange(of: model.overlayTab) { takeRequestedTab() }
+            // its diamond is about the opacity where the opacity is, else about the layer's place
+            .onChange(of: shown, initial: true) { _, t in
+                model.overlayTabShown = t.rawValue
+                model.blendTabOpen = t == .blend
+            }
             .onChange(of: model.editTextRequest) { editTapped() }
         }
     }

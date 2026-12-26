@@ -19,7 +19,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
     var transform = ClipTransform()
     var opacity = 1.0
     var effects = Effects()
-    var keyframes: [Keyframe] = [] // sorted by Stack time; when present they drive the look
+    var keyframes: [Keyframe] = [] // sorted by Stack time; each is about one thing (Keyframes.swift)
     var crop: CropRect?
     var autoZoom: AutoZoom?
     var volume = 1.0
@@ -66,18 +66,6 @@ struct ClipStack: Codable, Hashable, Identifiable {
         LookState(fill: false, look: look, keyframes: keyframes, crop: crop).crop(atSource: local)
     }
 
-    /// A crop change at Stack time `local`: the fixed crop, or with keyframes the keyframe there (a new one if none).
-    mutating func editCrop(at local: Double, _ change: (inout CropRect) -> Void) {
-        guard !keyframes.isEmpty else {
-            var r = crop ?? CropRect()
-            change(&r)
-            crop = r
-            return
-        }
-        CropRect.edit(&keyframes, now: crop(at: local), at: local, look: look(at: local),
-                      isHere: { abs($0.t - local) < 0.025 }, change)
-    }
-
     var blurAmount: Double { motionBlurOn ? motionBlur : 0 }
     /// Its clips last or sound different because of it: one coming in or going out means building the video again.
     var changesSound: Bool { abs(speed - 1) > 1e-6 || abs(volume - 1) > 0.001 || fadeIn > 0 || fadeOut > 0 }
@@ -97,7 +85,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case extra, id, clipIDs, layerIDs, open, transform, opacity, effects, keyframes, crop, autoZoom, volume, filter, anim, speed, mask
+        case extra, id, clipIDs, layerIDs, open, transform, opacity, effects, keyframes, groupKeys, crop, autoZoom, volume, filter, anim, speed, mask
         case motionBlur, motionBlurOn, blurDirection, stabilization, tracking, fadeIn, fadeOut, key, spinTrigger
         case fx, moreFX
     }
@@ -111,7 +99,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
         transform = try c.decodeIfPresent(ClipTransform.self, forKey: .transform) ?? ClipTransform()
         opacity = try c.decodeIfPresent(Double.self, forKey: .opacity) ?? 1
         effects = (try? c.decodeIfPresent(Effects.self, forKey: .effects)) ?? Effects()
-        keyframes = (try? c.decodeIfPresent([Keyframe].self, forKey: .keyframes)) ?? []
+        var shared = (try? c.decodeIfPresent([SharedKeyframe].self, forKey: .keyframes)) ?? []
         crop = try? c.decodeIfPresent(CropRect.self, forKey: .crop)
         autoZoom = try? c.decodeIfPresent(AutoZoom.self, forKey: .autoZoom)
         volume = try c.decodeIfPresent(Double.self, forKey: .volume) ?? 1
@@ -132,7 +120,9 @@ struct ClipStack: Codable, Hashable, Identifiable {
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         extra = try c.decode(Extra.self, forKey: .extra)
-        Effects.settle(&effects, &keyframes)
+        Effects.settle(&effects, &shared)
+        takeKeyframes(shared: shared, own: (try? ProjectCoder.items(Keyframe.self, c, .groupKeys, ReadLog.of(d))) ?? nil)
+        settleLook()
     }
 
     /// Like the built-in encoding, but `layerIDs` only when there are some (older files and Android stay as they were).
@@ -146,7 +136,9 @@ struct ClipStack: Codable, Hashable, Identifiable {
         try c.encode(transform, forKey: .transform)
         try c.encode(opacity, forKey: .opacity)
         try c.encode(effects, forKey: .effects)
-        try c.encode(keyframes, forKey: .keyframes)
+        let shared = sharedKeyframes
+        try c.encode(shared, forKey: .keyframes)
+        try c.encodeIfPresent(ownKeyframes(shared), forKey: .groupKeys)
         try c.encodeIfPresent(crop, forKey: .crop)
         try c.encodeIfPresent(autoZoom, forKey: .autoZoom)
         try c.encode(volume, forKey: .volume)
@@ -166,27 +158,6 @@ struct ClipStack: Codable, Hashable, Identifiable {
         // only when there are some: a Stack without effects is saved exactly as before
         try c.encodeIfPresent(fx, forKey: .fx)
         if let m = moreFX, !m.isEmpty { try c.encode(m, forKey: .moreFX) }
-    }
-
-    /// Changes the look at Stack time `local`: the fixed look, the keyframe there, or a new keyframe.
-    static func applyLook(_ s: inout ClipStack, at local: Double, _ change: (inout Look) -> Void) {
-        if s.keyframes.isEmpty {
-            var l = s.look
-            change(&l)
-            s.look = l
-            return
-        }
-        if let k = s.keyframes.firstIndex(where: { abs($0.t - local) < 0.025 }) {
-            change(&s.keyframes[k].look)
-        } else {
-            var l = s.look(at: local)
-            change(&l)
-            var kf = Keyframe(t: local, look: l)
-            // a keyframe added for the look keeps the crop showing there (no jump when crops have keys)
-            if s.keyframes.contains(where: { $0.crop != nil }) { kf.crop = s.crop(at: local) }
-            s.keyframes.append(kf)
-            s.keyframes.sort { $0.t < $1.t }
-        }
     }
 
     /// Everything that runs on Stack time moved by `dt` seconds (a head trim keeps it on the same moments).
@@ -237,14 +208,8 @@ struct ClipStack: Codable, Hashable, Identifiable {
         b.id = UUID()
         a.clipIDs = firstIDs
         b.clipIDs = secondIDs
-        if !keyframes.isEmpty {
-            var cut = Keyframe(t: local, look: look(at: local))
-            if keyframes.contains(where: { $0.crop != nil }) { cut.crop = crop(at: local) }
-            a.keyframes = keyframes.filter { $0.t < local - 0.001 } + [cut]
-            // (still on this Stack's time: shiftTime below moves the second half's to its own start)
-            cut.id = UUID()
-            b.keyframes = [cut] + keyframes.filter { $0.t > local + 0.001 }
-        }
+        // (still on this Stack's time: shiftTime below moves the second half's to its own start)
+        (a.keyframes, b.keyframes) = keyframes.halves(at: local)
         if let z = autoZoom, length > 0.01 {
             let f = min(max(local / length, 0), 1)
             let (za, zb) = z.halves(at: f)
@@ -258,6 +223,11 @@ struct ClipStack: Codable, Hashable, Identifiable {
         b.shiftTime(-local)
         return (a, b)
     }
+}
+
+extension ClipStack: Keyframed {
+    static var keysEffects: Bool { true }
+    func isHere(_ s: Double) -> (Double) -> Bool { { abs($0 - s) < 0.025 } }
 }
 
 extension Project {

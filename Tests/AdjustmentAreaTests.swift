@@ -53,14 +53,15 @@ final class AdjustmentAreaTests: XCTestCase {
 
     func testFirstDrawnAreaStartsInTheMiddleAndKeepsAPlacedOne() {
         var o = Overlay(kind: .adjustment, start: 0, duration: 2)
-        o.keys = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 1), OverlayKey(t: 1, transform: ClipTransform(), opacity: 0.5)]
+        o.keyframes = [Keyframe(t: 0, .move(ClipTransform())), Keyframe(t: 0, .adjust(AdjustLook(opacity: 1))),
+                       Keyframe(t: 1, .move(ClipTransform())), Keyframe(t: 1, .adjust(AdjustLook(opacity: 0.5)))]
         o.startDrawnArea()
         XCTAssertEqual(o.transform.scale, AdjustArea.startScale)
-        XCTAssertEqual(o.keys.map(\.transform.scale), [AdjustArea.startScale, AdjustArea.startScale])
-        XCTAssertEqual(o.keys.map(\.opacity), [1, 0.5])   // the opacity keyframes stay
-        o.keys[1].transform.x = 0.2
+        XCTAssertEqual(o.keyframes.compactMap(\.transform?.scale), [AdjustArea.startScale, AdjustArea.startScale])
+        XCTAssertEqual(o.keyframes.compactMap(\.adjust?.opacity), [1, 0.5])   // the opacity keyframes stay
+        o.keyframes[2].transform?.x = 0.2
         o.startDrawnArea()                                 // placed already: kept
-        XCTAssertEqual(o.keys[1].transform.x, 0.2)
+        XCTAssertEqual(o.keyframes[2].transform?.x, 0.2)
     }
 
     // MARK: Which effects
@@ -125,8 +126,8 @@ final class AdjustmentAreaTests: XCTestCase {
         var adj = Overlay(kind: .adjustment, start: 0, duration: 2)
         adj.effects.saturation = -1
         adj.area = AdjustArea(shape: .rect, feather: 0)
-        adj.keys = [OverlayKey(t: 0, transform: ClipTransform(x: -0.3, y: 0, scale: 0.3), opacity: 1),
-                    OverlayKey(t: 2, transform: ClipTransform(x: 0.3, y: 0, scale: 0.3), opacity: 1)]
+        adj.sharedKeyframes = [OverlayKey(t: 0, transform: ClipTransform(x: -0.3, y: 0, scale: 0.3), opacity: 1),
+                    OverlayKey(t: 2, transform: ClipTransform(x: 0.3, y: 0, scale: 0.3), opacity: 1)].map(\.shared)
         let red = solid(1, 0, 0)
         let start = OverlayRenderer.shared.adjusted(red, adj, at: 0, size: size)
         assertGrey(pixel(start, 20, 50))
@@ -135,7 +136,8 @@ final class AdjustmentAreaTests: XCTestCase {
         assertRed(pixel(end, 20, 50))
         assertGrey(pixel(end, 80, 50))
         // the opacity keyframes still mix the change with the frame
-        adj.keys[1].opacity = 0
+        adj.keyframes += [Keyframe(t: 0, .adjust(AdjustLook(opacity: 1))), Keyframe(t: 2, .adjust(AdjustLook(opacity: 0)))]
+        adj.keyframes.sortByTime()
         let fading = OverlayRenderer.shared.adjusted(red, adj, at: 1.999, size: size)
         assertRed(pixel(fading, 80, 50))
     }

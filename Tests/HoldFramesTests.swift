@@ -195,7 +195,7 @@ final class HoldFramesTests: XCTestCase {
         clip.fxs = effects
         var near = clip.staticLook
         near.transform.scale = 1.6
-        clip.keyframes = [Keyframe(t: 0, look: clip.staticLook), Keyframe(t: 1.5, look: near)]
+        clip.sharedKeyframes = [SharedKeyframe(t: 0, look: clip.staticLook), SharedKeyframe(t: 1.5, look: near)]
         var own = Project(name: "clip")
         own.clips = [clip]
         for (name, p) in [("clip", own), ("layer", plain)] {

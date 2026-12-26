@@ -198,6 +198,7 @@ struct TimelineView: View {
                                          // picking cuts for a transition: the cuts are tapped, not the clips
                                          if let pk = model.pick { if pk.kind != .cut { model.togglePick(clip.id) } } else { model.tapClip(clip.id) }
                                      },
+                                     keyGroup: model.keyGroup,
                                      onKeyframe: { kf in model.jump(toKeyframe: kf, in: clip.id) },
                                      onTrim: { leading, phase, delta, x in trim(clip.id, leading, phase, delta, x) },
                                      rollLead: k > 0 && !shown[k - 1].isGap, rollTrail: k < shown.count - 1 && !shown[k + 1].isGap,
@@ -614,15 +615,15 @@ struct TimelineView: View {
             .allowsHitTesting(false)
         // the Stack's own keyframes, along its bottom edge (white, so they read apart from the clips' lime ones)
         if reorder == nil {
-            ForEach(st.keyframes) { kf in
+            ForEach(KeyMark.all(st.keyframes, editing: model.keyGroup, side: 8, x: { CGFloat($0.t) * model.pxPerSec })) { m in
                 Image(systemName: "diamond.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: m.full ? 11 : 8, weight: .bold))
+                    .foregroundStyle(.white.opacity(m.full ? 1 : 0.5))
                     .shadow(color: .black.opacity(0.8), radius: 1.5)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
-                    .offset(x: x0 + CGFloat(kf.t) * model.pxPerSec - 11, y: stripHeight - 20)
-                    .onTapGesture { model.jump(toStackKey: kf, in: st.id) }
+                    .offset(x: x0 + m.x - 11, y: stripHeight - 20)
+                    .onTapGesture { model.jump(toStackKey: m.key, in: st.id) }
             }
         }
         if let pk = model.pick, pk.kind.picksStacks {
@@ -1206,6 +1207,8 @@ struct ClipTile: View, Equatable {
     var lead = true
     var trail = true
     let onTap: () -> Void
+    /// The function whose keyframes are being edited (their diamonds are full).
+    var keyGroup = KeyGroup.move
     let onKeyframe: (Keyframe) -> Void
     let onTrim: (_ leading: Bool, _ phase: TrimPhase, _ delta: Double, _ x: CGFloat) -> Void
     /// Hold a handle still: roll edit on that cut (only where there is a clip on the other side).
@@ -1311,15 +1314,15 @@ struct ClipTile: View, Equatable {
         .onTapGesture(perform: onTap)
         .gesture(holdToMove)
         .overlay(alignment: .bottomLeading) {
-            ForEach(clip.keyframes) { kf in
+            ForEach(KeyMark.all(clip.keyframes, editing: keyGroup, side: 8, x: { CGFloat(rt.local(atSource: $0.t)) * pxPerSec })) { m in
                 Image(systemName: "diamond.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Theme.accent)
+                    .font(.system(size: m.full ? 11 : 8, weight: .bold))
+                    .foregroundStyle(Theme.accent.opacity(m.full ? 1 : 0.5))
                     .shadow(color: .black.opacity(0.8), radius: 1.5)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
-                    .offset(x: CGFloat(rt.local(atSource: kf.t)) * pxPerSec - 11, y: -2)
-                    .onTapGesture { onKeyframe(kf) }
+                    .offset(x: m.x - 11, y: -2)
+                    .onTapGesture { onKeyframe(m.key) }
             }
         }
         .overlay(alignment: .leading) {
@@ -2112,11 +2115,13 @@ struct OverlayLane: View {
         .overlay(alignment: .leading) {
             // keyframes
             ZStack(alignment: .leading) {
-                ForEach(o.keys) { k in
+                ForEach(KeyMark.all(o.keyframes, editing: o.canKey(model.keyGroup) ? model.keyGroup : o.restGroup, side: 6,
+                                    x: { CGFloat($0.t) * px })) { m in
                     Image(systemName: "diamond.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(selected ? .black : Theme.accent)
-                        .offset(x: CGFloat(k.t) * px - 4)
+                        .font(.system(size: m.full ? 8 : 6, weight: .bold))
+                        .foregroundStyle((selected ? Color.black : Theme.accent).opacity(m.full ? 1 : 0.5))
+                        .frame(width: 8)
+                        .offset(x: m.x - 4)
                 }
             }
             .allowsHitTesting(false)

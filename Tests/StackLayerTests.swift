@@ -123,7 +123,7 @@ final class StackLayerTests: XCTestCase {
 
     func testTrimmedLayerKeepsItsPicture() {
         var o = Overlay(kind: .video(file: "v.mp4", sourceDuration: 10, inPoint: 1), start: 2, duration: 4)
-        o.keys = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 0), OverlayKey(t: 4, transform: ClipTransform(), opacity: 1)]
+        o.sharedKeyframes = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 0), OverlayKey(t: 4, transform: ClipTransform(), opacity: 1)].map(\.shared)
         let m = o.trimmed(head: 1, tail: 1)!
         XCTAssertEqual(m.start, 3, accuracy: 1e-9)
         XCTAssertEqual(m.duration, 2, accuracy: 1e-9)

@@ -68,7 +68,7 @@ final class HeldFramesShadowTests: XCTestCase {
         var a = Look(), b = Look()
         a.transform.x = 0
         b.transform.x = 1
-        c.keyframes = [Keyframe(t: 0, look: a, ease: .linear), Keyframe(t: 1, look: b, ease: .linear)]
+        c.sharedKeyframes = [SharedKeyframe(t: 0, look: a, ease: .linear), SharedKeyframe(t: 1, look: b, ease: .linear)]
         let before = c.keyframes
         c.fx = ClipFX.factory(.stopMotion)
         c.fx?.stopMotion?.fps = 6

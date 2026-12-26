@@ -108,7 +108,7 @@ extension LookState {
     var uncolored: LookState {
         var s = self
         s.look.effects = Effects()
-        for i in s.keyframes.indices { s.keyframes[i].look.effects = Effects() }
+        s.keyframes.editAdjusts { $0.effects = Effects() }
         s.filter = nil
         return s
     }

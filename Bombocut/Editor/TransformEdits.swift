@@ -27,10 +27,10 @@ extension EditorModel {
 
     /// The playhead is on a keyframe of what the panel edits (the values show lime).
     var transformKeyed: Bool {
-        if let k = selectedStackIndex { return stackKeyAtPlayhead(k) != nil }
-        if let oi = selectedOverlayIndex { return project.overlays[oi].key(at: currentTime) != nil }
+        if let k = selectedStackIndex { return stackKeyAtPlayhead(k, .move) != nil }
+        if let oi = selectedOverlayIndex { return project.overlays[oi].keyframe(.move, at: currentTime - project.overlays[oi].start) != nil }
         guard let i = selectedIndex else { return false }
-        return keyframeAtPlayhead(i) != nil
+        return keyframeAtPlayhead(i, .move) != nil
     }
 
     /// The picture's size on a canvas before scale (points): the clip fitted or filled, the layer at its
@@ -55,7 +55,7 @@ extension EditorModel {
     /// keyframe there, like the fingers on the preview. Pair with `lookEditBegan` / `lookEditEnded`.
     func editTransform(_ change: (inout ClipTransform) -> Void) {
         if let k = selectedStackIndex {
-            ClipStack.applyLook(&project.stacks[k], at: stackLocal(k)) { change(&$0.transform) }
+            project.stacks[k].editLook(at: stackLocal(k)) { change(&$0.transform) }
             publishLook()
             return
         }
@@ -67,7 +67,7 @@ extension EditorModel {
         }
         guard let i = selectedIndex else { return }
         let s = sourceTime(i)
-        Self.applyLook(&project.clips[i], atSource: s) { change(&$0.transform) }
+        project.clips[i].editLook(at: s) { change(&$0.transform) }
         publishLook()
     }
 

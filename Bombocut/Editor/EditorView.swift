@@ -73,6 +73,26 @@ struct EditorView: View {
         return panelHeight(s) + Panel<EmptyView>.extra
     }
 
+    /// Easing opened from a panel's keyframe buttons: it is about that panel's keyframes and closes back into it.
+    @State private var easingFrom: EditorSheet?
+
+    private func openEasing(from s: EditorSheet) {
+        model.pause()
+        model.easingGroup = model.keyGroup
+        easingFrom = s
+        sheet = .easing
+    }
+
+    private func closePanel(_ s: EditorSheet) {
+        guard s == .easing, let back = easingFrom, model.keysSelection, back != .overlay || model.selectedOverlayIndex != nil else {
+            sheet = nil
+            return
+        }
+        // a layer's panel opens on the part it was on
+        if back == .overlay { model.overlayTab = model.overlayTabShown }
+        sheet = back
+    }
+
     private func foldCrop(_ fold: Bool) {
         guard cropKeys != fold else { return }
         UISelectionFeedbackGenerator().selectionChanged()
@@ -184,7 +204,7 @@ struct EditorView: View {
         if let s = sheet, s != .export {
             Panel(height: shownPanelHeight(s), end: s.end(model), button: !typing,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
-                  close: { sheet = nil }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
+                  close: { closePanel(s) }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
                 if cropKeysShown {
                     cropKeysRow
                 } else if scrollsItself(s) || typing {
@@ -233,7 +253,7 @@ struct EditorView: View {
     @ViewBuilder
     private func panelKeys(_ s: EditorSheet) -> some View {
         if pro, !typing, !cropKeysShown, s == .adjust || s == .overlay || s == .crop, model.keysSelection {
-            PanelKeyBar(model: model, added: { if s == .crop && model.cropPanelOpen { foldCrop(true) } })
+            PanelKeyBar(model: model, added: { if s == .crop && model.cropPanelOpen { foldCrop(true) } }, easing: { openEasing(from: s) })
                 .offset(y: -52).padding(.leading, 14)
         }
     }
@@ -242,7 +262,7 @@ struct EditorView: View {
     /// in the middle, undo / redo on the right. The crop on the preview keeps working.
     private var cropKeysRow: some View {
         HStack(spacing: 8) {
-            PanelKeyBar(model: model)
+            PanelKeyBar(model: model, size: 36, easing: { openEasing(from: .crop) })
             Spacer(minLength: 4)
             Button { foldCrop(false) } label: {
                 VStack(spacing: 0) {
@@ -516,6 +536,9 @@ struct EditorView: View {
         model.autoZoomPanelOpen = s == .autoZoom
         model.audioFXPanelOpen = s == .audioFX
         model.transformPanelOpen = s == .crop
+        model.opacityPanelOpen = s == .adjust
+        if s != .overlay { model.blendTabOpen = false }
+        if s != .easing { model.easingGroup = nil; easingFrom = nil }
         // closed while it tracks: the X there is Cancel
         if s == nil, model.trackingLive, model.analysis != nil { model.cancelAnalysis() }
         // the picking panel swiped away: picking ends
@@ -952,11 +975,11 @@ struct EditorView: View {
     @ViewBuilder
     private var keyframeButtonNow: some View {
         if let o = model.selectedOverlayIndex {
-            KeyframeButton(here: model.overlayKeyAtPlayhead != nil, count: model.project.overlays[o].keys.count) { model.toggleOverlayKey() }
+            KeyframeButton(here: model.overlayKeyAtPlayhead != nil, count: model.project.overlays[o].keyframes.of(model.keyGroup).count) { model.toggleOverlayKey() }
         } else if let k = model.selectedStackIndex {
-            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil, count: model.project.stacks[k].keyframes.count) { model.toggleStackKey(k) }
+            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil, count: model.project.stacks[k].keyframes.of(model.keyGroup).count) { model.toggleStackKey(k) }
         } else if let i = model.selectedIndex {
-            KeyframeButton(here: model.keyframeAtPlayhead(i) != nil, count: model.project.clips[i].keyframes.count) { model.toggleKeyframe() }
+            KeyframeButton(here: model.keyframeAtPlayhead(i) != nil, count: model.project.clips[i].keyframes.of(model.keyGroup).count) { model.toggleKeyframe() }
         }
     }
 
@@ -2019,7 +2042,7 @@ struct EditorView: View {
                 var b = a
                 b.transform.scale = 1.6
                 b.transform.rotation = -0.2
-                p.clips[i].keyframes = [Keyframe(t: 0.5, look: a), Keyframe(t: 4.5, look: b)]
+                p.clips[i].sharedKeyframes = [SharedKeyframe(t: 0.5, look: a), SharedKeyframe(t: 4.5, look: b)]
             }
             model.scrub(to: 2.4)
             if mode == "adjust" {
@@ -2163,10 +2186,10 @@ extension EditorView {
             var k0 = Look(), k1 = Look()
             k1.transform.scale = 1.35
             k1.effects.contrast = 0.2
-            list[0].keyframes = [Keyframe(t: list[0].inPoint + 0.3, look: k0), Keyframe(t: list[0].inPoint + 1.5, look: k1),
-                                 Keyframe(t: list[0].inPoint + 2.2, look: k0)]
-            list[3].keyframes = [Keyframe(t: list[3].inPoint + 0.2, look: k1), Keyframe(t: list[3].inPoint + 1.4, look: k0)]
-            list[5].keyframes = [Keyframe(t: list[5].inPoint + 0.4, look: k0), Keyframe(t: list[5].inPoint + 2.4, look: k1)]
+            list[0].sharedKeyframes = [SharedKeyframe(t: list[0].inPoint + 0.3, look: k0), SharedKeyframe(t: list[0].inPoint + 1.5, look: k1),
+                                       SharedKeyframe(t: list[0].inPoint + 2.2, look: k0)]
+            list[3].sharedKeyframes = [SharedKeyframe(t: list[3].inPoint + 0.2, look: k1), SharedKeyframe(t: list[3].inPoint + 1.4, look: k0)]
+            list[5].sharedKeyframes = [SharedKeyframe(t: list[5].inPoint + 0.4, look: k0), SharedKeyframe(t: list[5].inPoint + 2.4, look: k1)]
             list[2].speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.4, v: 0.3), SpeedPoint(t: 1, v: 2)]
             list[4].mask = SubjectMask(kind: .subject, blur: 0.5, dim: 0.2)
             list[4].motionBlurOn = true
@@ -2584,6 +2607,9 @@ private struct PanelKeyBar: View {
     @ObservedObject var model: EditorModel
     /// A keyframe was added (not removed) with the diamond.
     var added: () -> Void = {}
+    var size: CGFloat = 40
+    /// Opens Easing for the keyframes of this panel.
+    let easing: () -> Void
 
     var body: some View {
         // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
@@ -2592,7 +2618,7 @@ private struct PanelKeyBar: View {
 
     @ViewBuilder private var timedBody: some View {
         let here = model.keyHere
-        HStack(spacing: 8) {
+        HStack(spacing: size < 40 ? 6 : 8) {
             Button {
                 model.toggleAnyKeyframe()
                 if !here { added() }
@@ -2600,7 +2626,7 @@ private struct PanelKeyBar: View {
                 Image(systemName: here ? "diamond.fill" : "diamond")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(here ? Theme.accent : .white)
-                    .frame(width: 40, height: 40)
+                    .frame(width: size, height: size)
                     .background(.ultraThinMaterial, in: Circle())
                     .background(Color.black.opacity(0.35), in: Circle())
             }
@@ -2609,6 +2635,18 @@ private struct PanelKeyBar: View {
             .helperAnchor(HelperAnchor.panelKeyHere, if: here)
             step("chevron.left", dir: -1, label: "Previous keyframe")
             step("chevron.right", dir: 1, label: "Next keyframe")
+            if model.canEase {
+                Button(action: easing) {
+                    Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: size, height: size)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .background(Color.black.opacity(0.35), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc("Easing"))
+            }
         }
         .helperAnchor(HelperAnchor.panelKeys)
     }
@@ -2619,7 +2657,7 @@ private struct PanelKeyBar: View {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(.white.opacity(on ? 1 : 0.35))
-                .frame(width: 40, height: 40)
+                .frame(width: size, height: size)
                 .background(.ultraThinMaterial, in: Circle())
                 .background(Color.black.opacity(0.35), in: Circle())
         }

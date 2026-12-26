@@ -21,14 +21,14 @@ enum EditEffort {
                     || p.overlays.contains { $0.kind.isVideo && abs($0.volume - 1) > 0.001 }
             case .color:
                 return p.clips.contains { c in
-                    c.effects.hasColor || c.filter != nil || c.keyframes.contains { $0.look.effects.hasColor }
+                    c.effects.hasColor || c.filter != nil || c.keyframes.contains { $0.adjust?.effects.hasColor == true }
                 }
             case .effects:
                 return p.clips.contains { c in
-                    c.motionBlurOn || c.effects.hasCanvasFX || c.keyframes.contains { $0.look.effects.hasCanvasFX }
+                    c.motionBlurOn || c.effects.hasCanvasFX || c.keyframes.contains { $0.adjust?.effects.hasCanvasFX == true }
                 }
             case .keyframes:
-                return p.clips.contains { !$0.keyframes.isEmpty } || p.overlays.contains { !$0.keys.isEmpty }
+                return p.clips.contains { !$0.keyframes.isEmpty } || p.overlays.contains { !$0.keyframes.isEmpty }
             case .framing:
                 // a new project starts at the first clip's shape, so a different canvas was picked on purpose
                 let reshaped: Bool = {

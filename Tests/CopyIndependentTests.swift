@@ -25,8 +25,8 @@ final class CopyIndependentTests: XCTestCase {
         p.clips = [Clip(mediaFile: "a.mov", sourceDuration: 4)]
         var src = a
         src.effects.exposure = 0.4
-        src.keys = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 1),
-                    OverlayKey(t: 2, transform: ClipTransform(x: 0.3, y: 0, scale: 1, rotation: 0), opacity: 1)]
+        src.sharedKeyframes = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 1),
+                    OverlayKey(t: 2, transform: ClipTransform(x: 0.3, y: 0, scale: 1, rotation: 0), opacity: 1)].map(\.shared)
         src.fxs = [ClipFX.factory(.vhs)]
         p.overlays = [src, b]
         let model = EditorModel(project: p, store: ProjectStore())
@@ -44,8 +44,8 @@ final class CopyIndependentTests: XCTestCase {
         XCTAssertEqual(o(b.id).effects.exposure, 0.4, accuracy: 1e-9, file: file, line: line)
         XCTAssertNotEqual(o(src.id).id, o(b.id).id, file: file, line: line)
         // the keyframes came along as the copy's own
-        XCTAssertEqual(o(b.id).keys.count, 2, file: file, line: line)
-        XCTAssertTrue(Set(o(b.id).keys.map(\.id)).isDisjoint(with: o(src.id).keys.map(\.id)), file: file, line: line)
+        XCTAssertEqual(o(b.id).keyframes.count, 2, file: file, line: line)
+        XCTAssertTrue(Set(o(b.id).keyframes.map(\.id)).isDisjoint(with: o(src.id).keyframes.map(\.id)), file: file, line: line)
 
         // the source changes: the copy stays
         model.selectOverlay(src.id)

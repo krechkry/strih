@@ -202,20 +202,14 @@ enum CrossCopy {
             switch x.prop {
             case .fx: c.fxs = x.fxs
             case .adjust:
-                c.effects = x.effects
-                c.opacity = x.opacity
+                c.hold(.adjust(AdjustLook(effects: x.effects, opacity: x.opacity)))
                 c.filter = x.filter
-                for k in c.keyframes.indices {
-                    c.keyframes[k].look.effects = x.effects
-                    c.keyframes[k].look.opacity = x.opacity
-                }
             case .filter: c.filter = x.filter
             case .crop:
+                c.keyframes.drop(.crop)
                 c.crop = x.crop
-                for k in c.keyframes.indices { c.keyframes[k].crop = nil }
             case .transform:
-                c.transform = x.transform
-                for k in c.keyframes.indices { c.keyframes[k].look.transform = x.transform }
+                c.hold(.move(x.transform))
             case .anim: c.anim = x.anim
             case .mask: c.mask = x.mask
             case .motionBlur:
@@ -239,16 +233,14 @@ enum CrossCopy {
                 o.fxs = fit
             case .adjust:
                 o.effects = x.effects
-                o.opacity = x.opacity
-                for k in o.keys.indices { o.keys[k].opacity = x.opacity }
+                o.hold(.adjust(AdjustLook(opacity: x.opacity)))
                 if o.takesFilter { o.filter = x.filter }
             case .filter: o.filter = x.filter
             case .crop:
+                o.keyframes.drop(.crop)
                 o.crop = x.crop
-                for k in o.keys.indices { o.keys[k].crop = nil }
             case .transform:
-                o.transform = x.transform
-                for k in o.keys.indices { o.keys[k].transform = x.transform }
+                o.hold(.move(x.transform))
             case .anim: o.anim = x.anim
             case .mask: o.mask = x.mask
             case .motionBlur: break
@@ -268,20 +260,14 @@ enum CrossCopy {
                 skipped = x.fxs.count - fit.count
                 s.fxs = fit
             case .adjust:
-                s.effects = x.effects
-                s.opacity = x.opacity
+                s.hold(.adjust(AdjustLook(effects: x.effects, opacity: x.opacity)))
                 s.filter = x.filter
-                for f in s.keyframes.indices {
-                    s.keyframes[f].look.effects = x.effects
-                    s.keyframes[f].look.opacity = x.opacity
-                }
             case .filter: s.filter = x.filter
             case .crop:
+                s.keyframes.drop(.crop)
                 s.crop = x.crop
-                for f in s.keyframes.indices { s.keyframes[f].crop = nil }
             case .transform:
-                s.transform = x.transform
-                for f in s.keyframes.indices { s.keyframes[f].look.transform = x.transform }
+                s.hold(.move(x.transform))
             case .anim: s.anim = x.anim
             case .mask: s.mask = x.mask
             case .motionBlur:

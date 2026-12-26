@@ -153,7 +153,7 @@ final class ClipReverseTests: XCTestCase {
         c.inPoint = 4
         c.outPoint = 10
         c.speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.25, v: 3), SpeedPoint(t: 1, v: 0.5)]
-        c.keyframes = [Keyframe(t: 5, look: Look()), Keyframe(t: 9, look: Look(), ease: .linear)]
+        c.sharedKeyframes = [SharedKeyframe(t: 5, look: Look()), SharedKeyframe(t: 9, look: Look(), ease: .linear)]
         let r = c.reversing(to: "r.mov", length: 6)
         XCTAssertEqual(r.mediaFile, "r.mov")
         XCTAssertEqual(r.inPoint, 0)

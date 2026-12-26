@@ -137,18 +137,18 @@ final class LogMathTests: XCTestCase {
         var a = Look(), b = Look()
         a.effects.exposure = 0.3; a.effects.math = 1
         b.effects.exposure = 0.1
-        c.keyframes = [Keyframe(t: 0, look: a), Keyframe(t: 1, look: b)]
+        c.sharedKeyframes = [SharedKeyframe(t: 0, look: a), SharedKeyframe(t: 1, look: b)]
         var p = Project(name: "k")
         p.clips = [c]
         p.settleLooks()
-        XCTAssertTrue(p.clips[0].keyframes.allSatisfy { $0.look.effects.math == 1 })
+        XCTAssertTrue(p.clips[0].keyframes.allSatisfy { $0.adjust?.effects.math == 1 })
         XCTAssertTrue(p.clips[0].look(atSource: 0.5).effects.countsOldWay)
         // read from a file the same
         let read = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p))
         XCTAssertTrue(read.clips[0].look(atSource: 0.5).effects.countsOldWay)
         // all new: new, also in between
         a.effects.math = Effects.newestMath
-        p.clips[0].keyframes = [Keyframe(t: 0, look: a), Keyframe(t: 1, look: b)]
+        p.clips[0].sharedKeyframes = [SharedKeyframe(t: 0, look: a), SharedKeyframe(t: 1, look: b)]
         p.clips[0].effects = Effects()
         p.settleLooks()
         XCTAssertFalse(p.clips[0].look(atSource: 0.5).effects.countsOldWay)

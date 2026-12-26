@@ -285,17 +285,6 @@ enum EaseDir: String, Codable, Hashable, CaseIterable {
     }
 }
 
-struct Keyframe: Codable, Hashable, Identifiable {
-    var extra = Extra()
-    var id = UUID()
-    var t: Double           // source time in seconds, so trims and speed changes keep it on the same frame
-    var look: Look
-    var ease: Ease = .smooth // easing towards the next keyframe
-    var easeDir: EaseDir?    // nil = both
-    /// The crop (mask shape) at this keyframe. nil: the clip's fixed crop (keyframes from before crops had keys).
-    var crop: CropRect?
-}
-
 /// What the compositor needs to know about a clip's appearance.
 struct LookState: Hashable {
     var fill: Bool
@@ -322,44 +311,12 @@ struct LookState: Hashable {
     var fxs: [ClipFX] = []
 
     /// The most the clip is ever made bigger by its own scale and keyframes.
-    var biggestScale: Double { keyframes.reduce(look.transform.scale) { max($0, $1.look.transform.scale) } }
+    var biggestScale: Double { keyframes.reduce(look.transform.scale) { max($0, $1.transform?.scale ?? 0) } }
 
-    func look(atSource s: Double) -> Look {
-        guard let first = keyframes.first else { return look }
-        if keyframes.count == 1 || s <= first.t { return first.look }
-        let last = keyframes[keyframes.count - 1]
-        if s >= last.t { return last.look }
-        var i = 0
-        while i < keyframes.count - 2 && s > keyframes[i + 1].t { i += 1 }
-        let a = keyframes[i], b = keyframes[i + 1]
-        var f = (s - a.t) / max(b.t - a.t, 1e-9)
-        f = min(max(f, 0), 1)
-        f = a.ease.apply(f, a.easeDir ?? .both)
-        return Look.lerp(a.look, b.look, f)
-    }
+    func look(atSource s: Double) -> Look { keyframes.look(look, at: s) }
 
-    /// The crop at a source time: the fixed one, or, once a keyframe has its own crop, the keyframes' crops
-    /// (a keyframe without one uses the fixed crop) blended with the same easing as the look.
-    func crop(atSource s: Double) -> CropRect? {
-        guard keyframes.contains(where: { $0.crop != nil }) else { return crop }
-        func value(_ k: Keyframe) -> CropRect { k.crop ?? crop ?? CropRect() }
-        let first = keyframes[0], last = keyframes[keyframes.count - 1]
-        let out: CropRect
-        if keyframes.count == 1 || s <= first.t {
-            out = value(first)
-        } else if s >= last.t {
-            out = value(last)
-        } else {
-            var i = 0
-            while i < keyframes.count - 2 && s > keyframes[i + 1].t { i += 1 }
-            let a = keyframes[i], b = keyframes[i + 1]
-            var f = (s - a.t) / max(b.t - a.t, 1e-9)
-            f = a.ease.apply(min(max(f, 0), 1), a.easeDir ?? .both)
-            out = CropRect.lerp(value(a), value(b), f)
-        }
-        // (a curve with too few points yet still is what the Crop panel shows and adds to, inbox 2026-12-23)
-        return out == CropRect() ? nil : out
-    }
+    /// The crop at a source time: the fixed one, or its keyframes'.
+    func crop(atSource s: Double) -> CropRect? { keyframes.crop(crop, at: s) }
 }
 
 /// The sliders in the Adjust sheet.
@@ -792,24 +749,6 @@ extension CropRect {
             c.points = zip(a.points, b.points).map { CropPoint(extra: $0.extra, x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
         }
         return c
-    }
-
-    /// A crop change on keyframes: on the keyframe that `isHere` finds, or on a new one at source time `s`
-    /// (with the look `look` there). `now` is the crop showing there before the change.
-    static func edit(_ keys: inout [Keyframe], now: CropRect?, at s: Double, look: Look,
-                     isHere: (Keyframe) -> Bool, _ change: (inout CropRect) -> Void) {
-        if let k = keys.firstIndex(where: isHere) {
-            var r = keys[k].crop ?? now ?? CropRect()
-            change(&r)
-            keys[k].crop = r
-        } else {
-            var r = now ?? CropRect()
-            change(&r)
-            var kf = Keyframe(t: s, look: look)
-            kf.crop = r
-            keys.append(kf)
-            keys.sort { $0.t < $1.t }
-        }
     }
 }
 

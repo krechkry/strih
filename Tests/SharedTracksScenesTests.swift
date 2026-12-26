@@ -59,7 +59,7 @@ final class SharedTracksScenesTests: XCTestCase {
         var from = Look(), to = Look()
         from.transform.scale = 0.7
         to.transform.rotation = 20
-        p.stacks[0].keyframes = [Keyframe(t: 0, look: from), Keyframe(t: 2, look: to)]
+        p.stacks[0].sharedKeyframes = [SharedKeyframe(t: 0, look: from), SharedKeyframe(t: 2, look: to)]
         try await same(p, "Stack")
     }
 
@@ -81,7 +81,7 @@ final class SharedTracksScenesTests: XCTestCase {
             there.x += 0.3
             there.rotation = 60
             there.scale *= 1.6
-            o.keys = [OverlayKey(t: 0, transform: o.transform, opacity: 0.2), OverlayKey(t: 0.3, transform: there, opacity: 1)]
+            o.sharedKeyframes = [OverlayKey(t: 0, transform: o.transform, opacity: 0.2), OverlayKey(t: 0.3, transform: there, opacity: 1)].map(\.shared)
             return o
         }
         try await same(p, "speed and keyframes")

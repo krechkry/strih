@@ -378,7 +378,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let img = self.clipImage(bare, t: t, size: size, hasOverlays: false, video: none, masked: &masked, withStack: false)
             guard var l = stack else { return img }
             l.stack.effects = Effects()
-            for i in l.stack.keyframes.indices { l.stack.keyframes[i].look.effects = Effects() }
+            l.stack.keyframes.editAdjusts { $0.effects = Effects() }
             l.stack.filter = nil
             l.stack.motionBlurOn = false
             return self.stackLayer(img, l, t: t, size: size, preview: false, hasOverlays: false, video: none, masked: &masked)
