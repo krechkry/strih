@@ -5,16 +5,23 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 ## 2026-12-26: Kreslená maska z víc tvarů a vybraný bod (iOS 1.6 13)
 Krystof: "chci aby šlo nakreslit víc tvarů v Draw mode. Operace mezi nimi je Merge", "chci aby v Bod módu bylo jasné který bod je aktivní, zvýraznění barvou" a "chci abych mohl i umazat bod, tím že na bod který mám vybraný znovu kliknu".
 - **Sloučení:** každý tvar se vyplní zvlášť, takže překryv nikdy neudělá díru, ať se kreslí kterýmkoli směrem. Měkký okraj a Obrátit platí až na výsledek.
-- **Obrys:** silná čára vede jen kolem celé masky. Kde tvar pokračuje uvnitř jiného, je tenká a čárkovaná, aby bylo vidět, ke které čáře patří body uvnitř. Kde jsou body hustě u sebe, jsou menší.
+- **Protnuté tvary se spojí do jednoho obrysu.** Krystof na první snímky: "když se protnou dva tvary tak se odečtou body v jejich průsečíku a nechá se čistý obrys. Aby bylo jasné co je maska." Body a čáry uvnitř zmizí, na křížení vznikne nový bod. Tvar celý uvnitř jiného zmizí. Tvary, které se nedotýkají, zůstanou samostatné.
+- **Kdy:** po zvednutí prstu v Kreslit, po uzavření ťukáním a po puštění taženého bodu nebo tvaru v Bodech. Během tažení se body neruší, jen čára uvnitř masky není vidět. Je to jeden krok Zpět i s tím, co ho vyvolalo.
+- **Tvar zůstane, jaký byl vidět.** Původní body drží na místě, křížení je roh i v Plynule (nové pole bodu `corner`), jinak by se tam čára vyboulila. Kde by Plynule vedlo jinudy, přibude bod. Odchylka je nejvýš necelé 1 % kratší strany obrazu, obvykle pod 0,4 %. Dva body skoro na sobě se spojí v jeden.
+- **Díra zůstane dírou.** Prstenec má vnější obrys a uvnitř druhý (`hole` u tvaru). Jde upravovat jako každý jiný, tvar nakreslený v díře zůstane samostatný, tvar přes její okraj ji zmenší. Zmizí jen smítko pod 2 x 2 % obrazu.
+- **Keyframy: spojí se na všech stejně, nebo vůbec.** Spojení musí vyjít se stejnými body na každém keyframu a stejně i mezi nimi. Tvary, které se hýbou společně, se tedy spojí. Když jeden jede jinam než druhý, zůstanou dva, protože spojený obrys by mezi keyframy vypadal jinak než předtím. Uvnitř masky se ani pak nic nekreslí a nedá se tam nic trefit.
+- **Tah, který přejede svůj začátek,** se začistí stejně. Starší masky s jedním tvarem se nemění.
+- Výpočet (`Model/CurveMerge.swift`) je čistá matematika bez systémových knihoven, aby Android a Mac počítaly stejně. Když spojení nesedí s tím, co bylo vidět, tvary zůstanou zvlášť. Zkoušeno na tisících náhodných dvojic, ani jedna neskončila jiným obrazem.
+- **Rychlý tah:** zatížený telefon posílá prst po větších kusech a tah ztrácel rohy. Teď se bere každé místo, kudy prst prošel.
 - **Kreslit vždycky kreslí,** i když tah začne na bodu hotového tvaru. Jinak by druhý tvar přes první skoro nešel začít. Táhnout tam jde jen vybraný bod. V Bodech jde táhnout každý bod a tažení uvnitř posune tvar pod prstem, ve dvou najednou ten menší.
 - **Vybraný bod je růžový s bílým a černým kroužkem.** Ostatní jsou bílé, limetkový zůstal jen první bod otevřeného tvaru, na který se klepne pro uzavření. U hotového tvaru první bod nic neznamená, proto už limetkový není.
 - **Mazání:** jen krátké ťuknutí na vybraný bod. Prst, který na něm odpočine nebo ho kousek posune, nesmaže nic. Uzavření tvaru má před mazáním přednost.
-- **Ťuknutí mimo** nejdřív zruší výběr, až další začne nový tvar. Uvnitř hotového tvaru ťuknutí nic nepřidá. Rozdělaný tvar od druhého bodu pokračuje i přes body ostatních.
+- **Ťuknutí mimo** nejdřív zruší výběr, až další začne nový tvar. Uvnitř hotového tvaru ťuknutí nic nepřidá, v díře ano. Rozdělaný tvar od druhého bodu pokračuje i přes body ostatních.
 - **Hotový tvar, kterému by zbyly dva body, zmizí celý.** Neotevře se, protože by zbyla čára, která nic neořezává. Rozdělaný tvar přijde jen o ten bod.
 - **Keyframy masky:** přidání a smazání bodu nebo tvaru i Resetovat platí na všech keyframech masky, posouvání jen na tom jednom. Bez toho by se maska přestala hýbat. Nový bod se na ostatních keyframech vloží na stejné místo čáry, takže se tam tvar nezmění (u Plynule skoro). Starší maska, která má na keyframech různé body, zůstane, jak byla.
-- **Soubor:** první tvar je dál v `points` a `closed`, další v novém `moreShapes`. Jeden tvar se ukládá stejně jako dosud. Projekt, kde je vidět víc tvarů, má v `needs` jméno `crop.shapes`: 1.5.2, Android a Mac ho otevřou k prohlížení (ukážou první tvar) nebo jako kopii a nic se z něj neztratí.
+- **Soubor:** první tvar je dál v `points` a `closed`, další v novém `moreShapes`. Jeden tvar se ukládá stejně jako dosud. Projekt, kde je vidět víc tvarů, díra nebo roh v Plynule, má v `needs` jméno `crop.shapes`: 1.5.2, Android a Mac ho otevřou k prohlížení (ukážou první tvar) nebo jako kopii a nic se z něj neztratí.
 - **Druhý prst** vždycky znamená zoom: co první prst začal, se vrátí.
-- Kód: `Model/CropShapes.swift`, `Model/CurveMask.swift`, `Editor/CurveEditor.swift`, testy `CropShapesTests`.
+- Kód: `Model/CropShapes.swift`, `Model/CurveMerge.swift`, `Model/CurveMask.swift`, `Editor/CurveEditor.swift`, testy `CropShapesTests`.
 
 ## 2026-12-26: Rybí oko a Zkreslení objektivu (iOS 1.6 12)
 Krystof: "A přidej efekt: Lens distortion a Fisheye (circular efekt, distortion a okraje)".

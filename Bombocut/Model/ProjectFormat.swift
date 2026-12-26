@@ -21,7 +21,7 @@ enum ProjectFormat {
     /// Lens distortion and Fisheye (iOS 1.6 12)
     static let lensDistortion = "fx.lensDistortion"
     static let fisheye = "fx.fisheye"
-    /// A drawn mask of more than one shape (iOS 1.6 13)
+    /// A drawn mask of more than one shape, or one merged from more (iOS 1.6 13)
     static let shapes = "crop.shapes"
 
     static func fits(format: Int, needs: [String]) -> Bool {
@@ -38,11 +38,10 @@ enum ProjectFormat {
         return (1, needs)
     }
 
-    /// Its mask shows more than one drawn shape, all the time or on a keyframe. (Shapes put aside under a Rectangle or an
+    /// Its mask shows more than one drawn shape or a corner in a Smooth line, all the time or on a keyframe. (Shapes put aside under a Rectangle or an
     /// Ellipse need nothing: older versions carry them along.)
     private static func mergesShapes<T: Keyframed>(_ v: T) -> Bool {
-        func merges(_ c: CropRect?) -> Bool { c.map { $0.kind == .curve && $0.moreShapes?.contains(where: \.drawn) == true } ?? false }
-        return merges(v.crop) || v.keyframes.contains { merges($0.crop) }
+        v.crop?.needsShapes == true || v.keyframes.contains { $0.crop?.needsShapes == true }
     }
 }
 

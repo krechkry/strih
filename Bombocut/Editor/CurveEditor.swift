@@ -14,7 +14,12 @@ struct CurveTouch: UIGestureRecognizerRepresentable {
     final class Recognizer: UIGestureRecognizer {
         private var finger: UITouch?
         private(set) var time = 0.0
-        private var at: CGPoint = .zero   // in the window
+        private(set) var at: CGPoint = .zero   // in the window
+        /// Every place the finger went through since the last time it was asked (in the window). When the app is busy
+        /// iOS hands over several at once, and a quick stroke would lose its corners.
+        private var way: [(CGPoint, Double)] = []
+
+        func takeWay() -> [(CGPoint, Double)] { defer { way = [] }; return way }
 
         override func location(in view: UIView?) -> CGPoint { view?.convert(at, from: nil) ?? at }
 
@@ -37,6 +42,7 @@ struct CurveTouch: UIGestureRecognizerRepresentable {
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let f = finger, touches.contains(f) else { return }
             read(f)
+            way += (event.coalescedTouches(for: f) ?? [f]).map { ($0.location(in: nil), $0.timestamp) }
             state = .changed
         }
 
@@ -54,6 +60,7 @@ struct CurveTouch: UIGestureRecognizerRepresentable {
         override func reset() {
             super.reset()
             finger = nil
+            way = []
         }
     }
 
@@ -72,18 +79,20 @@ struct CurveTouch: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ g: Recognizer, context: Context) {
-        let p = context.converter.localLocation
+        let p = context.converter.localLocation, at = g.at
+        func moves() { for (q, t) in g.takeWay() { touch(.moved, CGPoint(x: p.x + q.x - at.x, y: p.y + q.y - at.y), t) } }
         switch g.state {
         case .began: touch(.down, p, g.time)
-        case .changed: touch(.moved, p, g.time)
-        case .ended: touch(.up, p, g.time)
+        case .changed: moves()
+        case .ended:
+            moves()
+            touch(.up, p, g.time)
         default: touch(.spoiled, p, g.time)
         }
     }
 }
 
-/// The mask over the picture: one bold line around all of it (the shapes merged), a thin one where a shape goes on
-/// inside another, and the points.
+/// The mask over the picture: one line around all of it and the points on that line.
 struct CurveMarks: View {
     var shapes: [CurveMask.Shape]
     var choppy: Bool
@@ -102,29 +111,31 @@ struct CurveMarks: View {
     var body: some View {
         SwiftUI.Canvas { g, _ in
             g.translateBy(x: room.width, y: room.height)
-            lines(g)
-            points(g)
+            let areas = CurveMask.Areas(shapes, choppy: choppy)
+            lines(g, areas)
+            points(g, CurveMask.hidden(shapes, areas))
         }
         .padding(.horizontal, -room.width)
         .padding(.vertical, -room.height)
         .allowsHitTesting(false)
     }
 
-    private func lines(_ g: GraphicsContext) {
+    private func lines(_ g: GraphicsContext, _ areas: CurveMask.Areas) {
         let lime = GraphicsContext.Shading.color(Theme.accent)
-        let done = shapes.filter { !$0.open }.map { Path(CropCurve.path($0.points, choppy: choppy)) }
-        for p in done where done.count > 1 {
-            g.stroke(p, with: .color(.black.opacity(0.3)), lineWidth: 1.5)
-            g.stroke(p, with: .color(Theme.accent.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        // only the line around the mask: where a shape goes on inside another one nothing is drawn
+        let parts = areas.parts.map { a -> Path in
+            var p = Path(a.outline)
+            for h in a.holes { p.addPath(Path(h)) }
+            return p
         }
-        for (n, p) in done.enumerated() {
+        for (n, p) in parts.enumerated() {
             g.drawLayer { l in
-                for (k, other) in done.enumerated() where k != n { l.clip(to: other, options: .inverse) }
+                for (k, other) in parts.enumerated() where k != n { l.clip(to: other, style: FillStyle(eoFill: !areas.parts[k].holes.isEmpty), options: .inverse) }
                 l.stroke(p, with: lime, lineWidth: 2.5)
             }
         }
         for s in shapes where s.open && s.points.count >= 2 {
-            let p = Path(CropCurve.path(s.points, choppy: choppy, open: true))
+            let p = Path(CropCurve.path(s.points, corners: s.corners, choppy: choppy, open: true))
             g.stroke(p, with: lime, style: StrokeStyle(lineWidth: 2.5, dash: s.drawn ? [] : [6, 4]))
             if s.drawn, let a = s.points.last, let b = s.points.first {
                 // where the shape closes: tap the first point to finish it
@@ -147,7 +158,7 @@ struct CurveMarks: View {
         return min(most, max(7, step * 0.55))
     }
 
-    private func points(_ all: GraphicsContext) {
+    private func points(_ all: GraphicsContext, _ hidden: Set<CurveMask.Spot>) {
         var g = all
         g.opacity = stroke.isEmpty ? 1 : 0.35
         func disc(_ p: CGPoint, _ d: CGFloat, _ c: Color) {
@@ -156,7 +167,9 @@ struct CurveMarks: View {
         for (n, s) in shapes.enumerated() {
             // where the points stand close together they are smaller, so the line stays in sight
             let size = Self.size(s, draws ? 9 : 14)
-            for (i, p) in s.points.enumerated() where CurveMask.Spot(shape: n, index: i) != picked {
+            for (i, p) in s.points.enumerated() {
+                let at = CurveMask.Spot(shape: n, index: i)
+                if at == picked || hidden.contains(at) { continue }
                 if i == 0 && s.open && s.drawn {
                     // the one that closes it
                     disc(p, 34, .black.opacity(0.35))

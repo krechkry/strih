@@ -1252,7 +1252,8 @@ struct PreviewArea: View {
 
     private static func onScreen(_ c: CropRect, _ toScreen: CGAffineTransform) -> [CurveMask.Shape] {
         c.shapes.map { s in
-            CurveMask.Shape(points: s.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }, closed: s.closed)
+            CurveMask.Shape(points: s.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }, closed: s.closed,
+                            corners: s.corners, hole: s.isHole)
         }
     }
 
@@ -1288,12 +1289,17 @@ struct PreviewArea: View {
                 curveStroke = []
                 if let o = CurveMask.outline(stroke) {
                     curvePick = nil
-                    model.editCurve(.add(CropShape(points: o.map { curveSource($0, canvas, toCanvas) }, closed: true)))
+                    model.editCurve(.add(CropShape(points: o.map { curveSource($0, canvas, toCanvas) }, closed: true)),
+                                    aspect: Self.pictureAspect(toCanvas))
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 }
             case .point, .shape:
                 cropGuides = []
+                // dragged into another shape: they merge now, in the same step
+                let point = curvePick?.here(model.selectedForCrop, c).map { c.shapes[$0.shape].points[$0.index] }
+                model.mergeCurve(aspect: Self.pictureAspect(toCanvas))
                 model.liveEditEnded()
+                pickCurve(point)
             default: break
             }
             curveGrab = nil
@@ -1323,25 +1329,24 @@ struct PreviewArea: View {
     private func curveTap(_ p: CGPoint, held: Bool, _ c: CropRect, _ canvas: CGSize, toCanvas: CGAffineTransform) {
         let owner = model.selectedForCrop
         let shapes = Self.onScreen(c, cropScreen(toCanvas, canvas)), picked = curvePick?.here(owner, c)
-        func edit(_ e: CurveEdit, picks at: CurveMask.Spot?) {
-            model.editCurve(e)
-            // (the mask as it is now, so the pick knows what it belongs to)
-            curvePick = at.map { CurvePick($0, owner, model.editedCrop ?? CropRect()) }
+        func edit(_ e: CurveEdit, picks point: CropPoint?) {
+            model.editCurve(e, aspect: Self.pictureAspect(toCanvas))
+            pickCurve(point)
         }
         func bump(_ style: UIImpactFeedbackGenerator.FeedbackStyle) { UIImpactFeedbackGenerator(style: style).impactOccurred() }
         let here = curveSource(p, canvas, toCanvas)
         switch CurveMask.tap(p, shapes, choppy: c.choppy, picked: picked, held: held) {
         case .start:
-            edit(.add(CropShape(points: [here], closed: false)), picks: .init(shape: shapes.count, index: 0))
+            edit(.add(CropShape(points: [here], closed: false)), picks: here)
             bump(.light)
         case .append(let s):
-            edit(.append(here, shape: s), picks: .init(shape: s, index: shapes[s].points.count))
+            edit(.append(here, shape: s), picks: here)
             bump(.light)
         case .close(let s):
             edit(.close(shape: s), picks: nil)
             bump(.medium)
         case .insert(let s, let at, let along):
-            edit(.insert(here, shape: s, at: at, along: along), picks: .init(shape: s, index: at))
+            edit(.insert(here, shape: s, at: at, along: along), picks: here)
             bump(.light)
         case .pick(let at):
             curvePick = CurvePick(at, owner, c)
@@ -1351,6 +1356,19 @@ struct PreviewArea: View {
             bump(.rigid)
         case .unpick: curvePick = nil
         case .none: break
+        }
+    }
+
+    /// This point is the picked one from now on, wherever it is after a merge. nil, or it is gone: none is.
+    private func pickCurve(_ p: CropPoint?) {
+        let c = model.editedCrop ?? CropRect()
+        curvePick = p.flatMap { p in
+            for (s, shape) in c.shapes.enumerated().reversed() {
+                if let i = shape.points.lastIndex(where: { $0.x == p.x && $0.y == p.y }) {
+                    return CurvePick(.init(shape: s, index: i), model.selectedForCrop, c)
+                }
+            }
+            return nil
         }
     }
 
@@ -1378,7 +1396,7 @@ struct PreviewArea: View {
         case .shape(let s):
             let was = g.crop.shapes
             guard was.indices.contains(s), !was[s].points.isEmpty else { return }
-            let pts = was[s].points
+            let pts = was[s].points, holes = CropShape.regions(was).first { $0.outline == s }?.holes ?? []
             // snapping (iOS 1.4.1): the shape's sides and middle to the picture's edges and middle
             let xs = pts.map(\.x), ys = pts.map(\.y)
             let x0 = xs.min()! + dx, x1 = xs.max()! + dx, y0 = ys.min()! + dy, y1 = ys.max()! + dy
@@ -1391,8 +1409,9 @@ struct PreviewArea: View {
             showCropGuides(lines)
             model.editCrop { n in
                 var all = n.shapes
-                guard all.indices.contains(s) else { return }
-                all[s].points = pts.map { CropPoint(extra: $0.extra, x: $0.x + dx, y: $0.y + dy) }
+                guard all.map(\.points.count) == was.map(\.points.count) else { return }
+                // (its holes go along)
+                for k in [s] + holes { all[k].points = was[k].points.map { $0.at($0.x + dx, $0.y + dy) } }
                 n.shapes = all
             }
         }

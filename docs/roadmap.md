@@ -52,8 +52,8 @@ Poslední aktualizace: 2026-12-26 (1.6: kreslená maska z víc tvarů a mazání
 
 **1.6** (větev `v1.6`, stav 2026-12-24): Audio FX se staví (iOS 1.6 02), křížky a fajfky a ikony u Stacku (iOS 1.6 03), Úpravy z původních LOG dat (iOS 1.6 04, sloučí se až po schválení obrázků Krystofem).
 
-- [x] Kreslená maska z víc tvarů, vybraný bod a jeho smazání (iOS 1.6 13, 2026-12-26, `CropShapesTests`). Vyzkoušené dotyky v simulátoru
-- [ ] Vyzkoušet na iPhonu (Krystof): kreslení víc tvarů prstem, trefování a mazání bodů, vibrace
+- [x] Kreslená maska z víc tvarů, protnuté se spojí do čistého obrysu, vybraný bod a jeho smazání (iOS 1.6 13, 2026-12-26, `CropShapesTests`). Vyzkoušené dotyky v simulátoru
+- [ ] Vyzkoušet na iPhonu (Krystof): kreslení víc tvarů prstem, spojení protnutých, trefování a mazání bodů, vibrace
 - [ ] Android a Mac: převzít masku z víc tvarů ([android.md](android.md)). Do té doby takový projekt otevřou k prohlížení nebo jako kopii
 - [x] Keyframy podle funkcí (iOS 1.6 11, 2026-12-26, `GroupKeyframesTests`): Transformace, Úpravy a Oříznout mají každý svoje časy, plynulost i mazání. Půjde do pátého buildu
 - [ ] Vyzkoušet na iPhonu (Krystof): starý projekt s keyframy, pak maska na rozhýbaném klipu

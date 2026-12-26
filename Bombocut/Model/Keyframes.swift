@@ -566,7 +566,7 @@ extension SharedKeyframe {
             var n: [Double] = [c.left, c.top, c.right, c.bottom, c.softness, c.radius, c.feather]
             n += [c.invert, c.choppy, c.closed, c.flipX, c.flipY].map { $0 ? 1 : 0 }
             if let e = c.ellipse { n += [e.cx, e.cy, e.rx, e.ry] }
-            for s in c.shapes { n += [Double(s.points.count), s.closed ? 1 : 0] + s.points.flatMap { [$0.x, $0.y] } }
+            for s in c.shapes { n += [Double(s.points.count), s.closed ? 1 : 0, s.isHole ? 1 : 0] + s.points.flatMap { [$0.x, $0.y, $0.isCorner ? 1 : 0] } }
             return n
         }
         let (c, d) = (crop ?? fixed ?? CropRect(), o.crop ?? fixed ?? CropRect())

@@ -8,6 +8,9 @@ enum CurveMask {
     struct Shape: Equatable {
         var points: [CGPoint]
         var closed: Bool
+        var corners: Set<Int> = []
+        /// The empty middle of the shape before it (`CropShape.hole`).
+        var hole = false
         var drawn: Bool { points.count >= 3 }
         var open: Bool { !closed || !drawn }
     }
@@ -48,14 +51,46 @@ enum CurveMask {
     /// The shape still being tapped together.
     static func openShape(_ shapes: [Shape]) -> Int? { shapes.lastIndex(where: \.open) }
 
+    /// The finished shapes, each with its holes cut out.
+    struct Areas {
+        struct Part { var region: CropShape.Region; var outline: CGPath; var holes: [CGPath] }
+        var parts: [Part]
+
+        init(_ shapes: [Shape], choppy: Bool) {
+            func path(_ n: Int) -> CGPath { CropCurve.path(shapes[n].points, corners: shapes[n].corners, choppy: choppy) }
+            parts = CropShape.regions(holes: shapes.map(\.hole)).filter { !shapes[$0.outline].open }.map { r in
+                Part(region: r, outline: path(r.outline), holes: r.holes.filter { shapes[$0].drawn }.map(path))
+            }
+        }
+
+        /// The outlines `p` is in, not in a hole of theirs.
+        func around(_ p: CGPoint) -> [CropShape.Region] {
+            parts.filter { a in a.outline.contains(p) && !a.holes.contains { $0.contains(p) } }.map(\.region)
+        }
+
+        /// `p`, on a line of shape `n`, lies inside another one: the mask goes on there, nothing of the line is shown.
+        func hides(_ p: CGPoint, of n: Int) -> Bool { around(p).contains { $0.outline != n && !$0.holes.contains(n) } }
+    }
+
+    /// The points inside another shape (two shapes with keyframes that can't be merged): not drawn and not to be hit.
+    static func hidden(_ shapes: [Shape], _ areas: Areas) -> Set<Spot> {
+        guard areas.parts.count > 1 else { return [] }
+        var out = Set<Spot>()
+        for (s, shape) in shapes.enumerated() where !shape.open {
+            for (i, p) in shape.points.enumerated() where areas.hides(p, of: s) { out.insert(Spot(shape: s, index: i)) }
+        }
+        return out
+    }
+
     /// The point under a finger: the nearest one, the picked one a little sooner.
-    static func spot(_ p: CGPoint, _ shapes: [Shape], picked: Spot?, only: Int? = nil) -> Spot? {
+    static func spot(_ p: CGPoint, _ shapes: [Shape], picked: Spot?, only: Int? = nil, hidden: Set<Spot> = []) -> Spot? {
         var best: (Spot, CGFloat)?
         for (s, shape) in shapes.enumerated() where only == nil || only == s {
             for (i, q) in shape.points.enumerated() {
                 let d = hypot(p.x - q.x, p.y - q.y)
                 guard d <= pointReach else { continue }
                 let at = Spot(shape: s, index: i), felt = at == picked ? d - pickedPull : d
+                if at != picked && hidden.contains(at) { continue }
                 if best == nil || felt < best!.1 { best = (at, felt) }
             }
         }
@@ -64,7 +99,7 @@ enum CurveMask {
 
     /// A tap at `p`. `held`: the finger stayed down for a while, that never deletes anything.
     static func tap(_ p: CGPoint, _ shapes: [Shape], choppy: Bool, picked: Spot?, held: Bool = false) -> Tap {
-        let open = openShape(shapes)
+        let open = openShape(shapes), areas = Areas(shapes, choppy: choppy)
         // closing comes first, also when that first point is the picked one
         if let o = open, shapes[o].points.count >= 3, let f = shapes[o].points.first, hypot(p.x - f.x, p.y - f.y) <= reach {
             let near = spot(p, shapes, picked: nil, only: o)
@@ -73,39 +108,38 @@ enum CurveMask {
         // a shape being tapped together goes on over the points of the others (from its second point on: until then a
         // tap on a point rather means that point)
         let busy = open.flatMap { shapes[$0].points.count >= 2 ? $0 : nil }
-        if let at = spot(p, shapes, picked: picked, only: busy) {
+        if let at = spot(p, shapes, picked: picked, only: busy, hidden: hidden(shapes, areas)) {
             if at != picked { return .pick(at) }
             return held ? .none : .remove(at)
         }
         if let o = open { return .append(shape: o) }
         var line: (shape: Int, side: Side)?
         for (s, shape) in shapes.enumerated() {
-            guard let d = nearestSide(p, shape.points, choppy: choppy), d.distance <= reach else { continue }
+            guard let d = nearestSide(p, shape.points, choppy: choppy, corners: shape.corners), d.distance <= reach else { continue }
+            let on = CropCurve.point(shape.points, side: d.index - 1, along: d.along, choppy: choppy, corners: shape.corners)
+            if areas.hides(on, of: s) { continue }
             if line == nil || d.distance < line!.side.distance { line = (s, d) }
         }
         if let l = line { return .insert(shape: l.shape, at: l.side.index, along: l.side.along) }
         if picked != nil { return .unpick }
         // inside a finished shape there is nothing to add
-        return inside(p, shapes, choppy: choppy) == nil ? .start : .none
+        return areas.around(p).isEmpty ? .start : .none
     }
 
     /// What a finger that went down at `p` and moves takes along. Points: a point, or the shape around it. Draw: the
     /// finger draws, only the picked point can be dragged there too.
     static func grab(_ p: CGPoint, _ shapes: [Shape], choppy: Bool, picked: Spot?, draws: Bool) -> Grab {
-        let at = spot(p, shapes, picked: picked)
+        let areas = Areas(shapes, choppy: choppy), at = spot(p, shapes, picked: picked, hidden: hidden(shapes, areas))
         if draws {
             if let at, at == picked { return .point(at) }
             return .stroke
         }
         if let at { return .point(at) }
-        return inside(p, shapes, choppy: choppy).map { .shape($0) } ?? .none
-    }
-
-    /// The shape `p` is in. In more than one: the smallest, so one lying in a bigger one can be reached.
-    static func inside(_ p: CGPoint, _ shapes: [Shape], choppy: Bool) -> Int? {
-        shapes.indices
-            .filter { shapes[$0].drawn && CropCurve.path(shapes[$0].points, choppy: choppy).contains(p) }
-            .min { abs(area(shapes[$0].points)) < abs(area(shapes[$1].points)) }
+        // in more than one: the smallest, so one lying in a bigger one can be reached
+        if let r = areas.around(p).min(by: { abs(area(shapes[$0.outline].points)) < abs(area(shapes[$1.outline].points)) }) { return .shape(r.outline) }
+        // one still being tapped together moves as well
+        let open = openShape(shapes).flatMap { shapes[$0].drawn ? $0 : nil }
+        return open.flatMap { CropCurve.path(shapes[$0].points, choppy: choppy).contains(p) ? .shape($0) : nil } ?? .none
     }
 
     /// A side of a finished shape: the index a point put there gets, how far along the side and how far away it is.
@@ -116,7 +150,7 @@ enum CurveMask {
     }
 
     /// The side nearest to `p`, measured to the line as it is drawn (a Smooth one runs beside the straight joins).
-    static func nearestSide(_ p: CGPoint, _ pts: [CGPoint], choppy: Bool) -> Side? {
+    static func nearestSide(_ p: CGPoint, _ pts: [CGPoint], choppy: Bool, corners: Set<Int> = []) -> Side? {
         guard pts.count >= 2 else { return nil }
         let steps = choppy || pts.count < 3 ? 1 : 12
         var best: Side?
@@ -124,7 +158,7 @@ enum CurveMask {
             var a = pts[i]
             for k in 0..<steps {
                 let to = Double(k + 1) / Double(steps)
-                let b = CropCurve.point(pts, side: i, along: to, choppy: choppy)
+                let b = CropCurve.point(pts, side: i, along: to, choppy: choppy, corners: corners)
                 let t = nearest(p, a, b)
                 let d = hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y)
                 if best == nil || d < best!.distance { best = Side(index: i + 1, along: (Double(k) + Double(t)) / Double(steps), distance: d) }

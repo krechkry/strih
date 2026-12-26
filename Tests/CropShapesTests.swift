@@ -214,12 +214,11 @@ final class CropShapesTests: XCTestCase {
 
     func testPickThenDelete() {
         let at = Spot(shape: 0, index: 2)
+        let b = Shape(points: [p(250, 250), p(300, 250), p(300, 300), p(250, 300)], closed: true)
         XCTAssertEqual(tap(203, 197, [a, b]), .pick(at))
         XCTAssertEqual(tap(203, 197, [a, b], picked: at), .remove(at))
         XCTAssertEqual(tap(203, 197, [a, b], picked: at, held: true), .none, "resting on it deletes nothing")
         XCTAssertEqual(tap(203, 197, [a, b], picked: Spot(shape: 1, index: 0)), .pick(at), "another one: only picked")
-        // a point inside the other shape can be picked too
-        XCTAssertEqual(tap(152, 148, [a, b]), .pick(Spot(shape: 1, index: 0)))
         // the second tap slipped to halfway between two points: still the picked one
         let close = Shape(points: [p(100, 100), p(120, 100), p(200, 200)], closed: true)
         XCTAssertEqual(tap(111, 100, [close], picked: Spot(shape: 0, index: 0)), .remove(Spot(shape: 0, index: 0)))
@@ -265,7 +264,7 @@ final class CropShapesTests: XCTestCase {
         func grab(_ x: CGFloat, _ y: CGFloat, _ s: [Shape], picked: Spot? = nil, draws: Bool = false) -> CurveMask.Grab {
             CurveMask.grab(p(x, y), s, choppy: true, picked: picked, draws: draws)
         }
-        XCTAssertEqual(grab(198, 198, [a, b]), .point(Spot(shape: 0, index: 2)))
+        XCTAssertEqual(grab(198, 102, [a, b]), .point(Spot(shape: 0, index: 1)))
         XCTAssertEqual(grab(125, 125, [a, b]), .shape(0))
         XCTAssertEqual(grab(270, 270, [a, b]), .shape(1))
         XCTAssertEqual(grab(170, 175, [a, b]), .shape(0), "in both: the smaller one")
@@ -314,6 +313,193 @@ final class CropShapesTests: XCTestCase {
         f.down(p(100, 100), 30)
         _ = f.move(p(110, 100), 30.05)
         XCTAssertEqual(f.spoil(32), .spoiled(undo: false))
+    }
+
+    // MARK: Merged into one outline
+
+    /// How many places of the mask are not what they were, but for a hair's breadth along its line.
+    private func changed(_ a: CropRect, _ b: CropRect) throws -> Int {
+        let (x, y) = (try pixels(a), try pixels(b))
+        var n = 0
+        for v in 2..<198 { for u in 2..<198 where abs(Int(x[v * 200 + u]) - Int(y[v * 200 + u])) > 128 {
+            let near = (-1...1).contains { dv in (-1...1).contains { du in abs(Int(x[(v + dv) * 200 + u + du]) - Int(y[v * 200 + u])) < 128 } }
+            if !near { n += 1 }
+        } }
+        return n
+    }
+
+    private func merged(_ shapes: [CropShape], choppy: Bool = true, clean: Int? = nil) -> CropRect? {
+        CurveMerge.merged([shapes], choppy: choppy, aspect: 1, clean: clean).map { mask($0[0], choppy: choppy) }
+    }
+
+    private func round(_ x: Double, _ y: Double, _ r: Double, _ n: Int = 20, back: Bool = false) -> CropShape {
+        let p = (0..<n).map { k in let a = Double(k) / Double(n) * 2 * Double.pi; return CropPoint(x: x + r * cos(a), y: y + r * sin(a)) }
+        return CropShape(points: back ? p.reversed() : p, closed: true)
+    }
+
+    func testCrossingShapesBecomeOneCleanOutline() throws {
+        let c = try XCTUnwrap(merged([box(0.1, 0.1, 0.6, 0.6), box(0.4, 0.4, 0.9, 0.9, back: true)]))
+        XCTAssertEqual(c.shapes.count, 1)
+        // six corners of the two boxes and the two crossings, no point inside
+        let want: Set<[Double]> = [[0.1, 0.1], [0.6, 0.1], [0.6, 0.4], [0.9, 0.4], [0.9, 0.9], [0.4, 0.9], [0.4, 0.6], [0.1, 0.6]]
+        XCTAssertEqual(Set(c.points.map { [($0.x * 1e6).rounded() / 1e6, ($0.y * 1e6).rounded() / 1e6] }), want)
+        XCTAssertEqual(c.points.filter(\.isCorner).count, 2)
+        // straight lines need no newer version, corners in a Smooth line do
+        XCTAssertFalse(c.needsShapes)
+        var smooth = c
+        smooth.choppy = false
+        XCTAssertTrue(smooth.needsShapes)
+        XCTAssertEqual(try ProjectCoder.decode(CropRect.self, from: ProjectCoder.encode(smooth)), smooth)
+        // apart: nothing happens
+        XCTAssertNil(merged([box(0.1, 0.1, 0.3, 0.3), box(0.5, 0.5, 0.9, 0.9)]))
+    }
+
+    func testTheMergedOutlineShowsWhatWasThere() throws {
+        for choppy in [true, false] {
+            for shapes in [[round(0.35, 0.4, 0.2), round(0.6, 0.55, 0.22, back: true)],
+                           [round(0.3, 0.3, 0.15), round(0.7, 0.3, 0.15), round(0.5, 0.35, 0.18, back: true)],
+                           [round(0.4, 0.5, 0.2, 6), box(0.45, 0.2, 0.8, 0.6)]] {
+                let c = try XCTUnwrap(merged(shapes, choppy: choppy))
+                XCTAssertEqual(c.shapes.count, 1, "all of them, also three at once")
+                XCTAssertEqual(try changed(mask(shapes, choppy: choppy), c), 0, "choppy \(choppy)")
+                let points = c.points.count, before = shapes.map(\.points.count).reduce(0, +)
+                XCTAssertLessThanOrEqual(points, before + 8, "choppy \(choppy)")
+                XCTAssertNil(merged(c.shapes, choppy: choppy), "nothing left to merge")
+            }
+        }
+    }
+
+    func testAShapeInsideAnotherGoes() throws {
+        let big = round(0.5, 0.5, 0.3)
+        for choppy in [true, false] {
+            XCTAssertEqual(merged([big, round(0.5, 0.55, 0.1)], choppy: choppy)?.shapes, [big])
+            XCTAssertEqual(merged([round(0.5, 0.55, 0.1), big], choppy: choppy)?.points.count, big.points.count)
+        }
+    }
+
+    func testARingKeepsItsHole() throws {
+        // a U closed by a bar over its top
+        let u = CropShape(points: [(0.2, 0.2), (0.35, 0.2), (0.35, 0.65), (0.65, 0.65), (0.65, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8)].map { CropPoint(x: $0.0, y: $0.1) }, closed: true)
+        for choppy in [true, false] {
+            let both = [u, box(0.15, 0.15, 0.85, 0.4)]
+            let c = try XCTUnwrap(merged(both, choppy: choppy))
+            XCTAssertEqual(c.shapes.map(\.isHole), [false, true])
+            XCTAssertEqual(at(try pixels(c), 0.5, 0.5), 0, "still empty in the middle")
+            XCTAssertEqual(try changed(mask(both, choppy: choppy), c), 0)
+            XCTAssertTrue(c.needsShapes)
+            XCTAssertEqual(try ProjectCoder.decode(CropRect.self, from: ProjectCoder.encode(c)), c)
+            // a small shape standing in the hole stays on its own, one over its edge joins
+            let dot = round(0.5, 0.5, 0.05, 8)
+            XCTAssertNil(merged(c.shapes + [dot], choppy: choppy))
+            XCTAssertEqual(at(try pixels(mask(c.shapes + [dot], choppy: choppy)), 0.5, 0.5), 255)
+            let over = try XCTUnwrap(merged(c.shapes + [round(0.5, 0.65, 0.1)], choppy: choppy))
+            XCTAssertEqual(over.shapes.map(\.isHole), [false, true])
+            // the hole filled up: it is gone, and so is a hole that loses its points, or its shape
+            XCTAssertEqual(merged(c.shapes + [round(0.5, 0.5, 0.3)], choppy: choppy)?.shapes.contains(where: \.isHole), false)
+            var d = c
+            while d.shapes.count == 2 { d.apply(.remove(shape: 1, at: 0)) }
+            XCTAssertEqual(d.shapes, [c.shapes[0]])
+            while !d.shapes.isEmpty { d.apply(.remove(shape: 0, at: 0)) }
+        }
+    }
+
+    func testAStrokePastItsBeginningIsCleanedUp() throws {
+        // around a circle and a bit further, over its own beginning
+        let n = 23
+        let s = CropShape(points: (0..<n).map { k in
+            let a = Double(k) / 20 * 2 * Double.pi, r = k < 20 ? 0.3 : [0.33, 0.3, 0.22][k - 20]
+            return CropPoint(x: 0.5 + r * cos(a), y: 0.5 + r * sin(a))
+        }, closed: true)
+        XCTAssertNil(merged([s], choppy: false), "one that was there before is left alone")
+        let c = try XCTUnwrap(merged([s], choppy: false, clean: 0))
+        XCTAssertEqual(c.shapes.count, 1)
+        XCTAssertLessThan(c.points.count, n)
+        XCTAssertEqual(try changed(mask([s], choppy: false), c), 0)
+    }
+
+    func testManyMixesMergeRight() throws {
+        struct Dice: RandomNumberGenerator {
+            var s: UInt64
+            mutating func next() -> UInt64 { s = s &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407; return s ^ (s >> 29) }
+        }
+        var d = Dice(s: 5), refused = 0, made = 0
+        for t in 0..<60 {
+            let choppy = t % 2 == 0
+            var all: [CropShape] = []
+            for _ in 0..<4 {
+                let n = Int.random(in: 4...20, using: &d), x = Double.random(in: 0.3...0.7, using: &d), y = Double.random(in: 0.3...0.7, using: &d)
+                all.append(CropShape(points: (0..<n).map { k in
+                    let a = Double(k) / Double(n) * 2 * Double.pi, r = Double.random(in: 0.1...0.25, using: &d)
+                    return CropPoint(x: x + r * cos(a), y: y + r * sin(a))
+                }, closed: true))
+                guard let c = merged(all, choppy: choppy) else { if all.count > 1 { refused += 1 }; continue }
+                made += 1
+                XCTAssertLessThanOrEqual(try changed(mask(all, choppy: choppy), c), 2, "mix \(t)")
+                all = c.shapes
+            }
+        }
+        XCTAssertGreaterThan(made, 100)
+        XCTAssertLessThan(refused, 30)
+    }
+
+    func testKeyframesMergeTogetherOrNotAtAll() throws {
+        func moved(_ s: CropShape, _ x: Double) -> CropShape { var n = s; n.points = s.points.map { $0.at($0.x + x, $0.y) }; return n }
+        for choppy in [true, false] {
+            let a = round(0.3, 0.4, 0.15), b = round(0.45, 0.5, 0.15)
+            func clip(_ second: [CropShape]) -> Clip {
+                var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+                c.keyframes = [Keyframe(t: 2, .crop(mask([a, b], choppy: choppy))), Keyframe(t: 6, .crop(mask(second, choppy: choppy)))]
+                return c
+            }
+            // both moved the same way: one outline with the same points on both, the same in between
+            var together = clip([moved(a, 0.25), moved(b, 0.25)])
+            let was = try XCTUnwrap(together.crop(atSource: 4))
+            together.mergeCurve(aspect: 1)
+            XCTAssertEqual(forms(together).map(\.count), [1, 1])
+            XCTAssertEqual(forms(together)[0], forms(together)[1])
+            XCTAssertEqual(try changed(was, try XCTUnwrap(together.crop(atSource: 4))), 0)
+            // one goes away from the other: they stay two, or the move between the keyframes would change
+            for second in [[a, moved(b, 0.4)], [a, moved(b, 0.12)]] {
+                var apart = clip(second)
+                let same = apart
+                apart.mergeCurve(aspect: 1)
+                XCTAssertEqual(apart, same)
+            }
+        }
+    }
+
+    func testNothingInsideTheMaskIsShownOrHit() {
+        let shapes = [a, b], areas = CurveMask.Areas(shapes, choppy: true)
+        XCTAssertEqual(CurveMask.hidden(shapes, areas), [Spot(shape: 0, index: 2), Spot(shape: 1, index: 0)])
+        XCTAssertEqual(tap(199, 199, shapes), .none)
+        XCTAssertEqual(tap(200, 175, shapes), .none, "the line inside the other one")
+        // the one being dragged stays in the hand
+        XCTAssertEqual(tap(199, 199, shapes, picked: Spot(shape: 0, index: 2)), .remove(Spot(shape: 0, index: 2)))
+        // a hole is outside: a tap there starts a shape, a drag takes nothing
+        var hole = Shape(points: [p(170, 170), p(280, 170), p(280, 280), p(170, 280)], closed: true)
+        hole.hole = true
+        XCTAssertEqual(tap(225, 225, [b, hole]), .start)
+        XCTAssertEqual(CurveMask.grab(p(225, 225), [b, hole], choppy: true, picked: nil, draws: false), .none)
+        XCTAssertEqual(CurveMask.grab(p(160, 225), [b, hole], choppy: true, picked: nil, draws: false), .shape(0))
+    }
+
+    @MainActor
+    func testDraggedIntoEachOtherIsOneStep() throws {
+        let m = editor()
+        defer { m.tearDown() }
+        m.selectedClipID = m.project.clips[0].id
+        m.setCropShape(mask([box(0.1, 0.1, 0.4, 0.4), box(0.6, 0.6, 0.9, 0.9)]))
+        m.liveEditBegan()
+        m.editCrop { c in
+            var all = c.shapes
+            all[1].points = all[1].points.map { $0.at($0.x - 0.3, $0.y - 0.3) }
+            c.shapes = all
+        }
+        m.mergeCurve(aspect: 1)
+        m.liveEditEnded()
+        XCTAssertEqual(m.editedCrop?.shapes.map(\.points.count), [8])
+        m.undo()
+        XCTAssertEqual(m.editedCrop?.shapes, [box(0.1, 0.1, 0.4, 0.4), box(0.6, 0.6, 0.9, 0.9)])
     }
 
     // MARK: The finished picture
@@ -412,27 +598,30 @@ final class CropShapesTests: XCTestCase {
             }
             m.scrub(to: what == "stack" ? 6 : 1)
             m.setCropShape(mask([]))
-            m.editCurve(.add(box(0.1, 0.1, 0.5, 0.5)))
-            m.editCurve(.add(box(0.4, 0.4, 0.8, 0.8)))
-            m.editCurve(.add(box(0.7, 0.1, 0.9, 0.2)))
-            XCTAssertEqual(m.editedCrop?.shapes.count, 3, what)
+            m.editCurve(.add(box(0.1, 0.1, 0.5, 0.5)), aspect: 1)
+            m.editCurve(.add(box(0.4, 0.4, 0.8, 0.8)), aspect: 1)
+            m.editCurve(.add(box(0.7, 0.1, 0.9, 0.2)), aspect: 1)
+            // the first two cross: one shape of six corners and two crossings, the third stands apart
+            func form() -> [Int]? { m.editedCrop?.shapes.map(\.points.count) }
+            XCTAssertEqual(form(), [8, 4], what)
             m.undo()
-            XCTAssertEqual(m.editedCrop?.shapes.count, 2, what)
+            XCTAssertEqual(form(), [8], what)
             m.undo()
-            XCTAssertEqual(m.editedCrop?.shapes.count, 1, what)
+            XCTAssertEqual(m.editedCrop?.shapes, [box(0.1, 0.1, 0.5, 0.5)], "\(what): the merge goes with its stroke")
             m.redo()
-            XCTAssertEqual(m.editedCrop?.shapes.count, 2, what)
+            m.redo()
+            XCTAssertEqual(form(), [8, 4], what)
             // on a keyframe, then a second one: Reset clears the mask on both, in one step
             m.toggleAnyKeyframe()
             m.scrub(to: what == "stack" ? 8 : 3)
             m.liveEditBegan()
-            m.editCrop { $0.shapes[1].points[0].x = 0.3 }
+            m.editCrop { $0.shapes[1].points[0].x = 0.72 }
             m.liveEditEnded()
-            m.editCurve(.remove(shape: 1, at: 1))
+            m.editCurve(.remove(shape: 1, at: 1), aspect: 1)
             func keys() -> [CropRect] {
                 (what == "clip" ? m.project.clips[0].keyframes : what == "layer" ? m.project.overlays[0].keyframes : m.project.stacks[0].keyframes).compactMap(\.crop)
             }
-            XCTAssertEqual(keys().map { $0.shapes.map(\.points.count) }, [[4, 3], [4, 3]], what)
+            XCTAssertEqual(keys().map { $0.shapes.map(\.points.count) }, [[8, 3], [8, 3]], what)
             m.resetCurve()
             XCTAssertEqual(keys().map(\.shapes.count), [0, 0], what)
             m.undo()

@@ -6988,9 +6988,32 @@ extension EditorModel {
     /// Whose crop is being edited (nil: nothing's).
     var selectedForCrop: UUID? { selectedOverlayID ?? selectedStackID ?? selectedClipID }
 
-    /// A shape or a point of the drawn mask added or deleted, on all keyframes of the mask. One undo step.
-    func editCurve(_ e: CurveEdit) {
-        cropStep { v, t in v.editCurve(at: t, e) }
+    /// A shape or a point of the drawn mask added or deleted, on all keyframes of the mask, and the shapes that cross
+    /// merged (`aspect`: the picture's width / height). One undo step.
+    func editCurve(_ e: CurveEdit, aspect: Double) {
+        cropStep { v, t in
+            // a stroke that went past its beginning, or a shape closed over itself, is cleaned up too
+            var new: Int?
+            switch e {
+            case .add: new = v.shapes(at: t).count
+            case .close(let s): new = s
+            default: break
+            }
+            v.editCurve(at: t, e)
+            v.mergeCurve(aspect: aspect, clean: new)
+        }
+    }
+
+    /// A point or a shape was dragged into another one (still inside the live edit, so it is the same undo step).
+    func mergeCurve(aspect: Double) {
+        func merged<T: Keyframed>(_ v: inout T) { v.mergeCurve(aspect: aspect) }
+        if let oi = selectedOverlayIndex {
+            merged(&project.overlays[oi])
+        } else if let k = selectedStackIndex {
+            merged(&project.stacks[k])
+        } else if let i = selectedIndex {
+            merged(&project.clips[i])
+        }
     }
 
     /// Reset of the drawn mask: it starts over, on all its keyframes. One undo step.

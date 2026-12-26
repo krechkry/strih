@@ -750,13 +750,7 @@ extension CropRect {
         if let ea = a.ellipse ?? b.ellipse, let eb = b.ellipse ?? a.ellipse {
             c.ellipse = CropEllipse(extra: ea.extra, cx: mix(ea.cx, eb.cx), cy: mix(ea.cy, eb.cy), rx: mix(ea.rx, eb.rx), ry: mix(ea.ry, eb.ry))
         }
-        let to = b.shapes
-        c.shapes = a.shapes.enumerated().map { n, from in
-            guard n < to.count, to[n].points.count == from.points.count else { return from }
-            var s = from
-            s.points = zip(from.points, to[n].points).map { CropPoint(extra: $0.extra, x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
-            return s
-        }
+        c.shapes = CropShape.mix(a.shapes, b.shapes, f)
         return c
     }
 }
@@ -784,13 +778,20 @@ struct CropPoint: Codable, Hashable {
     var extra = Extra()
     var x: Double
     var y: Double
+    /// A Smooth line has a sharp corner here (where two shapes were merged, iOS 1.6 13). nil: it runs on through it.
+    var corner: Bool?
+
+    var isCorner: Bool { corner == true }
+    /// The same point somewhere else.
+    func at(_ x: Double, _ y: Double) -> CropPoint { var p = self; (p.x, p.y) = (x, y); return p }
 }
 
 /// The closed line through a curve's points, in any coordinates: Smooth is a rounded line through them
 /// (Catmull-Rom as cubic Béziers), Choppy straight lines with sharp corners.
 enum CropCurve {
-    /// The outline through the points. `open`: the line stops at the last point (a curve still being drawn).
-    static func path(_ pts: [CGPoint], choppy: Bool = false, open: Bool = false) -> CGPath {
+    /// The outline through the points. `open`: the line stops at the last point (a curve still being drawn). `corners`:
+    /// the points where a Smooth line breaks.
+    static func path(_ pts: [CGPoint], corners: Set<Int> = [], choppy: Bool = false, open: Bool = false) -> CGPath {
         let p = CGMutablePath()
         let n = pts.count
         guard n >= 2 else { return p }
@@ -816,7 +817,9 @@ enum CropCurve {
             return p
         }
         for i in 0..<n {
-            let p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n]
+            let p1 = pts[i], p2 = pts[(i + 1) % n]
+            // (at a corner the line is held, the way an open one is at its ends)
+            let p0 = corners.contains(i) ? p1 : pts[(i - 1 + n) % n], p3 = corners.contains((i + 1) % n) ? p2 : pts[(i + 2) % n]
             let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6)
             let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
             p.addCurve(to: p2, control1: c1, control2: c2)

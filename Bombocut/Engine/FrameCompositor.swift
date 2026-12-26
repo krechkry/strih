@@ -1169,7 +1169,7 @@ enum CropShapeMask {
         switch c.kind {
         case .rect: return nil
         case .ellipse: m = ellipse(c.ellipse(aspect: Double(size.width / size.height)), feather: c.feather, size)
-        case .curve: m = curve(c.shapes.map(\.points), choppy: c.choppy, feather: c.feather, size)
+        case .curve: m = curve(c.shapes, choppy: c.choppy, feather: c.feather, size)
         }
         guard var mask = m else { return nil }
         mask = mask.composited(over: CIImage(color: .black)).cropped(to: full)
@@ -1193,10 +1193,10 @@ enum CropShapeMask {
     }
 
     /// The curve's shapes filled white on black (drawn once at up to 1024 px and kept), blurred for a soft edge. Each
-    /// is filled on its own, so where they overlap it stays full (Merge), whichever way they were drawn.
-    private static func curve(_ shapes: [[CropPoint]], choppy: Bool, feather: Double, _ size: CGSize) -> CIImage? {
-        let shapes = shapes.filter { $0.count >= 3 }
-        guard !shapes.isEmpty else { return nil }
+    /// is filled on its own, so where they overlap it stays full (Merge), whichever way they were drawn, and a hole is cut
+    /// only out of its own shape.
+    private static func curve(_ shapes: [CropShape], choppy: Bool, feather: Double, _ size: CGSize) -> CIImage? {
+        guard shapes.contains(where: { $0.drawn && !$0.isHole }) else { return nil }
         let key = "\(shapes.hashValue)|\(choppy)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))"
         lock.lock()
         if let hit = curves[key] { lock.unlock(); return hit }
@@ -1209,10 +1209,21 @@ enum CropShapeMask {
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         // the context is y-up: a point's y from the top becomes (1 - y) from the bottom
         ctx.setFillColor(gray: 1, alpha: 1)
-        for pts in shapes {
-            let line = pts.map { CGPoint(x: $0.x * Double(w), y: (1 - $0.y) * Double(h)) }
-            ctx.addPath(CropCurve.path(line, choppy: choppy))
+        func path(_ s: CropShape) -> CGPath {
+            CropCurve.path(s.points.map { CGPoint(x: $0.x * Double(w), y: (1 - $0.y) * Double(h)) }, corners: s.corners, choppy: choppy)
+        }
+        for r in CropShape.regions(shapes) where shapes[r.outline].drawn {
+            let holes = r.holes.filter { shapes[$0].drawn }
+            ctx.saveGState()
+            for n in holes {
+                // everywhere but in the hole
+                ctx.addRect(CGRect(x: -w, y: -h, width: 3 * w, height: 3 * h))
+                ctx.addPath(path(shapes[n]))
+                ctx.clip(using: .evenOdd)
+            }
+            ctx.addPath(path(shapes[r.outline]))
             ctx.fillPath()
+            ctx.restoreGState()
         }
         guard let cg = ctx.makeImage() else { return nil }
         let full = CGRect(origin: .zero, size: size)

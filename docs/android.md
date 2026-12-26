@@ -294,8 +294,9 @@ Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (
 
 ## Převzít z iOS 1.6: kreslená maska z víc tvarů (iOS 1.6 13, 2026-12-26)
 Do té doby Android projekt s více tvary otevře jen k prohlížení nebo jako kopii (`crop.shapes`) a ukáže první tvar.
-- [ ] **Pole** `moreShapes` v `CropRect`: `[{points, closed}]`, další tvary za prvním. První zůstává v `points` a `closed`. Bez dalších tvarů pole chybí. `crop.shapes` do `ProjectFormat.supported` a do `needed`, když je vidět víc nakreslených tvarů.
-- [ ] **Vykreslení** (`CropCurve.mask`, `CropMask`): každý tvar vyplnit zvlášť a vzít větší hodnotu, až potom měkký okraj a Obrátit. Nesčítat tvary do jedné výplně ze sudého a lichého počtu, udělala by díru.
+- [ ] **Pole** `moreShapes` v `CropRect`: `[{points, closed, hole?}]`, další tvary za prvním. `hole: true` je díra v posledním tvaru před ní, který díra není. Bod má nové `corner: true` (roh v Plynule). První zůstává v `points` a `closed`. Bez dalších tvarů pole chybí. `crop.shapes` do `ProjectFormat.supported` a do `needed`, když je vidět víc nakreslených tvarů nebo roh v Plynule (`CropRect.needsShapes`).
+- [ ] **Vykreslení** (`CropCurve.mask`, `CropMask`): každý tvar vyplnit zvlášť a vzít větší hodnotu, až potom měkký okraj a Obrátit. Díra se vyřízne jen ze svého tvaru. Nesčítat tvary do jedné výplně ze sudého a lichého počtu, udělala by díru.
+- [ ] **Spojení protnutých tvarů** (`Bombocut/Model/CurveMerge.swift`): čistá matematika, převzít řádek po řádku. Volá se po každé změně (`Keyframed.mergeCurve`) v tomtéž kroku Zpět.
 - [ ] **Přelévání** po tvarech, **přidání a smazání** na všech keyframech masky (`Bombocut/Model/CropShapes.swift`, `editCurve`, `clearCurve`).
 - [ ] **Dotyky** (`Bombocut/Model/CurveMask.swift`, `CurveFinger`): stejná pravidla ťuknutí, tažení a druhého prstu. Kreslení čáry a bodů je v `Bombocut/Editor/CurveEditor.swift`.
 - [ ] **Bombo:** po přenesení smazat `beforeMoreShapes` v `helper/HelperKnowledge.kt`.

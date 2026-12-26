@@ -52,7 +52,8 @@ NEW IN 1.6
 - On the timeline the keyframes you are working with shine, the others stay small and quiet. Easing now has a button right in the panel.
 - Your older projects look the same. A keyframe that changed nothing in a panel is gone from it.
 - Mirror flips the whole clip, also when its crop has keyframes.
-- A drawn mask can have as many shapes as you like. Every shape you draw in Crop > Curve > Draw joins the others into one mask, with one outline, one soft edge and one Invert.
+- A drawn mask can have as many shapes as you like. Every shape you draw in Crop > Curve > Draw joins the mask, with one soft edge and one Invert for all of it.
+- Shapes that cross become one shape with a clean outline, with no lines or points left inside. It also works when you drag a point or a whole shape into another one. A ring keeps its hole, and one Undo brings both shapes back.
 - In Points the point you tapped is bigger and pink, so you always know which one you have. Tap it again and it's gone.
 - Points and shapes added or deleted on a keyframed mask change on all its keyframes, so the mask keeps moving.
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
@@ -109,7 +110,8 @@ NOVINKY V 1.6
 - Zapnutý nástroj má jemnou podložku v barvě své skupiny, místo aby zlimetkověl.
 - Zpět a Znovu přežijí zavření projektu. Otevři ho do pěti minut a můžeš se vracet tam i zpátky, jako bys ho nezavřel, i když jsi mezitím dělal na jiném projektu.
 - Dolní lišta si pamatuje, kde jsi skončil: přejdeš z klipu na klip a stejný nástroj máš pořád pod prstem, i 15 sekund po ťuknutí mimo.
-- Kreslená maska může mít tvarů, kolik chceš. Každý další tah v Oříznout > Křivka > Kreslit se spojí s předchozími do jedné masky. Má jeden obrys, jeden měkký okraj a jedno Obrátit.
+- Kreslená maska může mít tvarů, kolik chceš. Každý další tah v Oříznout > Křivka > Kreslit se přidá do masky. Měkký okraj a Obrátit platí pro celou.
+- Tvary, které se protnou, se spojí v jeden s čistým obrysem, bez čar a bodů uvnitř. Funguje to i tažením bodu nebo celého tvaru do druhého. Prstenec si nechá díru a jedno Zpět vrátí oba tvary.
 - V Bodech je bod, na který klepneš, větší a růžový, takže hned vidíš, který máš vybraný. Dalším klepnutím ho smažeš.
 - Bod nebo tvar přidaný či smazaný na masce s keyframy se změní na všech, takže se maska hýbe dál.
 - Každý panel má vlastní keyframy. Rozhýbeš klip a pak animuješ jeho masku: maska dostane svoje keyframy a pohyb zůstane, jak jsi ho udělal. Stejně tak Úpravy. Kosočtverec, šipky i Plynulost patří k panelu, který máš otevřený, bez panelu k pohybu.

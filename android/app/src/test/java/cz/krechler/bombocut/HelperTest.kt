@@ -130,7 +130,7 @@ class HelperTest {
         assertTrue("Fisheye" !in effects.en && "Lens distortion" !in effects.en && "Rybí oko" !in effects.cs)
         // nor is a mask of more shapes
         val crop = tools.first { it.id == "tool.Crop" }.text
-        assertTrue("joins the mask" !in crop.en && "do masky" !in crop.cs && "Mirror" in crop.en && "Zrcadlit" in crop.cs)
+        assertTrue("joins the mask" !in crop.en && "cross" !in crop.en && "do masky" !in crop.cs && "Mirror" in crop.en && "Zrcadlit" in crop.cs)
         assertTrue("Paper Texture lays" in effects.en && "On an adjustment layer" in effects.en)
         assertTrue(HelperKnowledge.entries.none { "have their own keyframes" in it.text.en })
         assertTrue("round button" in tools.first { it.id == "tool.Transition" }.where!!.en)
