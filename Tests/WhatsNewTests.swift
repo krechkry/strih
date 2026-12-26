@@ -163,8 +163,8 @@ final class WhatsNewTests: XCTestCase {
         }
         XCTAssertEqual(WhatsNew.things("1.5.2", newcomer: false, in: WhatsNew.releases).count, 7)
         XCTAssertEqual(WhatsNew.things("1.5.2", newcomer: true, in: WhatsNew.releases).count, 12)
-        XCTAssertEqual(WhatsNew.things("1.6", newcomer: false, in: WhatsNew.releases), [.tool("Stabilize"), .tool("Audio FX")])
-        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 9)
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: false, in: WhatsNew.releases), [.tool("Stabilize"), .tool("Audio FX"), .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion)])
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 12)
         XCTAssertTrue(WhatsNew.things("1.5.1", newcomer: true, in: WhatsNew.releases).isEmpty)
     }
 

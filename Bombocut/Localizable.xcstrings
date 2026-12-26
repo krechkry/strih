@@ -2,6 +2,56 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Lens distortion": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkreslení objektivu"
+          }
+        }
+      }
+    },
+    "Fisheye": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rybí oko"
+          }
+        }
+      }
+    },
+    "Distortion": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkreslení"
+          }
+        }
+      }
+    },
+    "Circle size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost kruhu"
+          }
+        }
+      }
+    },
+    "Color fringe": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barevný lem"
+          }
+        }
+      }
+    },
     "Object: face": {
       "localizations": {
         "cs": {

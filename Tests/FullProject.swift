@@ -124,7 +124,7 @@ enum FullProject {
         "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",
         "ContactShadowFX", "StopMotionFX", "SlowShutterFX", "CensorFX", "CensorBox", "CensorAreaTrack", "CensorFaceTrack", "CensorEyeTrack", "EyeSample",
-        "LensBlurFX", "HeliosFX", "DadcamFX", "LowQualityFX", "GaussianBlurFX", "InvertColorFX", "WiggleFX", "PaperFX", "ClipStack", "Overlay",
+        "LensBlurFX", "HeliosFX", "DadcamFX", "LowQualityFX", "GaussianBlurFX", "InvertColorFX", "WiggleFX", "PaperFX", "LensDistortionFX", "FisheyeFX", "ClipStack", "Overlay",
         "CaptionStyle", "OverlayPin", "PinSample", "AdjustArea", "AudioItem", "AudioReverse", "SongMap", "Section", "Accent", "Guesses", "Captions",
         "CaptionCue", "CaptionWord", "AutoMixState", "AutoMixSettings", "AutoMixSource", "AutoMixDuck", "TimeSpan", "ProjectTempo", "ExportRange", "PhotosRef",
     ]

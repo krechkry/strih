@@ -4,7 +4,7 @@ import CoreGraphics
 // Effects (1.4, EFF in docs/1.4-backlog.md): video effects made from the clip's own picture. Since iOS 1.5 13 they
 // stack (Krystof 2026-12-14: "Chci aby effects šly stackovat"): a clip or layer has any number, at most one of each
 // kind, in an order the Effects panel's Order list changes (1 goes on first). Each effect still works at its own
-// step of the picture (Censor on the footage, Camera Shake and the time effects on the movement, the shadows under
+// step of the picture (Censor on the footage, Lens distortion and Fisheye as its lens, Camera Shake and the time effects on the movement, the shadows under
 // the placed picture, VHS and Dadcam on the finished frame), the order decides between effects of the same step.
 // Each effect remembers the settings last used (app-wide) and starts with them next time; Reset goes back to the
 // factory ones.
@@ -19,7 +19,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Invert Color (iOS 1.5.2, Krystof 2026-12-21): the colors' negative, see InvertColorFX.swift
     // Wiggle (iOS 1.5.2 37, Krystof 2026-12-22): the picture moved by a smooth noise, see WiggleFX.swift
     // Paper Texture (iOS 1.5.2 45, Krystof 2026-12-23): the flaws of real paper in Multiply, see PaperFX.swift
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle, paper
+    // Lens distortion and Fisheye (iOS 1.6 12, Krystof 2026-12-26): another lens, see LensFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle, paper, lensDistortion, fisheye
 
     var id: String { rawValue }
 
@@ -41,6 +42,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .invertColor: return "Invert Color"
         case .wiggle: return "Wiggle"
         case .paper: return "Paper Texture"
+        case .lensDistortion: return "Lens distortion"
+        case .fisheye: return "Fisheye"
         }
     }
 
@@ -62,8 +65,14 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .invertColor: return "circle.righthalf.filled"
         case .wiggle: return "water.waves"
         case .paper: return "newspaper"
+        case .lensDistortion: return "field.of.view.ultrawide"
+        case .fisheye: return "eye.circle"
         }
     }
+
+    /// Works as the lens the picture is shot through: on the picture itself while it is placed, before every look of the
+    /// finished picture, wherever it is in the order.
+    var isLens: Bool { self == .lensDistortion || self == .fisheye }
 }
 
 extension FXKind {
@@ -86,7 +95,7 @@ extension FXKind {
     /// Shutter hold the clip's frames) or a cut-out shape (the shadows: a whole frame has no edge to cast one).
     var onWholeFrame: Bool {
         switch self {
-        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .paper: return true
+        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .paper, .lensDistortion, .fisheye: return true
         case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
         }
     }
@@ -385,9 +394,11 @@ struct ClipFX: Codable, Hashable {
     var invert: InvertColorFX?
     var wiggle: WiggleFX?
     var paper: PaperFX?
+    var distortion: LensDistortionFX?
+    var fisheye: FisheyeFX?
 
     enum CodingKeys: String, CodingKey {
-        case extra, kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle, paper
+        case extra, kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle, paper, distortion, fisheye
     }
 
     init(from d: Decoder) throws {
@@ -411,6 +422,8 @@ struct ClipFX: Codable, Hashable {
         invert = try? c.decodeIfPresent(InvertColorFX.self, forKey: .invert)
         wiggle = try? c.decodeIfPresent(WiggleFX.self, forKey: .wiggle)
         paper = try? c.decodeIfPresent(PaperFX.self, forKey: .paper)
+        distortion = try? c.decodeIfPresent(LensDistortionFX.self, forKey: .distortion)
+        fisheye = try? c.decodeIfPresent(FisheyeFX.self, forKey: .fisheye)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -421,11 +434,12 @@ struct ClipFX: Codable, Hashable {
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
          contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil, lens: LensBlurFX? = nil,
          helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil, invert: InvertColorFX? = nil, wiggle: WiggleFX? = nil,
-         paper: PaperFX? = nil) {
+         paper: PaperFX? = nil, distortion: LensDistortionFX? = nil, fisheye: FisheyeFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
         self.lowQuality = lowQuality; self.lens = lens; self.helios = helios; self.gaussian = gaussian
         self.invert = invert; self.wiggle = wiggle; self.paper = paper
+        self.distortion = distortion; self.fisheye = fisheye
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -448,6 +462,8 @@ struct ClipFX: Codable, Hashable {
         case .invertColor: fx.invert = FXMemory.load(InvertColorFX.self, kind) ?? InvertColorFX()
         case .wiggle: fx.wiggle = WiggleFX.last ?? WiggleFX()
         case .paper: fx.paper = PaperFX.last ?? PaperFX()
+        case .lensDistortion: fx.distortion = FXMemory.load(LensDistortionFX.self, kind) ?? LensDistortionFX()
+        case .fisheye: fx.fisheye = FXMemory.load(FisheyeFX.self, kind) ?? FisheyeFX()
         }
         return fx
     }
@@ -471,6 +487,8 @@ struct ClipFX: Codable, Hashable {
         case .invertColor: return ClipFX(kind: kind, invert: InvertColorFX())
         case .wiggle: return ClipFX(kind: kind, wiggle: WiggleFX())
         case .paper: return ClipFX(kind: kind, paper: PaperFX())
+        case .lensDistortion: return ClipFX(kind: kind, distortion: LensDistortionFX())
+        case .fisheye: return ClipFX(kind: kind, fisheye: FisheyeFX())
         }
     }
 
@@ -520,6 +538,8 @@ struct ClipFX: Codable, Hashable {
     var invertSettings: InvertColorFX { invert ?? InvertColorFX() }
     var wiggleSettings: WiggleFX { wiggle ?? WiggleFX(hold: 0) }   // (none saved: as before Hold frames)
     var paperSettings: PaperFX { paper ?? PaperFX(rotation: PaperFX.singlesRotation, family: nil) }
+    var distortionSettings: LensDistortionFX { distortion ?? LensDistortionFX() }
+    var fisheyeSettings: FisheyeFX { fisheye ?? FisheyeFX() }
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
@@ -548,6 +568,8 @@ struct ClipFX: Codable, Hashable {
         case .invertColor: FXMemory.save(invertSettings, kind)
         case .wiggle: FXMemory.save(wiggleSettings, kind)
         case .paper: FXMemory.save(paperSettings, kind)
+        case .lensDistortion: FXMemory.save(distortionSettings, kind)
+        case .fisheye: FXMemory.save(fisheyeSettings, kind)
         }
     }
 }
@@ -592,7 +614,7 @@ enum FXStack {
         case .censor, .censorBar, .lowQuality: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
         case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
-        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor, .wiggle, .paper: return 1
+        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor, .wiggle, .paper, .lensDistortion, .fisheye: return 1
         }
     }
 

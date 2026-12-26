@@ -207,6 +207,8 @@ struct FXSheet: View {
                         case .invertColor: InvertColorControls(model: model, v: fx.invertSettings)
                         case .wiggle: WiggleControls(model: model, w: fx.wiggleSettings)
                         case .paper: PaperControls(model: model, p: fx.paperSettings)
+                        case .lensDistortion: LensDistortionControls(model: model, d: fx.distortionSettings)
+                        case .fisheye: FisheyeControls(model: model, f: fx.fisheyeSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))

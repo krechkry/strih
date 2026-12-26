@@ -283,6 +283,15 @@ Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otev
 - [ ] **Nový efekt:** `family` 2, Náhodné otočení 0. Zapamatované nastavení bez `family` dostane nové listy a otočení 0 (`PaperFX.last`).
 - [ ] **Paměť:** hotové fotky držet nejvýš do 51 MB, nejdéle nepoužitá jde pryč (`PaperRenderer.photo`).
 
+## Převzít z iOS 1.6: Rybí oko a Zkreslení objektivu (iOS 1.6 12, 2026-12-26)
+Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (`fx.fisheye`, `fx.lensDistortion`).
+- [ ] **Výpočet** (`Bombocut/Model/LensFX.swift`): `LensBend` a `LensFrame` řádek po řádku, jsou to obyčejná čísla. Stejný vzorec má shader v `Bombocut/Engine/LensRenderer.swift` (`bombobend`, `bombolens`), jde skoro beze změny do GLSL. Kousek s HLG jen pro HDR export.
+- [ ] **Kde:** při pokládání klipu, vrstvy a Stacku na plátno, po ořezu a stabilizaci, před VHS a dalšími efekty. Na vrstvě úprav po Třesení kamery. Shader čte přímo ze záběru, ne z hotového snímku.
+- [ ] **Druhy** `lensDistortion` (nastavení v poli `distortion`: `amount`, `fringe`, `hideEdges`) a `fisheye` (`amount`, `size`, `softness`, `shade`, `fringe`), oba do `ProjectFormat.supported`. Kategorie Kamera, Rybí oko i Retro.
+- [ ] **Průhledné vrstvy** (`Overlay.bendsAsShape`): bez kruhu, ohne se i obrys, v panelu jen Zkreslení a Barevný lem.
+- [ ] **Bombo:** po přenesení smazat `beforeLenses` v `helper/HelperKnowledge.kt`.
+- Rychlá kontrola: stejné případy jako `Tests/LensFXTests.swift`.
+
 ## Převzít z iOS 1.6: keyframy podle funkcí (iOS 1.6 11, 2026-12-26)
 Dokud to Android nemá, projekt otevře, hraje společné `keyframes` (u vrstvy `keys`) a pole `groupKeys` nese s sebou. Hlídá to případ `group-keyframes` ve `shared/parity/projects.json`. Když tady někdo keyframy změní, iPhone pozná, že seznamy nesedí, a vezme si ten společný.
 - [ ] **Model** (`Bombocut/Model/Keyframes.swift`): skupiny `move`, `adjust` (barvy a průhlednost, u vrstvy jen průhlednost) a `crop`, jeden seznam seřazený podle času. Čtení: `groupKeys` platí, jen když z něj vyjde stejný společný seznam jako v souboru (`takeKeyframes`), jinak společný rozdělit (`SharedKeyframe.split`). Zápis obou seznamů (`merge`, `ownKeyframes`).

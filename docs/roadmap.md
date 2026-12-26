@@ -627,6 +627,10 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Krystof: v dalším buildu na iPhonu smazat klip, zavřít projekt, chvíli dělat na jiném, vrátit se a dát Zpět. Klip se vrátí a hraje, Znovu ho zase smaže. Po pěti minutách jsou obě šipky šedé
   - [ ] Android převzít: [android.md](android.md), "Převzít z iOS 1.6: Zpět po zavření projektu"
   - [ ] Mac: nic nestavět, historii ukládá na disk už teď (`Mac/Edit/DocStore.swift`). Při sloučení `v1.6` jen vzít `ClosedHistory.swift` s sebou, `Storage.swift` ho používá
+- [x] Nové efekty Rybí oko (Fisheye) a Zkreslení objektivu (Lens distortion) (iOS 1.6 12, 2026-12-26, `LensFXTests`). Náhledy: `assets/nahledy/fisheye-2026-12/` (mimo git). [decisions.md](decisions.md)
+  - [ ] Krystof: v dalším buildu na iPhonu obojí na klip, fotku ve vrstvě, text a GIF, projet posuvníky a zkusit plynulost přehrávání a export ve 4K
+  - [ ] Android převzít: [android.md](android.md), "Převzít z iOS 1.6: Rybí oko a Zkreslení objektivu"
+  - [ ] Mac: při sloučení `v1.6` vzít `LensFX.swift`, `LensRenderer.swift` a parametry `lens` a `lensCrop` ve `FrameCompositor.place`. Vlastní panel podle `LensControls.swift`
 - [x] Textura papíru nebliká: pět podobných listů v každém stupni, velké záhyby a skvrny stojí na místě (iOS 1.6 09, 2026-12-26, `PaperFXTests`). Srovnání: `assets/nahledy/papir-2026-12/papir-ted-a-nove.mp4` (mimo git). [decisions.md](decisions.md)
   - [ ] Krystof: v dalším buildu na iPhonu přidat Texturu papíru na světlý klip a projít Čistý, Použitý a Špinavý, pak starý projekt s papírem (vypadá stejně)
   - [ ] Android převzít s celým efektem: [android.md](android.md), "Převzít z iOS 1.6: Textura papíru"

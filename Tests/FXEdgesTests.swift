@@ -64,7 +64,10 @@ final class FXEdgesTests: XCTestCase {
                    Look(name: "Dadcam", fxs: [ClipFX(kind: .dadcam, dadcam: dirty)]), Look(name: "Low Quality", fxs: [.factory(.lowQuality)]),
                    Look(name: "Color loss", fxs: [ClipFX(kind: .lowQuality, lowQuality: low)]), Look(name: "Invert Color", fxs: [.factory(.invertColor)]),
                    Look(name: "Paper Texture", fxs: [.factory(.paper)]), Look(name: "Censor Blur", fxs: [ClipFX(kind: .censor, censor: censor)]),
-                   Look(name: "Camera Shake", fxs: [.factory(.cameraShake)])]
+                   Look(name: "Camera Shake", fxs: [.factory(.cameraShake)]), Look(name: "Fisheye", fxs: [.factory(.fisheye)]),
+                   Look(name: "Lens distortion", fxs: [ClipFX(kind: .lensDistortion, distortion: LensDistortionFX(amount: 1, fringe: 1))]),
+                   Look(name: "Lens distortion in", fxs: [ClipFX(kind: .lensDistortion, distortion: LensDistortionFX(amount: -1))]),
+                   Look(name: "Lens distortion with its edges", fxs: [ClipFX(kind: .lensDistortion, distortion: LensDistortionFX(amount: 1, fringe: 1, hideEdges: false))])]
         func adjust(_ name: String, _ change: (inout Effects) -> Void) {
             var l = Look(name: name)
             change(&l.effects)
@@ -186,7 +189,7 @@ final class FXEdgesTests: XCTestCase {
             // an HDR export draws with its own numbers
             let wide = try await picture(stacked(clip(green)), hdr: true), space = only(Array(wide[4000..<4003]), in: wide)
             XCTAssertGreaterThan(space.count, 10_000)
-            for l in looks("Lens Blur", "a little Lens Blur", "Helios", "Wiggle", "Grain", "Halation") {
+            for l in looks("Lens Blur", "a little Lens Blur", "Helios", "Wiggle", "Grain", "Halation", "Fisheye", "Lens distortion") {
                 let out = try await picture(stacked(clip(green, l)), hdr: true)
                 XCTAssertLessThan(most(out, wide, space), 7, "\(l.name), HDR")
             }
@@ -212,7 +215,7 @@ final class FXEdgesTests: XCTestCase {
         for (name, at, change) in moves {
             let plain = try await picture(stacked(nil, change), at: at), around = only(ground, in: plain)
             XCTAssertGreaterThan(around.count, 50, name)
-            for l in looks("Lens Blur", "Helios", "Wiggle", "Grain") {
+            for l in looks("Lens Blur", "Helios", "Wiggle", "Grain", "Fisheye", "Lens distortion", "Lens distortion with its edges") {
                 let out = try await picture(stacked(l, change), at: at)
                 XCTAssertLessThan(most(out, plain, around), 7, "\(l.name), \(name)")
             }
@@ -243,7 +246,7 @@ final class FXEdgesTests: XCTestCase {
             let at = cut.style == nil ? 1.9 : 1.75
             let plain = try await picture(joined(nil), at: at), rest = only(other, in: plain)
             XCTAssertGreaterThan(rest.count, 5000, name)
-            for l in looks("Lens Blur", "Helios", "Wiggle", "Grain", "VHS", "Gaussian Blur") {
+            for l in looks("Lens Blur", "Helios", "Wiggle", "Grain", "VHS", "Gaussian Blur", "Fisheye", "Lens distortion") {
                 let out = try await picture(joined(l), at: at)
                 XCTAssertLessThan(most(out, plain, rest), 7, "\(l.name), \(name)")
             }
@@ -290,7 +293,7 @@ final class FXEdgesTests: XCTestCase {
         }
         let plain = try await picture(shaken(nil), at: 1.4), around = only(ground, in: plain)
         XCTAssertGreaterThan(around.count, 50)
-        for l in looks("Lens Blur", "Helios", "Wiggle", "Grain", "Color loss") {
+        for l in looks("Lens Blur", "Helios", "Wiggle", "Grain", "Color loss", "Fisheye", "Lens distortion") {
             let out = try await picture(shaken(l), at: 1.4)
             XCTAssertLessThan(most(out, plain, around), 7, l.name)
         }

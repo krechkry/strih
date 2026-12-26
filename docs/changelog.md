@@ -55,11 +55,14 @@ NEW IN 1.6
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
 - Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
 - Dances and imported GIFs are added many times faster.
-- New features carry a small NEW label: Stabilize and Audio FX, on a selected clip.
+- New features carry a small NEW label: Stabilize, Audio FX and Effects with Fisheye and Lens distortion in it, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
 - Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
 - The Track panel shows your clip with the uncertain places marked. Tap one to check it. Projects you have already tracked stay as they are.
 - Paper Texture no longer flickers. Clean, Mid and Dirty each have five sheets of the same paper instead of three different ones: the big folds and stains stay where they are, only the grain and the small things change. For a wilder picture turn up Random rotation. Projects that already have Paper Texture look exactly the same, put the effect on again to get the new paper.
+- New effect: Fisheye. The round lens of skate videos: a big bulging middle, bent lines, a circle and black around it. Distortion sets how much it bulges, Circle size goes from a whole circle to a full picture without black corners, and the edge can be softer, darker and with a little color fringe. On a photo or a video in a layer you get a round picture with your video around it.
+- New effect: Lens distortion. One slider both ways, bulging out to the right, drawn in to the left. The picture zooms in by itself so no empty corners show, or switch Hide edges off and leave them. Color fringe lets the colors drift apart toward the edges.
+- Both work on clips, layers, texts, GIFs, Stacks and adjustment layers, and together with the other effects.
 
 CS
 NOVINKY V 1.6
@@ -110,11 +113,14 @@ NOVINKY V 1.6
 - Barevná vrstva: v Pozadí dá Přidat barevnou vrstvu jednu barvu přes celý obraz jako vrstvu. Barvu vybereš stejně jako u GIFu a pak ji můžeš prolnout, oříznout do tvaru, animovat nebo dát pod text. Vyplní obraz při každém poměru stran a video může být klidně jen z barvy a textu.
 - Nahradit u GIFu: vyměň šipku za jinou šipku, za kruh, za tančícího zelenýho týpka nebo za vlastní GIF. Místo, délka, keyframy, efekty i barva zůstanou. Zkoušíš jeden po druhém rovnou ve videu a celé je to jeden krok Zpět.
 - Tance a importované GIFy se přidávají mnohem rychleji.
-- Nové funkce mají malý štítek NOVÉ: Stabilizace a Audio FX u vybraného klipu.
+- Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX a Efekty, v nich Rybí oko a Zkreslení objektivu, u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
 - Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
 - Panel Tracking ukáže klip s vyznačenými nejistými místy. Ťukni na ně a zkontroluj je. Co už máš otrackované, zůstane, jak je.
 - Textura papíru už nebliká. Čistý, Použitý i Špinavý mají každý pět listů stejného papíru místo tří úplně jiných: velké záhyby a skvrny zůstávají na místě, mění se jen zrno a drobnosti. Kdo chce divočejší obraz, přidá Náhodné otočení. Projekty, které Texturu papíru už mají, vypadají přesně stejně, nový papír dostaneš, když efekt přidáš znovu.
+- Nový efekt Rybí oko. Kulatý objektiv ze skate videí: vypouklý střed, ohnuté čáry, kruh a kolem něj černo. Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz bez černých rohů a okraj může být měkčí, tmavší a s jemným barevným lemem. Z fotky nebo videa ve vrstvě je kulatý obrázek a kolem něj tvoje video.
+- Nový efekt Zkreslení objektivu. Jeden posuvník na obě strany, doprava se obraz vyboulí, doleva se vtáhne dovnitř. Obraz se sám přiblíží, aby nebyly vidět prázdné rohy, nebo vypni Schovat okraje a nech je tam. Barevný lem nechá barvy ke krajům rozjet od sebe.
+- Obojí funguje na klipu, vrstvě, textu, GIFu, Stacku i vrstvě úprav a dohromady s ostatními efekty.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

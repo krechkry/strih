@@ -95,6 +95,15 @@ final class LayerAlphaEdgeTests: XCTestCase {
         fx(.lowQuality)
         fx(.gaussianBlur)
         fx(.wiggle) { $0.wiggle?.amount = 0.8 }    // colors and alpha moved together, the edge wobbles out
+        // the lenses too: the disc gets bigger or smaller with its edge (a drawn crop tells this layer has a shape, the
+        // file it would be found in isn't there)
+        var whole = CropRect()
+        whole.kind = .curve
+        whole.points = [CropPoint(x: 0, y: 0), CropPoint(x: 1, y: 0), CropPoint(x: 1, y: 1), CropPoint(x: 0, y: 1)]
+        for f in [ClipFX(kind: .fisheye, fisheye: FisheyeFX(fringe: 0)), ClipFX(kind: .lensDistortion, distortion: LensDistortionFX(amount: 1)),
+                  ClipFX(kind: .lensDistortion, distortion: LensDistortionFX(amount: -0.8))] {
+            out.append(("\(f.kind.rawValue) \(f.distortionSettings.amount)", layer { $0.fx = f; $0.crop = whole }, true, false))
+        }
         fx(.censor)                                   // the whole picture in squares
         fx(.censor) { $0.censor?.style = .blur }
         // Paper Texture only darkens the colors, the edge stays where it is

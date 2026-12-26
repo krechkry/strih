@@ -187,7 +187,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // evened out: one size all the time, a zoom that moves would start it anew with every frame
         let plan = even[info.clipID], step = plan?.step(at: t)
         let zoom = step == nil ? look.transform.scale : state.biggestScale
-        let most = max(render.width, render.height) * CGFloat(max(1, zoom))
+        // (Fisheye and Lens distortion make the middle bigger: it stays as sharp as in the export)
+        let most = max(render.width, render.height) * CGFloat(max(1, zoom)) * LensRenderer.magnifies(state.fxs, canvas: render)
         /// `plain`: `img` is just this frame.
         func ready(_ img: CIImage, between: Bool = false, plain: CVPixelBuffer? = nil) {
             // (frames from the frame engine are already about the output size)
@@ -557,10 +558,16 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         let editingCrop = info.preview && LookStore.shared.cropEditClip == info.clipID
         let cropNow = state.crop(atSource: srcT)
+        // Lens distortion and Fisheye: the picture bent while it is placed (not while its crop is edited)
+        var lens = LensRenderer.Job(fxs: editingCrop ? [] : LensRenderer.lenses(fxs), canvas: size, box: .zero)
+        lens.seeThrough = info.seeThrough || state.key != nil || cropNow?.bendsAsShape == true
         func geometry(_ img: CIImage, upright: Bool) -> CIImage { placed(img, upright: upright, look.transform) }
         func placed(_ img: CIImage, upright: Bool, _ tr: ClipTransform,
-                    anim given: (dx: Double, dy: Double, scale: Double, opacity: Double)?? = nil) -> CIImage {
+                    anim given: (dx: Double, dy: Double, scale: Double, opacity: Double)?? = nil, spots: Int = 8) -> CIImage {
             let pose = given ?? anim
+            var lens = lens
+            lens.plain = upright      // (a mask that goes along with the picture)
+            lens.spots = spots
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
                                  transform: editingCrop ? tr.flat : tr,
                                  stab: state.stab.map { $0.pose(at: srcT, between: p.between) },
@@ -569,6 +576,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                  cropEditing: !upright && editingCrop,
                                  flip: cropNow.flipScale,
                                  desqueeze: state.desqueeze * info.pixelAspect,
+                                 lens: lens, lensCrop: cropNow,
                                  in: size)
             if let a = pose, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
                 let cx = size.width / 2, cy = size.height / 2
@@ -600,7 +608,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                          zoom: q.scale - p.scale, size: size)
             }
             image = FXRenderer.average(times.map { u in
-                placed(colored, upright: false, FXRenderer.shaken(unshaken, sh, at: u, size: size))
+                placed(colored, upright: false, FXRenderer.shaken(unshaken, sh, at: u, size: size), spots: 3)
             })
         } else if let steps = info.steps, steps.open > 0.0001, !editingCrop {
             // Slow Shutter: the clip's own moves (keyframes, AutoZoom, in / out) smeared across the long exposure,
@@ -611,7 +619,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let still = moves.allSatisfy { $0.tr == moves[0].tr && $0.anim?.dx == moves[0].anim?.dx
                 && $0.anim?.dy == moves[0].anim?.dy && $0.anim?.scale == moves[0].anim?.scale }
             image = still ? geometry(colored, upright: false)
-                : FXRenderer.average(moves.map { placed(colored, upright: false, $0.tr, anim: .some($0.anim)) })
+                : FXRenderer.average(moves.map { placed(colored, upright: false, $0.tr, anim: .some($0.anim), spots: 3) })
         } else {
             image = geometry(colored, upright: false)
         }
@@ -741,13 +749,19 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let tr = shake.map { FXRenderer.shaken(unshaken, $0, at: local, size: size) } ?? unshaken
         let anim = s.anim.isNone ? nil : s.anim.pose(local: local, length: length)
         let cropNow = s.crop(at: local)
+        // Lens distortion and Fisheye on the Stack's picture (a Stack of layers only: no circle, its shapes bend)
+        var lens = LensRenderer.Job(fxs: editingCrop ? [] : LensRenderer.lenses(fxs), canvas: size, box: .zero)
+        lens.seeThrough = transparent || s.key != nil || cropNow?.bendsAsShape == true
+        lens.composed = true
         func geometry(_ src: CIImage, _ given: ClipTransform? = nil) -> CIImage {
             let tr = given ?? tr
+            var lens = lens
+            if given != nil { lens.spots = 3 }
             var out = Self.place(src, prefTransform: .identity, fill: false, transform: editingCrop ? tr.flat : tr,
                                  stab: l.stab.map { $0.pose(at: local, between: true) },
                                  follow: l.track.map { $0.follow(at: local) },
                                  crop: cropNow ?? (editingCrop ? CropRect() : nil), cropEditing: editingCrop,
-                                 flip: cropNow.flipScale, in: size)
+                                 flip: cropNow.flipScale, lens: lens, lensCrop: cropNow, in: size)
             if let a = anim, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
                 let cx = size.width / 2, cy = size.height / 2
                 out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
@@ -916,6 +930,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                       crop: CropRect? = nil, cropEditing: Bool = false,
                       flip: (x: CGFloat, y: CGFloat) = (1, 1),
                       desqueeze: CGFloat = 1,
+                      lens: LensRenderer.Job? = nil, lensCrop: CropRect? = nil,
                       in size: CGSize) -> CIImage {
         var img = input.oriented(orientation(for: prefTransform))
         let e = img.extent
@@ -939,6 +954,16 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             // a held subject: moved and zoomed inside the clip's own frame, and that finished picture goes on the canvas
             img = img.transformed(by: held.inside).cropped(to: CGRect(x: 0, y: 0, width: w, height: h))
             onto = held.frame
+        }
+        // Lens distortion and Fisheye: the picture as it is now, bent on its way to the canvas
+        if var lens, !lens.fxs.isEmpty {
+            lens.box = (lensCrop ?? CropRect()).box(CGSize(width: w, height: h))
+            if t.has3D {
+                img = LensRenderer.bent(img, onto: onto, lens)
+            } else {
+                if lens.composed { (img, onto, lens) = LensRenderer.detailed(img, onto: onto, lens) }
+                return LensRenderer.place(img, onto: onto, lens)
+            }
         }
         if t.has3D {
             return turned(img, place: onto, t, anchor: anchorInSource(CGSize(width: w, height: h), t, flip: flip), in: size)
