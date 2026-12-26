@@ -31,6 +31,18 @@ Aktivní řádek je vybraná skupina v klipu pod playheadem.
 - Totéž platí pro podržení a každé další gesto, které by keyframem hnulo.
 - **Vzhled:** na aktivním řádku jsou keyframy větší a plně žluté, úsek pod playheadem žlutý. Ostatní řádky i ostatní klipy mají keyframy menší a tlumené (poloviční žlutá, jako timeline v 1.6).
 
+## Záložky řádků vlevo
+- Ťuknutí na záložku jen vybere skupinu. Čas se nikdy nezmění.
+- Klip pod playheadem skupinu nemá: záložka tam není a ťuknutí na její místo neudělá nic.
+- Tah, který začne na záložce, posune timeline a nic nevybere.
+- **Ťuknutí je i to, když prst ujede do 10 bodů.** Platí pro celou timeline, posuvník i obraz. Počítá se místo, kam prst dopadl, a tah po překročení 10 bodů začne plynule, bez skoku.
+- Ťuknutí na keyframe skočí přesně na něj. Na křivku úseku, prázdné místo řádku nebo klip přesune playhead na místo pod prstem.
+
+Chyba z 2026-12-26 (Krystof, iPhone): záložky ležely uvnitř timeline a ta si dotyk zabrala pro sebe. Záložka ťuknutí nedostala a timeline ho vzala jako ťuknutí na čas, který leží pod záložkou, tedy skoro na začátek. Pro appku: záložky nesmí ležet pod gestem timeline.
+
+## Řádek hodnot
+Název a číslo jsou vedle sebe v pilulce vysoké 32 bodů, dotyková plocha je 44 bodů. Šířka se řídí nejdelším číslem, takže se při změně hodnoty nehýbe. Ušetřených 16 bodů dostal obraz.
+
 ## Varianty z prvního kola
 Všechny pracují se stejnou ukázkovou animací a umí totéž: vybrat skupinu, posunout keyframe, přidat, smazat, změnit easing úseku u playheadu, upravit hodnotu, zpět a znovu. V obraze jde ve všech táhnout jedním prstem (posun) a dvěma (velikost a natočení).
 
@@ -83,8 +95,9 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 ## Ověřeno a neověřeno
 - Druhé kolo (jen A), v prohlížeči ve velikosti 402 x 740 a 375 x 640: skupina i hodnota bez animace nejde vybrat, přidat ani založit tažením jedním a dvěma prsty, smazání posledního keyframu, zavření editoru a Zpět, klip bez animace, jediný keyframe, posun ke kraji klipu a k sousedovi.
 - Třetí kolo, v prohlížeči ve velikosti 402 x 740: tah, podržení a ťuknutí na keyframu aktivního řádku, jiného řádku a stejného řádku jiného klipu.
+- Čtvrté kolo, v prohlížeči ve velikosti 402 x 740 a 375 x 700: skutečný klik na záložky, napodobený prst s ujetím do 8 bodů na záložce, keyframu, křivce úseku, klipu a v obraze, 1 až 5 hodnot v řádku. Dotyk v iOS simulátoru se vyzkoušet nepodařilo.
 - První kolo, v prohlížeči ve velikosti 402 x 740 a 402 x 640: hlavní tahy ve všech variantách, dva prsty (napodobené), přidat, smazat, zpět, znovu, prázdná skupina.
-- Neověřeno na skutečném iPhonu. Haptika na webu není, v appce bude (přichycení, přechod přes keyframe).
+- Krystof zkoušel třetí kolo na iPhonu (našel záložky a vysoký řádek hodnot). Oprava na iPhonu zatím neověřená. Haptika na webu není, v appce bude (přichycení, přechod přes keyframe).
 - V ukázce schválně chybí Ořez (není animovaný nikde) a Natočení, třetí klip má jediný keyframe a poslední žádný.
 - Ukázka zjednodušuje: Ořez je obdélník s kulatými rohy, Úpravy mají čtyři hodnoty. V appce budou hodnoty z panelů Oříznout a Úpravy.
 
@@ -93,3 +106,5 @@ Keyframy podle funkcí jsou sloučené ve `v1.6` (`Model/Keyframes.swift`, 2026-
 - 2026-12-26: Krystof vybral A (Řádky). B, C a D se dál nerozvíjejí, zůstávají v `varianty.html`.
 - 2026-12-26: v editoru jdou upravovat a přidávat jen vlastnosti, které už jsou animované (Krystof). Do appky se zatím nic neslučuje.
 - 2026-12-26: na neaktivním řádku nejde začít posouvat keyframe (Krystof), ťuknutí řádek jen vybere.
+- 2026-12-26: řádek hodnot je nižší, název a číslo vedle sebe (Krystof chtěl tenčí).
+- 2026-12-26: ťuknutí na záložku řádku nikdy nemění čas, ani když klip skupinu nemá.
