@@ -4,11 +4,12 @@
 
 OPRAVENO
 - Stabilizovaný klip v přehrávači zmenši, posuň, otoč, zkus i 3D: rovné hrany a kolem jen pozadí. Totéž video ve vrstvě, Stack a Na objekt.
-- Stack ze zkrácených klipů jde stabilizovat (dřív někdy chyba).
+- Stack ze zkrácených klipů jde stabilizovat.
+- Klip s Wiggle nebo Rozmazáním objektivu ve zmenšeném Stacku, i v přechodu Pop: kolem jen pozadí.
 
 GYRO (NOVÉ, JEN ZÁBĚRY ZE SONY)
 - Klip z iCloud Drive, složka Bombocut gyro test > Stabilizace: přibylo Podle čeho (Automaticky, Gyro, Obraz) a věta proč. Porovnej všechny tři, zkus i export.
-- Dlouhý záběr (10 minut a víc) přepni na Gyro: kolik vteřin čte, hřeje telefon, nespadne appka? Jde Zrušit?
+- Dlouhý záběr (10 minut a víc) přepni na Gyro: jak dlouho čte, hřeje, nespadne appka? Jde Zrušit?
 - Objektiv bez elektroniky: Ohnisko napiš, pak ho nech prázdné.
 - U videa z iPhonu v panelu nic nepřibylo.
 
@@ -16,7 +17,7 @@ TRACKING (NOVÉ)
 - Klip > Tracking, orámuj obličej: píše Objekt: obličej a ukáže body, kterých se drží. Pak věc, celá postava, hladká zeď (varuje předem).
 - Při sledování mají body stopy, puštěné jsou křížky. Sedí to s obrazem?
 - Ruka přes obličej, otočení do profilu, tma: najde ho zase?
-- Kolik vteřin trvá minuta videa? Hřeje telefon?
+- Jak dlouho trvá minuta videa? Hřeje telefon?
 - Text přilepený na logo, Cenzura oblasti, Stack. Dřív otrackované je stejné.
 
 STABILIZACE (OPRAVENO PODLE TEBE)
@@ -26,14 +27,14 @@ STABILIZACE (OPRAVENO PODLE TEBE)
 - Na objekt: ťukni na věc, dej Sledovat. Zůstane na místě?
 
 EXPORT
-- Když při exportu dojde místo v telefonu, appka to napíše (dřív průběh zůstal viset).
+- Když při exportu dojde místo, appka to napíše (dřív se průběh zasekl).
 
 PODLE TVÝCH POZNÁMEK (NOVÉ)
 - Výpadek proudu: Náběh, Ukončení, Obojí. Robot: přepínač Jeden tón. Pod vodou bez bublin.
 - Panning, nový efekt: ve sluchátkách, i se Za zdí v obou pořadích.
-- Vyber klip a posuň lištu: Rozdělit zůstává vlevo. Totéž text, vrstva, zvuk, Stack.
+- Vyber klip a posuň lištu: Rozdělit zůstává vlevo. I text, vrstva, zvuk, Stack.
 - Zapnutý nástroj má podložku v barvě skupiny. Koš je menší: trefíš ho?
-- Posuň lištu a ťukni na jiný klip: zůstane, kde byla. Po ťuknutí mimo to platí 15 s.
+- Posuň lištu a ťukni na jiný klip: zůstane, kde byla. Po ťuknutí mimo 15 s.
 
 JESTLI JSI NESTIHL V PRVNÍM BUILDU
 - Starší projekty vypadají, zní a trvají stejně, i export.
@@ -55,7 +56,7 @@ GYRO (NEW, SONY FOOTAGE ONLY)
 
 TRACKING (NEW)
 - Clip > Track, box a face: it says Object: face and shows the points it holds on to. Then a thing, a whole person, a smooth wall (it warns you).
-- Hand over the face, a turn to the side, a dark shot: found again? How long does a minute take?
+- Hand over the face, a turn to the side, a dark shot: found again? How fast is it?
 - A text stuck to a logo, Censor's area, a Stack. What you tracked before stays the same.
 
 STABILIZER (FIXED AFTER YOUR TEST)

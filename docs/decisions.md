@@ -12,6 +12,15 @@ Krystof: "chci aby si bombocut pamatoval 5 minut moji [undo]/redo historii i po 
 - **Jen v paměti, na disk ne.** Změřeno na Mac Studiu: běžný projekt s 200 kroky je 40 MB (sbalené 5 MB) a zápis trvá 2 s, extrémní 226 MB (26 MB) a 10 s, telefon by byl pomalejší. To při každém zavření není levné. **Omezení:** když iOS appku mezitím ukončí, historie je pryč. Do iCloudu historie nejde nikdy.
 - Kód: `Bombocut/Model/ClosedHistory.swift`, testy `ClosedHistoryTests`.
 
+## 2026-12-26: Efekty nepřetékají přes okraj obrazu (iOS 1.6 01)
+Krystof na otázku, jestli Lens Blur, Helios a Wiggle ve zmenšeném Stacku opravit do 1.6: "Jo oprav."
+- **Příčina je stejná jako u stabilizace:** Core Image vyhodí ořez, který je stejně velký jako obraz sám. Dokud obraz vyplňuje plátno, není nic vidět. Jakmile se hotový obraz zmenší nebo posune, kreslí se jeho krajní pixely dál přes celé plátno.
+- **Oprava na jednom místě** (`CIImage.bounded`, `Engine/Bounded.swift`): kdo hýbe hotovým obrazem tak, že může být vidět jeho okraj, ten ho tudy pošle. Samotné efekty se neměnily. Děje se to ve Stacku, v přechodech, které klipem hýbou (Pop, Doleva a ostatní směry, zmenšení při Přiblížení a Oddálení, Vjezd postavy), a při Třesení kamery na vrstvě úprav, když Schovat okraje je vypnuté.
+- **Našlo se víc, než bylo v zadání:** v přechodech Pop, Přiblížení a Oddálení efekty Wiggle, Rozmazání objektivu a Helios zakryly na chvíli celý obraz jednou barvou. A slaběji (do čtvrtiny síly) přetékal i Grain, Záře s prahem, Halation, Zřetelnost do mínusu a Ztráta barev, když je záběr menší než plátno (třeba 1080p v exportu 4K). Je to stejná chyba, opravená tím samým.
+- **V pořádku byly:** Rozmazání, VHS, Dadcam, Převrátit barvy, Textura papíru, Cenzura, Chroma Key, barvy, a efekty na vrstvách.
+- **Na celé ploše je všechno stejné jako dřív.** Obraz, který plátno vyplňuje a nehýbe se, novým kódem vůbec neprochází. U zmenšeného se uvnitř nic nemění, jen má hladší hranu.
+- **Mac má tu chybu taky.** Zápis z 2026-12-25 níž, že ji Mac nemá, neplatí: přeměřeno na Macu samotným Core Image. Android ji nemá, kreslí okraj sám.
+
 ## 2026-12-26: Gyro ve Stabilizaci i na iPhonu (iOS 1.6 08)
 Krystof: "nebo je to něco co by na iphone nešlo? Jestli ne, přidej i na iphone."
 - **Jde to,** gyro se čte ze stejného souboru jako na Macu. Čtení, výpočet a texty jsou společné (`Bombocut/Engine/Gyro/`), iPhone má jen vlastní panel (`GyroEdits.swift`).

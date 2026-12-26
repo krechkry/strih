@@ -436,8 +436,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
 
     /// A clip frame moved, scaled (around the center) and faded for a transition.
     private static func posed(_ img: CIImage, _ p: CutTransition.Pose, _ size: CGSize) -> CIImage {
-        var out = p.scale < 0.999 ? mirrored(img, CGRect(origin: .zero, size: size)) : img
+        var out = img
         if abs(p.dx) > 1e-4 || abs(p.dy) > 1e-4 || abs(p.scale - 1) > 1e-4 {
+            let frame = CGRect(origin: .zero, size: size)
+            // (only zoomed in: no edge comes into the picture)
+            if p.scale < 0.999 || abs(p.dx) > 1e-4 || abs(p.dy) > 1e-4 { out = out.bounded(to: frame) }
+            if p.scale < 0.999 { out = mirrored(out, frame) }
             let cx = size.width / 2, cy = size.height / 2
             out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
                 .concatenating(CGAffineTransform(scaleX: p.scale, y: p.scale))
@@ -688,7 +692,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(s.key, preview: preview)
         let showMatte = preview && key != nil && LookStore.shared.keyMatte == l.id
         let keyed = KeyRenderer.apply(img, key, showMatte: showMatte)
-        let colored = showMatte ? keyed : LogGrade.apply(keyed, look.effects, filter, log: l.log)
+        var colored = showMatte ? keyed : LogGrade.apply(keyed, look.effects, filter, log: l.log)
+        // where its edge can show (not while it just fills the canvas), the picture ends there for real
+        let fills = unshaken.isIdentity && shake?.autoZoom != false && anim == nil && cropNow == nil && !editingCrop
+            && l.stab == nil && l.track == nil
+        if !fills { colored = colored.bounded(to: frame) }
         var image: CIImage
         if let sh = shake, sh.shutter > 1, !editingCrop {
             // Camera Shake's own motion blur: the picture placed at moments across the shutter and averaged

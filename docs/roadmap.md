@@ -583,7 +583,8 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [x] Opravy po prvním testu na iPhonu (2026-12-25): stromy se při chůzi nehoupou, vlnění se pozná (na všech 4 originálech z iPhonu a na 73 ze 75 záběrů z FX30), když ne, jde zapnout ručně, výchozí Hladkost 15, Na objekt se dá vybrat a opravdu drží. Srovnání: `assets/nahledy/stabilizace-2026-12/oprava-1-cesta.mp4` a `oprava-2-rybnik.mp4` (mimo git)
   - [x] Export při plném telefonu (2026-12-25): když místo dojde uprostřed zápisu, appka to napíše a průběh nezůstane viset.
   - [x] Zmenšený stabilizovaný klip měl kolem sebe roztažené okraje (2026-12-25): opraveno ve všech režimech, i vrstva, Stack a 3D. Srovnání `assets/nahledy/stabilizace-2026-12/okraje-pred-a-po.jpg` (mimo git).
-  - [ ] Stejnou příčinu mají Lens Blur, Helios a Wiggle na klipu ve zmenšeném Stacku (už ve verzi 1.5): `BokehRenderer`, `WiggleRenderer`, stačí stejná oprava. Změřeno, neopraveno.
+  - [x] Efekty nepřetékají přes okraj obrazu (2026-12-26, Krystof: "Jo oprav."): Lens Blur, Helios a Wiggle ve zmenšeném Stacku, v přechodech, které klipem hýbou, a pod Třesením kamery na vrstvě úprav, slaběji i Grain, Záře, Halation a Zřetelnost do mínusu. `CIImage.bounded`, test `FXEdgesTests`. Chyba je i ve verzi 1.5. Půjde až do dalšího buildu po 2612260746
+  - [ ] Mac: převzít `Engine/Bounded.swift` a čtyři místa, kde se používá, Core Image na Macu dělá totéž (přeměřeno)
   - [ ] Krystof: v dalším buildu 1.6 u klipu z první cesty dát Analyzovat znovu (bez toho se nic nezmění) a porovnat Hladkost 15, 30 a 50. Na objekt na záběru s rybníkem
   - [x] Gyro z Blackmagic Camera: v originálech není, jen video, zvuk a časový kód (2026-12-25)
   - [x] Gyro ze Sony i na iPhonu (iOS 1.6 08, 2026-12-26, Krystof: "přidej i na iphone"): Podle čeho, štítek proč, Ohnisko. [decisions.md](decisions.md)
@@ -621,7 +622,7 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
   - [ ] Změřit rychlost na iPhonu (na Macu 18 s na minutu videa, dřív 6 s klip a 10 s vrstva)
   - [ ] Mac 2.0 a Android: co převzít je v tracking.md, nestavět, dokud o to Krystof nepožádá
 - [ ] Ojedinělé pády `SharedTracksScenesTests` na GitHubu, příčina neznámá, build nezdržují (Krystof 2026-12-25: "dobry to jsou ojedinele a ne zasadni problemy."). Testy zůstávají, jak jsou
-  - Dvakrát 2026-12-25, u stejného kódu, který jindy prošel: `testSeeThroughLayers` (HDR export, snímek v 4.067 s jinak) a `testAStackWithItsOwnSpeed` (zvuk od 13.247 s, 126 vzorků)
+  - Dvakrát 2026-12-25, u stejného kódu, který jindy prošel: `testSeeThroughLayers` (HDR export, snímek v 4.067 s jinak) a `testAStackWithItsOwnSpeed` (zvuk od 13.247 s, 126 vzorků). Ten druhý znovu 2026-12-26 na GitHubu (od 12.073 s, zase 126 vzorků), napodruhé prošel
   - Zvuk na Mac Studiu: pod zátěží vyšly dva exporty se stejným nastavením posunuté o 1,33 ms při stejné hlasitosti, bez lupnutí. 2x z 80 se sdílenými stopami, 0x z 80 bez nich, v místě, kde hraje jen poslední klip bez sdílené stopy
   - Obraz na Mac Studiu: 232 kol po čtyřech HDR exportech (10 v klidu, 222 pod zátěží), žádný snímek jinak. Pád z GitHubu se zopakovat nepodařilo
   - Zopakovat: dočasný test, který stejný projekt vyexportuje dvakrát se sdílenými stopami a dvakrát bez nich a porovná i dvojice stejného druhu, s vytíženým procesorem. Na `mac-native` test zvuku zkouší zrychlený zvuk víckrát (e92b2906), na `v1.6` ne
