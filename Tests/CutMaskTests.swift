@@ -172,6 +172,9 @@ final class CutMaskTests: XCTestCase {
     /// Before the cut the still silhouette of the first frame the new clip shows, after it each frame's own, the
     /// same in the preview and the export (Krystof 2026-12-12: the video ran ahead of the still mask).
     func testStillBeforeTheCutThenEachFramesOwn() async throws {
+        // (a test before may have left its player running: a playing preview may keep a mask for a frame when finding one
+        // is slow, and on GitHub's Mac it is)
+        _ = CutStyleRenderer.live.setPlaying(false)
         let file = try await footage()
         defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
         // an editor another test left playing: a slow Mac then keeps the mask before for a frame or two, on purpose
