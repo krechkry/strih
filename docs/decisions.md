@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Gyro ve Stabilizaci i na iPhonu (iOS 1.6 08)
+Krystof: "nebo je to něco co by na iphone nešlo? Jestli ne, přidej i na iphone."
+- **Jde to,** gyro se čte ze stejného souboru jako na Macu. Čtení, výpočet a texty jsou společné (`Bombocut/Engine/Gyro/`), iPhone má jen vlastní panel (`GyroEdits.swift`).
+- **Podle čeho: Automaticky, Gyro, Obraz.** Automaticky je výchozí: obraz, a gyro jen na snímcích, kde se obraz ztratí. Nikde se neslibuje, že gyro je hezčí, na 75 záběrech z FX30 vyšel obraz o kousek líp.
+- **U klipů bez gyra se neukáže nic,** ani mezera navíc. Kde gyro použít nejde, je jen štítek a věta proč, bez volby.
+- **Pod režimy, ne nad nimi.** Režimy se používají u každého klipu, gyro jen u některých, a dvě Automaticky hned za sebou by se pletly.
+- **Ohnisko** jen když ho objektiv nezapsal a jen když se podle gyra jede. Prázdné znamená, že se pozná z obrazu.
+- **Vybrat jde i před analýzou** a platí to dál, když se klip analyzuje znovu. Klip změřený prvními buildy 1.6 jede dál podle obrazu, dokud si člověk nevybere.
+- **Každé přepnutí je jeden krok Zpět** a posuvníky zůstanou. Čte se mimo hlavní vlákno, klipy po jednom. Zrušit, Zpět, jiná volba nebo Odstranit čtení zastaví a nic se nedopíše potom.
+- **Na objekt a Stack jdou podle obrazu** a panel to řekne, ale jen když je v nich záběr s gyrem.
+- **Oprava cestou:** Stack z několika zkrácených klipů končil u Stabilizace chybou -11841. Složený obraz končí o pár tisícin dřív než čas Stacku, teď se čte přesně po jeho konec. Týkalo se to i Trackingu ve Stacku.
+
 ## 2026-12-25: Roztažené okraje u zmenšeného stabilizovaného klipu (iOS 1.6 01)
 Krystof v buildu 2612251646: "Tohle dělá když zmenším stabilizované video v playeru."
 - **Příčina je v Core Image na iOS:** ořez na stejně velký rám, jaký už filtr má, vyhodí jako zbytečný. Filtr stabilizace čte obraz s nekonečně protaženými krajními pixely, takže je kreslil dál přes celé plátno. Na Macu se ořez dodrží, proto to měření na Macu neukázalo. Filtr se teď kreslí o 4 body větší a až pak ořízne, a sám dál než 2 body za rám nic nenakreslí. Hrany jsou stejně hladké jako bez stabilizace.

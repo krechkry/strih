@@ -155,6 +155,13 @@ Stabilizovaný klip je vždycky čistý obdélník, ať je zmenšený, posunutý
 - V appce: když klip gyro má, Automaticky ho použije samo a panel ukáže štítek Gyro. Navíc Vyrovnat horizont. Když ho nemá (běžné video z iPhonu, Nikon, Panasonic, Fujifilm), jede motor A.
 - Stabilizace neodstraní rozmazání z otřesu, to je v obraze napořád.
 
+### Na iPhonu (iOS 1.6 08, 2026-12-26)
+- Stejná volba jako na Macu: Podle čeho (Automaticky / Gyro / Obraz), štítek, jedna věta proč a Ohnisko, když ho objektiv nezapsal. Panel je `GyroPart` v `Bombocut/Editor/GyroEdits.swift`, přepínání `EditorModel.setSteadyBy` a `setSteadyLens`, čtení po analýze `SteadyBy.lined`.
+- Do projektu přibyla dvě nepovinná pole, `Stabilization.gyro` a `StabMotion.within`. Klip bez gyra je nemá a uloží se stejně jako dřív.
+- Hlídá to `Tests/GyroPanelTests.swift` přes celý editor (měření, volba před ním i po něm, Zpět, Zrušit, posuvník držený při čtení, ohnisko, kopie, půlka, vrstva, uložení, starší projekt, Stack, export) a `Tests/GyroSteadyTests.swift` (samotný výpočet).
+- **Neměřené na telefonu:** čas, paměť a zahřátí. Na Mac Studiu 15 s záběru 0,1 s a 7 MB, 10 minut 3,6 s a 115 MB, 30 minut 11 s a 335 MB.
+- Gyro přežije jen v původním souboru. Import ze Souborů i z Fotek ho kopíruje celý, video protažené jinou appkou (export, zmenšení) ho už nemá.
+
 ## Jak se pozná, že je to dobré
 - Gyro v záběrech je přesný záznam skutečného pohybu kamery. Motor A se na nich dá změřit číslem, bez dívání: jak přesně trefil pohyb a kolik otřesu zbylo.
 - Sada záběrů: chůze, ruka na místě, jízda, orbit, panning, detail s mělkou ostrostí, lidé přes půl obrazu, tma, LOG, 24 / 30 / 60 fps, iPhone.
@@ -164,7 +171,7 @@ Stabilizovaný klip je vždycky čistý obdélník, ať je zmenšený, posunutý
 ## Pořadí
 1. Měřicí sada a nový motor A ve sdíleném Swift kódu, první srovnání vedle sebe. Hotovo 2026-12-23.
 2. Panel s režimy na iPhonu (hotovo 2026-12-23) a na Macu.
-3. Gyro na Macu.
+3. Gyro na Macu (Mac / 2.0 / 18) a na iPhonu (iOS 1.6 08, hotovo 2026-12-26).
 4. Android podle stejných fixtures (`shared/parity/stabilizer.json` je připravený).
 
 ## Zdroje

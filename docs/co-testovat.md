@@ -1,19 +1,23 @@
 # Co testovat
 
-1.6 (beta), třetí build. Nahoře je oprava od druhého, pak co je nové proti prvnímu. English below.
+1.6 (beta), třetí build. Nahoře opravy a gyro, pak co je nové proti prvnímu. English below.
 
 OPRAVENO
 - Stabilizovaný klip v přehrávači zmenši, posuň, otoč, zkus i 3D: rovné hrany a kolem jen pozadí. Totéž video ve vrstvě, Stack a Na objekt.
-- Dva prsty klip i otáčejí, blízko rovné polohy se přichytí.
+- Stack ze zkrácených klipů jde stabilizovat (dřív někdy chyba).
+
+GYRO (NOVÉ, JEN ZÁBĚRY ZE SONY)
+- Klip z iCloud Drive, složka Bombocut gyro test > Stabilizace: přibylo Podle čeho (Automaticky, Gyro, Obraz) a věta proč. Porovnej všechny tři, zkus i export.
+- Dlouhý záběr (10 minut a víc) přepni na Gyro: kolik vteřin čte, hřeje telefon, nespadne appka? Jde Zrušit?
+- Objektiv bez elektroniky: Ohnisko napiš, pak ho nech prázdné.
+- U videa z iPhonu v panelu nic nepřibylo.
 
 TRACKING (NOVÉ)
 - Klip > Tracking, orámuj obličej: píše Objekt: obličej a ukáže body, kterých se drží. Pak věc, celá postava, hladká zeď (varuje předem).
 - Při sledování mají body stopy, puštěné jsou křížky. Sedí to s obrazem?
 - Ruka přes obličej, otočení do profilu, tma: najde ho zase?
 - Kolik vteřin trvá minuta videa? Hřeje telefon?
-- V panelu ťukni na šrafované místo. Křížek při sledování ho zruší.
-- Text přilepený na logo, Cenzura oblasti, Stack, Stabilizace Na objekt.
-- Už otrackovaný klip a text jsou stejné jako dřív.
+- Text přilepený na logo, Cenzura oblasti, Stack. Dřív otrackované je stejné.
 
 STABILIZACE (OPRAVENO PODLE TEBE)
 - Klip z cesty v lese: Analyzovat znovu. Stromy se nemají houpat proti cestě a vlnění se má najít.
@@ -33,11 +37,10 @@ PODLE TVÝCH POZNÁMEK (NOVÉ)
 
 JESTLI JSI NESTIHL V PRVNÍM BUILDU
 - Starší projekty vypadají, zní a trvají stejně, i export.
-- Stabilizace: všechny režimy, chůze se širokáčem, jak dlouho měří.
+- Stabilizace: všechny režimy, jak dlouho měří.
 - Audio FX: víc efektů a Pořadí, dlouhá písnička, echo přes střih.
 - LOG: přepálené okno a Expozice dolů, Apple Log ve 4K.
-- Text před první klip, GIF za poslední, Prázdný projekt.
-- Projekt z Macu s víc timelinami, Odstranit ticho s titulky.
+- Text před první klip, GIF za poslední, Prázdný projekt, projekt z Macu s víc timelinami.
 
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
@@ -47,11 +50,13 @@ ENGLISH
 FIXED
 - Make a stabilized clip smaller, move and turn it, in 3D too: straight edges and only the background around. Also a video layer, a Stack and On subject.
 
+GYRO (NEW, SONY FOOTAGE ONLY)
+- Sony clip > Stabilize: Go by (Automatic, Gyro, Image) and why. Compare them. A 10 minute shot: how long does it read, does it get hot? iPhone videos show nothing new.
+
 TRACKING (NEW)
 - Clip > Track, box a face: it says Object: face and shows the points it holds on to. Then a thing, a whole person, a smooth wall (it warns you).
 - Hand over the face, a turn to the side, a dark shot: found again? How long does a minute take?
-- Tap a hatched place in the panel. A text stuck to a logo, Censor's area, a Stack.
-- What you tracked before stays the same.
+- A text stuck to a logo, Censor's area, a Stack. What you tracked before stays the same.
 
 STABILIZER (FIXED AFTER YOUR TEST)
 - The walk through the wood: Analyze again. The trees shouldn't swim over the road and the wobble should be found. If it isn't, Fix wobble goes on by hand.
@@ -63,4 +68,4 @@ FROM YOUR NOTES (NEW)
 - A tool that is on has a plate in its group's color. Split stays on the left. The bar stays where you left it from clip to clip, 15 s after a tap away.
 
 IF YOU MISSED IT IN THE FIRST BUILD
-- Older projects: same look, sound and length. Stabilizer modes. Audio FX and Order. Exposure on LOG. Start with a text, end with a GIF.
+- Older projects: same look, sound and length. Audio FX and Order. Exposure on LOG. Start with a text.

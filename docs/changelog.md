@@ -14,6 +14,8 @@ NEW IN 1.6
 - Fix wobble straightens the jelly look of quick moves. When it isn't found by itself, you can turn it on by hand.
 - On subject: tap a person or a thing and it stays in its place, the rest of the picture moves around it.
 - LOG footage is measured properly too.
+- Footage from Sony cameras that write their gyro into the file has one more choice, Go by: Automatic, Gyro or Image. Automatic follows the image and takes the gyro where the image gets lost. One sentence tells you whether the gyro can be used on this clip and why. When the lens doesn't say its focal length, you can type it in.
+- A Stack of several trimmed clips can always be stabilized and tracked. It used to end with an error now and then.
 - The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
 - Audio FX: one new button instead of Autotune, with 18 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, Panning, and Autotune the way you know it.
@@ -55,6 +57,8 @@ NOVINKY V 1.6
 - Opravit vlnění narovná rosolovitý obraz při rychlých pohybech. Když se samo nenajde, zapneš ho ručně.
 - Na objekt: ťukni na člověka nebo věc a zůstane na místě, zbytek obrazu se hýbe kolem.
 - Pořádně se měří i LOG záběry.
+- Záběry z kamer Sony, které do souboru zapisují gyro, mají navíc volbu Podle čeho: Automaticky, Gyro nebo Obraz. Automaticky jede podle obrazu a gyro použije tam, kde se obraz ztratí. Jedna věta řekne, jestli gyro u tohohle klipu použít jde a proč. Když objektiv nezapsal ohnisko, dá se napsat.
+- Stack z několika zkrácených klipů jde stabilizovat a sledovat vždycky. Dřív to občas skončilo chybou.
 - Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
 - Audio FX: jedno nové tlačítko místo Autotune a v něm 18 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu, Panning a Autotune, jak ho znáš.
