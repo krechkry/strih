@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Editor keyframů, varianty A až D</title>
+<meta name="claude:search" content="Interactive phone prototype of a keyframe editor for a video editing app, with four switchable variants: group rows, value curve, one segment, and editing right on the picture. You drag keyframes in time, change easing and values with a finger and play the animated result. Dark interface with a lime accent, Czech labels.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0e10">
+<style>
+/* Bombocut Theme. One column: variant tabs, picture, transport, workspace of the variant, panel. */
+:root {
+  color-scheme: dark;
+  --accent: #e4ff5a;
+  --bg: #0d0e10;
+  --panel: #161719;
+  --panel2: #1f2024;
+  --line: rgba(255, 255, 255, .09);
+  --muted: rgba(255, 255, 255, .55);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
+body { color: #fff; font: 600 13px/1.2 var(--font); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+canvas { display: block; width: 100%; height: 100%; }
+
+#app { height: 100%; max-width: 440px; max-height: 940px; margin: 0 auto; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+#tabs { flex: none; display: flex; gap: 6px; padding: 6px 12px; }
+#tabs button { flex: 1; height: 44px; border-radius: 22px; background: var(--panel2); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+#tabs b { font-weight: 800; font-size: 15px; }
+#tabs span { font-size: 12px; opacity: .7; }
+#tabs [aria-selected="true"] { background: var(--accent); color: #000; }
+
+#view { flex: 1 1 0; min-height: 130px; position: relative; }
+#side { position: absolute; left: 10px; top: 8px; display: none; flex-direction: column; gap: 8px; }
+#side button { width: 46px; height: 46px; border-radius: 23px; background: rgba(31, 32, 36, .88); display: grid; place-items: center; }
+#side [aria-pressed="true"] { background: var(--accent); color: #000; }
+
+#transport { flex: none; height: 46px; display: flex; align-items: center; padding: 0 6px; }
+#transport button { width: 44px; height: 46px; display: grid; place-items: center; }
+#transport button:disabled { opacity: .3; }
+#time { flex: 1; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#time i { font-style: normal; color: var(--muted); }
+#key.on { color: var(--accent); }
+#key.on svg { fill: currentColor; }
+
+#groups { flex: none; display: none; gap: 6px; padding: 2px 12px 8px; }
+#groups button { flex: 1; height: 44px; border-radius: 22px; background: var(--panel2); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+#groups [aria-pressed="true"] { background: var(--accent); color: #000; }
+
+#rows { flex: none; height: 194px; position: relative; display: none; border-top: 1px solid var(--line); }
+#heads { position: absolute; left: 0; top: 58px; width: 48px; }
+#heads button { width: 48px; height: 44px; display: grid; place-items: center; background: var(--panel); color: var(--muted); border-radius: 0 12px 12px 0; }
+#heads [aria-pressed="true"] { background: var(--accent); color: #000; }
+
+#graph { flex: 1.25 1 0; min-height: 190px; margin: 0; display: none; }
+
+#seg { flex: none; height: 150px; display: none; padding: 0 12px 6px; gap: 10px; }
+#seg .card { width: 74px; flex: none; position: relative; display: flex; flex-direction: column; gap: 4px; }
+#seg .card div { flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; background: #000; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .16); display: grid; place-items: center; }
+#seg .card small { font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; color: var(--muted); }
+#seg .card.on div { box-shadow: 0 0 0 2.5px var(--accent); }
+#seg .card.on small { color: var(--accent); }
+#seg .card.add div { background: var(--panel); box-shadow: none; border: 2px dashed rgba(255, 255, 255, .3); }
+#seg .card.add canvas { display: none; }
+#seg .card svg { display: none; }
+#seg .card.add svg { display: block; }
+#seg #mid { flex: 1; min-width: 0; background: var(--panel); border-radius: 14px; box-shadow: 0 0 0 1px var(--line); }
+#seg #mid.on { box-shadow: 0 0 0 2.5px var(--accent); }
+
+#strip { flex: none; height: 86px; display: none; }
+
+#panel { flex: none; background: var(--panel); border-radius: 22px 22px 0 0; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+#chips { display: flex; gap: 6px; }
+#chips button { flex: 1 1 0; min-width: 0; height: 48px; border-radius: 14px; background: var(--panel2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+#chips small { font-size: 11px; color: var(--muted); font-weight: 600; }
+#chips b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#chips [aria-pressed="true"] { background: #fff; color: #000; }
+#chips [aria-pressed="true"] small { color: rgba(0, 0, 0, .6); }
+
+#slider { height: 44px; position: relative; }
+#slider .track, #slider .fill { position: absolute; top: 20px; height: 4px; border-radius: 2px; left: 14px; }
+#slider .track { right: 14px; background: rgba(255, 255, 255, .16); }
+#slider .fill { background: var(--accent); }
+#slider .thumb { position: absolute; top: 8px; width: 28px; height: 28px; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+#slider .thumb.on::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--accent); }
+
+.ease { display: flex; gap: 5px; }
+.ease.off { opacity: .3; pointer-events: none; }
+.ease > div { display: flex; gap: 5px; }
+.ease .types { flex: 4 1 0; }
+.ease .dirs { flex: 3 1 0; }
+.ease button { flex: 1 1 0; min-width: 0; height: 58px; border-radius: 14px; background: var(--panel2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 10.5px; font-weight: 700; }
+.ease .dirs button { font-size: 11px; }
+.ease .types [aria-pressed="true"] { background: var(--accent); color: #000; }
+.ease .dirs [aria-pressed="true"] { background: #fff; color: #000; }
+.ease .dirs.off { opacity: .35; pointer-events: none; }
+.ease svg { width: 30px; height: 22px; }
+.ease.tall { flex-direction: column; gap: 8px; }
+.ease.tall button { font-size: 12px; }
+.ease.tall .types, .ease.tall .dirs { flex: none; }
+.ease.tall .dirs button { height: 44px; border-radius: 22px; flex-direction: row; font-size: 13px; }
+
+#pop { position: absolute; left: 10px; right: 10px; bottom: 92px; background: rgba(22, 23, 25, .97); border-radius: 22px; padding: 12px; box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(0, 0, 0, .6); display: none; }
+#pop.open { display: block; }
+
+[data-v="a"] #rows { display: block; }
+[data-v="b"] #groups, [data-v="c"] #groups { display: flex; }
+[data-v="b"] #graph, [data-v="c"] #strip, [data-v="d"] #strip { display: block; }
+[data-v="b"] #slider { display: none; }
+[data-v="c"] #seg { display: flex; }
+[data-v="c"] #panel { min-height: 136px; }
+[data-v="c"][data-mode="ease"] #chips, [data-v="c"][data-mode="ease"] #slider, [data-v="c"][data-mode="vals"] #ease { display: none; }
+[data-v="d"] #side { display: flex; }
+[data-v="d"] #panel { display: none; }
+[data-v="d"][data-g="a"] #panel { display: flex; border-radius: 0; background: none; padding: 0 12px 6px; }
+[data-v="d"][data-g="a"] #panel #ease, [data-v="d"] #slider { display: none; }
+@media (max-height: 640px) {
+  .ease button { height: 48px; }
+  .ease svg { height: 16px; }
+  #seg { height: 126px; }
+}
+</style>
+</head>
+<body>
+<div id="app" data-v="a" data-g="t" data-mode="ease">
+  <div id="tabs" role="tablist" aria-label="Varianta">
+    <button role="tab" data-v="a"><b>A</b><span>Řádky</span></button>
+    <button role="tab" data-v="b"><b>B</b><span>Křivka</span></button>
+    <button role="tab" data-v="c"><b>C</b><span>Úsek</span></button>
+    <button role="tab" data-v="d"><b>D</b><span>Obraz</span></button>
+  </div>
+  <div id="view"><canvas id="cView"></canvas><div id="side"></div></div>
+  <div id="transport">
+    <button id="play" aria-label="Přehrát"></button>
+    <button id="key" aria-label="Keyframe"></button>
+    <button id="prev" aria-label="Předchozí keyframe"></button>
+    <button id="next" aria-label="Další keyframe"></button>
+    <div id="time"></div>
+    <button id="undo" aria-label="Zpět"></button>
+    <button id="redo" aria-label="Znovu"></button>
+  </div>
+  <div id="groups"></div>
+  <div id="rows"><canvas id="cRows"></canvas><div id="heads"></div></div>
+  <div id="graph"><canvas id="cGraph"></canvas></div>
+  <div id="seg">
+    <button class="card" id="cardA" aria-label="Začátek úseku"><div><canvas></canvas><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><small></small></button>
+    <div id="mid"><canvas id="cMid"></canvas></div>
+    <button class="card" id="cardB" aria-label="Konec úseku"><div><canvas></canvas><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><small></small></button>
+  </div>
+  <div id="strip"><canvas id="cStrip"></canvas></div>
+  <div id="panel">
+    <div id="chips"></div>
+    <div id="slider" role="slider" tabindex="0" aria-label="Hodnota"><div class="track"></div><div class="fill"></div><div class="thumb"></div></div>
+    <div id="ease" class="ease"></div>
+  </div>
+  <div id="pop"><div id="ease2" class="ease tall"></div></div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id), app = $('app');
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b), lerp = (a, b, f) => a + (b - a) * f;
+const FPS = 30, EPS = 0.5 / FPS, snapF = t => Math.round(t * FPS) / FPS;
+const LIME = '#e4ff5a', PANEL = '#161719', PANEL2 = '#1f2024';
+
+/* ---------- what can be keyframed ---------- */
+const pct = v => Math.round(v * 100) + ' %', num = v => String(Math.round(v * 100)).replace('-', '−');
+const deg = v => String(Math.round(v)).replace('-', '\u2212') + '°';
+const GROUPS = {
+  t: { name: 'Transformace', short: 'Transform.', icon: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+    p: { s: ['Velikost', 0.2, 3, 1, pct], x: ['X', -1, 1, 0, num], y: ['Y', -1, 1, 0, num], r: ['Natočení', -180, 180, 0, deg] } },
+  c: { name: 'Ořez', short: 'Ořez', icon: '<path d="M7 2v15h15M2 7h15v15"/>',
+    p: { w: ['Šířka', 0.08, 1, 1, pct], h: ['Výška', 0.08, 1, 1, pct], q: ['Rohy', 0, 1, 0, pct], x: ['X', -0.5, 0.5, 0, num], y: ['Y', -0.5, 0.5, 0, num] } },
+  a: { name: 'Úpravy', short: 'Úpravy', icon: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+    p: { sat: ['Sytost', -1, 1, 0, num], e: ['Expozice', -1, 1, 0, num], w: ['Teplota', -1, 1, 0, num], o: ['Krytí', 0, 1, 1, pct] } },
+};
+const GS = ['t', 'c', 'a'];
+const defs = g => Object.fromEntries(Object.entries(GROUPS[g].p).map(([k, d]) => [k, d[3]]));
+
+/* ---------- easing, the same maths as Ease in Look.swift ---------- */
+function cubic(x, [x1, y1, x2, y2]) {
+  let lo = 0, hi = 1, t = x;
+  const b = (t, p, q) => 3 * (1 - t) * (1 - t) * t * p + 3 * (1 - t) * t * t * q + t * t * t;
+  for (let i = 0; i < 24; i++) { t = (lo + hi) / 2; if (b(t, x1, x2) < x) lo = t; else hi = t; }
+  return b(t, y1, y2);
+}
+const BEZ = { both: [0.65, 0, 0.35, 1], in: [0.6, 0, 0.9, 0.45], out: [0.1, 0.55, 0.4, 1] };
+function easeF(k, f) {
+  f = clamp(f, 0, 1);
+  const d = k.d || 'both';
+  if (k.c) return cubic(f, k.c);
+  if (k.e === 'linear') return f;
+  if (k.e === 'smooth') return d === 'both' ? f * f * (3 - 2 * f) : d === 'in' ? 1 - Math.cos(f * Math.PI / 2) : Math.sin(f * Math.PI / 2);
+  if (k.e === 'quad') return d === 'both' ? (f < 0.5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2) : d === 'in' ? f * f : 1 - (1 - f) ** 2;
+  return cubic(f, BEZ[d]);
+}
+/* handles that draw (nearly) the same curve as a preset */
+function handlesOf(k) {
+  if (k.c) return k.c;
+  const d = k.d || 'both';
+  if (k.e === 'linear') return [1 / 3, 1 / 3, 2 / 3, 2 / 3];
+  if (k.e === 'smooth') return { both: [1 / 3, 0, 2 / 3, 1], in: [0.36, 0, 0.64, 0.43], out: [0.36, 0.57, 0.64, 1] }[d];
+  if (k.e === 'quad') return { both: [0.45, 0, 0.55, 1], in: [1 / 3, 0, 2 / 3, 1 / 3], out: [1 / 3, 2 / 3, 2 / 3, 1] }[d];
+  return BEZ[d];
+}
+const TYPES = [['linear', 'Lineárně'], ['smooth', 'Plynule'], ['quad', 'Quad'], ['bezier', 'Bezier']];
+const DIRS = [['in', 'Příchod'], ['out', 'Odchod'], ['both', 'Obojí']];
+
+/* ---------- the project ---------- */
+let ids = 1;
+const K = (g, t, v, e = 'smooth', d = 'both') => ({ id: ids++, t: snapF(t), v: Object.assign(defs(g), v), e, d, c: null });
+const base = () => ({ t: defs('t'), c: defs('c'), a: defs('a') });
+let clips = [
+  { dur: 2.2, kind: 0, base: base(), keys: { t: [K('t', 0.3, { s: 1.5, y: 0.1 }), K('t', 1.8, {})], c: [], a: [] } },
+  { dur: 6, kind: 1, base: base(), keys: {
+    t: [K('t', 0.6, { s: 0.8, x: -0.16, y: 0.13, r: -7 }), K('t', 2.6, { s: 1.15, x: 0.16, y: -0.08, r: 5 }), K('t', 4.9, { s: 0.75, x: -0.04, y: -0.17, r: -3 }, 'bezier', 'out')],
+    c: [K('c', 1.4, {}), K('c', 3.4, { w: 0.8, h: 0.52, q: 1, y: 0.08 }, 'quad')],
+    a: [K('a', 3, {}), K('a', 5.3, { sat: -1, e: 0.25 })] } },
+  { dur: 3, kind: 2, base: base(), keys: { t: [], c: [], a: [] } },
+];
+const S = { v: 'a', g: 't', p: { t: 's', c: 'w', a: 'sat' }, T: 3.8, mode: 'ease', cseg: 0, playing: false, view: 3.8, pps: 58, snap: null, hud: null, drag: null };
+const startOf = i => clips.slice(0, i).reduce((a, c) => a + c.dur, 0);
+const total = () => startOf(clips.length);
+function curI() { let i = 0, a = 0; while (i < clips.length - 1 && S.T >= a + clips[i].dur - 1e-6) { a += clips[i].dur; i++; } return S.lock ?? i; }
+const cur = () => clips[curI()], local = () => clamp(S.T - startOf(curI()), 0, cur().dur);
+const keys = (g = S.g, c = cur()) => c.keys[g];
+const keyAt = (t = local(), g = S.g, c = cur()) => keys(g, c).find(k => Math.abs(k.t - t) < EPS);
+
+function valAt(c, g, t) {
+  const ks = c.keys[g];
+  if (!ks.length) return { ...c.base[g] };
+  if (t <= ks[0].t) return { ...ks[0].v };
+  const last = ks[ks.length - 1];
+  if (t >= last.t) return { ...last.v };
+  let i = 0;
+  while (i < ks.length - 2 && t > ks[i + 1].t) i++;
+  const a = ks[i], b = ks[i + 1], f = easeF(a, (t - a.t) / (b.t - a.t)), out = {};
+  for (const [n, d] of Object.entries(GROUPS[g].p)) out[n] = clamp(lerp(a.v[n], b.v[n], f), d[1], d[2]);
+  return out;
+}
+/* the segment that easing belongs to: under the playhead, on a keyframe the one after it */
+function segI(c = cur(), g = S.g, t = local()) {
+  const ks = c.keys[g];
+  if (ks.length < 2 || t < ks[0].t - EPS || t > ks[ks.length - 1].t + EPS) return -1;
+  let i = 0;
+  while (i < ks.length - 2 && t >= ks[i + 1].t - EPS) i++;
+  return i;
+}
+/* variant C keeps its segment on both of its ends */
+function segC() {
+  const ks = keys(), t = local();
+  if (ks.length < 2) return -1;
+  const a = ks[S.cseg], b = ks[S.cseg + 1];
+  if (a && b && t >= a.t - EPS && t <= b.t + EPS) return S.cseg;
+  const i = segI();
+  return S.cseg = i >= 0 ? i : t < ks[0].t ? 0 : ks.length - 2;
+}
+const curSeg = () => S.v === 'c' ? segC() : segI();
+
+/* ---------- changes and undo ---------- */
+let undos = [], redos = [], before = null;
+const begin = () => { before = JSON.stringify(clips); };
+function commit() {
+  if (before && before !== JSON.stringify(clips)) { undos.push(before); redos = []; if (undos.length > 80) undos.shift(); }
+  before = null; draw();
+}
+const change = f => { begin(); f(); commit(); };
+function addKey(t = local(), g = S.g) {
+  const c = cur(), ks = c.keys[g], v = valAt(c, g, t), i = segI(c, g, t), k = K(g, t, v);
+  if (i >= 0) { k.e = ks[i].e; k.d = ks[i].d; }
+  ks.push(k); ks.sort((a, b) => a.t - b.t);
+  return k;
+}
+function delKey(k, g = S.g) {
+  const ks = keys(g);
+  if (ks.length === 1) cur().base[g] = { ...k.v };
+  ks.splice(ks.indexOf(k), 1);
+}
+function setVals(ch, g = S.g) {
+  const to = keys(g).length ? (keyAt(local(), g) || addKey(local(), g)).v : cur().base[g];
+  for (const n in ch) { const d = GROUPS[g].p[n]; to[n] = clamp(ch[n], d[1], d[2]); }
+}
+function setEase(e, d) {
+  const i = curSeg();
+  if (i < 0) return;
+  change(() => { const k = keys()[i]; k.e = e; k.d = d; k.c = null; });
+}
+/* a keyframe to another time: not over its neighbours, sticks to other keyframes and the ends */
+function moveKey(c, g, k, t, perPx) {
+  const ks = c.keys[g], i = ks.indexOf(k), lo = i ? ks[i - 1].t + 1 / FPS : 0, hi = i < ks.length - 1 ? ks[i + 1].t - 1 / FPS : c.dur;
+  S.snap = null;
+  const marks = [0, c.dur];
+  for (const o of GS) if (o !== g) for (const x of c.keys[o]) marks.push(x.t);
+  let best = 7 * perPx;
+  for (const m of marks) if (Math.abs(m - t) < best && m >= lo && m <= hi) { best = Math.abs(m - t); S.snap = m; }
+  k.t = clamp(snapF(S.snap ?? t), lo, hi);
+}
+function jump(t) { S.T = clamp(t, 0, total()); draw(); }
+const jumpLocal = t => { const s = startOf(curI()); S.T = s + clamp(t, 0, cur().dur); draw(); };
+function setGroup(g) { S.g = g; S.cseg = Math.max(0, segI(cur(), g)); $('pop').classList.remove('open'); draw(); }
+
+/* ---------- the picture: drawn by code, so exposure and color work in every browser ---------- */
+function toner(a) {
+  const m = 2 ** (a.e * 1.6);
+  return (r, g, b, o = 1) => {
+    r *= m * (1 + 0.28 * a.w); g *= m; b *= m * (1 - 0.32 * a.w);
+    const y = 0.3 * r + 0.59 * g + 0.11 * b, s = 1 + a.sat;
+    return `rgba(${[r, g, b].map(v => Math.round(clamp(y + (v - y) * s, 0, 255))).join()},${o})`;
+  };
+}
+const SKY = [[[70, 96, 108], [24, 34, 42]], [[104, 98, 134], [38, 35, 52]], [[142, 92, 78], [50, 32, 38]]];
+function scene(x, W, H, t, kind, a) {
+  const c = toner(a), [hi, lo] = SKY[kind];
+  const gr = x.createRadialGradient(W * 0.62, H * 0.3, 0, W * 0.62, H * 0.3, H * 0.75);
+  gr.addColorStop(0, c(...hi)); gr.addColorStop(1, c(...lo));
+  x.fillStyle = gr; x.fillRect(-W / 2, -H / 2, W, H);
+  x.save(); x.beginPath(); x.rect(-W / 2, -H / 2, W, H); x.clip();
+  // a moon and hills that go by
+  x.fillStyle = c(236, 228, 214); x.beginPath(); x.arc(W * 0.24, -H * 0.31, W * 0.1, 0, 7); x.fill();
+  for (const [sp, y, h, k] of [[10, 0.12, 0.13, 0.75], [26, 0.2, 0.1, 0.5]]) {
+    x.fillStyle = c(lo[0] * k, lo[1] * k, lo[2] * k * 1.1); x.beginPath(); x.moveTo(-W, H);
+    for (let i = -1; i <= 24; i++) { const px = -W / 2 + i * W / 22; x.lineTo(px, H * (y - h * Math.abs(Math.sin((px / W * 100 + t * sp) / 26 + k * 9)))); }
+    x.lineTo(W, H); x.fill();
+  }
+  x.fillStyle = c(lo[0] * 0.42, lo[1] * 0.42, lo[2] * 0.45); x.fillRect(-W / 2, H * 0.27, W, H * 0.3);
+  x.strokeStyle = c(255, 255, 255, 0.16); x.lineWidth = W * 0.012;
+  for (let i = 0; i < 5; i++) { const px = ((i * 0.28 - t * 0.55) % 1.4 + 1.4) % 1.4 - 0.7; x.beginPath(); x.moveTo(px * W, H * 0.37); x.lineTo((px + 0.12) * W, H * 0.37); x.stroke(); }
+  // the runner
+  const w = t * 7.5, up = Math.abs(Math.sin(w)) * H * 0.035, u = W * 0.2, y0 = H * 0.13 - up;
+  const lime = c(228, 255, 90), ink = c(16, 17, 20);
+  x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = lime; x.lineWidth = u * 0.2;
+  for (const s of [1, -1]) {
+    const f = Math.sin(w) * s;
+    x.beginPath(); x.moveTo(s * u * 0.3, y0 + u * 0.8); x.lineTo(s * u * 0.2 + f * u * 0.4, y0 + u * 1.4); x.lineTo(s * u * 0.2 + f * u * 0.75, y0 + u * 1.75 - Math.max(0, f) * u * 0.3); x.stroke();
+    x.beginPath(); x.moveTo(s * u * 0.85, y0); x.lineTo(s * u * 1.3, y0 + u * 0.35 * -f); x.lineTo(s * u * 1.45, y0 - u * 0.45 * f - u * 0.3); x.stroke();
+  }
+  x.fillStyle = lime; x.beginPath(); x.ellipse(0, y0, u * 0.98, u * 1.25, 0.06, 0, 7); x.fill();
+  x.fillStyle = ink;
+  const blink = t % 2.3 > 2.18 ? 0.15 : 1;
+  for (const s of [-0.12, 0.52]) { x.beginPath(); x.ellipse(s * u, y0 - u * 0.4, u * 0.12, u * 0.15 * blink, 0, 0, 7); x.fill(); }
+  x.strokeStyle = ink; x.lineWidth = u * 0.09; x.beginPath(); x.moveTo(u * -0.02, y0 + u * 0.05); x.lineTo(u * 0.46, y0 + u * 0.02); x.stroke();
+  x.restore();
+}
+function cropPath(x, W, H, c) {
+  const w = c.w * W, h = c.h * H;
+  x.beginPath(); x.roundRect(c.x * W - w / 2, c.y * H - h / 2, w, h, c.q * Math.min(w, h) / 2);
+}
+const place = (x, W, H, t) => { x.translate(t.x * W, t.y * H); x.rotate(t.r * Math.PI / 180); x.scale(t.s, t.s); };
+/* one frame around the middle of a W x H canvas */
+function frame(x, W, H, c, t, alpha = 1) {
+  const a = valAt(c, 'a', t);
+  x.save(); x.globalAlpha = a.o * alpha;
+  place(x, W, H, valAt(c, 't', t)); cropPath(x, W, H, valAt(c, 'c', t)); x.clip();
+  scene(x, W, H, t, c.kind, a);
+  x.restore();
+}
+
+/* ---------- canvases ---------- */
+function fit(cv) {
+  const r = cv.parentElement.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1);
+  const w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  return [x, r.width, r.height];
+}
+const thumbs = {};
+function thumb(kind, t) {
+  const n = kind + '/' + Math.round(t * 2);
+  if (!thumbs[n]) {
+    const cv = document.createElement('canvas'); cv.width = 81; cv.height = 144;
+    const x = cv.getContext('2d'); x.translate(40.5, 72); scene(x, 81, 144, Math.round(t * 2) / 2, kind, defs('a')); thumbs[n] = cv;
+  }
+  return thumbs[n];
+}
+function film(x, c, x0, y, w, h, dim, left = 0, right = 1e4) {
+  x.save(); x.beginPath(); x.roundRect(x0, y, w, h, 6); x.clip();
+  const tw = h * 0.72;
+  for (let i = Math.max(0, Math.floor((left - x0) / tw)); i * tw < w && x0 + i * tw < right; i++)
+    x.drawImage(thumb(c.kind, i * tw / w * c.dur), 0, 24, 81, 81 / 0.72, x0 + i * tw, y, tw + 0.5, h);
+  if (dim) { x.fillStyle = 'rgba(13,14,16,.62)'; x.fillRect(x0, y, w, h); }
+  x.restore();
+}
+function dia(x, px, py, r, fill, ring) {
+  x.save(); x.translate(px, py); x.rotate(Math.PI / 4); x.beginPath(); x.roundRect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44, r * 0.25);
+  x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 3; x.fillStyle = fill; x.fill(); x.shadowBlur = 0;
+  if (ring === '#fff') { x.strokeStyle = 'rgba(0,0,0,.8)'; x.lineWidth = 5.5; x.stroke(); x.fill(); }
+  if (ring) { x.strokeStyle = ring; x.lineWidth = 2.5; x.stroke(); }
+  x.restore();
+}
+function curve(x, k, x0, y0, w, h, color, lw = 2) {
+  x.strokeStyle = color; x.lineWidth = lw; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath();
+  for (let i = 0; i <= 28; i++) x.lineTo(x0 + w * i / 28, y0 + h - h * easeF(k, i / 28));
+  x.stroke();
+}
+function label(x, s, px, py, W, bg = LIME, fg = '#000') {
+  x.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+  const w = x.measureText(s).width + 16; px = clamp(px, w / 2 + 6, W - w / 2 - 6);
+  x.fillStyle = bg; x.beginPath(); x.roundRect(px - w / 2, py - 11, w, 22, 11); x.fill();
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, px, py + 0.5);
+}
+const clock = t => { t = Math.max(0, t); const m = Math.floor(t / 60 + 1e-6); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
+const fine = t => t.toFixed(2).replace('.', ',') + ' s';
+function head(x, px, y0, y1) { x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 3; x.beginPath(); x.roundRect(px - 1, y0, 2, y1 - y0, 1); x.fill(); x.shadowBlur = 0; }
+
+/* one group's keyframes on a line; the segment at the playhead is lime and carries its curve */
+function lane(x, c, g, X, y, active, seg, pill) {
+  const ks = c.keys[g], here = active ? keyAt(local(), g, c) : null, mine = c === cur();
+  ks.forEach((k, i) => {
+    const n = ks[i + 1];
+    if (!n) return;
+    const a = X(k.t), b = X(n.t), on = mine && i === seg;
+    x.strokeStyle = on ? (active ? LIME : 'rgba(255,255,255,.55)') : 'rgba(255,255,255,.2)'; x.lineWidth = on ? 3 : 2;
+    x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke();
+    if (b - a > 56) {
+      const m = (a + b) / 2, hot = on && active, w = pill && hot ? 46 : 32, h = pill && hot ? 32 : 24;
+      x.fillStyle = hot ? LIME : PANEL2; x.beginPath(); x.roundRect(m - w / 2, y - h / 2, w, h, h / 2); x.fill();
+      curve(x, k, m - 8, y - 5.5, 16, 11, hot ? '#000' : active ? '#fff' : 'rgba(255,255,255,.5)', 2);
+    }
+  });
+  for (const k of ks) dia(x, X(k.t), y, k === here ? 10 : active ? 8.5 : 7, active && mine ? LIME : active ? '#fff' : 'rgba(255,255,255,.5)', k === here ? '#fff' : null);
+}
+
+/* ---------- picture ---------- */
+let V = {};
+function drawView() {
+  const [x, W, H] = fit($('cView')), d = S.v === 'd', c = cur(), t = local();
+  let h = d ? H * 0.68 : H - 8, w = h * 9 / 16;
+  if (w > W * (d ? 0.62 : 0.94)) { w = W * (d ? 0.62 : 0.94); h = w * 16 / 9; }
+  const cx = W / 2 + (d ? 12 : 0), cy = H / 2;
+  V = { W, H, w, h, cx, cy };
+  x.save(); x.translate(cx, cy);
+  if (d) frame(x, w, h, c, t, 0.22);
+  x.save(); x.beginPath(); x.rect(-w / 2, -h / 2, w, h); x.clip(); x.fillStyle = '#000'; x.fillRect(-w / 2, -h / 2, w, h); frame(x, w, h, c, t); x.restore();
+  x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 1; x.strokeRect(-w / 2, -h / 2, w, h);
+  if (!S.playing) {
+    if (d && S.g !== 'a') ghosts(x, c, t, w, h);
+    outline(x, w, h, valAt(c, 't', t), S.g === 'c' ? valAt(c, 'c', t) : null, LIME, 2);
+    if (d && S.g !== 'a') for (const p of handlePts()) { x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(p.x - cx, p.y - cy, 9, 0, 7); x.fill(); x.stroke(); }
+  }
+  x.restore();
+  if (S.hud) label(x, S.hud, cx, d ? H - 20 : cy + h / 2 - 20, W);
+}
+function outline(x, w, h, t, c, color, lw, dash) {
+  x.save(); place(x, w, h, t); cropPath(x, w, h, c || defs('c'));
+  x.restore(); x.save(); x.setLineDash(dash || []); x.strokeStyle = color; x.lineWidth = lw; x.stroke(); x.restore();
+}
+/* D: where a moment sits in the picture (the middle of the clip, or of its crop) */
+function spot(c, t, w = V.w, h = V.h) {
+  const a = valAt(c, 't', t);
+  if (S.g !== 'c') return [a.x * w, a.y * h];
+  const q = valAt(c, 'c', t), r = a.r * Math.PI / 180, px = q.x * w * a.s, py = q.y * h * a.s;
+  return [a.x * w + px * Math.cos(r) - py * Math.sin(r), a.y * h + px * Math.sin(r) + py * Math.cos(r)];
+}
+function ghosts(x, c, t, w, h) {
+  const ks = keys(), here = keyAt(), si = segI();
+  for (const k of ks) if (k !== here) outline(x, w, h, valAt(c, 't', k.t), S.g === 'c' ? k.v : null, 'rgba(255,255,255,.42)', 1.5, [5, 5]);
+  ks.forEach((k, i) => {
+    const n = ks[i + 1];
+    if (!n) return;
+    for (let u = k.t; u <= n.t; u += 1 / 12) { const [px, py] = spot(c, u, w, h); x.fillStyle = 'rgba(0,0,0,.75)'; x.beginPath(); x.arc(px, py, i === si ? 4 : 3, 0, 7); x.fill(); x.fillStyle = i === si ? LIME : '#fff'; x.beginPath(); x.arc(px, py, i === si ? 2.6 : 1.8, 0, 7); x.fill(); }
+  });
+  if (!here && si >= 0) { const [px, py] = spot(c, t, w, h); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 6, 0, 7); x.fill(); x.stroke(); }
+  for (const k of ks) { const [px, py] = spot(c, k.t, w, h); dia(x, px, py, k === here ? 13 : 11, k === here ? LIME : '#fff', k === here ? '#fff' : '#000'); }
+}
+/* D: round handles, kept inside the picture area */
+function handlePts() {
+  const c = cur(), t = local(), a = valAt(c, 't', t), r = a.r * Math.PI / 180, { w, h, cx, cy, W, H } = V;
+  const at = (lx, ly, kind) => {
+    const [mx, my] = spot(c, t), dx = (lx * Math.cos(r) - ly * Math.sin(r)) * a.s, dy = (lx * Math.sin(r) + ly * Math.cos(r)) * a.s;
+    let f = 1; const X = cx + mx, Y = cy + my;
+    if (X + dx > W - 20) f = Math.min(f, (W - 20 - X) / dx); if (X + dx < 20) f = Math.min(f, (20 - X) / dx);
+    if (Y + dy > H - 16) f = Math.min(f, (H - 16 - Y) / dy); if (Y + dy < 16) f = Math.min(f, (16 - Y) / dy);
+    return { x: X + dx * f, y: Y + dy * f, ox: X, oy: Y, kind };
+  };
+  if (S.g === 't') return [at(w / 2, h / 2, 'corner')];
+  const q = valAt(c, 'c', t);
+  return [at(q.w * w / 2, 0, 'w'), at(0, q.h * h / 2, 'h')];
+}
+
+/* ---------- A: rows ---------- */
+const ROW = i => 58 + i * 44 + 22;
+const AX = T => $('rows').clientWidth / 2 + (T - S.view) * S.pps;
+function drawRows() {
+  const [x, W, H] = fit($('cRows'));
+  x.font = '600 10px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(255,255,255,.4)'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const every = S.pps < 34 ? 2 : 1;
+  for (let s = 0; s <= total(); s += every) { const px = AX(s); if (px > -20 && px < W + 20) x.fillText('0:' + String(s).padStart(2, '0'), px, 8); }
+  GS.forEach((g, i) => { x.fillStyle = g === S.g ? 'rgba(228,255,90,.07)' : 'rgba(255,255,255,.025)'; x.fillRect(0, 58 + i * 44 + 1, W, 42); });
+  clips.forEach((c, i) => {
+    const s = startOf(i), a = AX(s), w = c.dur * S.pps - 2;
+    if (a > W || a + w < 0) return;
+    film(x, c, a, 17, w, 36, i !== curI(), 0, W);
+    if (i === curI()) { x.strokeStyle = LIME; x.lineWidth = 2; x.beginPath(); x.roundRect(a + 1, 18, w - 2, 34, 6); x.stroke(); }
+    x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1;
+    if (i) { x.beginPath(); x.moveTo(a - 1, 58); x.lineTo(a - 1, H); x.stroke(); }
+    x.save(); x.beginPath(); x.rect(48, 0, W, H); x.clip();
+    GS.forEach((g, j) => lane(x, c, g, t => AX(s + t), ROW(j), g === S.g, i === curI() ? segI(c, g, local()) : -1));
+    x.restore();
+  });
+  if (S.drag && S.snap != null) { x.fillStyle = LIME; x.fillRect(AX(S.drag.s + S.snap) - 0.5, 17, 1, H); }
+  head(x, AX(S.T), 14, H - 4);
+  if (S.drag) label(x, fine(S.drag.k.t), AX(S.drag.s + S.drag.k.t), ROW(GS.indexOf(S.g)) - 30, W);
+}
+
+/* ---------- B: curve ---------- */
+const GM = 24;
+let GR = { lo: 0, hi: 1 }, GRkey = '', GB = {};
+function range() {
+  const c = cur(), p = S.p[S.g], d = GROUPS[S.g].p[p];
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i <= 60; i++) { const v = valAt(c, S.g, c.dur * i / 60)[p]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  for (const k of keys()) { lo = Math.min(lo, k.v[p]); hi = Math.max(hi, k.v[p]); }
+  const span = Math.max(hi - lo, (d[2] - d[1]) * 0.07), m = (hi + lo) / 2;
+  return { lo: m - span * 0.72, hi: m + span * 0.72 };
+}
+function drawGraph() {
+  const [x, W, H] = fit($('cGraph')), c = cur(), p = S.p[S.g], d = GROUPS[S.g].p[p], t = local();
+  const y0 = 6, y1 = H - 46;
+  const want = range(), key = [S.g, p, curI()].join();
+  if (S.drag) { GR.lo = Math.min(GR.lo, want.lo + (want.hi - want.lo) * 0.1); GR.hi = Math.max(GR.hi, want.hi - (want.hi - want.lo) * 0.1); }
+  else if (key !== GRkey) { GR = want; GRkey = key; }
+  else { GR = { lo: lerp(GR.lo, want.lo, 0.25), hi: lerp(GR.hi, want.hi, 0.25) }; if (Math.abs(GR.lo - want.lo) + Math.abs(GR.hi - want.hi) > (want.hi - want.lo) * 0.004) draw(); else GR = want; }
+  const X = t => GM + t / c.dur * (W - 2 * GM), Y = v => y1 - (v - GR.lo) / (GR.hi - GR.lo) * (y1 - y0);
+  GB = { X, Y, W, H, y0, y1, T: px => (px - GM) / (W - 2 * GM) * c.dur, Vv: py => GR.lo + (y1 - py) / (y1 - y0) * (GR.hi - GR.lo) };
+  x.fillStyle = PANEL2; x.beginPath(); x.roundRect(10, y0, W - 20, y1 - y0, 14); x.fill();
+  // grid at round numbers
+  const span = GR.hi - GR.lo, unit = S.g === 't' && p === 'r' ? 1 : 0.01, step = [1, 2, 5, 10, 20, 25, 50, 100].map(s => s * unit).find(s => span / s <= 5) || 100 * unit;
+  x.font = '600 10px ' + getComputedStyle(document.body).fontFamily; x.textAlign = 'left'; x.textBaseline = 'bottom';
+  for (let v = Math.ceil(GR.lo / step) * step; v < GR.hi; v += step) {
+    const y = Y(v); if (y < y0 + 14 || y > y1 - 4) continue;
+    x.strokeStyle = 'rgba(255,255,255,.1)'; x.lineWidth = 1; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(10, y); x.lineTo(W - 10, y); x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(255,255,255,.4)'; x.fillText(d[4](v), 16, y - 2);
+  }
+  film(x, c, GM, H - 38, W - 2 * GM, 32, false);
+  for (const g of GS) for (const k of c.keys[g]) dia(x, X(k.t), H - 11, 5, g === S.g ? LIME : 'rgba(255,255,255,.6)');
+  const ks = keys(), si = segI();
+  const line = (a, b, col, lw) => { x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); const n = Math.max(2, Math.ceil((X(b) - X(a)) / 2)); for (let i = 0; i <= n; i++) { const u = lerp(a, b, i / n); x.lineTo(X(u), Y(valAt(c, S.g, u)[p])); } x.stroke(); };
+  x.save(); x.beginPath(); x.rect(0, y0, W, y1 - y0); x.clip();
+  if (!ks.length) line(0, c.dur, 'rgba(255,255,255,.4)', 2.5);
+  else {
+    if (ks[0].t > 0) line(0, ks[0].t, 'rgba(255,255,255,.28)', 2.5);
+    ks.forEach((k, i) => { if (ks[i + 1]) line(k.t, ks[i + 1].t, i === si ? LIME : 'rgba(255,255,255,.6)', i === si ? 3.5 : 2.5); });
+    if (ks[ks.length - 1].t < c.dur) line(ks[ks.length - 1].t, c.dur, 'rgba(255,255,255,.28)', 2.5);
+  }
+  x.restore();
+  if (S.drag && S.snap != null) { x.fillStyle = LIME; x.fillRect(X(S.snap) - 0.5, y0, 1, H - y0); }
+  head(x, X(t), y0, H - 2);
+  for (const h of grips()) {
+    x.strokeStyle = 'rgba(228,255,90,.7)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(h.kx, h.ky); x.lineTo(h.x, h.y); x.stroke();
+    x.fillStyle = LIME; x.strokeStyle = PANEL2; x.lineWidth = 3; x.beginPath(); x.arc(h.x, h.y, 9, 0, 7); x.fill(); x.stroke();
+  }
+  const here = keyAt();
+  for (const k of ks) { x.fillStyle = k === here ? LIME : PANEL2; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(X(k.t), Y(k.v[p]), 9, 0, 7); x.fill(); x.stroke(); }
+  if (S.drag && S.drag.k) { const y = Y(S.drag.k.v[p]); label(x, d[4](S.drag.k.v[p]) + '   ' + fine(S.drag.k.t), X(S.drag.k.t), y - 40 < y0 + 10 ? y + 40 : y - 40, W); }
+}
+function grips() {
+  const i = segI(), ks = keys(), p = S.p[S.g];
+  if (i < 0) return [];
+  const a = ks[i], b = ks[i + 1], ax = GB.X(a.t), bx = GB.X(b.t), ay = GB.Y(a.v[p]), by = GB.Y(b.v[p]);
+  if (Math.abs(by - ay) < 14 || bx - ax < 50) return [];
+  const h = handlesOf(a);
+  return [{ x: ax + (bx - ax) * h[0], y: ay + (by - ay) * h[1], kx: ax, ky: ay, n: 0, ax, ay, bx, by, k: a }, { x: ax + (bx - ax) * h[2], y: ay + (by - ay) * h[3], kx: bx, ky: by, n: 2, ax, ay, bx, by, k: a }];
+}
+
+/* ---------- C: one segment ---------- */
+function drawSeg() {
+  const c = cur(), ks = keys(), i = segC(), a = i >= 0 ? ks[i] : ks[0], b = i >= 0 ? ks[i + 1] : null, here = keyAt();
+  for (const [el, k] of [[$('cardA'), a], [$('cardB'), b]]) {
+    el.classList.toggle('add', !k); el.classList.toggle('on', !!k && k === here);
+    el.querySelector('small').textContent = k ? fine(k.t) : '';
+    if (k) { const [x, W, H] = fit(el.querySelector('canvas')); x.translate(W / 2, H / 2); const h = Math.min(H, W * 16 / 9); frame(x, h * 9 / 16, h, c, k.t); }
+  }
+  $('cardB').style.visibility = ks.length ? '' : 'hidden';
+  const [x, W, H] = fit($('cMid')); $('mid').classList.toggle('on', S.mode === 'ease' && !!b && !here);
+  if (!b) return;
+  const x0 = 18, y0 = 18, w = W - 36, h = H - 48, f = clamp((local() - a.t) / (b.t - a.t), 0, 1);
+  x.strokeStyle = 'rgba(255,255,255,.1)'; x.lineWidth = 1; x.setLineDash([4, 4]);
+  for (const y of [y0, y0 + h]) { x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 + w, y); x.stroke(); }
+  x.setLineDash([]);
+  curve(x, a, x0, y0, w, h, 'rgba(228,255,90,.35)', 4);
+  x.save(); x.beginPath(); x.rect(0, 0, x0 + w * f, H); x.clip(); curve(x, a, x0, y0, w, h, LIME, 4); x.restore();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(x0 + w * f, y0 + h - h * easeF(a, f), 7, 0, 7); x.fill();
+  for (let n = 0; n < ks.length - 1; n++) { x.fillStyle = n === i ? LIME : 'rgba(255,255,255,.28)'; x.beginPath(); x.arc(W / 2 + (n - (ks.length - 2) / 2) * 14, H - 12, 3, 0, 7); x.fill(); }
+}
+
+/* ---------- C and D: the clip over the whole width ---------- */
+const SX = t => GM + t / cur().dur * ($('strip').clientWidth - 2 * GM);
+function drawStrip() {
+  const [x, W, H] = fit($('cStrip')), c = cur();
+  film(x, c, GM, 4, W - 2 * GM, 34, false);
+  for (const g of GS) if (g !== S.g) for (const k of c.keys[g]) dia(x, SX(k.t), 32, 5, 'rgba(255,255,255,.7)');
+  x.fillStyle = 'rgba(255,255,255,.04)'; x.beginPath(); x.roundRect(8, 42, W - 16, 40, 12); x.fill();
+  lane(x, c, S.g, SX, 62, true, curSeg(), true);
+  if (S.drag && S.snap != null) { x.fillStyle = LIME; x.fillRect(SX(S.snap) - 0.5, 2, 1, H); }
+  head(x, SX(local()), 1, H - 2);
+  if (S.drag) label(x, fine(S.drag.k.t), SX(S.drag.k.t), 20, W);
+}
+
+/* ---------- buttons, chips, easing ---------- */
+const svg = (p, s = 22, e = '') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" ${e}>${p}</svg>`;
+const PLAY = svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>'), PAUSE = svg('<path d="M8 5v14M16 5v14" stroke-width="4"/>');
+$('key').innerHTML = svg('<path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/>', 23);
+$('prev').innerHTML = svg('<path d="M15 5l-7 7 7 7"/>'); $('next').innerHTML = svg('<path d="M9 5l7 7-7 7"/>');
+$('undo').innerHTML = svg('<path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>'); $('redo').innerHTML = svg('<path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/>');
+for (const g of GS) {
+  const G = GROUPS[g];
+  for (const [box, html] of [['side', svg(G.icon)], ['heads', svg(G.icon)], ['groups', svg(G.icon, 17) + `<span>${G.short}</span>`]]) {
+    const b = document.createElement('button'); b.innerHTML = html; b.dataset.g = g; b.setAttribute('aria-label', G.name); b.onclick = () => setGroup(g); $(box).append(b);
+  }
+}
+for (const box of ['ease', 'ease2']) {
+  $(box).innerHTML = `<div class="types">${TYPES.map(([e, n]) => `<button data-e="${e}"><svg viewBox="0 0 30 22"></svg>${n}</button>`).join('')}</div><div class="dirs">${DIRS.map(([d, n]) => `<button data-d="${d}">${n}</button>`).join('')}</div>`;
+  $(box).onclick = ev => {
+    const b = ev.target.closest('button'), i = curSeg();
+    if (!b || i < 0) return;
+    const k = keys()[i];
+    b.dataset.e ? setEase(b.dataset.e, k.d) : setEase(k.e, b.dataset.d);
+  };
+}
+function drawEase(box) {
+  const i = curSeg(), k = i >= 0 ? keys()[i] : null;
+  box.classList.toggle('off', !k);
+  box.querySelector('.dirs').classList.toggle('off', !k || k.e === 'linear');
+  for (const b of box.querySelectorAll('[data-e]')) {
+    const e = b.dataset.e, on = !!k && k.e === e;
+    b.setAttribute('aria-pressed', on);
+    const q = { e, d: k ? k.d : 'both', c: on ? k.c : null };
+    let p = ''; for (let n = 0; n <= 24; n++) p += (n ? 'L' : 'M') + (2 + 26 * n / 24).toFixed(1) + ' ' + (20 - 18 * easeF(q, n / 24)).toFixed(1);
+    b.firstChild.innerHTML = `<path d="${p}" stroke-width="2.5"/>`;
+  }
+  for (const b of box.querySelectorAll('[data-d]')) b.setAttribute('aria-pressed', !!k && !k.c && k.e !== 'linear' && (k.d || 'both') === b.dataset.d);
+}
+let chipsFor = '';
+function drawPanel() {
+  const P = GROUPS[S.g].p, v = valAt(cur(), S.g, local());
+  if (chipsFor !== S.g) {
+    chipsFor = S.g;
+    $('chips').innerHTML = Object.entries(P).map(([n, d]) => `<button data-p="${n}"><small>${d[0]}</small><b></b></button>`).join('');
+  }
+  for (const b of $('chips').children) { const n = b.dataset.p; b.lastChild.textContent = P[n][4](v[n]); b.setAttribute('aria-pressed', n === S.p[S.g]); }
+  const n = S.p[S.g], d = P[n], f = (v[n] - d[1]) / (d[2] - d[1]), w = $('slider').clientWidth - 28;
+  $('slider').children[1].style.width = f * w + 'px'; $('slider').children[2].style.left = f * w + 'px';
+  $('slider').children[2].classList.toggle('on', !!keyAt());
+  $('slider').setAttribute('aria-valuetext', d[0] + ' ' + d[4](v[n]));
+}
+$('chips').onclick = e => { const b = e.target.closest('button'); if (b) { S.p[S.g] = b.dataset.p; draw(); } };
+
+/* ---------- drawing ---------- */
+let asked = false;
+function draw() { if (!asked) { asked = true; requestAnimationFrame(render); } }
+let lastT = 0, vel = 0, scrubbing = false;
+function render(now) {
+  asked = false;
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now;
+  if (S.playing) {
+    if (S.v === 'a') { S.T += dt; if (S.T >= total()) S.T = 0; }
+    else { const i = curI(), s = startOf(i); S.T += dt; if (S.T >= s + clips[i].dur - 1e-3 || curI() !== i) S.T = s; }
+    draw();
+  } else if (vel && !scrubbing) { S.T = clamp(S.T + vel * dt, 0, total()); vel *= 0.93; if (Math.abs(vel) < 0.05 || S.T === 0 || S.T === total()) { vel = 0; S.T = snapF(S.T); } draw(); }
+  if (!S.drag) { if (S.back && !S.playing) { S.view = lerp(S.view, S.T, 0.28); if (Math.abs(S.view - S.T) < 0.004) S.back = false; draw(); } if (!S.back) S.view = S.T; }
+  app.dataset.v = S.v; app.dataset.g = S.g; app.dataset.mode = S.mode;
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.v === S.v);
+  for (const b of document.querySelectorAll('[data-g]:not(#app)')) b.setAttribute('aria-pressed', b.dataset.g === S.g);
+  const ks = keys(), t = local();
+  $('play').innerHTML = S.playing ? PAUSE : PLAY;
+  $('key').classList.toggle('on', !!keyAt());
+  $('prev').disabled = !ks.some(k => k.t < t - EPS); $('next').disabled = !ks.some(k => k.t > t + EPS);
+  $('undo').disabled = !undos.length; $('redo').disabled = !redos.length;
+  $('time').innerHTML = S.v === 'a' ? `${clock(S.T)} <i>/ ${clock(total())}</i>` : `${clock(t)} <i>/ ${clock(cur().dur)}</i>`;
+  $('ease').classList.toggle('tall', S.v === 'c'); drawPanel(); drawEase($('ease')); if ($('pop').classList.contains('open')) { drawEase($('ease2')); if (curSeg() < 0) $('pop').classList.remove('open'); }
+  drawView();
+  if (S.v === 'a') drawRows(); else if (S.v === 'b') drawGraph(); else { if (S.v === 'c') drawSeg(); drawStrip(); }
+}
+
+/* ---------- transport ---------- */
+const stop = () => { if (S.playing) { S.playing = false; S.T = snapF(S.T); } vel = 0; };
+$('play').onclick = () => { vel = 0; S.playing = !S.playing; if (!S.playing) S.T = snapF(S.T); $('pop').classList.remove('open'); draw(); };
+$('key').onclick = () => { stop(); change(() => { const k = keyAt(); k ? delKey(k) : addKey(); }); };
+function step(d) {
+  stop(); const t = local(), ks = keys(), k = d > 0 ? ks.find(k => k.t > t + EPS) : [...ks].reverse().find(k => k.t < t - EPS);
+  if (!k) return;
+  if (S.v === 'c') { S.mode = 'vals'; const i = ks.indexOf(k); S.cseg = clamp(d > 0 ? i - 1 : i, 0, Math.max(0, ks.length - 2)); }
+  jumpLocal(k.t); S.back = S.v === 'a';
+}
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+$('undo').onclick = () => { if (undos.length) { redos.push(JSON.stringify(clips)); clips = JSON.parse(undos.pop()); draw(); } };
+$('redo').onclick = () => { if (redos.length) { undos.push(JSON.stringify(clips)); clips = JSON.parse(redos.pop()); draw(); } };
+function show(v) {
+  if (!'abcd'.includes(v) || !v) return;
+  S.v = v; S.drag = S.snap = S.hud = null; S.back = false; $('pop').classList.remove('open'); GRkey = '';
+  S.cseg = Math.max(0, segI()); if (v === 'c') S.mode = keyAt() ? 'vals' : 'ease';
+  app.dataset.v = v; draw();
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { stop(); show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch {} } };
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+/* ---------- fingers ---------- */
+/* o.down(p) returns what the touch holds (or null); then move(h, p) once it really moves, tap(h, p) or up(h, p) */
+function touch(el, o) {
+  let h = null, id = null, x0 = 0, y0 = 0, moved = false;
+  const at = e => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, dx: e.clientX - x0, dy: e.clientY - y0, time: e.timeStamp }; };
+  el.addEventListener('pointerdown', e => { if (id !== null || e.button) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; moved = false; try { el.setPointerCapture(id); } catch {} h = o.down(at(e)) || {}; });
+  el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const p = at(e); if (!moved && Math.hypot(p.dx, p.dy) < 5) return; if (!moved) { moved = true; o.start && o.start(h, p); } o.move && o.move(h, p); });
+  const end = e => { if (e.pointerId !== id) return; const p = at(e); id = null; if (moved) o.up && o.up(h, p); else if (e.type === 'pointerup') o.tap && o.tap(h, p); draw(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  return { drop() { if (id !== null && moved && o.up) o.up(h, {}); id = null; } };
+}
+const near = (list, dist, max) => list.map(k => [dist(k), k]).filter(a => a[0] < max).sort((a, b) => a[0] - b[0]).map(a => a[1])[0];
+const dropKey = () => { S.drag = null; S.snap = null; S.lock = undefined; commit(); };
+
+/* A */
+const rowsTouch = touch($('rows'), {
+  down(p) {
+    stop(); scrubbing = true; S.back = false;
+    const r = Math.floor((p.y - 58) / 44), g = GS[r];
+    if (g) {
+      const all = clips.flatMap((c, i) => c.keys[g].map(k => ({ k, c, s: startOf(i), i })));
+      const hit = near(all, a => Math.abs(AX(a.s + a.k.t) - p.x), 24);
+      if (hit) return { g, hit, off: AX(hit.s + hit.k.t) - p.x };
+    }
+    return { g, T: S.T, x: p.x, t: p.time, v: 0 };
+  },
+  start(h) { if (h.hit) { begin(); S.g = h.g; S.lock = h.hit.i; S.drag = { k: h.hit.k, s: h.hit.s }; } },
+  move(h, p) {
+    if (h.hit) { moveKey(h.hit.c, h.g, h.hit.k, S.view + (p.x + h.off - $('rows').clientWidth / 2) / S.pps - h.hit.s, 1 / S.pps); S.T = h.hit.s + Math.min(h.hit.k.t, h.hit.c.dur - 1 / FPS); }
+    else { S.T = clamp(h.T - p.dx / S.pps, 0, total()); const dt = (p.time - h.t) / 1000; if (dt > 0) h.v = lerp(h.v, (h.x - p.x) / S.pps / dt, 0.5); h.x = p.x; h.t = p.time; }
+    draw();
+  },
+  up(h, p) { scrubbing = false; if (h.hit) { dropKey(); S.back = true; } else { if (p.time - h.t < 60 && Math.abs(h.v) > 0.6) vel = clamp(h.v, -14, 14); else S.T = snapF(S.T); } },
+  tap(h, p) {
+    scrubbing = false; S.back = true;
+    if (h.g) S.g = h.g;
+    S.T = h.hit ? h.hit.s + Math.min(h.hit.k.t, h.hit.c.dur - 1 / FPS) : clamp(snapF(S.view + (p.x - $('rows').clientWidth / 2) / S.pps), 0, total() - 1 / FPS);
+  },
+});
+{ // two fingers zoom the rows
+  const pts = new Map(); let d0 = 0, z0 = 0;
+  $('rows').addEventListener('pointerdown', e => { pts.set(e.pointerId, e.clientX); if (pts.size === 2) { rowsTouch.drop(); vel = 0; const [a, b] = [...pts.values()]; d0 = Math.max(20, Math.abs(a - b)); z0 = S.pps; e.stopPropagation(); } }, true);
+  $('rows').addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e.clientX); if (pts.size === 2) { const [a, b] = [...pts.values()]; S.pps = clamp(z0 * Math.abs(a - b) / d0, 24, 260); draw(); } }, true);
+  for (const n of ['pointerup', 'pointercancel']) $('rows').addEventListener(n, e => pts.delete(e.pointerId), true);
+}
+
+/* B */
+touch($('graph'), {
+  down(p) {
+    stop();
+    if (p.y > GB.y1 + 4) return { scrub: true };
+    const n = S.p[S.g];
+    const grip = near(grips(), h => Math.hypot(h.x - p.x, h.y - p.y), 28), key = near(keys(), k => Math.hypot(GB.X(k.t) - p.x, GB.Y(k.v[n]) - p.y), 30);
+    if (grip && (!key || Math.hypot(grip.x - p.x, grip.y - p.y) <= Math.hypot(GB.X(key.t) - p.x, GB.Y(key.v[n]) - p.y))) return { grip, ox: grip.x - p.x, oy: grip.y - p.y };
+    if (key) return { key, ox: GB.X(key.t) - p.x, oy: GB.Y(key.v[n]) - p.y, y0: GB.Y(key.v[n]), t0: key.t, lo: GR.lo, hi: GR.hi };
+    return { scrub: true };
+  },
+  start(h, p) {
+    if (h.scrub) return;
+    begin(); S.drag = { k: h.key }; if (h.key) { S.lock = curI(); h.axis = Math.abs(p.dy) > Math.abs(p.dx) ? 'y' : 'x'; }
+  },
+  move(h, p) {
+    if (h.scrub) return jumpLocal(snapF(clamp(GB.T(p.x), 0, cur().dur - 1 / FPS)));
+    if (h.grip) {
+      const g = h.grip, c = [...handlesOf(g.k)];
+      c[g.n] = clamp((p.x + h.ox - g.ax) / (g.bx - g.ax), 0, 1); c[g.n + 1] = clamp((p.y + h.oy - g.ay) / (g.by - g.ay), -0.4, 1.4);
+      for (const [i, v] of [[1, 0], [1, 1], [3, 0], [3, 1]]) if (i === g.n + 1 && Math.abs(c[i] - v) * Math.abs(g.by - g.ay) < 6) c[i] = v;
+      g.k.c = c.map(v => Math.round(v * 1000) / 1000); g.k.e = 'bezier'; g.k.d = 'both';
+    } else {
+      // one direction at a time until the finger clearly goes the other way too
+      if (h.axis === 'y' && Math.abs(p.dx) > 26 || h.axis === 'x' && Math.abs(p.dy) > 26) h.axis = '';
+      const n = S.p[S.g], d = GROUPS[S.g].p[n];
+      if (h.axis !== 'x') h.key.v[n] = clamp(h.lo + (GB.y1 - (p.y + h.oy)) / (GB.y1 - GB.y0) * (h.hi - h.lo), d[1], d[2]);
+      if (h.axis !== 'y') moveKey(cur(), S.g, h.key, GB.T(p.x + h.ox), cur().dur / (GB.W - 2 * GM));
+      S.T = startOf(curI()) + Math.min(h.key.t, cur().dur - 1 / FPS);
+    }
+    draw();
+  },
+  up(h) { if (!h.scrub) dropKey(); },
+  tap(h, p) {
+    if (h.grip) return;
+    if (h.key) return jumpLocal(h.key.t);
+    const t = snapF(clamp(GB.T(p.x), 0, cur().dur - 1 / FPS)), y = GB.Y(valAt(cur(), S.g, t)[S.p[S.g]]);
+    jumpLocal(t);
+    if (p.y < GB.y1 && Math.abs(y - p.y) < 24 && !keyAt()) change(() => addKey());
+  },
+});
+
+/* C */
+function card(first) {
+  stop(); const ks = keys(), i = segC(), k = i >= 0 ? ks[first ? i : i + 1] : first ? ks[0] : null;
+  S.mode = 'vals';
+  if (k) return jumpLocal(k.t);
+  change(() => {
+    const a = ks[0], c = cur(), at = local();
+    let t = !a ? at : Math.abs(at - a.t) > 0.2 ? at : a.t + 1.5 <= c.dur ? a.t + 1.5 : a.t - 1.5;
+    t = clamp(snapF(t), 0, c.dur - 1 / FPS); if (!keyAt(t)) addKey(t); S.cseg = 0; jumpLocal(t);
+  });
+}
+$('cardA').onclick = () => card(true); $('cardB').onclick = () => card(false);
+touch($('mid'), {
+  down() { stop(); },
+  move(h, p) { $('seg').style.transform = `translateX(${clamp(p.dx * 0.35, -50, 50)}px)`; },
+  up(h, p) {
+    const ks = keys(), i = segC(), n = p.dx < -40 ? i + 1 : p.dx > 40 ? i - 1 : i;
+    $('seg').style.transform = '';
+    if (n !== i && n >= 0 && n < ks.length - 1) {
+      S.cseg = n; S.mode = 'ease'; jumpLocal(snapF((ks[n].t + ks[n + 1].t) / 2));
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('seg').animate([{ transform: `translateX(${n > i ? 70 : -70}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    }
+  },
+  tap() { const ks = keys(), i = segC(); if (i < 0) return; S.mode = 'ease'; if (keyAt()) jumpLocal(snapF((ks[i].t + ks[i + 1].t) / 2)); draw(); },
+});
+
+/* C, D */
+touch($('strip'), {
+  down(p) {
+    stop();
+    const key = p.y > 38 && near(keys(), k => Math.abs(SX(k.t) - p.x), 24);
+    return key ? { key, off: SX(key.t) - p.x } : { scrub: true };
+  },
+  start(h) { $('pop').classList.remove('open'); if (h.key) { begin(); S.lock = curI(); S.drag = { k: h.key }; } },
+  move(h, p) {
+    const T = px => (px - GM) / ($('strip').clientWidth - 2 * GM) * cur().dur;
+    if (h.scrub) return jumpLocal(snapF(clamp(T(p.x), 0, cur().dur - 1 / FPS)));
+    moveKey(cur(), S.g, h.key, T(p.x + h.off), cur().dur / ($('strip').clientWidth - 2 * GM));
+    S.T = startOf(curI()) + Math.min(h.key.t, cur().dur - 1 / FPS); draw();
+  },
+  up(h) { if (h.key) dropKey(); },
+  tap(h, p) {
+    const pop = $('pop').classList, was = pop.contains('open'); pop.remove('open');
+    if (h.key) { S.mode = 'vals'; return jumpLocal(h.key.t); }
+    const t = snapF(clamp((p.x - GM) / ($('strip').clientWidth - 2 * GM) * cur().dur, 0, cur().dur - 1 / FPS)), i = segI(cur(), S.g, t);
+    if (p.y > 38 && i >= 0) {
+      const same = i === curSeg(); S.mode = 'ease'; S.cseg = i;
+      if (!same || keyAt()) jumpLocal(t);
+      if (S.v === 'd' && !(was && same)) pop.add('open');
+      return draw();
+    }
+    jumpLocal(t);
+  },
+});
+
+/* the picture itself: one finger moves, two resize and turn; in Úpravy sideways changes the picked value */
+{
+  const pts = new Map(), el = $('view'); let g = null, down = null;
+  const mid = () => { const p = [...pts.values()]; return p.length < 2 ? { x: p[0].x, y: p[0].y, d: 1, a: 0 } : { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.max(10, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) }; };
+  const at = e => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const restart = () => { g = { m: mid(), n: pts.size, t: valAt(cur(), 't', local()), c: valAt(cur(), 'c', local()), a: valAt(cur(), 'a', local()), h: down && down.h }; };
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    stop(); $('pop').classList.remove('open'); pts.set(e.pointerId, at(e)); try { el.setPointerCapture(e.pointerId); } catch {}
+    if (pts.size === 1) {
+      const p = at(e); down = { ...p, moved: false };
+      if (S.v === 'd' && S.g !== 'a') {
+        down.h = near(handlePts(), h => Math.hypot(h.x - p.x, h.y - p.y), 28);
+        if (!down.h) down.k = near(keys(), k => { const [x, y] = spot(cur(), k.t); return Math.hypot(V.cx + x - p.x, V.cy + y - p.y) - (k === keyAt() ? 6 : 0); }, 26);
+      }
+    } else if (down) down.h = null;
+    restart(); draw();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, at(e));
+    const m = mid();
+    if (!down.moved) {
+      if (pts.size < 2 && Math.hypot(m.x - g.m.x, m.y - g.m.y) < 6) return;
+      down.moved = true; begin(); if (down.k) { jumpLocal(down.k.t); restart(); g.m = { ...g.m, x: down.x, y: down.y }; }
+    }
+    const dx = (m.x - g.m.x) / V.w, dy = (m.y - g.m.y) / V.h, z = m.d / g.m.d, da = ((m.a - g.m.a) * 180 / Math.PI + 540) % 360 - 180, r = -g.t.r * Math.PI / 180;
+    const L = (n, v) => { const d = GROUPS[S.g].p[n]; return d[0] + ' ' + d[4](clamp(v, d[1], d[2])); };
+    if (S.g === 't') {
+      if (g.h) {
+        const a0 = Math.atan2(g.m.y - g.h.oy, g.m.x - g.h.ox), a1 = Math.atan2(m.y - g.h.oy, m.x - g.h.ox), f = Math.hypot(m.x - g.h.ox, m.y - g.h.oy) / Math.max(12, Math.hypot(g.m.x - g.h.ox, g.m.y - g.h.oy));
+        let turn = g.t.r + ((a1 - a0) * 180 / Math.PI + 540) % 360 - 180; if (Math.abs(turn) < 3) turn = 0;
+        setVals({ s: g.t.s * f, r: turn }); S.hud = pct(clamp(g.t.s * f, 0.2, 3)) + '   ' + deg(turn);
+      } else {
+        let x = g.t.x + dx, y = g.t.y + dy; if (Math.abs(x) < 0.02) x = 0; if (Math.abs(y) < 0.012) y = 0;
+        const ch = { x, y }; if (g.n > 1) { ch.s = g.t.s * z; ch.r = g.t.r + (Math.abs(da) < 4 ? 0 : da); }
+        setVals(ch); S.hud = g.n > 1 ? pct(clamp(ch.s, 0.2, 3)) + '   ' + deg(ch.r) : 'X ' + num(x) + '   Y ' + num(y);
+      }
+    } else if (S.g === 'c') {
+      const px = (m.x - g.m.x) / g.t.s, py = (m.y - g.m.y) / g.t.s, lx = (px * Math.cos(r) - py * Math.sin(r)) / V.w, ly = (px * Math.sin(r) + py * Math.cos(r)) / V.h;
+      if (g.h) { const n = g.h.kind, v = g.c[n] + 2 * (n === 'w' ? lx : ly); setVals({ [n]: v }); S.hud = L(n, v); }
+      else { const ch = { x: g.c.x + lx, y: g.c.y + ly }; if (g.n > 1) { ch.w = g.c.w * z; ch.h = g.c.h * z; } setVals(ch); S.hud = g.n > 1 ? L('w', ch.w) : 'X ' + num(ch.x) + '   Y ' + num(ch.y); }
+    } else {
+      const n = S.p.a, d = GROUPS.a.p[n], v = g.a[n] + (m.x - g.m.x) / 260 * (d[2] - d[1]); setVals({ [n]: v }); S.hud = L(n, v);
+    }
+    draw();
+  });
+  const end = e => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pts.size) return restart();
+    S.hud = null;
+    if (down.moved) commit(); else if (down.k && e.type === 'pointerup') jumpLocal(down.k.t);
+    down = null; draw();
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+
+/* the slider: a touch never makes the value jump, only movement changes it; a double tap resets */
+{
+  let last = 0;
+  const now = () => valAt(cur(), S.g, local())[S.p[S.g]];
+  touch($('slider'), {
+    down() { stop(); return { v: now() }; },
+    start() { begin(); },
+    move(h, p) { const d = GROUPS[S.g].p[S.p[S.g]]; setVals({ [S.p[S.g]]: h.v + p.dx / ($('slider').clientWidth - 28) * (d[2] - d[1]) }); draw(); },
+    up() { commit(); },
+    tap(h, p) { if (p.time - last < 350) change(() => setVals({ [S.p[S.g]]: GROUPS[S.g].p[S.p[S.g]][3] })); last = p.time; },
+  });
+  $('slider').addEventListener('keydown', e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!s) return; e.preventDefault(); const d = GROUPS[S.g].p[S.p[S.g]]; change(() => setVals({ [S.p[S.g]]: now() + s * (d[2] - d[1]) / 100 })); });
+}
+
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+new ResizeObserver(draw).observe(app);
+show(location.hash.slice(1) || 'a');
+draw();
+</script>
+</body>
+</html>
