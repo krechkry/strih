@@ -15,6 +15,7 @@ Krystof: "Keyframey by se měly vztahovat vždycky jen na to, co měníš. [...]
 - **Soubor má dva seznamy.** `keyframes` (u vrstvy `keys`) jsou dál společné keyframy, které čte 1.5.2, Android i Mac. Nový `groupKeys` drží keyframy po skupinách a zapíše se, jen když to společné neumí říct. Projekt, který to nepoužívá, má soubor jako dřív. `format` ani `needs` se nemění, takže ho 1.5.2 i Android dál upraví.
 - **Co uvidí 1.5.2 a Android:** na každém keyframu přesně totéž. Mezi nimi se skupiny s různou plynulostí vejdou do jedné, rozdíl je nejvýš pár setin dráhy, a kde by byl větší, přibude pomocný keyframe. Když tam keyframy nikdo nezmění, vrátí se do 1.6 přesně. Když je změní, platí to, co tam udělal, a keyframy se znovu rozdělí. Nic se neztratí potichu.
 - **Místo pro další:** položka `groupKeys` je `{of, id, t, ease, easeDir, value}`. Jednotlivá hodnota (třeba jen X) bude další `of` s menší `value`, táhla křivky další pole keyframu. Verze, která `of` nezná, otevře projekt jen k prohlížení.
+- **Vlastní křivka z 1.7** (plánované pole `curve` vedle `ease`) přežije v 1.6 uložení, kopii, posun i rozdělení. Zmizí, jen když tu někdo změní plynulost nebo klip otočí Pozpátku, protože pak už k úseku nepatří.
 - Kód: `Model/Keyframes.swift`, `Editor/KeyMarks.swift`, `EditorModel.keyGroup`.
 
 ## 2026-12-26: Korekce blikání, přepínač ve Stabilizaci (iOS 1.6 01)

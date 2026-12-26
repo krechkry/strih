@@ -479,6 +479,36 @@ final class GroupKeyframesTests: XCTestCase {
         XCTAssertTrue((try object(read)["clips"] as! [[String: Any]])[0]["groupKeys"] as! NSArray == clips[0]["groupKeys"] as! NSArray)
     }
 
+    /// 1.7 wants to keep a curve of its own next to `ease`: it survives a save, a copy, a move in time and a split, and goes
+    /// when the easing is changed here or the clip turns around.
+    func testAFieldFromLaterStaysWithItsKeyframe() throws {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        c.keyframes = moving
+        var o = try object(c)
+        var list = o["groupKeys"] as! [[String: Any]]
+        for k in list.indices { list[k]["curve"] = [0.2, 0.1, 0.7, Double(k)] }
+        o["groupKeys"] = list
+        let read = try decode(o)
+        func curves(_ keys: [Keyframe]) -> [JSONValue?] { keys.map { $0.extra.keys["curve"] } }
+        let was = curves(read.keyframes)
+        XCTAssertEqual(was.compactMap { $0 }.count, 6)
+        XCTAssertEqual(curves(try ProjectCoder.decode(Clip.self, from: ProjectCoder.encode(read)).keyframes), was)
+        XCTAssertEqual(curves(read.keyframes.renewed), was)
+        XCTAssertEqual(curves(read.keyframes.shifted(2)), was)
+        let (a, b) = read.keyframes.halves(at: 3.5)
+        XCTAssertEqual(curves(a + b).compactMap { $0 }.count, 6)
+        XCTAssertTrue(curves(read.reversing(to: "r.mov", length: 10).keyframes).allSatisfy { $0 == nil })
+
+        let m = editor { $0.clips[0].keyframes = read.keyframes }
+        defer { m.tearDown() }
+        select(.clip, m)
+        m.scrub(to: 1)
+        m.setEasing(.quad, .in)
+        let now = m.project.clips[0].keyframes
+        XCTAssertNil(now[0].extra.keys["curve"])
+        XCTAssertEqual(Array(curves(now).dropFirst()), Array(was.dropFirst()))
+    }
+
     /// Random keyframes of all three functions come back from the file as they were, and what older versions get is close.
     func testAnyMixComesBack() throws {
         var d = Dice(s: 13)

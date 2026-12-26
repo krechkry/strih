@@ -96,6 +96,14 @@ struct Keyframe: Codable, Hashable, Identifiable {
         self.easeDir = easeDir
     }
 
+    /// Another easing. A curve of its own from a newer version (`curve`, planned for 1.7) was for the old one: it goes,
+    /// or that version would still play it.
+    mutating func setEase(_ e: Ease, _ dir: EaseDir?) {
+        ease = e
+        easeDir = dir == .both ? nil : dir
+        extra.drop("curve")
+    }
+
     /// The placement, when it is about that (setting it on another keyframe does nothing).
     var transform: ClipTransform? {
         get { if case .move(let v) = value { return v }; return nil }

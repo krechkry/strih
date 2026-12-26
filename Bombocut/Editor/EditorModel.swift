@@ -6768,8 +6768,7 @@ extension EditorModel {
         guard let key = easeKey else { return }
         func ease(_ keys: inout [Keyframe]) {
             for j in keys.indices where keys[j].group == key.group && (all || keys[j].id == key.id) {
-                keys[j].ease = e
-                keys[j].easeDir = dir == .both ? nil : dir
+                keys[j].setEase(e, dir)
             }
         }
         mutateLook { p in

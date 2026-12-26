@@ -755,6 +755,8 @@ extension Clip {
         for i in out.indices {
             // the stretch after this one (going forward now) used the ease of the keyframe that started it before
             if let j = keys.firstIndex(where: { $0.id == flipped[i].id }), j > 0 { out[i].ease = keys[j - 1].ease }
+            // (a newer version's own curve was for the stretch the other way)
+            out[i].extra.drop("curve")
         }
         return out
     }
