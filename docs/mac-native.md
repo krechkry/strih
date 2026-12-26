@@ -447,7 +447,7 @@ Kamery Sony si do souboru píšou, jak se hýbaly. Appka to přečte a v panelu 
 | Není potřeba | obraz se změřil dobře celý, nebo kamera stála |
 | Nejde | objektiv nebo čip stabilizoval a pohyb v souboru chybí, gyro na obraz nesedí, nebo se nepoznalo ohnisko |
 
-**Jak to počítá** (`Mac/Edit/GyroMotion.swift`, `SteadyByGyro.swift`)
+**Jak to počítá** (`Bombocut/Engine/Gyro/`, stejný kód pro iPhone i Mac)
 - Obraz se měří vždycky, na pozadí. Podle něj appka najde nulu gyra a u ručního objektivu ohnisko. Přepnutí na druhou volbu obraz znovu neměří, u Gyra se jen za chvilku přečtou zápisky kamery.
 - **Pojistka:** když rychlé chvění z gyra nesedí s obrazem (zbude ho přes 60 %, nebo se rozejdou na víc než třetině snímků), Automaticky gyro nepoužije a štítek řekne Nejde. Na 75 dobrých klipech zbude nejvíc 45 %, na 13 s mlčícím objektivem většinou přes 80 %. Chytí to i záběry, které v zápisech vypadají v pořádku.
 - Gyro se převede na stejný záznam, jaký dělá měření obrazu (`StabMotion`). Režimy, Síla, Hladkost, Největší zoom, stálý i plynulý zoom a kreslení jsou proto jeden kód, náhled i export jsou stejné.
@@ -455,9 +455,10 @@ Kamery Sony si do souboru píšou, jak se hýbaly. Appka to přečte a v panelu 
 - **Ohnisko:** objektiv, který ho nezapíše, má políčko v milimetrech. Prázdné = pozná se z obrazu (59 klipů s 9 mm: vyšlo 7,9 až 10,1, u 43 do 5 %). Napsané číslo si appka pamatuje a použije u dalšího klipu, když se od obrazu neliší o víc než 15 %.
 - **Na objekt** jde vždycky podle obrazu, celá Skupina taky. Panel to řekne. Jednotlivý klip ve skupině gyro mít může.
 - **Pozpátku** hraje kopii bez gyra, čte se proto originál a pohyb se obrátí. Lehká kopie pro přehrávání se na měření nepoužívá nikdy.
+- **Dlouhé záběry:** čtou se jen zápisky těch vteřin, které klip hraje, a zvuku se čtečka nedotkne. Část s gyrem u 15 s klipu ze 30minutového záběru trvá 0,1 s a vezme 7 MB, celých 30 minut 11 s a 335 MB (Mac Studio, 60 snímků za sekundu). Čtečka v buildu 7 brala 9,6 GB.
 - **Chybí originál** (odpojený disk): co je změřené, hraje a exportuje se dál. Změřit znovu nebo přepnout na Gyro nejde a appka řekne proč.
 
-**Co je v projektu a co udělá iPhone**
+**Co je v projektu a co udělá iPhone** (bez panelu a výpočtu z `Engine/Gyro`, tedy starší verze)
 - `Stabilization.motion` je vždycky ta analýza, podle které se kreslí. V nepovinném `Stabilization.gyro` je, co si člověk vybral a proč to tak vyšlo, u Automaticky ještě pár vyměněných snímků, u Gyra naměřený obraz. Pohyb z gyra se jinak neukládá, z originálu je hned zpátky.
 - iPhone 1.6 kreslí podle `motion`. `within` nezná, takže vlnění řádků dopočítá po svém, rozdíl je do 3 bodů z 1080 (test `testOlderVersionsDrawItToo`). 1.5.2 a Android jedou podle staré dráhy `path`, jako u každé nové stabilizace. Neznámá pole nechají všechny být.
 - Když iPhone klip změří znovu, platí jeho měření a Mac pozná, že starý záznam o gyru už k němu nepatří.

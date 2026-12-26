@@ -6,8 +6,10 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 
+**Build 8** (Mac 2.0 18, 2026-12-26), `backups/mac-test/Bombocut-2.0-build8.zip` a iCloud Drive / Bombocut Mac test: build 7 s opravenou čtečkou gyra. Build 7 u dlouhého záběru ze Sony bral v panelu Stabilizace paměť podle délky záběru (30 minut 9,6 GB), zkoušet rovnou build 8.
+
 **Build 7** (Mac 2.0 18, 2026-12-25) z `mac-native`, `backups/mac-test/Bombocut-2.0-build7.zip` a iCloud Drive / Bombocut Mac test. Proti buildu 6: stabilizace podle gyra z kamer Sony (Podle čeho: Automaticky, Gyro, Obraz) a opravy stabilizace z druhého buildu 1.6 (chůze, vlnění, Hladkost 15, Na objekt, okraje zmenšeného klipu). Projekty z buildu 6 vypadají stejně.
-- [ ] Build 7 vyzkoušet: zkušební klip z iCloud Drive / Bombocut gyro test, přepnout Automaticky / Gyro / Obraz, ruční 9 mm s políčkem Ohnisko, klip z iPhonu (řádek Podle čeho nesmí mít), Na objekt
+- [ ] Build 8 vyzkoušet (totéž co build 7): zkušební klip z iCloud Drive / Bombocut gyro test, přepnout Automaticky / Gyro / Obraz, ruční 9 mm s políčkem Ohnisko, klip z iPhonu (řádek Podle čeho nesmí mít), Na objekt
 
 **Build 6 je postavený** (Mac 2.0 12, 2026-12-25) z `mac-native`, leží v `backups/mac-test/Bombocut-2.0-build6.zip`. Proti buildu 5: jádro 1.5.2 a 1.6, slot s menu pro každou timeline, skupiny, plynulé přehrávání s Motion blur, všechna nastavení efektů, Tracking a stabilizace, zvuk a titulky jako na iPhonu, HDR export, projekt jako soubor .bbc. Projekty z buildu 5 se otevřou beze ztráty a export mají stejný.
 - [ ] Build 6 vyzkoušet skutečnou myší: menu slotu, tažení na timeline a skupiny, Motion blur na záběrech z FX30, Nahrát hlas se skutečným mikrofonem, Přidat z Fotek, HDR export ze záběrů z iPhonu
@@ -114,7 +116,8 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [ ] Zkušební záběr od Krystofa: stejná chůze vypnuto, Standard, Active (18-105 G, 60 fps, závěrka 1/125)
 - [x] Zapojené do Mac appky i s doporučením v panelu Stabilizace (Mac 2.0 18, 2026-12-25)
 - [ ] Objektiv, který svůj pohyb zapisuje, zpomalené záběry přímo z kamery (S&Q) a 120 fps: v materiálu nejsou, pojistka proti nesedícímu gyru je vyzkoušená jen na 18-105 G ve Standard
-- [ ] iPhone: gyro z FX30 tam není, klip z Macu nakreslí. Přenést by dávalo smysl, až kdyby záběry ze Sony chodily přímo do telefonu
+- [x] Společný základ pro iPhone (Mac 2.0 18, 2026-12-26): `Bombocut/Engine/Gyro`, pro `v1.6` větev `claude/gyro-spolecny-zaklad`
+- [ ] iPhone: panel Stabilizace zapojí iOS / 1.6 / 01, změřit na telefonu rychlost a paměť
 
 ## 1.5 (větev `v1.5`)
 

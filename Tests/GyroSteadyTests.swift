@@ -446,7 +446,8 @@ final class GyroSteadyTests: GyroFilmCase {
     /// Every reason has its sentence in both languages, and no other than the one the reader's own tests know.
     func testWords() throws {
         func text(_ key: String, _ code: String) throws -> String {
-            let b = try XCTUnwrap(Bundle.bombocut.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)))
+            // (next to the language that is on: the app's own bundle on a phone, the framework's on a Mac)
+            let b = try XCTUnwrap(Bundle(url: AppLanguage.bundle.bundleURL.deletingLastPathComponent().appendingPathComponent(code + ".lproj")))
             return b.localizedString(forKey: key, value: "?", table: nil)
         }
         var a = GyroAdvice(camera(30, 1920, 1080))

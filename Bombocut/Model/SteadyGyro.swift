@@ -1,15 +1,15 @@
 import Foundation
 
-/// What the Mac knows about the camera's gyro for a stabilized clip (Mac 2.0 18, `Mac/Edit/SteadyByGyro.swift`). The clip is
-/// always drawn by `Stabilization.motion`, whoever measured it, so a version that knows nothing of this draws it the same
-/// way and keeps this as it is.
+/// What is known about the camera's gyro for a stabilized clip (`Engine/Gyro/SteadyByGyro.swift`). The clip is always drawn
+/// by `Stabilization.motion`, whoever measured it, so a version that knows nothing of this draws it the same way and keeps
+/// this as it is.
 struct SteadyGyro: Codable, Hashable {
     /// What the person wants the clip stabilized by.
     enum By: String, Codable, CaseIterable { case auto, gyro, picture }
 
     var extra = Extra()
     var by = By.auto
-    /// Why it came out like that, for the panel (`SteadyBy.Why` on the Mac).
+    /// Why it came out like that, for the panel (`SteadyBy.Why`).
     var why: String?
     /// While the clip goes by the gyro alone: what was measured from the picture, so going back measures nothing again.
     var other: StabMotion?

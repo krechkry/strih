@@ -45,7 +45,7 @@ struct Stabilization: Codable, Hashable {
     var power: Double?          // 0...1, how much of the shake goes
     var movingZoom: Bool?       // the zoom changes through the clip instead of one for all of it
     var fixWobble: Bool?        // straightens the wobble of the line by line readout
-    var gyro: SteadyGyro?       // the Mac: by the camera's gyro or the picture, and the analysis not in use
+    var gyro: SteadyGyro?       // by the camera's gyro or by the picture, only where the camera wrote one (Sony)
 
     enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom, motion, way, power, movingZoom, fixWobble, gyro }
 

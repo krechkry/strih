@@ -1,10 +1,10 @@
 # Gyro ze Sony: čtečka a měření
 
-Malý samostatný balíček (Mac / 2.0 / 04, 2026-12-23). Přečte z MP4 od Sony, jak se kamera hýbala, řekne, jestli má smysl klip podle toho stabilizovat, a změří, jak dobře to sedí na obraz. **Čtečka `SonyMotion` je od 2026-12-25 v Mac appce** (Mac / 2.0 / 18), měřicí program `gyro-check` ne. Co s tím appka dělá a jak si gyro stojí proti obrazu: [docs/mac-native.md](../../docs/mac-native.md), Stabilizace podle gyra.
+Malý samostatný balíček (Mac / 2.0 / 04, 2026-12-23). Přečte z MP4 od Sony, jak se kamera hýbala, řekne, jestli má smysl klip podle toho stabilizovat, a změří, jak dobře to sedí na obraz. **Čtečka a výpočet jsou od 2026-12-26 ve společném kódu appky** (`Bombocut/Engine/Gyro`), měřicí program `gyro-check` je jen tady. Co s tím appka dělá a jak si gyro stojí proti obrazu: [docs/mac-native.md](../../docs/mac-native.md), Stabilizace podle gyra.
 
 Gyro v Bombocutu bude na tomhle vlastním výpočtu, Gyroflow se nepřibaluje. Schválil Krystof 2026-12-23 (`docs/decisions.md`). Přímé srovnání s Gyroflow vyšlo nastejno, je níž.
 
-- `Sources/SonyMotion/` čtečka a výpočet, tohle používá appka. Žádné závislosti.
+- `Sources/SonyMotion/` čtečka a výpočet. Jsou to jen odkazy na `Bombocut/Engine/Gyro/`, společný kód iPhonu a Macu. Žádné závislosti.
 - `Sources/gyro-check/` měření, tabulky a ukázky, jen pro nás.
 - `Tests/` zkoušky na vymyšlených datech, žádné záběry nepotřebují.
 
@@ -142,7 +142,7 @@ Popis značek je z `telemetry-parser` (MIT / Apache 2.0). Kód Gyroflow (GPLv3) 
 - 60 fps s uzávěrkou 1/50: kamera každou expozici zapíše dvakrát, obraz je ve skutečnosti 30 fps. Pozná se podle `start`, který se střídá.
 - `e300` je 1 u jediného klipu s vypnutou stabilizací, jinak 0.
 
-## Pro hotovou funkci (hotovo, `Mac/Edit/GyroMotion.swift` a `SteadyByGyro.swift`)
+## Pro hotovou funkci (hotovo, `GyroMotion.swift` a `SteadyByGyro.swift` v `Bombocut/Engine/Gyro/`)
 1. Zeptat se `GyroAdvice`. Když gyro nejde, vzít motor z obrazu.
 2. Nulu gyra a ohnisko ručního objektivu srovnat podle motoru z obrazu, stačí pár vteřin.
 3. Klidnou dráhu hledat pro **obraz** (tělo a čip dohromady), ne pro tělo. Když dojde ořez, hladit na tom místě míň, ne se vracet k původnímu obrazu, otřes by se vrátil.

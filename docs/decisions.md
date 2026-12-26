@@ -2,8 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Gyro i na iPhonu, společný základ (Mac / 2.0 / 18, build 8)
+Krystof: "nebo je to něco co by na iphone nešlo? Jestli ne, přidej i na iphone." (2026-12-25)
+- Čtečka, výpočet, texty panelu i testy jsou ve společném kódu (`Bombocut/Engine/Gyro`), Mac i iPhone mají jeden. Pro `v1.6` je to samostatná větev bez panelu, ten zapojí session iOS.
+- Formát v projektu je jeden pro obě appky, žádná přípona "jen Mac".
+- Čte se jen to, co klip hraje. Původní čtečka si u dlouhého záběru vypsala i miliony vzorků zvuku, na telefonu by to appku shodilo a na Macu to vzalo 9,6 GB u 30 minut.
+- Měřicí program zůstal v `Mac/Gyro`, na společné soubory jen odkazuje, takže měří přesně to, co appka používá.
+
 ## 2026-12-25: Mac 2.0, stabilizace podle gyra v appce (Mac / 2.0 / 18, build 7)
-Krystof: "Okej tak to zkus do Mac zatím". Jen Mac, na iPhone ne.
+Krystof: "Okej tak to zkus do Mac zatím". Nejdřív jen Mac, den nato i iPhone.
 - **Automaticky jede podle obrazu a gyro bere jen na snímcích, kde se obraz ztratil.** Nový motor z obrazu je na záběrech z FX30 o kousek lepší než samotné gyro (75 klipů, zbude 6,2 bodu otřesu proti 6,9). Gyro neví o chůzi. Kdyby Automaticky vybíralo celý klip, přišlo by buď o obraz, nebo o záchranu ve švihu.
 - Obraz se měří i u volby Gyro. Podle něj se najde nula gyra a ohnisko ručního objektivu, a přepnutí na druhou volbu je pak hned.
 - Gyro se převádí na stejný záznam jako měření obrazu, žádné druhé kreslení. iPhone takový klip nakreslí, i když o gyru neví.

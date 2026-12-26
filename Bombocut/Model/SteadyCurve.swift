@@ -22,7 +22,7 @@ struct StabMotion: Codable, Hashable {
     /// When `readout` couldn't be told: the best guess of it, for straightening the wobble by hand. 0, 0: there is nothing
     /// to straighten (a composed picture).
     var guess: [Double]?
-    /// How the picture moves while each frame is read out, when it is known better than the moves tell (a gyro on the Mac),
+    /// How the picture moves while each frame is read out, when it is known better than the moves tell (a gyro),
     /// packed: speed and bend (`SteadyFrame`) of the first four ways, 32-bit. A version that doesn't know it works them
     /// out from the moves like for any other footage.
     var within: String?
