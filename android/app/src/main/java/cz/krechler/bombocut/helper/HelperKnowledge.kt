@@ -69,7 +69,7 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes)
             .filterNot(::ownKeyframes)
     }
 
@@ -82,6 +82,32 @@ object HelperKnowledge {
             "tool.Color" -> e.copy(text = HelperEntry.Words("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."))
             else -> e
         }
+    }
+
+    /** Fisheye and Lens distortion (iPhone 1.6) aren't on Android yet: the words about them are left out of Effects. Goes away
+     *  with the port (docs/android.md, Rybí oko a Zkreslení objektivu). */
+    internal fun beforeLenses(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.Effects") return e
+        fun cut(text: String, from: String, to: String): String {
+            val a = text.indexOf(from)
+            val b = text.indexOf(to, maxOf(a, 0))
+            return if (a < 0 || b < 0) text else text.removeRange(a, b + to.length)
+        }
+        return e.copy(text = HelperEntry.Words(cut(e.text.en, "Fisheye is ", "whatever the order. "),
+                                               cut(e.text.cs, "Rybí oko je ", "ať je pořadí jakékoli. ")))
+    }
+
+    /** More shapes in a drawn mask and the picked point (iPhone 1.6) aren't on Android yet: Crop doesn't mention them. Goes
+     *  away with the port (docs/android.md, kreslená maska z víc tvarů). */
+    internal fun beforeMoreShapes(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.Crop") return e
+        fun cut(text: String, from: String, last: String): String {
+            val a = text.indexOf(from)
+            val b = text.indexOf(last, maxOf(a, 0))
+            return if (a < 0 || b < 0) text else text.removeRange(a, b + last.length)
+        }
+        return e.copy(text = HelperEntry.Words(cut(e.text.en, " In Curve > Draw", "or a whole shape."),
+                                               cut(e.text.cs, " V Křivka > Kreslit", "nebo celý tvar.")))
     }
 
     /** Keyframes of their own for Transform, Adjust and Crop (iPhone 1.6): here one keyframe still holds all of it. Goes away

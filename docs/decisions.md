@@ -2,6 +2,34 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-26: Kreslená maska z víc tvarů a vybraný bod (iOS 1.6 13)
+Krystof: "chci aby šlo nakreslit víc tvarů v Draw mode. Operace mezi nimi je Merge", "chci aby v Bod módu bylo jasné který bod je aktivní, zvýraznění barvou" a "chci abych mohl i umazat bod, tím že na bod který mám vybraný znovu kliknu".
+- **Sloučení:** každý tvar se vyplní zvlášť, takže překryv nikdy neudělá díru, ať se kreslí kterýmkoli směrem. Měkký okraj a Obrátit platí až na výsledek.
+- **Obrys:** silná čára vede jen kolem celé masky. Kde tvar pokračuje uvnitř jiného, je tenká a čárkovaná, aby bylo vidět, ke které čáře patří body uvnitř. Kde jsou body hustě u sebe, jsou menší.
+- **Kreslit vždycky kreslí,** i když tah začne na bodu hotového tvaru. Jinak by druhý tvar přes první skoro nešel začít. Táhnout tam jde jen vybraný bod. V Bodech jde táhnout každý bod a tažení uvnitř posune tvar pod prstem, ve dvou najednou ten menší.
+- **Vybraný bod je růžový s bílým a černým kroužkem.** Ostatní jsou bílé, limetkový zůstal jen první bod otevřeného tvaru, na který se klepne pro uzavření. U hotového tvaru první bod nic neznamená, proto už limetkový není.
+- **Mazání:** jen krátké ťuknutí na vybraný bod. Prst, který na něm odpočine nebo ho kousek posune, nesmaže nic. Uzavření tvaru má před mazáním přednost.
+- **Ťuknutí mimo** nejdřív zruší výběr, až další začne nový tvar. Uvnitř hotového tvaru ťuknutí nic nepřidá. Rozdělaný tvar od druhého bodu pokračuje i přes body ostatních.
+- **Hotový tvar, kterému by zbyly dva body, zmizí celý.** Neotevře se, protože by zbyla čára, která nic neořezává. Rozdělaný tvar přijde jen o ten bod.
+- **Keyframy masky:** přidání a smazání bodu nebo tvaru i Resetovat platí na všech keyframech masky, posouvání jen na tom jednom. Bez toho by se maska přestala hýbat. Nový bod se na ostatních keyframech vloží na stejné místo čáry, takže se tam tvar nezmění (u Plynule skoro). Starší maska, která má na keyframech různé body, zůstane, jak byla.
+- **Soubor:** první tvar je dál v `points` a `closed`, další v novém `moreShapes`. Jeden tvar se ukládá stejně jako dosud. Projekt, kde je vidět víc tvarů, má v `needs` jméno `crop.shapes`: 1.5.2, Android a Mac ho otevřou k prohlížení (ukážou první tvar) nebo jako kopii a nic se z něj neztratí.
+- **Druhý prst** vždycky znamená zoom: co první prst začal, se vrátí.
+- Kód: `Model/CropShapes.swift`, `Model/CurveMask.swift`, `Editor/CurveEditor.swift`, testy `CropShapesTests`.
+
+## 2026-12-26: Rybí oko a Zkreslení objektivu (iOS 1.6 12)
+Krystof: "A přidej efekt: Lens distortion a Fisheye (circular efekt, distortion a okraje)".
+- **Je to objektiv, ne filtr na hotový obraz.** Obraz se ohne už při pokládání na plátno, před vším, co se dělá s hotovým obrazem (VHS, Dadcam, rozmazání, papír), ať je pořadí jakékoli. Stejně jako Třesení kamery nebo stíny mají svoje místo. Kdo chce ohnout i VHS, dá Rybí oko na vrstvu úprav nad klip.
+- **Proč:** bere body rovnou ze záběru, takže zvětšený střed má detail ze 4K, ne z obrazu ve velikosti plátna. Drží se vlastního rámu klipu, takže neohýbá pozadí kolem zmenšeného nebo ležatého klipu a nic nepřeteče ven. Jde spolu s 3D, ořezem, maskou i stíny.
+- **Kruh se řídí tím, co je z klipu vidět na plátně.** U ležatého klipu přes celý svislý obraz je kruh celý na obrazovce. Menší klip si ho nese s sebou.
+- **Kolem kruhu:** u klipu, Stacku a vrstvy úprav černo, u fotky a videa ve vrstvě nic, je vidět, co je pod ní (volba session, černý čtverec kolem malého kruhu nevypadal dobře).
+- **Text, GIF s průhledností, vyříznutá postava, klíčování a kreslený ořez se jen vyboulí celé,** kruh by je uřízl. Panel u nich Velikost kruhu, okraje a Schovat okraje neukazuje. Jestli je soubor průhledný, se appka podívá do něj (`SeeThroughMedia`).
+- **Výchozí:** Rybí oko celý kruh, zkreslení 80, měkký okraj 20, tmavé okraje 50, barevný lem 30. Zkreslení objektivu 70 (soudek), okraje schované, barevný lem 0.
+- **Výpočet** je jako u skutečného skla (tan a atan), soudek a poduška se navzájem zruší. Jeden průchod grafikou, bod výsledku se průměruje až z 8 míst, takže zmenšené okraje nejiskří a barevný lem je plynulý. Na Macu Studiu o 0,3 až 0,6 ms na snímek víc než bez efektu (Rozmazání objektivu 3,5 až 4 ms). Na iPhonu neměřeno.
+- **Bez keyframů,** jako ostatní efekty.
+- **Starší verze:** projekt říká, že potřebuje `fx.fisheye` nebo `fx.lensDistortion`. 1.5.2, Android a dřívější buildy 1.6 ho otevřou jen k prohlížení nebo jako kopii.
+- **Známé omezení:** co je k záběru přilepené (Track, cenzura kreslená prstem, malování masky) počítá s neohnutým obrazem. Cenzura se ohne s ním, přilepený text ke kraji může o kousek ujet.
+- Kód: `Model/LensFX.swift`, `Engine/LensRenderer.swift`, `Editor/LensControls.swift`, testy `LensFXTests`.
+
 ## 2026-12-26: Keyframy podle funkcí (iOS 1.6 11)
 Krystof: "Keyframey by se měly vztahovat vždycky jen na to, co měníš. [...] pokud keyframeuju masku nebo adjustments nebo cokoliv, tak to musí být jako další vrstva. Zatím bych to rozdělil jednoduše jenom podle jednotlivých features nebo menus."
 - **Tři skupiny, platí pro klip, vrstvu i Stack:** Transformace (poloha, velikost, natočení, roztažení, bod otáčení, 3D), Úpravy (světlo, barvy, filmové efekty a průhlednost, protože se nastavuje tam), Oříznout (obdélník, elipsa, křivka). Každá má vlastní časy, plynulost i mazání. Skupina bez keyframů má pevnou hodnotu. Dělení po jednotlivých hodnotách až někdy na Macu.

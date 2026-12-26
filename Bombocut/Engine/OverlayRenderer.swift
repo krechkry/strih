@@ -462,6 +462,48 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
                        matte: reframe == nil ? nil : .some(rawMatte))
+        // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
+        let d: CGFloat = natural || o.kind.isSolid ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
+        let s: CGFloat
+        if natural {
+            s = 1
+        } else {
+            let base = o.baseFraction(canvasAspect: A)
+            s = min(base.width * size.width / (w * d), base.height * size.height / h)
+        }
+        let flip = o.crop.flipScale   // only pictures and videos have a crop
+        let bw: CGFloat = w * s * d, bh: CGFloat = h * s
+        // the AutoZoom panel shows the layer as placed while paused, with the two framings drawn over it
+        let framing = preview && LookStore.shared.framingClip == o.id
+        /// Where the layer sits at timeline time `u`: its keyframes (or pin), AutoZoom, in / out animation, spin.
+        func pose(_ u: Double) -> ClipTransform {
+            var tr = OverlayStore.shared.shown(o, at: u)
+            if let z = o.autoZoom, o.duration > 0.01, !framing { tr = z.apply(tr, at: (u - o.start) / o.duration) }
+            let a = o.anim.pose(local: u - o.start, length: o.duration)
+            tr.x += a.dx
+            tr.y += a.dy
+            tr.scale *= a.scale
+            if let trig = o.spinTrigger { tr = SpinPlan(trigger: trig).apply(tr, at: u - o.start) }
+            return tr
+        }
+        /// From the layer's own pixels onto the canvas.
+        func placement(_ tr: ClipTransform) -> CGAffineTransform {
+            CGAffineTransform(scaleX: s * d, y: s)
+                .concatenating(CGAffineTransform(translationX: -bw / 2, y: -bh / 2))
+                .concatenating(CGAffineTransform(scaleX: flip.x, y: flip.y))   // mirror around the picture's middle
+                .concatenating(tr.picture(bw, bh, yUp: true))                  // stretch, scale, turn around the anchor
+                .concatenating(CGAffineTransform(translationX: size.width / 2 + tr.x * size.width,
+                                                 y: size.height / 2 - tr.y * size.height))
+        }
+        // Lens distortion and Fisheye (iOS 1.6 12): the layer's own picture through that lens, before its looks. Around the
+        // circle there is nothing, what is under the layer shows.
+        let lenses = editingCrop ? [] : LensRenderer.lenses(Self.effects(o, preview: preview))
+        if !lenses.isEmpty {
+            var job = LensRenderer.Job(fxs: lenses, canvas: size, box: (o.crop ?? CropRect()).box(src))
+            job.seeThrough = o.bendsAsShape
+            job.black = false
+            img = LensRenderer.bent(img, onto: placement(pose(Self.held(o, at: t, preview: preview))), job)
+        }
         // the layer's effect (iOS 1.4.1): the tape / camcorder looks and the blurs on its own picture, before it is
         // placed. On its colors and its shape apart (iOS 1.5.2, `LayerAlpha`): the see-through parts stay
         // see-through, the edge blurs and moves with the look and gets no dark rim.
@@ -562,37 +604,8 @@ final class OverlayRenderer: @unchecked Sendable {
             }
             img = looked.transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
         }
-        // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
-        let d: CGFloat = natural || o.kind.isSolid ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
-        let s: CGFloat
-        if natural {
-            s = 1
-        } else {
-            let base = o.baseFraction(canvasAspect: A)
-            s = min(base.width * size.width / (w * d), base.height * size.height / h)
-        }
-        let flip = o.crop.flipScale   // only pictures and videos have a crop
-        let bw: CGFloat = w * s * d, bh: CGFloat = h * s
-        // the AutoZoom panel shows the layer as placed while paused, with the two framings drawn over it
-        let framing = preview && LookStore.shared.framingClip == o.id
-        /// Where the layer sits at timeline time `u`: its keyframes (or pin), AutoZoom, in / out animation, spin.
-        func pose(_ u: Double) -> ClipTransform {
-            var tr = OverlayStore.shared.shown(o, at: u)
-            if let z = o.autoZoom, o.duration > 0.01, !framing { tr = z.apply(tr, at: (u - o.start) / o.duration) }
-            let a = o.anim.pose(local: u - o.start, length: o.duration)
-            tr.x += a.dx
-            tr.y += a.dy
-            tr.scale *= a.scale
-            if let trig = o.spinTrigger { tr = SpinPlan(trigger: trig).apply(tr, at: u - o.start) }
-            return tr
-        }
         func place(_ tr: ClipTransform) -> CIImage {
-            let m = CGAffineTransform(scaleX: s * d, y: s)
-                .concatenating(CGAffineTransform(translationX: -bw / 2, y: -bh / 2))
-                .concatenating(CGAffineTransform(scaleX: flip.x, y: flip.y))   // mirror around the picture's middle
-                .concatenating(tr.picture(bw, bh, yUp: true))                  // stretch, scale, turn around the anchor
-                .concatenating(CGAffineTransform(translationX: size.width / 2 + tr.x * size.width,
-                                                 y: size.height / 2 - tr.y * size.height))
+            let m = placement(tr)
             // the 3D turn last (not while its crop is being edited: the crop is drawn flat then)
             if tr.has3D && !editingCrop {
                 return FrameCompositor.turned(img, place: m, tr, anchor: FrameCompositor.anchorInSource(src, tr, flip: flip), in: size)

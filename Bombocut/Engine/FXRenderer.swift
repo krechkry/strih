@@ -299,7 +299,8 @@ enum FXRenderer {
 
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian
     /// Blur, Invert Color, Wiggle, Paper Texture): a clip's,
-    /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
+    /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step (the lenses,
+    /// Lens distortion and Fisheye, bend the picture before it gets here).
     /// `memo`/`t`: the layer's name and the frame's time, for `BokehRenderer` (nil: no subject mask kept); the name
     /// is also Wiggle's and Paper Texture's seed.
     static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
@@ -345,6 +346,8 @@ enum FXRenderer {
             let moved = sh.shutter > 1 ? average(times.map(shook)) : shook(local)
             image = moved.composited(over: CIImage(color: StackStore.shared.background).cropped(to: frame)).cropped(to: frame)
         }
+        // Lens distortion and Fisheye: everything under the layer through that lens
+        image = LensRenderer.frame(image, fxs, size: size, ground: StackStore.shared.background)
         return frameLooks(image, fxs, at: local, size: size, preview: preview, memo: memo, t: t).cropped(to: frame)
     }
 

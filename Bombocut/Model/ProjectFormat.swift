@@ -15,9 +15,12 @@ import Foundation
 enum ProjectFormat {
     static let current = 1
     /// Everything a project can ask for that this version knows.
-    static let supported: Set<String> = [paper, shapes]
+    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes]
     /// Paper Texture (iOS 1.5.2 45)
     static let paper = "fx.paper"
+    /// Lens distortion and Fisheye (iOS 1.6 12)
+    static let lensDistortion = "fx.lensDistortion"
+    static let fisheye = "fx.fisheye"
     /// A drawn mask of more than one shape (iOS 1.6 13)
     static let shapes = "crop.shapes"
 
@@ -28,8 +31,8 @@ enum ProjectFormat {
     /// What this project's content asks for.
     static func needed(by p: Project) -> (format: Int, needs: [String]) {
         let fxs = p.clips.flatMap(\.fxs) + p.overlays.flatMap(\.fxs) + p.stacks.flatMap(\.fxs)
-        var needs: [String] = []
-        if fxs.contains(where: { $0.kind == .paper }) { needs.append(paper) }
+        let names: [(FXKind, String)] = [(.paper, paper), (.lensDistortion, lensDistortion), (.fisheye, fisheye)]
+        var needs = names.filter { n in fxs.contains { $0.kind == n.0 } }.map(\.1)
         let merged = p.clips.contains(where: mergesShapes) || p.overlays.contains(where: mergesShapes) || p.stacks.contains(where: mergesShapes)
         if merged { needs.append(shapes) }
         return (1, needs)

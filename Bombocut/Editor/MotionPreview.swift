@@ -399,6 +399,10 @@ struct FXPreview: View {
                         let at = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
                         for _ in 0..<2 { over.draw(photo, in: at) }   // twice: the little picture washes the flaws out
                     }
+                case .lensDistortion:
+                    LensPreview.distortion(ctx, r, t: t)
+                case .fisheye:
+                    LensPreview.fisheye(ctx, r, t: t)
                 case .invertColor:
                     // the little scene flipping to its negative and back
                     var neg = ctx

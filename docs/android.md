@@ -283,6 +283,24 @@ Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otev
 - [ ] **Nový efekt:** `family` 2, Náhodné otočení 0. Zapamatované nastavení bez `family` dostane nové listy a otočení 0 (`PaperFX.last`).
 - [ ] **Paměť:** hotové fotky držet nejvýš do 51 MB, nejdéle nepoužitá jde pryč (`PaperRenderer.photo`).
 
+## Převzít z iOS 1.6: Rybí oko a Zkreslení objektivu (iOS 1.6 12, 2026-12-26)
+Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (`fx.fisheye`, `fx.lensDistortion`).
+- [ ] **Výpočet** (`Bombocut/Model/LensFX.swift`): `LensBend` a `LensFrame` řádek po řádku, jsou to obyčejná čísla. Stejný vzorec má shader v `Bombocut/Engine/LensRenderer.swift` (`bombobend`, `bombolens`), jde skoro beze změny do GLSL. Kousek s HLG jen pro HDR export.
+- [ ] **Kde:** při pokládání klipu, vrstvy a Stacku na plátno, po ořezu a stabilizaci, před VHS a dalšími efekty. Na vrstvě úprav po Třesení kamery. Shader čte přímo ze záběru, ne z hotového snímku.
+- [ ] **Druhy** `lensDistortion` (nastavení v poli `distortion`: `amount`, `fringe`, `hideEdges`) a `fisheye` (`amount`, `size`, `softness`, `shade`, `fringe`), oba do `ProjectFormat.supported`. Kategorie Kamera, Rybí oko i Retro.
+- [ ] **Průhledné vrstvy** (`Overlay.bendsAsShape`): bez kruhu, ohne se i obrys, v panelu jen Zkreslení a Barevný lem.
+- [ ] **Bombo:** po přenesení smazat `beforeLenses` v `helper/HelperKnowledge.kt`.
+- Rychlá kontrola: stejné případy jako `Tests/LensFXTests.swift`.
+
+## Převzít z iOS 1.6: kreslená maska z víc tvarů (iOS 1.6 13, 2026-12-26)
+Do té doby Android projekt s více tvary otevře jen k prohlížení nebo jako kopii (`crop.shapes`) a ukáže první tvar.
+- [ ] **Pole** `moreShapes` v `CropRect`: `[{points, closed}]`, další tvary za prvním. První zůstává v `points` a `closed`. Bez dalších tvarů pole chybí. `crop.shapes` do `ProjectFormat.supported` a do `needed`, když je vidět víc nakreslených tvarů.
+- [ ] **Vykreslení** (`CropCurve.mask`, `CropMask`): každý tvar vyplnit zvlášť a vzít větší hodnotu, až potom měkký okraj a Obrátit. Nesčítat tvary do jedné výplně ze sudého a lichého počtu, udělala by díru.
+- [ ] **Přelévání** po tvarech, **přidání a smazání** na všech keyframech masky (`Bombocut/Model/CropShapes.swift`, `editCurve`, `clearCurve`).
+- [ ] **Dotyky** (`Bombocut/Model/CurveMask.swift`, `CurveFinger`): stejná pravidla ťuknutí, tažení a druhého prstu. Kreslení čáry a bodů je v `Bombocut/Editor/CurveEditor.swift`.
+- [ ] **Bombo:** po přenesení smazat `beforeMoreShapes` v `helper/HelperKnowledge.kt`.
+- Rychlá kontrola: stejné případy jako `Tests/CropShapesTests.swift`.
+
 ## Převzít z iOS 1.6: keyframy podle funkcí (iOS 1.6 11, 2026-12-26)
 Dokud to Android nemá, projekt otevře, hraje společné `keyframes` (u vrstvy `keys`) a pole `groupKeys` nese s sebou. Hlídá to případ `group-keyframes` ve `shared/parity/projects.json`. Když tady někdo keyframy změní, iPhone pozná, že seznamy nesedí, a vezme si ten společný.
 - [ ] **Model** (`Bombocut/Model/Keyframes.swift`): skupiny `move`, `adjust` (barvy a průhlednost, u vrstvy jen průhlednost) a `crop`, jeden seznam seřazený podle času. Čtení: `groupKeys` platí, jen když z něj vyjde stejný společný seznam jako v souboru (`takeKeyframes`), jinak společný rozdělit (`SharedKeyframe.split`). Zápis obou seznamů (`merge`, `ownKeyframes`).

@@ -186,6 +186,22 @@ final class HDRLookTests: XCTestCase {
         try await same(p, "Paper Texture on an adjustment layer", off: 3)
     }
 
+    /// Fisheye (iOS 1.6 12): the dark edge of its circle is as dark as in the preview.
+    func testFisheyeIsAsDarkAsInThePreview() async throws {
+        let b = try await base
+        let file = b.clips[0].mediaFile
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        let fx = [ClipFX(kind: .fisheye, fisheye: FisheyeFX(amount: 0.5, size: 1, softness: 0, shade: 1, fringe: 0))]
+        var p = b
+        p.clips[0].fxs = fx
+        try await same(p, "Fisheye", off: 5)
+        var o = Overlay(kind: .adjustment, start: 0, duration: 2)
+        o.fxs = fx
+        p = b
+        p.overlays = [o]
+        try await same(p, "Fisheye on an adjustment layer", off: 5)
+    }
+
     /// An adjustment layer with an area leaked a quarter of its change outside it (inverted) or missed it inside.
     /// Invert Color made white gray instead of black.
     func testAreasAndInvert() async throws {
