@@ -394,6 +394,10 @@ final class OverlayRenderer: @unchecked Sendable {
             img = frame.oriented(FrameCompositor.orientation(for: pref))
         case .adjustment:
             return nil   // drawn by `adjusted`, never as a placed picture
+        case .sticker(Sticker.solid.id, let color):
+            // a color layer: just a color, as big as the canvas at any size, no picture in memory
+            img = CIImage(color: CIColor(red: color.r, green: color.g, blue: color.b, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
+                ?? CIColor(red: color.r, green: color.g, blue: color.b)).cropped(to: CGRect(origin: .zero, size: size))
         case .sticker(let id, let color):
             // drawn at its own moment (seconds since the layer starts), sharp enough for the canvas
             guard let st = Sticker(id: id),
@@ -553,7 +557,7 @@ final class OverlayRenderer: @unchecked Sendable {
             img = looked.transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
         }
         // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
-        let d: CGFloat = natural ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
+        let d: CGFloat = natural || o.kind.isSolid ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
         let s: CGFloat
         if natural {
             s = 1

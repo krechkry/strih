@@ -5570,6 +5570,21 @@ final class EditorModel: ObservableObject {
         selectOverlay(o.id)
     }
 
+    /// A layer of one color over the whole frame at the playhead, its Color panel open (iOS 1.6 10). The project's
+    /// background stays as it is.
+    func addSolid() {
+        let at = newLayerPlace(length: Defaults.layerLength)
+        let o = Overlay(kind: .sticker(Sticker.solid.id, color: .lime), start: at.start, duration: at.duration)
+        mutateLook { p in
+            var n = o
+            p.placeNewOverlay(&n)
+            p.overlays.append(n)
+        }
+        selectOverlay(o.id)
+        overlayTab = OverlaySheet.Tab.style.rawValue
+        openOverlayPanel = true
+    }
+
     /// Adjustment layer at the playhead (Defaults.layerLength), on top of whatever it covers, panel open on Adjust.
     func addAdjustment() {
         guard duration > 0 else { return }   // nothing under it
@@ -7710,6 +7725,11 @@ extension EditorModel {
     /// the video shows the color under it, lifting it hands the color to the control that asked.
     func startEyedropper(_ pick: @escaping (RGBA) -> Void) {
         pause()
+        // a color layer covers the video the color is picked from: out of the way meanwhile
+        if let i = selectedOverlayIndex, project.overlays[i].kind.isSolid, OverlayStore.shared.hidden == nil {
+            OverlayStore.shared.hidden = project.overlays[i].id
+            refreshFrame()
+        }
         eyedropper = EyedropperRequest(pick: pick)
         eyedropperFrame = nil
         guard let item = player.currentItem else { return }
@@ -7759,6 +7779,10 @@ extension EditorModel {
         if let c, let r = eyedropper { r.pick(c) }
         eyedropper = nil
         eyedropperFrame = nil
+        if let id = OverlayStore.shared.hidden, project.overlays.first(where: { $0.id == id })?.kind.isSolid == true {
+            OverlayStore.shared.hidden = nil
+            refreshFrame()
+        }
         if LookStore.shared.bypassKey {
             LookStore.shared.bypassKey = false
             refreshFrame()

@@ -116,7 +116,7 @@ struct EditorView: View {
         switch s {
         case .export: return 0
         case .canvas: return 124
-        case .background: return 380
+        case .background: return 330
         case .volume: return 400
         case .speed: return model.selectedStackIndex != nil ? 300 : 620
         case .adjust: return 470
@@ -1130,7 +1130,7 @@ struct EditorView: View {
                         ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
                     }
                     // a picture, video or GIF over the whole frame, like Fill on a clip (iOS 1.5 26)
-                    if o.isMedia && !o.kind.isSticker {
+                    if o.isMedia && (!o.kind.isSticker || o.kind.isSolid) {
                         ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fillOverlay() }
                     }
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }

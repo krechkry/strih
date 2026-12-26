@@ -62,8 +62,8 @@
     "cs": "Barva"
    },
    "text": {
-    "en": "The GIF's color: lime, or any color you pick.",
-    "cs": "Barva GIFu: limetková nebo jakákoli, kterou vybereš."
+    "en": "The color of the GIF or the color layer: lime, or any color you pick.",
+    "cs": "Barva GIFu nebo barevné vrstvy: limetková nebo jakákoli, kterou vybereš."
    },
    "where": {
     "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
@@ -1281,8 +1281,8 @@
     "cs": "Pozadí"
    },
    "text": {
-    "en": "The color behind and around your clips.",
-    "cs": "Barva za klipy a kolem nich."
+    "en": "The color behind and around your clips. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
+    "cs": "Barva za klipy a kolem nich. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",

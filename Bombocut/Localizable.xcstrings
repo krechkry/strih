@@ -23055,6 +23055,16 @@
           }
         }
       }
+    },
+    "Add color layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat barevnou vrstvu"
+          }
+        }
+      }
     }
   }
 }

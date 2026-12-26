@@ -14,6 +14,9 @@ enum Sticker: Hashable, Identifiable {
     case cinema         // "ABSOLUTE CINEMA", the green guy with his hands up (art/store/sticker.png)
     case basic(BasicGif)    // circles, arrows, rays, underlines, marks drawn on, then wiggling (BasicGifs.swift, 1.5.2 34, 38)
 
+    /// Not in the GIFs library: one color all over, a color layer (Background, iOS 1.6 10).
+    case solid
+
     static let all: [Sticker] = [.bombo, .bomboFilled] + Meme.allCases.map { .meme($0) } + [.cinema]
         + BasicGif.allCases.map { .basic($0) }
 
@@ -31,6 +34,7 @@ enum Sticker: Hashable, Identifiable {
         case .bomboFilled: return "bombo.filled"
         case .cinema: return "cinema"
         case .basic(let b): return "basic." + b.rawValue
+        case .solid: return "solid"
         }
     }
 
@@ -41,6 +45,7 @@ enum Sticker: Hashable, Identifiable {
         case "bombo": self = .bombo
         case "bombo.filled": self = .bomboFilled
         case "cinema": self = .cinema
+        case "solid": self = .solid
         default: return nil
         }
     }
@@ -52,6 +57,7 @@ enum Sticker: Hashable, Identifiable {
         case .bomboFilled: return "Bombo bubble"
         case .cinema: return "Absolute Cinema"
         case .basic(let b): return b.name
+        case .solid: return "Color"
         case .meme(let m):
             switch m {
             case .cameraGrin: return "Camera grin"
@@ -89,6 +95,9 @@ enum StickerRenderer {
         case .bombo, .bomboFilled: drawBombo(filled: s == .bomboFilled, in: ctx, side: CGFloat(n), t: t, ink: ink)
         case .cinema: drawCinema(in: ctx, side: CGFloat(n), t: t, ink: ink)
         case .basic(let b): b.draw(in: ctx, side: CGFloat(n), t: t, ink: ink)
+        case .solid:
+            ctx.setFillColor(ink)
+            ctx.fill(CGRect(x: 0, y: 0, width: n, height: n))
         }
         return ctx.makeImage()
     }
