@@ -19,7 +19,7 @@ NEW IN 1.6
 - A Stack of several trimmed clips can always be stabilized and tracked. It used to end with an error now and then.
 - Effects stay inside the picture. A clip with Lens Blur, Helios or Wiggle in a Stack you made smaller used to spill over the whole canvas, and so it did in the Pop and slide transitions. Grain, Bloom and Halation have clean edges there too.
 - The panel shows how much it really zoomed in.
-- Even out sharpness, a new switch in Stabilize. A shaky hand blurs some frames and leaves others sharp, and once the picture stands still, it flickers. The blurred frames get their fine detail back from the ones before them. It is off until you turn it on, and it can't help where every frame is blurred.
+- Flicker correction, a new switch in Stabilize. A shaky hand blurs some frames and leaves others sharp, and once the picture stands still, it flickers. The blurred frames get their fine detail back from the ones before them. It is off until you turn it on, and it can't help where every frame is blurred.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
 - Audio FX: one new button instead of Autotune, with 18 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, Panning, and Autotune the way you know it.
 - Power cut works at the end, at the start (the sound gets up to speed from a stop) or at both. Panning moves the sound to the left or right ear, great together with Next door.
@@ -70,7 +70,7 @@ NOVINKY V 1.6
 - Stack z několika zkrácených klipů jde stabilizovat a sledovat vždycky. Dřív to občas skončilo chybou.
 - Efekty zůstanou uvnitř obrazu. Klip s Rozmazáním objektivu, Heliosem nebo Wiggle ve zmenšeném Stacku se dřív rozlil přes celé plátno a stejně tak v přechodech, které klipem hýbou (Pop, Doleva, Nahoru a další). Čisté okraje tam má i Grain, Záře a Halation.
 - Panel ukáže, o kolik obraz opravdu přiblížil.
-- Vyrovnat ostrost, nový přepínač ve Stabilizaci. Ruka, která se třese, některé snímky rozmaže a jiné nechá ostré, a jakmile obraz stojí, bliká to. Rozmazané snímky si vezmou jemné detaily zpátky z těch před nimi. Je vypnutý, dokud ho nezapneš, a nepomůže tam, kde je rozmazaný každý snímek.
+- Korekce blikání, nový přepínač ve Stabilizaci. Ruka, která se třese, některé snímky rozmaže a jiné nechá ostré, a jakmile obraz stojí, bliká to. Rozmazané snímky si vezmou jemné detaily zpátky z těch před nimi. Je vypnutý, dokud ho nezapneš, a nepomůže tam, kde je rozmazaný každý snímek.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
 - Audio FX: jedno nové tlačítko místo Autotune a v něm 18 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu, Panning a Autotune, jak ho znáš.
 - Výpadek proudu umí konec, začátek (zvuk se rozjede ze stání) nebo obojí. Panning přesune zvuk do levého nebo pravého ucha, výborný dohromady se Za zdí.

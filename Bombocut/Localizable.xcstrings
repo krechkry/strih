@@ -612,22 +612,22 @@
         }
       }
     },
-    "Even out sharpness" : {
+    "Flicker correction" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyrovnat ostrost"
+            "value" : "Korekce blikání"
           }
         }
       }
     },
-    "There wasn't enough memory to even out the sharpness, so the video is without it." : {
+    "There wasn't enough memory for Flicker correction, so the video is without it." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na vyrovnání ostrosti nezbyla paměť, video je bez něj."
+            "value" : "Na korekci blikání nezbyla paměť, video je bez ní."
           }
         }
       }

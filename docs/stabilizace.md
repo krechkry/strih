@@ -140,8 +140,8 @@ Krystof: "U většiny klipů je to hrozně moc a stabilizace je dostatečná i n
 - Gyro, Stack a vrstvy jedou podle stejné výchozí hodnoty (`SteadySettings.maxZoom`).
 - **Panel bez vět:** oranžové upozornění a vysvětlivky pod režimy jsou pryč, kolik se opravdu přibližuje, ukazuje malé číslo u posuvníku. Věta zůstala jen tam, kde něco nejde.
 
-### Vyrovnat ostrost (2026-12-26)
-Po stabilizaci bliká ostrost: ruka některé snímky rozmaže a jiné ne, v originálu to schová otřes. Přepínač Vyrovnat ostrost (výchozí vypnuto) to srovná. Skok ostrosti mezi sousedními snímky, měřeno v hotovém exportu z appky:
+### Korekce blikání (2026-12-26)
+Po stabilizaci bliká ostrost: ruka některé snímky rozmaže a jiné ne, v originálu to schová otřes. Přepínač Korekce blikání (Flicker correction, výchozí vypnuto) to srovná. Skok ostrosti mezi sousedními snímky, měřeno v hotovém exportu z appky:
 
 | Záběr z iPhonu | Export | Bez | S vyrovnáním |
 |---|---|---|---|

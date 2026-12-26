@@ -2,8 +2,8 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-26: Vyrovnat ostrost, přepínač ve Stabilizaci (iOS 1.6 01)
-Krystof na výsledek zkoušky s doporučením počkat na další verzi: "Přidej to do dalšího buildu 1.6, zatím testuju a na nic extra jsem nenarazil."
+## 2026-12-26: Korekce blikání, přepínač ve Stabilizaci (iOS 1.6 01)
+Krystof na výsledek zkoušky s doporučením počkat na další verzi: "Přidej to do dalšího buildu 1.6, zatím testuju a na nic extra jsem nenarazil." Název: "A bude se to jmenovat Korekce Blikání / Flicker correction".
 - **Výchozí vypnuto,** v panelu jen název, žádná věta. Na telefonu to nikdo neměřil. Vypnuto je obraz bod po bodu stejný jako předtím (porovnáno s `v1.6` v 15 kombinacích).
 - **Obojí ze zkoušky, s přísnou maskou:** detail z minulého hotového snímku a lehké zjemnění nejostřejších. Kraj člověka je čistý, i kdyby to stálo kus vody.
 - **Pracuje na záběru, jak byl natočený,** ještě před stabilizací, barvami a efekty. Díky tomu ho nezmění nic, co se s klipem udělá, a stejně funguje s ořezem, 3D, maskou, gyrem i Na objekt.
