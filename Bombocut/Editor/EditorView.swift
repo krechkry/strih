@@ -2031,6 +2031,20 @@ struct EditorView: View {
             UserDefaults.standard.set(0, forKey: "adjustAdvanced")
             try? await Task.sleep(for: .seconds(0.6))
             sheet = .adjust
+        case "wheels":
+            // color wheels (iOS 1.6 16): teal shadows, warm highlights
+            guard let first = clips.first else { break }
+            model.selectedClipID = first.id
+            model.mutateLook { p in
+                p.clips[0].effects[.shadows] = WheelPoint(light: -0.2).color(hue: 200, amount: 0.6)
+                p.clips[0].effects[.midtones] = WheelPoint(light: 0.1)
+                p.clips[0].effects[.highlights] = WheelPoint(light: 0.15).color(hue: 35, amount: 0.5)
+                p.clips[0].effects.hslSat[0] = 0.2
+            }
+            UserDefaults.standard.set(1, forKey: "adjustTab")
+            UserDefaults.standard.set(2, forKey: "adjustAdvanced")
+            try? await Task.sleep(for: .seconds(0.6))
+            sheet = .adjust
         case "keys", "keyscrop", "keysfold", "keysadjust", "keyseasing", "keyslayer":
             // keyframes by function (iOS 1.6 11): the clip moves, its crop and its colors change at other times
             guard let first = clips.first else { break }

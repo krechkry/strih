@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Barevná kolečka v Úpravách (iOS 1.6 16)
+Krystof: "Chtěl bych přidat do adjustments do tabu pokročilý color wheels. Stejně jako třeba v Lightroom nebo jako primaries v DaVinci Resolve. Chtěl bych 3 kolečka s barvama vedle sebe na jednoduchý grading. (...) prvně je křivka, potom HSL a potom color wheels."
+- **Pořadí:** křivky, HSL, kolečka. Efekty (bloom, zrno) až po nich. U LOG záběrů s filtrem, který převádí, jdou kolečka na hotové barvy, i když jsou ostatní Úpravy z verze před 1.6.
+- **Výpočet** (`WheelMath`): každé kolečko má svou část jasu a plynule přechází do ostatních. Stíny nejvíc v černé, Střední tóny uprostřed, Světla v bílé. Barva nemá vlastní jas, šedá zůstane stejně světlá. Jas je jen na posuvníku. Žádná kombinace neotočí přechod ani v něm neudělá schod.
+- **Plný rozsah** je znát, ale není extrémní: jas stínů a středů o 15 %, světel o 22 %, barva o 11 až 16 % (u modré o něco víc).
+- **Černá se ve Stínech obarví taky,** jako lift v DaVinci. U vrstvy úprav se tedy obarví i černé pruhy kolem videa, stejně jako když Křivka zvedne černou.
+- **Vlastní levný krok na grafice místo tabulky HSL.** Nic se nestaví při tažení ani mezi keyframy, nevznikají pruhy a světla nad bílou v HDR a LOG se neuříznou. Neutrální kolečka = žádný krok navíc.
+- **Ovládání:** tažení je relativní, tečka jde 0,45násobkem prstu, u středu se přichytí s vibrací. Červená je nahoře mírně vlevo jako na vectorscope. Dvojité ťuknutí na kolečko vrátí barvu i jas, na posuvník jen jas. Při posouvání jasu je místo názvu číslo. VoiceOver: barva po krocích přes akce, síla nahoru a dolů.
+- **Značka** (limetková tečka) na Křivky, HSL a Kolečka, když je tam něco změněné a volba není otevřená.
+- **iPhone SE:** celý panel Úprav má menší mezery, aby se kolečka i s posuvníky vešla bez rolování.
+- **Soubor:** `wheels` v Úpravách, devět čísel, jen když jsou změněná. `needs` říká `adjust.wheels`, takže 1.5.2 a Android projekt otevřou k prohlížení nebo jako kopii a nic neztratí.
+
 ## 2026-12-27: Stack se jmenuje Group, česky Skupina (iOS 1.6 13)
 Krystof: "název Stack měníme na Group (v češtině zůstává Skupina) a všechny další zmínky s tím spojené taky přejmenuj."
 - **Texty:** Group, Ungroup, Open group, Close group, Whole group, Group settings, Merge into Group. Česky všude Skupina, tlačítka zůstávají Seskupit a Odskupit. iPhone i Android ve `v1.6`.

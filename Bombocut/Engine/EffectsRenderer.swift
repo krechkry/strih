@@ -173,6 +173,7 @@ enum EffectsRenderer {
         if e.highlights != 0 || e.shadows != 0 { out = shadowsHighlights(out, e) }
         if e.hasCurves { out = curves(out, e) }
         if e.hasHSL { out = hsl(out, e) }
+        if e.hasWheels { out = wheels(out, e) }
         return out
     }
 
@@ -316,6 +317,41 @@ enum EffectsRenderer {
         }
         return cube.withUnsafeBufferPointer { Data(buffer: $0) }
     }
+
+    // MARK: Color wheels
+
+    /// The color wheels (`WheelMath`), in sRGB like the eye sees it. A few sums per pixel that Core Image joins with the
+    /// steps around them, no table: nothing to make while a finger drags or a keyframe moves, no steps in a gradient,
+    /// and light above white (HDR, log) goes through.
+    static func wheels(_ img: CIImage, _ e: Effects) -> CIImage {
+        guard let wheelKernel, !img.extent.isEmpty else { return img }
+        let m = WheelMath(e)
+        let args: [CIVector] = (0..<3).map { k in
+            CIVector(x: m.color[k].x, y: m.color[k].y, z: m.color[k].z, w: m.light[k])
+        }
+        let seen: CIImage = img.matchedFromWorkingSpace(to: wideSRGB) ?? img
+        guard let done = wheelKernel.apply(extent: img.extent, arguments: [seen] + args) else { return img }
+        return done.matchedToWorkingSpace(from: wideSRGB) ?? done
+    }
+
+    private static let wideSRGB = CGColorSpace(name: CGColorSpace.extendedSRGB)!
+
+    private static let wheelKernel = CIColorKernel(source: """
+    kernel vec4 bomboWheels(__sample s, vec4 low, vec4 mid, vec4 high)
+    {
+        vec4 p = unpremultiply(s);
+        vec3 c = p.rgb;
+        vec4 v = vec4(c, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+        vec4 a = clamp(v, 0.0, 1.0);
+        vec4 b = vec4(1.0) - a;
+        vec4 inLow = b * b;
+        vec4 inMid = 16.0 * a * a * b * b;
+        vec4 inHigh = a * a + 2.0 * max(v - vec4(1.0), vec4(0.0));
+        c += inLow.rgb * low.a + inMid.rgb * mid.a + inHigh.rgb * high.a;
+        c += inLow.a * low.rgb + inMid.a * mid.rgb + inHigh.a * high.rgb;
+        return premultiply(vec4(c, p.a));
+    }
+    """)
 
     /// Lens and film effects, applied to the finished canvas.
     static func canvas(_ img: CIImage, _ e: Effects, size: CGSize, frame: Int) -> CIImage {

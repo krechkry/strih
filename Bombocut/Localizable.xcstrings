@@ -2,6 +2,46 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Wheels": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolečka"
+          }
+        }
+      }
+    },
+    "Midtones": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střední tóny"
+          }
+        }
+      }
+    },
+    "Pick what you can still fine-tune when you use this filter. Strength is always there. Curves, HSL and color wheels go into the filter as they are.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber, co půjde doladit, až filtr použiješ. Síla je tam vždycky. Křivky, HSL a kolečka se do filtru uloží, jak jsou."
+          }
+        }
+      }
+    },
+    "Curves bend the light of shadows, midtones and highlights. HSL changes one color at a time. Wheels tint the shadows, midtones and highlights and set how bright they are. Try all three.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Křivky ohýbají světlo ve stínech, středech a světlech. HSL mění jednu barvu po druhé. Kolečka obarví stíny, střední tóny a světla a nastaví jejich jas. Zkus všechny tři."
+          }
+        }
+      }
+    },
     "Rust": {
       "localizations": {
         "cs": {

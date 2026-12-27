@@ -415,6 +415,34 @@ final class ParityFixtures: XCTestCase {
         try write(ColorFixture(input: colors, cases: cases.map { ColorCase(name: $0.0, effects: $0.1, output: render($0.1)) }), "colors.json")
     }
 
+    // MARK: Color wheels (iOS 1.6): WheelMath, in sRGB
+
+    struct WheelCase: Codable { var name: String; var wheels: [Double]; var output: [[Double]] }
+    struct WheelFixture: Codable { var input: [[Double]]; var cases: [WheelCase] }
+
+    func testWriteWheels() throws {
+        func short(_ v: Double) -> Double { (v * 1_000_000).rounded() / 1_000_000 }
+        let greys: [[Double]] = (0...14).map { i in [Double](repeating: Double(i) / 10, count: 3) }
+        let input: [[Double]] = greys + [[0.8, 0.6, 0.5], [0.15, 0.7, 0.3], [0.1, 0.2, 0.7], [0.9, 0.3, 0.2]]
+        var looks: [(String, [Double])] = [("none", Effects.flatWheels)]
+        for w in ColorWheel.allCases {
+            for (what, p) in [("red", WheelPoint(x: 1)), ("teal", WheelPoint(x: -0.75, y: -0.25)), ("darker", WheelPoint(light: -1)), ("brighter", WheelPoint(light: 0.5))] {
+                var e = Effects()
+                e[w] = p
+                looks.append(("\(w) \(what)", e.wheels))
+            }
+        }
+        looks.append(("all", [-0.5, -0.3, 0.2, 0.1, 0.4, -0.3, 0.6, 0.5, -0.4]))
+        let cases: [WheelCase] = looks.map { name, wheels in
+            var e = Effects()
+            e.wheels = wheels
+            let m = WheelMath(e)
+            let out: [[Double]] = input.map { c in let v = m.value([c[0], c[1], c[2]]); return [short(v.x), short(v.y), short(v.z)] }
+            return WheelCase(name: name, wheels: wheels, output: out)
+        }
+        try write(WheelFixture(input: input, cases: cases), "wheels.json")
+    }
+
     // MARK: Adjust on log footage (iOS 1.6): LogMath, what the picture is before the LOG filter or LUT
 
     struct LogCurveCase: Codable { var curve: String; var lights: [Double]; var signals: [Double]; var backToLight: [Double] }

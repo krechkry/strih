@@ -68,7 +68,7 @@ extension Effects {
 
 extension Effects {
     /// Adjust on log footage in its two halves. `before`: on the log, ahead of the filter or LUT that turns it into
-    /// normal colors (`LogMath`). `after`: on the finished colors, counted like on ordinary footage: Saturation and HSL.
+    /// normal colors (`LogMath`). `after`: on the finished colors, counted like on ordinary footage: Saturation, HSL, wheels.
     /// There a color is what you see. In the log everything is near grey, so HSL has nothing to pick from, and strong
     /// saturation takes a channel under black before the LUT, which then breaks a blue screen or a red car.
     /// `converted` false (no filter that converts): the picture stays in the log, all of it goes on that.
@@ -79,10 +79,12 @@ extension Effects {
         after.hslHue = hslHue
         after.hslSat = hslSat
         after.hslLum = hslLum
+        after.wheels = wheels
         before.saturation = 0
         before.hslHue = Self.flatHSL
         before.hslSat = Self.flatHSL
         before.hslLum = Self.flatHSL
+        before.wheels = Self.flatWheels
         return (before, after)
     }
 }
@@ -134,8 +136,8 @@ extension Overlay {
 /// 3. Shadows, Highlights and the tone curves: the same shapes as on ordinary footage, laid over the whole range of the
 ///    log. Black is the left end, 18 % grey the place it has in a finished picture, the brightest thing the camera
 ///    could record (after Exposure and Contrast) the right end.
-/// 4. After the filter or LUT that converts the log: Saturation and HSL, on the finished colors like on ordinary footage
-///    (`Effects.halves`).
+/// 4. After the filter or LUT that converts the log: Saturation, HSL and the color wheels, on the finished colors like on
+///    ordinary footage (`Effects.halves`).
 /// Nothing is cut in between: what goes over the top or under black comes back when a later slider brings it back.
 struct LogMath {
     typealias RGB = SIMD3<Double>

@@ -1,67 +1,55 @@
 # Co testovat
 
-1.6 (beta), osmý build. Nahoře novinky proti sedmému. English below.
+1.6 (beta), devátý build. Nahoře novinky proti osmému. English below.
 
-TITULKY SLOVO PO SLOVU (NOVÉ)
-- Titulky > Styl > Layout: dvě kolečka, Znaků na řádek a Slov najednou. Dej slova na 1 a přehraj rychlou řeč. Nebliká to? Pauzy jsou prázdné?
-- Zkus 2 a 3, různé animace, vlastní preset, Zpět, překlad a export.
+BAREVNÁ KOLEČKA (NOVÉ)
+- Úpravy > Pokročilý > Kolečka: Stíny, Střední tóny, Světla. Táhni prstem kdekoliv v kolečku. Jde tečka tak akorát pomalu? Trefíš malý posun? Chytne se u středu?
+- Nehýbe se při tažení panel? Je obraz plynulý i u 4K?
+- Posuvník pod kolečkem mění jas. Je plný rozsah moc, nebo málo?
+- Dvojité ťuknutí vrátí kolečko, na posuvníku jen jas. Zpět vrátí celé tažení.
+- Dohromady s křivkou a HSL. Tečka u Křivky a HSL říká, že je tam změna.
+- LOG záběr s LOG filtrem, HDR záběr, obloha: nejsou v přechodu pruhy?
+- Keyframy v Úpravách, vrstva úprav, skupina, Použít na, Uložit jako filtr, export.
 
-TEXT JAKO TITULKY (NOVÉ)
-- Otevři starší projekt s texty: vypadají přesně stejně?
-- Text > Upravit: Text, Styl, Presety. Projdi sekce ve Stylu. Chybí ti něco proti titulkům?
-- Animace: zkus všechny. Posuvník Tempo, zkrať vrstvu, slova se mají vejít.
-- Slov najednou 1 a 2, Slova nad sebou (v záložce Text ťukni na slovo), Dvě písma, VHS.
-- Presety z titulků i tvoje uložené. Text má zůstat na místě.
-- Rozděl text uprostřed animace: má pokračovat. K tomu keyframy, Tracking, Přechod, Skupina, Použít na všechny, export.
-- Přetáhni titulek z timeline nahoru do vrstev: slova chodí ve stejný čas jako řeč?
+TITULKY A TEXT
+- Titulky > Styl > Layout: Slov najednou na 1, rychlá řeč. Nebliká to?
+- Starší projekt s texty vypadá stejně?
+- Text > Upravit: Text, Styl, Presety, všechny animace, Tempo, Slov najednou, Dvě písma, VHS.
+- Rozděl text uprostřed animace: má pokračovat. Přetáhni titulek nahoru do vrstev.
 
-MASKA, TICHO A SKUPINY (NOVÉ)
-- Oříznout > Křivka i Elipsa, Zúžit / rozšířit: obtáhni věc přesně, přidej Měkký okraj a posuň hranu ven. Zůstala věc celá? Netrhá se náhled?
-- Křivka má šedé přepínače. Je panel klidnější?
-- Odstranit ticho: Auto a Ručně. V Ručně táhni Ticho pod, jdou červená místa za prstem? Pamatuje si tvoje hodnoty?
+MASKA, TICHO A SKUPINY
+- Oříznout > Křivka i Elipsa, Zúžit / rozšířit s Měkkým okrajem. Netrhá se náhled?
+- Křivka > Kreslit: víc tvarů, protnuté se spojí. V Bodech další ťuknutí bod smaže.
+- Odstranit ticho: Auto a Ručně, pamatuje si tvoje hodnoty?
 - Stack je Skupina. Našel jsi ještě někde Stack?
 
-BARVY GIFŮ
-- GIFy > ťukni na šipku, vyber barvu. Podržení mění výchozí. Neplete se s posouváním?
-
-RYBÍ OKO A ZKRESLENÍ OBJEKTIVU
-- Klip, text, zmenšená skupina, export. Netrhá se náhled?
-
-MASKA A KEYFRAMY
-- Oříznout > Křivka > Kreslit: víc tvarů, protnuté se spojí. V Bodech další ťuknutí bod smaže. Trefíš se?
-- Pohyb, Oříznout a Úpravy mají každý svoje keyframy.
-
-STABILIZACE A TRACKING
-- Korekce blikání: bliká míň, i v exportu? Sony: Podle čeho (Automaticky, Gyro, Obraz).
-- Tracking obličeje, věci, postavy. Sedí body s obrazem?
-
 DALŠÍ
-- Barevná vrstva v Pozadí, Nahradit u GIFu, Textura papíru bez blikání.
+- GIFy: ťukni na šipku, vyber barvu, podržení mění výchozí. Nahradit u GIFu.
+- Rybí oko a Zkreslení objektivu na klipu, textu, zmenšené skupině.
+- Pohyb, Oříznout a Úpravy mají každý svoje keyframy.
+- Stabilizace: Korekce blikání, u Sony Podle čeho. Tracking obličeje, věci, postavy.
+- Barevná vrstva v Pozadí, Textura papíru bez blikání, Audio FX.
 - Zpět do 5 minut po zavření projektu.
-- Audio FX: Výpadek proudu, Robot, Panning.
 - Starší projekty vypadají, zní a trvají stejně.
 
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta), eighth build. What is new since the seventh comes first.
+1.6 (beta), ninth build. What is new since the eighth comes first.
 
-NEW
-- Captions > Style > Layout: Words at once next to Characters per line. Set it to 1 and play fast speech: no blinking between words, real pauses stay empty.
-- Texts can do all that captions can. Edit a text: Text, Style with the same sections, Presets. Try the animations with the Pace slider, Words at once, Stacked words, Two fonts, VHS and the caption presets.
-- Split an animated text: it goes on over the cut. Shorten it: the words still fit.
-- Drag a caption up into the layers: it keeps its animation and the timing of its words.
-- Texts in older projects look exactly the same.
-- Crop > Curve or Ellipse: outline a thing exactly, add Feather, push the edge out with Shrink / grow. Is it still whole?
-- Remove silence: Auto and Manual. In Manual drag Silence below: do the red parts follow? Does it keep your settings?
-- Stack is now Group. Does it still say Stack anywhere?
+NEW: COLOR WHEELS
+- Adjust > Advanced > Wheels: Shadows, Midtones, Highlights. Drag anywhere in a wheel. Is the dot slow enough for small changes? Does it catch in the middle? Does the panel stay still?
+- The slider under a wheel sets the brightness. Too much, too little?
+- Double tap resets a wheel. Undo takes back a whole drag.
+- Try it with curves and HSL, on LOG and HDR footage, on a sky (any bands?), with keyframes, on an adjustment layer, a group, Apply to, Save as filter and in an export.
 
 FROM EARLIER BUILDS
-- GIFs: every drawn GIF has a default color, hold it to change it.
-- Fisheye and Lens distortion on a clip, a text and a smaller group.
-- Crop > Curve > Draw: more shapes, crossing ones join. Points: tap a picked point again to delete it.
+- Captions > Style > Layout: Words at once, set to 1 with fast speech.
+- Texts can do all that captions can: Style, Presets, animations with Pace. Older texts look the same.
+- Crop > Curve or Ellipse: Shrink / grow, more shapes in Draw.
+- Remove silence: Auto and Manual. Stack is now Group.
+- GIFs: a default color for each, Replace.
+- Fisheye and Lens distortion.
 - Transform, Adjust and Crop each have their own keyframes.
-- Stabilize > Flicker correction. Sony clips: Go by. Track a face, a thing, a whole person.
-- Background > Add color layer, Replace on a GIF, Paper Texture without flicker.
+- Stabilize > Flicker correction, tracking, Audio FX, Paper Texture.
 - Undo within 5 minutes after closing a project.
-- Audio FX: Power cut, Robot, Panning.

@@ -15,7 +15,7 @@ import Foundation
 enum ProjectFormat {
     static let current = 1
     /// Everything a project can ask for that this version knows.
-    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes, grow]
+    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes, grow, wheels]
     /// Paper Texture (iOS 1.5.2 45)
     static let paper = "fx.paper"
     /// Lens distortion and Fisheye (iOS 1.6 12)
@@ -25,6 +25,8 @@ enum ProjectFormat {
     static let shapes = "crop.shapes"
     /// Shrink / grow on an ellipse or a drawn mask (iOS 1.6 13)
     static let grow = "crop.grow"
+    /// Color wheels in Adjust (iOS 1.6 16)
+    static let wheels = "adjust.wheels"
 
     static func fits(format: Int, needs: [String]) -> Bool {
         format <= current && needs.allSatisfy(supported.contains)
@@ -37,7 +39,16 @@ enum ProjectFormat {
         var needs = names.filter { n in fxs.contains { $0.kind == n.0 } }.map(\.1)
         if crops(p, \.needsShapes) { needs.append(shapes) }
         if crops(p, \.needsGrow) { needs.append(grow) }
+        if hasWheels(p) { needs.append(wheels) }
         return (1, needs)
+    }
+
+    /// Color wheels anywhere: on a clip, layer or group, on a keyframe, or in a saved look used as its filter.
+    private static func hasWheels(_ p: Project) -> Bool {
+        func any<T: Keyframed>(_ v: T, _ f: LookFilter?) -> Bool {
+            v.effects.hasWheels || f?.own?.effects.hasWheels == true || v.keyframes.contains { $0.adjust?.effects.hasWheels == true }
+        }
+        return p.clips.contains { any($0, $0.filter) } || p.overlays.contains { any($0, $0.filter) } || p.stacks.contains { any($0, $0.filter) }
     }
 
     /// A crop in the project, all the time or on a keyframe, that older versions would show wrong. (What is put aside

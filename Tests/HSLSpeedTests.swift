@@ -62,8 +62,16 @@ final class HSLSpeedTests: XCTestCase {
         var exposure = Effects()
         exposure.exposure = 0.2
         let exp = try await msPerFrame(file, exposure, hdr: hdr, preview: preview)
-        let line = String(format: "%@ hdr=%d preview=%d: plain %.1f ms, exposure %.1f ms, HSL %.1f ms per frame (%d frames)",
-                          name, hdr ? 1 : 0, preview ? 1 : 0, plain.ms, exp.ms, hsl.ms, hsl.frames)
+        // the color wheels alone, and as the third step after curves and HSL
+        var wheels = Effects()
+        wheels[.shadows] = WheelPoint(x: -0.5, y: -0.3, light: 0.2)
+        wheels[.highlights] = WheelPoint(x: 0.4, y: 0.3, light: -0.2)
+        let turned = try await msPerFrame(file, wheels, hdr: hdr, preview: preview)
+        wheels.hslSat = Self.isolation.hslSat
+        wheels.curve = [0, 0.05, 0.5, 0.55, 1, 0.95]
+        let all = try await msPerFrame(file, wheels, hdr: hdr, preview: preview)
+        let line = String(format: "%@ hdr=%d preview=%d: plain %.1f ms, exposure %.1f ms, HSL %.1f ms, wheels %.1f ms, all three %.1f ms per frame (%d frames)",
+                          name, hdr ? 1 : 0, preview ? 1 : 0, plain.ms, exp.ms, hsl.ms, turned.ms, all.ms, hsl.frames)
         print("::notice title=HSL speed::\(line)")
         // the test log is not shown by CI: the numbers go next to the test media, the workflow prints them
         if let dir = ProcessInfo.processInfo.environment["BOMBOCUT_TEST_MEDIA"],
@@ -78,6 +86,8 @@ final class HSLSpeedTests: XCTestCase {
         XCTAssertGreaterThan(hsl.frames, 20)
         // HSL is one lookup table on the GPU: it must not cost much more than a plain exposure change
         XCTAssertLessThan(hsl.ms, max(exp.ms * 3, exp.ms + 20), line)
+        XCTAssertLessThan(turned.ms, max(exp.ms * 3, exp.ms + 20), line)
+        XCTAssertLessThan(all.ms, max(exp.ms * 3, exp.ms + 20), line)
     }
 
     func testHSLIsCheapOnSDRFullHD() async throws {

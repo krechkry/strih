@@ -71,7 +71,7 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit).map(::beforeTextMotion).map(::beforeSilenceModes)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit).map(::beforeTextMotion).map(::beforeSilenceModes).map(::beforeWheels)
             .filterNot(::ownKeyframes)
     }
 
@@ -142,6 +142,19 @@ object HelperKnowledge {
         if (e.id != "tool.Remove silence") return e
         return e.copy(text = HelperEntry.Words(e.text.en.replace(" Auto needs no settings, Manual shows the settings to fine-tune it.", ""),
                                                e.text.cs.replace(" Auto nic nenastavuješ, Ručně ukáže nastavení na doladění.", "")))
+    }
+
+    /** Color wheels (iPhone 1.6) aren't on Android yet: Adjust doesn't mention them. Goes away with the port
+     *  (docs/android.md, barevná kolečka). */
+    internal fun beforeWheels(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.Adjust") return e
+        fun cut(text: String, from: String, last: String): String {
+            val a = text.indexOf(from)
+            val b = text.indexOf(last, maxOf(a, 0))
+            return if (a < 0 || b < 0) text else text.removeRange(a, b + last.length)
+        }
+        return e.copy(text = HelperEntry.Words(cut(e.text.en, " Advanced has curves", "to reset it."),
+                                               cut(e.text.cs, " V záložce Pokročilý", "kolečko vrátí.")), also = null)
     }
 
     /** Keyframes of their own for Transform, Adjust and Crop (iPhone 1.6): here one keyframe still holds all of it. Goes away

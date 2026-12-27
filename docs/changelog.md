@@ -73,6 +73,8 @@ NEW IN 1.6
 - All the caption presets on a text in one tap, next to the ones you saved.
 - A caption dragged up into the layers keeps its animation and the timing of every word.
 - Texts in your older projects look exactly the same.
+- Color wheels: a third choice in Adjust > Advanced, next to Curves and HSL. Three wheels side by side, for shadows, midtones and highlights. Drag in one to tint that part of the picture, the slider under it makes it darker or brighter. The dot moves slower than your finger, so small changes are easy.
+- The wheels work on what curves and HSL made, and on LOG footage on the finished colors after the LOG filter. They go with keyframes, groups, layers, Apply to and your saved filters. Double tap a wheel to reset it.
 - New features carry a small NEW label: Stabilize, Audio FX and Effects with Fisheye and Lens distortion in it, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
 - Tracking decides by itself whether to follow the object or its points, on clips, groups, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
@@ -149,6 +151,8 @@ NOVINKY V 1.6
 - Všechny presety z titulků na text jedním ťuknutím, vedle těch, které máš uložené.
 - Titulek přetažený nahoru do vrstev si nechá animaci i čas každého slova.
 - Texty ve starších projektech vypadají přesně stejně.
+- Barevná kolečka: třetí volba v Úpravy > Pokročilý, vedle Křivek a HSL. Tři kolečka vedle sebe na stíny, střední tóny a světla. Táhni v kolečku a obarvíš tu část obrazu, posuvník pod ním ji ztmaví nebo zesvětlí. Tečka se hýbe pomaleji než prst, takže i malý posun trefíš.
+- Kolečka pracují s tím, co udělaly křivky a HSL, a u LOG záběrů s hotovými barvami po LOG filtru. Jdou s keyframy, skupinami, vrstvami, Použít na i tvými uloženými filtry. Dvojité ťuknutí kolečko vrátí.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX a Efekty, v nich Rybí oko a Zkreslení objektivu, u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
 - Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, skupin, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.

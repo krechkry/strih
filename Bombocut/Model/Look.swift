@@ -41,6 +41,9 @@ struct Effects: Codable, Hashable {
     var hslSat = Effects.flatHSL
     var hslLum = Effects.flatHSL
 
+    /// Color wheels: Shadows, Midtones, Highlights (see ColorWheels.swift). In the file only when one is changed.
+    var wheels = Effects.flatWheels
+
     init() {}
 
     var hasCurves: Bool {
@@ -50,7 +53,7 @@ struct Effects: Codable, Hashable {
 
     var hasColor: Bool {
         exposure != 0 || contrast != 0 || saturation != 0 || temperature != 0 || tint != 0 || highlights != 0 || shadows != 0
-            || hasCurves || hasHSL
+            || hasCurves || hasHSL || hasWheels
     }
     var hasCanvasFX: Bool { vignette > 0 || aberration > 0 || grain > 0 || bloom > 0 || halation > 0 || clarity != 0 || texture != 0 }
 
@@ -87,6 +90,7 @@ struct Effects: Codable, Hashable {
         e.hslHue = ms(a.hslHue, b.hslHue)
         e.hslSat = ms(a.hslSat, b.hslSat)
         e.hslLum = ms(a.hslLum, b.hslLum)
+        e.wheels = ms(a.wheels, b.wheels)
         e.math = min(a.math, b.math)
         e.extra = f < 0.5 ? a.extra : b.extra
         return e
@@ -95,7 +99,7 @@ struct Effects: Codable, Hashable {
     enum CodingKeys: String, CodingKey {
         case math
         case extra, exposure, contrast, saturation, temperature, tint, highlights, shadows, vignette, aberration, grain, grainSize
-        case motionBlur, bloom, halation, clarity, texture, curve, curveR, curveG, curveB, hslHue, hslSat, hslLum
+        case motionBlur, bloom, halation, clarity, texture, curve, curveR, curveG, curveB, hslHue, hslSat, hslLum, wheels
         case bloomSize, bloomThreshold, halationSize, halationThreshold
     }
 
@@ -139,6 +143,7 @@ struct Effects: Codable, Hashable {
         hslHue = arr(.hslHue, Self.flatHSL)
         hslSat = arr(.hslSat, Self.flatHSL)
         hslLum = arr(.hslLum, Self.flatHSL)
+        wheels = arr(.wheels, Self.flatWheels)
         extra = try c.decode(Extra.self, forKey: .extra)
         // adjustments without the mark were made before iOS 1.6
         let mark = try? c.decodeIfPresent(Int.self, forKey: .math)
@@ -177,6 +182,7 @@ struct Effects: Codable, Hashable {
         try c.encode(hslHue, forKey: .hslHue)
         try c.encode(hslSat, forKey: .hslSat)
         try c.encode(hslLum, forKey: .hslLum)
+        if hasWheels { try c.encode(wheels, forKey: .wheels) }
     }
 }
 
@@ -214,6 +220,7 @@ enum LookTab: Int {
             l.effects.hslHue = Effects.flatHSL
             l.effects.hslSat = Effects.flatHSL
             l.effects.hslLum = Effects.flatHSL
+            l.effects.wheels = Effects.flatWheels
         case .effects:
             for p in LookParam.effects + LookParam.effects.flatMap(\.subParams) { p.set(&l, p.neutral) }
         }

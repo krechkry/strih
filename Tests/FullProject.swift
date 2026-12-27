@@ -39,6 +39,7 @@ enum FullProject {
             return f
         }()
         c.transform.stretchX = 1.2
+        c.effects[.shadows] = WheelPoint(x: 0.5, y: -0.25, light: 0.125)
         // each function's keyframes on their own (iOS 1.6 11)
         c.keyframes = [Keyframe(id: u(470), t: 3.5, .move(ClipTransform(x: 0.1))), Keyframe(id: u(471), t: 4, .crop(c.crop ?? CropRect()), ease: .linear),
                        Keyframe(id: u(472), t: 5, .adjust(AdjustLook(opacity: 0.4)), ease: .quad, easeDir: .in),

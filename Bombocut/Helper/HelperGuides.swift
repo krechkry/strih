@@ -518,7 +518,7 @@ enum HelperGuides {
                     ],
                     practice: true),
         HelperGuide(id: "look", title: "Look: adjust, filters, effects", icon: "camera.filters",
-                    keywords: "filter look color grade lut adjust effect shake vhs blur filtr barvy barevne korekce vzhled upravy efekt tres vhs rozmazani",
+                    keywords: "filter look color grade grading wheels primaries lift gamma gain curves hsl lut adjust effect shake vhs blur filtr barvy barevne korekce kolecka krivky vzhled upravy efekt tres vhs rozmazani",
                     steps: [
                         .openProject,
                         .selectClip,
@@ -534,7 +534,7 @@ enum HelperGuides {
                                icon: "slider.horizontal.3", tryIt: true, optional: true),
                         inside(HelperAnchor.panelAdjustTab(1), "Now Advanced: tap it.", icon: "hand.tap",
                                until: HelperAnchor.panelAdjustIn(1), taps: [HelperAnchor.panelAdjustTab(1)], optional: true),
-                        inside(HelperAnchor.panelAdjustAdvanced, "Curves bend the light of shadows, midtones and highlights. HSL changes one color at a time. Try both.",
+                        inside(HelperAnchor.panelAdjustAdvanced, "Curves bend the light of shadows, midtones and highlights. HSL changes one color at a time. Wheels tint the shadows, midtones and highlights and set how bright they are. Try all three.",
                                icon: "chart.line.uptrend.xyaxis", tryIt: true, optional: true),
                         inside(HelperAnchor.panelAdjustTab(2), "And Effects: tap it.", icon: "hand.tap",
                                until: HelperAnchor.panelAdjustIn(2), taps: [HelperAnchor.panelAdjustTab(2)], optional: true),

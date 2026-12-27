@@ -561,7 +561,8 @@ extension SharedKeyframe {
         let (a, b) = (look.effects, o.look.effects)
         guard LookParam.allCases.allSatisfy({ same($0.get(look), $0.get(o.look)) }),
               same(a.curve, b.curve), same(a.curveR, b.curveR), same(a.curveG, b.curveG), same(a.curveB, b.curveB),
-              same(a.hslHue, b.hslHue), same(a.hslSat, b.hslSat), same(a.hslLum, b.hslLum) else { return false }
+              same(a.hslHue, b.hslHue), same(a.hslSat, b.hslSat), same(a.hslLum, b.hslLum),
+              same(a.wheels, b.wheels) else { return false }
         func numbers(_ c: CropRect) -> [Double] {
             var n: [Double] = [c.left, c.top, c.right, c.bottom, c.softness, c.radius, c.feather, c.growth]
             n += [c.invert, c.choppy, c.closed, c.flipX, c.flipY].map { $0 ? 1 : 0 }

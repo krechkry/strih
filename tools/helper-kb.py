@@ -54,7 +54,8 @@ CONTEXTS = {
 # A Stack is called Group since 1.6. Ids and anchors keep the old names (HelperAnchor.tool does the same), and the
 # search still knows them (`also`).
 BEFORE = {"Group": "Stack", "Open group": "Open stack", "Close group": "Close stack", "Ungroup": "Unstack"}
-ALSO = dict(BEFORE, **{"Merge into Group": "Merge into Stack"})
+ALSO = dict(BEFORE, **{"Merge into Group": "Merge into Stack",
+                       "Adjust": "Color wheels, grading, primaries, lift, gamma, gain, barevná kolečka"})
 
 
 def tool_id(label):
@@ -80,8 +81,8 @@ TOOLS = {
               "Rychleji nebo pomaleji, nebo vlastní křivka v Křivce. Plynulé zpomalení udělá zpomalené klipy hladké."),
     "Slip": ("Keeps the clip where it is on the timeline and slides a different part of its video into it.",
              "Klip zůstane na stejném místě v timeline a posuneš v něm, která část videa se ukáže."),
-    "Adjust": ("Light, color and sharpness by hand, with keyframes when you want them to change over time.",
-               "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit."),
+    "Adjust": ("Light, color and sharpness by hand, with keyframes when you want them to change over time. Advanced has curves, HSL and color wheels: drag in a wheel to tint the shadows, midtones or highlights, the slider under it sets how bright they are. Double tap a wheel to reset it.",
+               "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit. V záložce Pokročilý jsou křivky, HSL a barevná kolečka: tažením v kolečku obarvíš stíny, střední tóny nebo světla, posuvník pod ním nastaví jejich jas. Dvojité ťuknutí kolečko vrátí."),
     "Filters": ("Ready-made looks, your favorites and your own .cube LUTs. Apply to puts the same look on other clips.",
                 "Hotové looky, oblíbené a vlastní .cube LUTy. Použít na dá stejný look dalším klipům."),
     "Effects": ("The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little, like a hand drawn animation (Amount, Size from a fine shimmer to big waves, Hold frames for how long one drawing stays before it jumps to the next, all the way left it flows smoothly at its own Speed); on a GIF, a cut-out or a text the edge wobbles too. Paper Texture lays the flaws of real paper over the picture: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains), Amount, Random rotation for how far each new sheet may turn, Hold frames for how long one sheet stays (all the way left always the same one); the flaws only darken, so they don't show on black. Fisheye is the round lens of skate videos: Distortion for how much it bulges, Circle size from a whole circle to a full frame, Soft edge, Dark edges and Color fringe; around a clip's circle it is black, around a layer's you see what is under it. Lens distortion bends the picture both ways, bulging to the right and drawn in to the left, Hide edges zooms in so no empty corner shows. Both work before the other effects, whatever the order. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a group they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",

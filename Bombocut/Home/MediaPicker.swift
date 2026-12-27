@@ -619,14 +619,17 @@ extension Media {
 /// A pan that only starts when the finger moves sideways, so the grid still scrolls up and down; the scroll view
 /// waits for it to give up first. Reports where it started and where the finger is (in the view's own space).
 struct SidewaysPan: UIGestureRecognizerRepresentable {
+    /// Up and down too: the panel under it then stays where it is.
+    var anyWay = false
     let changed: (CGPoint, CGPoint) -> Void
     let ended: () -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var start = CGPoint.zero
+        var anyWay = false
 
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-            guard let p = g as? UIPanGestureRecognizer else { return true }
+            guard !anyWay, let p = g as? UIPanGestureRecognizer else { return true }
             let v = p.velocity(in: p.view)
             return abs(v.x) > abs(v.y) * 1.2
         }
@@ -642,6 +645,7 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
         let g = UIPanGestureRecognizer()
         g.maximumNumberOfTouches = 1
         g.delegate = context.coordinator
+        context.coordinator.anyWay = anyWay
         return g
     }
 

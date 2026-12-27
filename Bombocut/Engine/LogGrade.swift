@@ -15,6 +15,13 @@ enum LogGrade {
     static func apply(_ img: CIImage, _ e: Effects, _ f: LookFilter?, log: LogCurve?) -> CIImage {
         let curve = LogCurve.of(f, file: log)
         guard let curve, e.hasColor, !e.countsOldWay else {
+            // the color wheels are new in 1.6: on finished colors also next to Adjust from an older version
+            if curve != nil, e.hasWheels, FilterRenderer.converts(f) {
+                var rest = e, last = Effects()
+                last.wheels = e.wheels
+                rest.wheels = Effects.flatWheels
+                return EffectsRenderer.color(FilterRenderer.apply(EffectsRenderer.color(img, rest), f, log: curve), last)
+            }
             return FilterRenderer.apply(EffectsRenderer.color(img, e), f, log: curve)
         }
         let (before, after) = e.halves(converted: FilterRenderer.converts(f))
@@ -68,7 +75,8 @@ enum LogGrade {
                 "inputColorSpace": space,
             ])
         }
-        return e.hasHSL ? keepingRange(out) { EffectsRenderer.hsl($0, e) } : out
+        if e.hasHSL { out = keepingRange(out) { EffectsRenderer.hsl($0, e) } }
+        return e.hasWheels ? EffectsRenderer.wheels(out, e) : out
     }
 
     private static let space = CGColorSpace(name: CGColorSpace.itur_709)!

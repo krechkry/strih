@@ -8032,7 +8032,7 @@ extension EditorModel {
     @discardableResult
     func saveLookAsFilter(name: String, sliders: [LookParam]) -> MyFilter? {
         let e = MyFilter.look(adjustLook().effects)
-        guard !MyFilter.changed(e).isEmpty || e.hasCurves || e.hasHSL else { return nil }
+        guard !MyFilter.changed(e).isEmpty || e.hasCurves || e.hasHSL || e.hasWheels else { return nil }
         let f = MyFilter(id: "my:" + UUID().uuidString, name: name, effects: e, sliders: sliders.map(\.rawValue))
         MyFilterStore.add(f)
         lutsVersion += 1
@@ -8085,6 +8085,7 @@ extension EditorModel {
         }
         colors.curve = e.curve; colors.curveR = e.curveR; colors.curveG = e.curveG; colors.curveB = e.curveB
         colors.hslHue = e.hslHue; colors.hslSat = e.hslSat; colors.hslLum = e.hslLum
+        colors.wheels = e.wheels
         return (colors, log, true)
     }
 

@@ -224,6 +224,15 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
 - [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
+## Převzít z iOS 1.6: barevná kolečka (iOS 1.6 16, 2026-12-27)
+Do té doby Android projekt s kolečky (`adjust.wheels`) otevře jen k prohlížení nebo jako kopii a kolečka nenakreslí.
+- [ ] **Pole** `wheels` v Úpravách: devět čísel, x, y a jas Stínů, pak Středních tónů, pak Světel. Barva je bod v kruhu o poloměru 1, úhel je odstín (0 červená, 60 žlutá, 120 zelená). Samé nuly = pole chybí. Mezi keyframy se míchá číslo po čísle. `adjust.wheels` do `ProjectFormat.supported` a do `needed` (klip, vrstva, skupina, keyframe i uložený look ve filtru).
+- [ ] **Výpočet** (`Bombocut/Model/ColorWheels.swift`, `WheelMath`): převzít řádek po řádku, v sRGB, bez ořezu na 0 až 1. Shodu hlídat proti `shared/parity/wheels.json`.
+- [ ] **Vykreslení** (`EffectsRenderer.wheels`): třetí krok po křivkách a HSL. U LOG záběru s filtrem, který převádí, až po něm. Neutrální kolečka = žádný krok.
+- [ ] **Panel** (`Bombocut/Editor/ColorWheelPad.swift`): třetí volba Kolečka, tři kolečka vedle sebe s posuvníkem jasu, tažení podle `WheelDrag`, značka na Křivky, HSL a Kolečka, když je tam něco změněné.
+- [ ] **Bombo:** po přenesení smazat `beforeWheels` v `helper/HelperKnowledge.kt`.
+- Rychlá kontrola: stejné případy jako `Tests/ColorWheelsTests.swift`.
+
 ## Převzít z iOS 1.6: Úpravy na LOG záběrech (iOS 1.6 04, 2026-12-24)
 Na iPhonu je to na `v1.6`. Rozhodnutí a důvody: [decisions.md](decisions.md).
 Dokud to Android nemá, projekt z iPhonu otevře a pole `math` a `log` v něm nechá (neznámá pole přežijí), jen Úpravy na LOG klipu nakreslí postaru, takže vypadají jinak než na iPhonu.

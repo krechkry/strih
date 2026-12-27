@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Color, lens and film effects for the selected clip, in three tabs:
-/// Basic (light and color), Advanced (curves and HSL), Effects (bloom, halation, grain...).
+/// Basic (light and color), Advanced (curves, HSL and color wheels), Effects (bloom, halation, grain...).
 /// With keyframes on the clip, changes go into the keyframe under the playhead (or create one).
 /// With an overlay selected, the same tools work on the overlay (its effects are for the whole layer).
 struct AdjustSheet: View {
@@ -18,7 +18,9 @@ struct AdjustSheet: View {
     }
 
     @ViewBuilder private var timedBody: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        // the panel is half of the screen: on an iPhone SE the rows move closer, so the color wheels fit with their sliders
+        let low = Device.window.height < 700
+        VStack(alignment: .leading, spacing: low ? 10 : 16) {
             HStack(spacing: 6) {
                 tabButton("Basic", 0)
                 tabButton("Advanced", 1)
@@ -45,7 +47,7 @@ struct AdjustSheet: View {
                 ApplyRow(model: model, kind: model.adjustsOverlay ? .overlayAdjust : .adjust)
             }
         }
-        .padding(20)
+        .padding(.horizontal, 20).padding(.top, low ? 0 : 20).padding(.bottom, 20)
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationBackground(Theme.panel)
         .onChange(of: tab) { fixParam() }
@@ -78,7 +80,7 @@ struct AdjustSheet: View {
     /// Opens the Save as filter menu (dimmed while nothing is changed).
     private var saveFilterButton: some View {
         let e = model.adjustLook().effects
-        let any = !MyFilter.changed(e).isEmpty || e.hasCurves || e.hasHSL
+        let any = !MyFilter.changed(e).isEmpty || e.hasCurves || e.hasHSL || e.hasWheels
         return Button { savingFilter = true } label: {
             HStack(spacing: 5) {
                 Image(systemName: "camera.filters").font(.system(size: 12, weight: .heavy))
@@ -226,10 +228,10 @@ struct AdjustSheet: View {
     }
 }
 
-/// Curves (all channels or red / green / blue) and HSL per color band.
+/// Curves (all channels or red / green / blue), HSL per color band and the color wheels, in the order they work.
 private struct AdvancedAdjust: View {
     @ObservedObject var model: EditorModel
-    @AppStorage("adjustAdvanced") private var mode = 0     // 0 curves, 1 HSL
+    @AppStorage("adjustAdvanced") private var mode = 0     // 0 curves, 1 HSL, 2 color wheels
     @State private var channel = 0                          // 0 all, 1 red, 2 green, 3 blue
     @State private var band = HSLBand.red
 
@@ -241,25 +243,36 @@ private struct AdvancedAdjust: View {
     }
 
     @ViewBuilder private var timedBody: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let e = effects
+        VStack(alignment: .leading, spacing: Device.window.height < 700 ? 8 : 14) {
             HStack(spacing: 8) {
-                pill("Curves", mode == 0) { mode = 0 }
-                pill("HSL", mode == 1) { mode = 1 }
+                pill("Curves", mode == 0, changed: e.hasCurves) { mode = 0 }
+                pill("HSL", mode == 1, changed: e.hasHSL) { mode = 1 }
+                pill("Wheels", mode == 2, changed: e.hasWheels) { mode = 2 }
                 Spacer()
             }
-            if mode == 0 { curves } else { hsl }
+            switch mode {
+            case 1: hsl
+            case 2: ColorWheels(model: model)
+            default: curves
+            }
         }
     }
 
-    private func pill(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+    /// `changed`: a lime dot on the ones that aren't open says something is set there.
+    private func pill(_ title: String, _ on: Bool, changed: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(loc(title)).font(.footnote.weight(.bold))
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(on ? .black : .white.opacity(0.85))
                 .padding(.horizontal, 12).frame(height: 30)
                 .background(on ? Color.white : Theme.panel2, in: Capsule())
+                .overlay(alignment: .topTrailing) {
+                    if changed && !on { Circle().fill(Theme.accent).frame(width: 8, height: 8) }
+                }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     // MARK: Curves
@@ -540,7 +553,7 @@ private struct CurveGraph: View {
 }
 
 /// Save as filter: a name, and which of the changed adjustments get a slider in the filter's own menu.
-/// Strength is always there (shown checked and dimmed so it's clear). Curves and HSL go in as they are.
+/// Strength is always there (shown checked and dimmed so it's clear). Curves, HSL and wheels go in as they are.
 struct SaveFilterMenu: View {
     @ObservedObject var model: EditorModel
     let look: Effects
@@ -551,7 +564,7 @@ struct SaveFilterMenu: View {
     @State private var picked: Set<LookParam> = []
 
     private var changed: [LookParam] { MyFilter.changed(look) }
-    private var canSave: Bool { !changed.isEmpty || look.hasCurves || look.hasHSL }
+    private var canSave: Bool { !changed.isEmpty || look.hasCurves || look.hasHSL || look.hasWheels }
     private var defaultName: String { String(format: loc("My filter %lld"), MyFilterStore.load().count + 1) }
 
     private func close() { if let closeMenu { closeMenu() } else { dismiss() } }
@@ -589,8 +602,8 @@ struct SaveFilterMenu: View {
     }
 
     private var note: String {
-        look.hasCurves || look.hasHSL
-            ? "Pick what you can still fine-tune when you use this filter. Strength is always there. Curves and HSL go into the filter as they are."
+        look.hasCurves || look.hasHSL || look.hasWheels
+            ? "Pick what you can still fine-tune when you use this filter. Strength is always there. Curves, HSL and color wheels go into the filter as they are."
             : "Pick what you can still fine-tune when you use this filter. Strength is always there."
     }
 

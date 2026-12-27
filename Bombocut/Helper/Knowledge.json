@@ -260,8 +260,8 @@
     "cs": "Úpravy"
    },
    "text": {
-    "en": "Light, color and sharpness by hand, with keyframes when you want them to change over time. Like a look you made in Adjust? Save it as your own filter and find it in the Mine tab. Hold Reset in Adjust to set every slider back at once.",
-    "cs": "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit. Líbí se ti look z Úprav? Ulož ho jako vlastní filtr a najdeš ho v záložce Moje. Podržením Resetovat v Úpravách vrátíš všechny posuvníky najednou."
+    "en": "Light, color and sharpness by hand, with keyframes when you want them to change over time. Advanced has curves, HSL and color wheels: drag in a wheel to tint the shadows, midtones or highlights, the slider under it sets how bright they are. Double tap a wheel to reset it. Like a look you made in Adjust? Save it as your own filter and find it in the Mine tab. Hold Reset in Adjust to set every slider back at once.",
+    "cs": "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit. V záložce Pokročilý jsou křivky, HSL a barevná kolečka: tažením v kolečku obarvíš stíny, střední tóny nebo světla, posuvník pod ním nastaví jejich jas. Dvojité ťuknutí kolečko vrátí. Líbí se ti look z Úprav? Ulož ho jako vlastní filtr a najdeš ho v záložce Moje. Podržením Resetovat v Úpravách vrátíš všechny posuvníky najednou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -276,7 +276,8 @@
     "stack",
     "adjustment"
    ],
-   "pro": true
+   "pro": true,
+   "also": "Color wheels, grading, primaries, lift, gamma, gain, barevná kolečka"
   },
   {
    "id": "tool.Filters",
