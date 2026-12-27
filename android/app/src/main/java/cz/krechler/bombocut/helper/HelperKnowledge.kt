@@ -72,7 +72,7 @@ object HelperKnowledge {
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
         runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit).map(::beforeTextMotion).map(::beforeSilenceModes).map(::beforeWheels)
-            .filterNot(::ownKeyframes).filterNot(::addsCaption)
+            .filterNot(::ownKeyframes).filterNot(::addsCaption).filterNot(::findsFonts)
     }
 
     /** Replace on a GIF and the color layer (iPhone 1.6) aren't on Android yet: Bombo doesn't offer them. Goes away with
@@ -164,6 +164,10 @@ object HelperKnowledge {
     /** Add, an empty caption line at the playhead (iPhone 1.6), isn't on Android yet: Bombo doesn't offer it. Goes away with
      *  the port (docs/android.md, Přidat u titulků). */
     internal fun addsCaption(e: HelperEntry) = e.id == "tool.Add"
+
+    /** The search in Fonts and pulling the window up (iPhone 1.6) aren't on Android yet: Bombo doesn't offer them. Goes away
+     *  with the port (docs/android.md, hledání písem). */
+    internal fun findsFonts(e: HelperEntry) = "looking for a font" in e.text.en.lowercase()
 
     /** Audio FX (iPhone 1.6) isn't on Android yet, its button here is still Autotune: Bombo knows that one and none of
      *  the other effects. Goes away with the port (docs/android.md, Audio FX). */

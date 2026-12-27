@@ -224,6 +224,13 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
 - [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
+## Převzít z iOS 1.6: písma (iOS 1.6 18, 2026-12-27)
+Pravidla jsou v [decisions.md](decisions.md), iOS kód v `Model/FontCatalog.swift`, `Editor/FontSearch.swift` a `Editor/FontPicker.swift`.
+- [ ] Import: známé písmo vybrat (PostScript jméno, řez ve `fvar`, tabulka `legacy`), stejné jméno souboru s jiným písmem nepřeskočit potichu, krátké hlášky. Testy podle `FontImportTests`
+- [ ] Hledání podle názvu ve všech písmech naráz i s řezem ("figtree extrabold"). Výpočet je celý ve `FontSearch.find`, testy podle `FontSearchTests`
+- [ ] Knihovna písem vytažená nahoru skoro na celou obrazovku, po výběru písma zase malá
+- [ ] Bombo hledání zatím na Androidu nenabízí, po převzetí smazat `findsFonts` v `HelperKnowledge.kt` a jeho řádek v `HelperTest`
+
 ## Převzít z iOS 1.6: Přidat u titulků (iOS 1.6 17, 2026-12-27)
 Tlačítko Přidat hned za Rozdělit vloží na bílou čáru prázdný titulek a otevře psaní. Pravidla jsou v [decisions.md](decisions.md).
 - [ ] Výpočet podle `Model/Captions.swift`: `freePlace`, `addBlank`, `keep` (nové nařezání a překlad nesmí prázdný titulek smazat) a `isBlank` (nekreslí se, není v SRT). Testy podle `AddCaptionTests`

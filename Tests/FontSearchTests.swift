@@ -75,6 +75,17 @@ final class FontSearchTests: XCTestCase {
         XCTAssertEqual(names("-"), [])
     }
 
+    /// Where the window with the fonts ends up after a pull (iPad; the iPhone's sheet has its own rules).
+    func testPullingTheWindow() {
+        XCTAssertEqual(MenuPull.end(tall: false, moved: -80, flung: -80), .tall)
+        XCTAssertEqual(MenuPull.end(tall: false, moved: -20, flung: -300), .tall)
+        XCTAssertEqual(MenuPull.end(tall: false, moved: 10, flung: 20), .small)
+        XCTAssertEqual(MenuPull.end(tall: false, moved: 90, flung: 90), .close)
+        // from the large one always the small one first, however far
+        XCTAssertEqual(MenuPull.end(tall: true, moved: 700, flung: 2000), .small)
+        XCTAssertEqual(MenuPull.end(tall: true, moved: 20, flung: 30), .tall)
+    }
+
     func testACutPicksItsWeight() throws {
         guard case .family(let f, let c?)? = hits("figtree extrabold").first else { return XCTFail() }
         let r = f.resolve(weight: try XCTUnwrap(c.weight), italic: c.italic)

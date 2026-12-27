@@ -195,6 +195,7 @@ struct ImportTip: Equatable {
         ImportTip(text: "Tip: sounds fade in and out, and you can split, speed up or reverse them just like clips.", icon: "music.note"),
         ImportTip(text: "Tip: made a text look you like? Save it as a preset and give it to any other text in one tap.", icon: "textformat"),
         ImportTip(text: "Tip: add your own fonts, any weight or italic, and use them in every text and in captions.", icon: "textformat.alt"),
+        ImportTip(text: "Tip: looking for a font by name? Tap the magnifying glass in Fonts. It knows the cuts too, like Figtree Extra Bold. Pull the window up to see more fonts.", icon: "textformat"),
         ImportTip(text: "Tip: the eyedropper in the color menu picks any color straight from your video.", icon: "eyedropper"),
         ImportTip(text: "Tip: Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.", icon: "crop"),
         ImportTip(text: "Tip: one caption line came out wrong? Generate just that line again, the rest stays as it is.", icon: "captions.bubble"),

@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Hledání písem a velká knihovna písem (iOS 1.6 18)
+Krystof: "ještě měl být u písem vyhledávač. Takhle to musí člověk hledat podle popisu a to je blbý." A: "chci aby šla knihovna fontu zvětšit slide up aby byla přehledná."
+- **Lupa vedle nadpisu Písma,** pole vypadá jako v Knihovně zvuků. Hledá ve všech písmech naráz bez ohledu na záložku: přibalená, z iPhonu i importovaná. Velikost písmen, diakritika, mezery a pomlčky nevadí, stačí část názvu. Pořadí: název tak začíná, začíná tak některé slovo, je to někde uvnitř.
+- **Řezy:** "figtree extrabold" ukáže dlaždici Figtree Extra Bold a ťuknutí vybere přesně ten řez. Když písmo takovou tloušťku nemá, vezme se nejbližší. Název písma má přednost před řezem (Archivo Black je písmo).
+- **Nic nenalezeno:** krátká věta a dlaždice Přidat písmo.
+- **Dvě velikosti okna:** otevírá se malé, ať je vidět video. Tažení nahoru za úchyt nebo hlavičku ho zvětší skoro na celou obrazovku, dolů zmenší, další dolů zavře. Seznam se v obou velikostech jen posouvá. Stejně jako u knihovny GIFů to na iPhonu dělá systém, na iPadu má panel vlastní.
+- **Ťuknutí na písmo ve velkém okně** ho za 0,4 s zmenší. Dvojité ťuknutí dá písmo do oblíbených a okno nechá velké, ať se dá vybírat dál.
+- **Psaní ve vyhledávači okno zvětší samo,** zmenšení schová klávesnici. Panel pod ním se nehýbe.
+
 ## 2026-12-27: Import písma, které už v appce je (iOS 1.6 18)
 Uživatel 1.5.2 přidával Figtree ExtraBold a appka tvrdila, že v souboru nic nového není. Figtree je přibalené a iOS druhé písmo se stejným vnitřním jménem nepustí. Krystof opravu schválil 27. 12.
 - **Známé písmo se vybere,** se správnou tloušťkou a kurzívou, jedním krokem Zpět, a appka řekne "Figtree už tu je." Pozná se podle vnitřního (PostScript) jména: přibalená i importovaná písma, řezy uvnitř jednoho souboru (Figtree-ExtraBold = Figtree na 800) a tabulka starých jmen. Nic se nekopíruje ani neregistruje podruhé.

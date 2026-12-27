@@ -80,14 +80,17 @@ extension View {
 
     /// A menu that opens from a panel (color, fonts). iPhone: a sheet exactly as tall as the panel, so the video
     /// stays in view. iPad: a popover of that height next to what opened it (a narrow iPad window gets the sheet).
-    func panelMenu<M: View>(isPresented: Binding<Bool>, height: CGFloat, @ViewBuilder menu: @escaping () -> M) -> some View {
-        modifier(PanelMenu(isPresented: isPresented, height: height, menu: menu))
+    /// `tall`: the menu can be pulled up to nearly the whole screen by its handle and title (Fonts), and is while true.
+    func panelMenu<M: View>(isPresented: Binding<Bool>, height: CGFloat, tall: Binding<Bool>? = nil,
+                            @ViewBuilder menu: @escaping () -> M) -> some View {
+        modifier(PanelMenu(isPresented: isPresented, height: height, tall: tall, menu: menu))
     }
 }
 
 private struct PanelMenu<M: View>: ViewModifier {
     @Binding var isPresented: Bool
     let height: CGFloat
+    let tall: Binding<Bool>?
     let menu: () -> M
 
     func body(content: Content) -> some View {
@@ -96,14 +99,25 @@ private struct PanelMenu<M: View>: ViewModifier {
             // panel itself (`panelMenuHost`); an iPad sheet would float in the middle, over the video
             content.preference(key: PanelMenuKey.self, value: isPresented ? PanelMenuItem(view: AnyView(
                 menu().environment(\.closeMenu, { isPresented = false })
-            )) : nil)
+            ), tall: tall, close: { isPresented = false }) : nil)
         } else {
             content.sheet(isPresented: $isPresented) { sheetStyle(menu()) }
         }
     }
 
+    @ViewBuilder
     private func sheetStyle<V: View>(_ v: V) -> some View {
-        v.presentationDetents([.height(height)])
+        let small = PresentationDetent.height(height)
+        Group {
+            if let tall {
+                v.presentationDetents([small, .large], selection: Binding(
+                    get: { tall.wrappedValue ? .large : small }, set: { tall.wrappedValue = $0 == .large }))
+                    // the list scrolls in both sizes, the handle and the title pull the window
+                    .presentationContentInteraction(.scrolls)
+            } else {
+                v.presentationDetents([small])
+            }
+        }
             .presentationBackgroundInteraction(.enabled(upThrough: .height(height)))
             .presentationBackground(Theme.panel)
             .presentationCornerRadius(24)
@@ -114,6 +128,8 @@ private struct PanelMenu<M: View>: ViewModifier {
 /// An open menu (iPad), handed up to the panel that shows it.
 struct PanelMenuItem: Equatable {
     let view: AnyView
+    var tall: Binding<Bool>?
+    var close: () -> Void = {}
     // a new value every time the menu's content changes, so the panel always shows the current one
     private let stamp = UUID()
     static func == (a: Self, b: Self) -> Bool { a.stamp == b.stamp }
@@ -143,17 +159,118 @@ extension View {
     func panelMenuHost() -> some View {
         overlayPreferenceValue(PanelMenuKey.self) { item in
             if let item {
-                item.view
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .background(
-                        UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
-                            .fill(Theme.panel)
-                            .shadow(color: .black.opacity(0.45), radius: 16, y: -2)
-                            .ignoresSafeArea(.container, edges: .bottom)
-                    )
-                    .transition(.move(edge: .bottom))
+                Group {
+                    if let tall = item.tall {
+                        TallMenu(view: item.view, tall: tall, close: item.close)
+                    } else {
+                        item.view
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .menuBackground()
+                    }
+                }
+                .transition(.move(edge: .bottom))
             }
         }
+    }
+
+    fileprivate func menuBackground() -> some View {
+        background(
+            UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
+                .fill(Theme.panel)
+                .shadow(color: .black.opacity(0.45), radius: 16, y: -2)
+                .ignoresSafeArea(.container, edges: .bottom)
+        )
+    }
+
+    /// Pulls the menu it is in up and down (iPad; on iPhone the sheet does that by itself).
+    func pullsMenu() -> some View { modifier(PullsMenu()) }
+}
+
+/// What a pull on a menu's handle or title does.
+struct MenuPull {
+    let moved: (CGFloat) -> Void
+    let ended: (CGFloat, CGFloat) -> Void
+
+    enum End: Equatable { case tall, small, close }
+
+    /// Where a menu ends up after a pull (down is positive), `flung` with the speed it was let go at.
+    static func end(tall: Bool, moved: CGFloat, flung: CGFloat) -> End {
+        if tall { return moved > 60 || flung > 150 ? .small : .tall }
+        if moved < -50 || flung < -120 { return .tall }
+        return moved > 60 || flung > 150 ? .close : .small
+    }
+}
+
+private struct MenuPullKey: EnvironmentKey {
+    static let defaultValue: MenuPull? = nil
+}
+
+extension EnvironmentValues {
+    fileprivate var menuPull: MenuPull? {
+        get { self[MenuPullKey.self] }
+        set { self[MenuPullKey.self] = newValue }
+    }
+}
+
+private struct PullsMenu: ViewModifier {
+    @Environment(\.menuPull) private var pull
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            // global space: the menu moves under the finger
+            .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
+                .onChanged { pull?.moved($0.translation.height) }
+                .onEnded { pull?.ended($0.translation.height, $0.predictedEndTranslation.height) },
+                     including: pull == nil ? .subviews : .all)
+    }
+}
+
+/// iPad: a menu over its panel that can be pulled up over the video, like a sheet with two sizes on iPhone.
+private struct TallMenu: View {
+    let view: AnyView
+    @Binding var tall: Bool
+    let close: () -> Void
+    @State private var pulled: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { g in
+            let small = g.size.height
+            let big = max(small, (Device.window.height * 0.92).rounded())
+            let base = tall ? big : small
+            let height = min(max(base - pulled, small), big)
+            view
+                .environment(\.menuPull, pull)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .overlay(alignment: .top) { handle }
+                .frame(width: g.size.width, height: height)
+                .menuBackground()
+                // from the panel's bottom up; pulled under its small size it goes down with the finger
+                .offset(y: small - height + max(0, pulled - (base - small)))
+        }
+    }
+
+    private var pull: MenuPull {
+        MenuPull(moved: { pulled = $0 }, ended: { moved, flung in
+            let end = MenuPull.end(tall: tall, moved: moved, flung: flung)
+            withAnimation(.spring(duration: 0.32, bounce: 0.08)) {
+                pulled = 0
+                if end == .close { close() } else { tall = end == .tall }
+            }
+        })
+    }
+
+    private var handle: some View {
+        Capsule().fill(.white.opacity(0.3)).frame(width: 38, height: 5)
+            .frame(width: 160, height: 20)
+            .pullsMenu()
+            .environment(\.menuPull, pull)
+            .accessibilityElement()
+            .accessibilityLabel(loc("Window size"))
+            .accessibilityValue(loc(tall ? "Large" : "Small"))
+            .accessibilityAdjustableAction { way in
+                withAnimation(.spring(duration: 0.32, bounce: 0.08)) { tall = way == .increment }
+            }
     }
 }
 

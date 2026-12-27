@@ -10168,6 +10168,46 @@
         }
       }
     },
+    "Window size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost okna"
+          }
+        }
+      }
+    },
+    "Large": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velké"
+          }
+        }
+      }
+    },
+    "Small": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malé"
+          }
+        }
+      }
+    },
+    "Tip: looking for a font by name? Tap the magnifying glass in Fonts. It knows the cuts too, like Figtree Extra Bold. Pull the window up to see more fonts.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: hledáš písmo podle názvu? Ťukni v Písmech na lupu. Zná i řezy, třeba Figtree Extra Bold. Okno vytáhni nahoru a uvidíš písem víc."
+          }
+        }
+      }
+    },
     "%@ is already here.": {
       "localizations": {
         "cs": {

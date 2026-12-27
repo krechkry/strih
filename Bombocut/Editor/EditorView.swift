@@ -225,8 +225,6 @@ struct EditorView: View {
                     }
                 }
             }
-            // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
-            .panelMenuHost()
             .overlay(alignment: .topTrailing) {
                 // undo / redo for what was done in this panel (Speed has its own, for the curve)
                 if s != .speed && s != .trackPick && !typing && !cropKeysShown {
@@ -234,6 +232,9 @@ struct EditorView: View {
                 }
             }
             .overlay(alignment: .topLeading) { panelKeys(s) }
+            // iPad: color and font menus open over the panel (the bottom half, the video stays in view). Last, so one
+            // pulled up covers undo and the keyframe buttons too
+            .panelMenuHost()
             .id(s)
             // any color control in a panel can pick a color off the video
             .environment(\.startEyedropper, startEyedropper)
@@ -2123,7 +2124,9 @@ struct EditorView: View {
                 try? await Task.sleep(for: .seconds(0.6))
                 sheet = .adjust
             }
-        case "captions", "captionstyle", "captionsframe", "captionsel", "captionanim":
+        // fonts...: Fonts open over the captions, small, large, searching, with nothing found (iOS 1.6 18, FontPicker)
+        case "captions", "captionstyle", "captionsframe", "captionsel", "captionanim",
+             "fonts", "fontstall", "fontsfind", "fontspicked", "fontsnone":
             model.setCaptions(Self.demoCaptions(template: mode == "captionsframe" ? 1 : 0))
             model.scrub(to: mode == "captionsframe" ? 2.05 : 1.2)
             if mode == "captionsel", let cue = model.project.captions?.cues.dropFirst(2).first {

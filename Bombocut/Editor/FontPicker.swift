@@ -98,21 +98,24 @@ struct FontMenu: View {
 
     @ObservedObject private var library = FontLibrary.shared
     @State private var browsing = false
+    /// All the fonts pulled up to nearly the whole screen. They always open small, with the video in view.
+    @State private var tall = false
     @Environment(\.panelHeight) private var panelHeight
 
     var body: some View {
         let cur = FontCatalog.lookup(style.fontName, weight: style.fontWeight)
         // one row: the font bubble, its thickness next to it, an italic button when the font has italics
         HStack(spacing: 12) {
-            Button { browsing = true } label: { bubble(cur) }
+            Button { tall = false; browsing = true } label: { bubble(cur) }
                 .buttonStyle(.plain)
                 .frame(width: 158)
             thickness(cur)
             if let cur, cur.family.hasItalic { italicButton(cur) }
         }
-        .panelMenu(isPresented: $browsing, height: panelHeight) {
-            FontBrowser(style: style, sample: sample, pick: pick)
+        .panelMenu(isPresented: $browsing, height: panelHeight, tall: $tall) {
+            FontBrowser(style: style, sample: sample, tall: $tall, pick: pick)
         }
+        .onAppear { if Demo.mode?.hasPrefix("fonts") == true { browsing = true } }
     }
 
     private func italicButton(_ cur: (family: FontFamily, weight: Double, italic: Bool)) -> some View {
@@ -201,6 +204,8 @@ struct FontMenu: View {
 struct FontBrowser: View {
     let style: CaptionStyle
     let sample: String
+    /// Pulled up to nearly the whole screen (`panelMenu`).
+    @Binding var tall: Bool
     let pick: (FontChoice) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -214,6 +219,7 @@ struct FontBrowser: View {
     @FocusState private var typing: Bool
     @State private var keyboard: CGFloat = 0
     @State private var lastTap: (key: String, time: Date)?
+    @State private var shrinking: Task<Void, Never>?
     @State private var importing = false
     @State private var importNote: String?
     /// Files being read (one still in iCloud takes a moment).
@@ -242,6 +248,7 @@ struct FontBrowser: View {
                 }
                 EndButton(end: .done) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
+            .pullsMenu()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(FontTab.all, id: \.self) { t in tabButton(t, on: tab == t && !finding) }
@@ -257,6 +264,10 @@ struct FontBrowser: View {
         // the search field's keyboard and the one in Files must not count as typing in the panel (FilesPicker)
         .onChange(of: importing || searching) { _, on in FilesPicker.open = on }
         .onDisappear { FilesPicker.open = false }
+        .task { await demo() }
+        // small, there is no room for the fonts and the keyboard
+        .onChange(of: tall) { _, on in if !on { typing = false } }
+        .onChange(of: typing) { _, on in if on { grow(true) } }
         // iPad: the panel doesn't move for the keyboard, the last fonts scroll above it
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
             guard Device.pad, let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -279,6 +290,7 @@ struct FontBrowser: View {
                 if style.fontName != r.face.ps || style.fontWeight != r.weight {
                     pick(FontChoice(font: style.font, name: r.face.ps, weight: r.weight))
                 }
+                grow(false)
             }
             let good = !got.added.isEmpty || got.only != nil
             UINotificationFeedbackGenerator().notificationOccurred(good ? .success : .warning)
@@ -348,6 +360,21 @@ struct FontBrowser: View {
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
         // as tall as the title row, so nothing under it moves
         .padding(.vertical, -4)
+    }
+
+    private func grow(_ on: Bool) {
+        guard tall != on else { return }
+        withAnimation(.spring(duration: 0.32, bounce: 0.08)) { tall = on }
+    }
+
+    /// A font tapped in the large window: small again, to see it on the video. A moment later, so a double tap can
+    /// still like it (and then the window stays, to go on looking).
+    private func shrinkSoon() {
+        guard tall else { return }
+        shrinking = Task {
+            try? await Task.sleep(for: .seconds(0.4))
+            if !Task.isCancelled { grow(false) }
+        }
     }
 
     private func endSearch() {
@@ -499,6 +526,22 @@ struct FontBrowser: View {
         }
     }
 
+    /// The screenshots' demo modes: large, searching, a cut found and picked, nothing found.
+    private func demo() async {
+        guard let mode = Demo.mode, mode.hasPrefix("fonts"), mode != "fonts" else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        guard mode != "fontstall" else { return grow(true) }
+        FilesPicker.open = true
+        searching = true
+        search = mode == "fontsnone" ? "moje firemni" : "figtree extrabold"
+        guard mode == "fontspicked" else { return }
+        try? await Task.sleep(for: .seconds(2))
+        if case .family(let f, let c)? = FontSearch.find(search, in: FontCatalog.families).first {
+            let r = f.resolve(weight: c?.weight ?? f.defaultWeight, italic: false)
+            tapped(f.id, on: false) { pick(FontChoice(font: style.font, name: r.face.ps, weight: r.weight)) }
+        }
+    }
+
     /// Tap picks it; a second tap on the font you have (a double tap) likes it, or unlikes it.
     private func tile(font: UIFont, title: String, key: String, on: Bool, _ select: @escaping () -> Void) -> some View {
         let isLiked = liked.contains(key)
@@ -529,6 +572,7 @@ struct FontBrowser: View {
 
     private func tapped(_ key: String, on: Bool, select: () -> Void) {
         let now = Date()
+        shrinking?.cancel()
         if on, let l = lastTap, l.key == key, now.timeIntervalSince(l.time) < 0.4 {
             toggleLike(key)
             lastTap = nil
@@ -536,6 +580,7 @@ struct FontBrowser: View {
         }
         if !on { select() }
         lastTap = (key, now)
+        shrinkSoon()
     }
 
     private func toggleLike(_ key: String) {

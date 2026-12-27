@@ -75,6 +75,8 @@ NEW IN 1.6
 - Texts in your older projects look exactly the same.
 - Write a caption yourself: select the captions on the timeline and tap Add. An empty line appears at the white line with the keyboard open. It is 2 seconds long, or as long as the free place when there is less. With the white line on another caption it goes right after it. The others never move.
 - Add a font BOMBOCUT already has and it gets picked for you, at the right weight. It used to say there was nothing new in the file. Two different fonts can have the same file name now, and when a file can't be used, you find out why.
+- Fonts have a search. Tap the magnifying glass and write a name, or just a part of it, it looks through all the fonts at once. It knows the cuts too: write Figtree Extra Bold and that is the one you get.
+- Pull the window with the fonts up and see many more of them. Tap one and it gets small again, so you see it on your video.
 - Color wheels: a third choice in Adjust > Advanced, next to Curves and HSL. Three wheels side by side, for shadows, midtones and highlights. Drag in one to tint that part of the picture, the slider under it makes it darker or brighter. The dot moves slower than your finger, so small changes are easy.
 - The wheels work on what curves and HSL made, and on LOG footage on the finished colors after the LOG filter. They go with keyframes, groups, layers, Apply to and your saved filters. Double tap a wheel to reset it.
 - New features carry a small NEW label: Stabilize, Audio FX and Effects with Fisheye and Lens distortion in it, on a selected clip.
@@ -155,6 +157,8 @@ NOVINKY V 1.6
 - Texty ve starších projektech vypadají přesně stejně.
 - Napiš si titulek sám: vyber titulky v timeline a ťukni na Přidat. Na bílé čáře se objeví prázdný titulek a otevře se klávesnice. Má 2 vteřiny, nebo tolik, kolik je volného místa. Když je bílá čára na jiném titulku, vloží se hned za něj. Ostatní se nikdy neposunou.
 - Přidej písmo, které už BOMBOCUT má, a rovnou se ti vybere i se správnou tloušťkou. Dřív jen tvrdil, že v souboru nic nového není. Dvě různá písma se teď můžou jmenovat stejně jako soubor, a když soubor použít nejde, dozvíš se proč.
+- Písma mají vyhledávač. Ťukni na lupu a napiš název, stačí kousek, hledá ve všech písmech naráz. Zná i řezy: napiš Figtree Extra Bold a dostaneš přesně ten.
+- Vytáhni okno s písmy nahoru a uvidíš jich mnohem víc. Po ťuknutí na písmo se zase zmenší, ať ho vidíš na videu.
 - Barevná kolečka: třetí volba v Úpravy > Pokročilý, vedle Křivek a HSL. Tři kolečka vedle sebe na stíny, střední tóny a světla. Táhni v kolečku a obarvíš tu část obrazu, posuvník pod ním ji ztmaví nebo zesvětlí. Tečka se hýbe pomaleji než prst, takže i malý posun trefíš.
 - Kolečka pracují s tím, co udělaly křivky a HSL, a u LOG záběrů s hotovými barvami po LOG filtru. Jdou s keyframy, skupinami, vrstvami, Použít na i tvými uloženými filtry. Dvojité ťuknutí kolečko vrátí.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX a Efekty, v nich Rybí oko a Zkreslení objektivu, u vybraného klipu.

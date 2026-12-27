@@ -136,6 +136,8 @@ class HelperTest {
         assertTrue("wheel" !in adjust.text.en && "koleč" !in adjust.text.cs && "HSL" !in adjust.text.en && adjust.also == null && "own filter" in adjust.text.en)
         // nor is Add in the captions' tools
         assertTrue(tools.none { it.id == "tool.Add" } && tools.any { it.id == "tool.Merge" })
+        // nor is the search in Fonts, your own fonts are
+        assertTrue(HelperKnowledge.entries.none { "magnifying glass in Fonts" in it.text.en } && HelperKnowledge.entries.any { "your own fonts" in it.text.en })
         // nor are Auto and Manual in Remove silence
         val silence = tools.first { it.id == "tool.Remove silence" }.text
         assertTrue("Manual" !in silence.en && "Ručně" !in silence.cs && "quiet parts" in silence.en)
