@@ -75,6 +75,8 @@ enum FavoriteColors {
 /// and your colors to pick with one tap.
 struct ColorControl: View {
     let current: RGBA
+    /// Offered instead of your colors (the drawn GIFs, iOS 1.6 14). The color menu keeps your colors, without lime.
+    var swatches: [GifSwatch]? = nil
     /// A color picked (one undo step).
     let set: (RGBA) -> Void
     /// While a slider in the color menu moves (optional: without it the color is set when the slider is let go).
@@ -105,14 +107,14 @@ struct ColorControl: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(FavoriteColors.decode(favoritesRaw), id: \.hex) { c in
-                        let on = c.near(current)
-                        Button { set(c) } label: {
-                            Circle().fill(c.color)
-                                .frame(width: 30, height: 30)
-                                .overlay(Circle().strokeBorder(on ? Theme.accent : Color.white.opacity(0.25), lineWidth: on ? 3 : 1))
+                    if let swatches {
+                        ForEach(swatches) { s in
+                            quick(s.color)
+                                .accessibilityLabel(loc(s.name))
+                                .accessibilityAddTraits(s.color.near(current) ? .isSelected : [])
                         }
-                        .buttonStyle(.plain)
+                    } else {
+                        ForEach(FavoriteColors.decode(favoritesRaw), id: \.hex) { c in quick(c) }
                     }
                 }
                 .padding(.vertical, 4)
@@ -120,8 +122,20 @@ struct ColorControl: View {
             }
         }
         .panelMenu(isPresented: $menu, height: panelHeight) {
-            ColorMenu(current: current, set: set, began: began, live: live, ended: ended, eyedropper: eyedropperAction)
+            ColorMenu(current: current, set: set, began: began, live: live, ended: ended, eyedropper: eyedropperAction,
+                      offersLime: swatches == nil)
         }
+    }
+
+    /// A color to pick with one tap.
+    private func quick(_ c: RGBA) -> some View {
+        let on = c.near(current)
+        return Button { set(c) } label: {
+            Circle().fill(c.color)
+                .frame(width: 30, height: 30)
+                .overlay(Circle().strokeBorder(on ? Theme.accent : Color.white.opacity(0.25), lineWidth: on ? 3 : 1))
+        }
+        .buttonStyle(.plain)
     }
 
     /// Closes the menu, then picks off the video.
@@ -159,6 +173,8 @@ struct ColorMenu: View {
     var ended: (() -> Void)?
     /// Closes the menu and picks a color off the video (nil without a preview).
     var eyedropper: (() -> Void)?
+    /// The drawn GIFs don't offer lime (iOS 1.6 14).
+    var offersLime = true
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.closeMenu) private var closeMenu
@@ -172,6 +188,7 @@ struct ColorMenu: View {
 
     private var color: RGBA { RGBA.hsb(h, s, b) }
     private var favorites: [RGBA] { FavoriteColors.decode(favoritesRaw) }
+    private var shown: [RGBA] { offersLime ? favorites : favorites.filter { !$0.near(.lime) } }
 
     var body: some View {
         ScrollView {
@@ -212,7 +229,7 @@ struct ColorMenu: View {
                         .accessibilityLabel(loc("Save this color"))
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
-                                ForEach(favorites, id: \.hex) { c in
+                                ForEach(shown, id: \.hex) { c in
                                     bubble(c)
                                         .contextMenu {
                                             Button(role: .destructive) { remove(c) } label: { Label("Remove", systemImage: "trash") }

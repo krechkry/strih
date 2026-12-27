@@ -5566,10 +5566,25 @@ final class EditorModel: ObservableObject {
         openOverlayPanel = text == nil
     }
 
-    /// A Bombo sticker at the playhead (3 s), lime, a bit smaller than the canvas, selected (1.5).
-    func addSticker(_ sticker: Sticker) {
+    /// A drawn GIF tapped in the library: it goes on the video in its default color. Without one yet nothing happens
+    /// but the question for the color (returned), `gifColorPicked` does the rest (iOS 1.6 14).
+    func gifTapped(_ sticker: Sticker, _ defaults: UserDefaults = .standard) -> GifColorAsk? {
+        guard GifColors.picked(sticker, defaults) != nil else { return GifColorAsk(sticker: sticker, adds: true) }
+        addSticker(sticker, defaults)
+        return nil
+    }
+
+    /// The color picked in that window: the GIF's default from now on. GIFs already on the video keep theirs.
+    func gifColorPicked(_ color: RGBA, _ ask: GifColorAsk, _ defaults: UserDefaults = .standard) {
+        GifColors.pick(color, for: ask.sticker, defaults)
+        if ask.adds { addSticker(ask.sticker, defaults) }
+    }
+
+    /// A Bombo sticker at the playhead (3 s) in its default color, a bit smaller than the canvas, selected (1.5).
+    func addSticker(_ sticker: Sticker, _ defaults: UserDefaults = .standard) {
         let at = newLayerPlace(length: 3)
-        var o = Overlay(kind: .sticker(sticker.id, color: .lime), start: at.start, duration: at.duration)
+        let color = GifColors.color(of: sticker, defaults)
+        var o = Overlay(kind: .sticker(sticker.id, color: color), start: at.start, duration: at.duration)
         o.aspect = 1
         o.transform.scale = 0.5
         mutateLook { p in

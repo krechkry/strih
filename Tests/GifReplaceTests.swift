@@ -246,7 +246,7 @@ final class GifReplaceTests: XCTestCase {
         o.tracking = Tracking(samples: [TrackSample(t: 0, x: 0.5, y: 0.5, w: 0.2, h: 0.2)])
         let n = o.showing(.drawing(.bombo), id: "sticker.bombo", canvasAspect: 1)
         XCTAssertNil(n.asset); XCTAssertNil(n.stabilization); XCTAssertNil(n.tracking); XCTAssertNil(n.loop)
-        XCTAssertEqual(n.kind, .sticker("bombo", color: .lime))
+        XCTAssertEqual(n.kind, .sticker("bombo", color: GifColors.color(of: .bombo)))   // iOS 1.6 14
     }
 
     func testWhatHasReplace() {

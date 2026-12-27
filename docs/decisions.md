@@ -2,6 +2,17 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Tlumené barvy GIFů a výchozí barva pro každý GIF (iOS 1.6 14)
+Krystof: "Hele jak jsme měli ty muted barvy, chtěl bych je mít jako preset colors u GIF COLORS ... tu LIME barvu lidi používat nebudou" a "když na GIF kliknu poprvé, nabídne se mi vyjíždějící okno s těmi muted barvami a zvolím si jakou barvu chci - ta zůstane jako default od té chvíle u daného gif. Když chci default změnit, podržel bych click na daném gifu".
+- **Barvy:** rezavá, písková, šalvějová, šedomodrá, šedofialová a starorůžová z carouselu 1.5.2, k tomu bílá a černá. Limetková se u GIFů nenabízí, ani v Moje barvy v nabídce barev (z Moje barvy se nemaže, jinde zůstala). Platí jen pro kreslené GIFy, titulky, texty, pozadí, efekty i barevná vrstva mají rychlé barvy jako dřív.
+- **První ťuknutí se ptá, další už ne.** Výběr barvu uloží a GIF rovnou přidá. Zavřené okno bez výběru nic neuloží a příště se zeptá znovu. Tanců a vlastních GIFů se to netýká, barvu nemají.
+- **Duhové kolečko** otevře v tom samém okně nabídku barev (posuvníky, kód, Moje barvy). Barva platí až fajfkou, protože první výběr GIF zároveň přidá a posuvník by ho přidal moc brzo.
+- **Podržení** změní jen výchozí barvu, i v panelu Nahradit. GIFy na videu se nemění a změna barvy na videu nemění výchozí. Nabídka s Oblíbenými po podržení u kreslených GIFů zmizela, Oblíbené jsou na srdíčku. U tanců a vlastních GIFů zůstala.
+- **Dlaždice** má výchozí barvu GIFu. Dokud žádná není, jednu z tlumených, pro GIF vždycky stejnou (počítá se z jeho id, takže ji nové GIFy v knihovně nepřehází). Pod tmavým GIFem je dlaždice světlejší, jinak by černý nebyl vidět.
+- **Nahradit** se neptá a drží barvu vrstvy. Když vrstva žádnou nemá (tanec, vlastní GIF), kreslený GIF přijde v barvě své dlaždice.
+- **Ukládání:** v telefonu vedle Oblíbených (`gifColors` v UserDefaults), platí ve všech projektech, přes iCloud nejde stejně jako Oblíbené GIFy. V projektu se nic nového neukládá, starý limetkový GIF zůstane limetkový.
+- Kód: `Model/GifColors.swift`, `Editor/GifColorSheet.swift`, `EditorModel.gifTapped` a `gifColorPicked`, testy `GifColorTests`.
+
 ## 2026-12-26: Kreslená maska z víc tvarů a vybraný bod (iOS 1.6 13)
 Krystof: "chci aby šlo nakreslit víc tvarů v Draw mode. Operace mezi nimi je Merge", "chci aby v Bod módu bylo jasné který bod je aktivní, zvýraznění barvou" a "chci abych mohl i umazat bod, tím že na bod který mám vybraný znovu kliknu".
 - **Sloučení:** každý tvar se vyplní zvlášť, takže překryv nikdy neudělá díru, ať se kreslí kterýmkoli směrem. Měkký okraj a Obrátit platí až na výsledek.

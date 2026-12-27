@@ -105,7 +105,7 @@ struct OverlaySheet: View {
                             case .text: EmptyView()   // just the text field above (size and spacing are in Font)
                             case .font: fontTab(o)
                             case .style:
-                                if case .sticker(_, let color) = o.kind { stickerColor(color) } else { styleTab(o.style) }
+                                if case .sticker(_, let color) = o.kind { stickerColor(color, solid: o.kind.isSolid) } else { styleTab(o.style) }
                             case .presets:
                                 TextPresetsTab(model: model, style: o.style)
                                 ApplyRow(model: model, kind: .textStyle)
@@ -138,12 +138,13 @@ struct OverlaySheet: View {
 
     // MARK: Sticker
 
-    /// A Bombo sticker's one color (lime unless picked otherwise).
-    private func stickerColor(_ current: RGBA) -> some View {
+    /// The one color of a drawn GIF (the muted colors, iOS 1.6 14) or of a color layer (your colors).
+    private func stickerColor(_ current: RGBA, solid: Bool) -> some View {
         func paint(_ c: RGBA) -> (inout Overlay) -> Void {
             { o in if case .sticker(let id, _) = o.kind { o.kind = .sticker(id, color: c) } }
         }
-        return colors("Color", current, { c in model.setOverlay(paint(c)) }, live: { c in model.editOverlay(paint(c)) })
+        return colors("Color", current, { c in model.setOverlay(paint(c)) }, live: { c in model.editOverlay(paint(c)) },
+                      swatches: solid ? nil : GifColors.presets)
     }
 
     // MARK: Text
@@ -378,9 +379,9 @@ struct OverlaySheet: View {
     }
 
     private func colors(_ title: String, _ current: RGBA, _ set: @escaping (RGBA) -> Void,
-                        live: ((RGBA) -> Void)? = nil) -> some View {
+                        live: ((RGBA) -> Void)? = nil, swatches: [GifSwatch]? = nil) -> some View {
         section(title) {
-            ColorControl(current: current, set: set,
+            ColorControl(current: current, swatches: swatches, set: set,
                          began: live == nil ? nil : { model.liveEditBegan() },
                          live: live,
                          ended: live == nil ? nil : { model.liveEditEnded() })

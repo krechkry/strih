@@ -1903,6 +1903,7 @@ struct EditorView: View {
             // a color layer at half strength over the video, its Color panel open (iOS 1.6 10)
             model.addSolid()
             model.setOverlay { $0.opacity = 0.5 }
+        case "gifs": showStickers = true   // the library (iOS 1.6 14)
         case "gif", "gifreplace", "gifdance":
             // an arrow with a shadow, selected; its Replace panel; another GIF tapped in it (iOS 1.6 10)
             model.addSticker(.basic(.arrow))
