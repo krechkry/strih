@@ -4,7 +4,7 @@
       "cues" : [
         {
           "end" : 1.035,
-          "id" : "CF2A45E0-5831-4F06-B42B-BD881C7A5E31",
+          "id" : "5DCE9BC9-02CF-42CD-BCB4-B70632BFFF23",
           "start" : 0.2,
           "text" : "Ahoj lidi",
           "words" : [
@@ -22,7 +22,7 @@
         },
         {
           "end" : 1.9549999999999998,
-          "id" : "118306AA-5B3C-41B2-B367-69C6E9EAACDC",
+          "id" : "2801B887-8AE1-4475-BD3E-43CCB1034867",
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -40,7 +40,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "E22194B6-8AD8-4B89-AE47-01985184B286",
+          "id" : "67B49288-53EF-4D9E-91DE-3499CF3B4240",
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -58,7 +58,7 @@
         },
         {
           "end" : 3.6999999999999997,
-          "id" : "79EB3AF5-DDB3-4770-BC8B-FE84FD395E2D",
+          "id" : "20D95101-EDBF-4466-9F6E-BCEA9271ED80",
           "start" : 2.855,
           "text" : "a ukážu vám",
           "words" : [
@@ -81,7 +81,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "79748F92-F9AB-4D60-9DC0-C1FBD1DD4283",
+          "id" : "0C575421-CBF1-4086-AFC4-4B63FED40E49",
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -99,7 +99,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "3467E98C-5164-49D3-AF8C-DE0DB8A112DF",
+          "id" : "635EF29E-F90B-4EA9-A718-76CB3B2302A6",
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -122,7 +122,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "F1B41CF9-3F6C-41FD-9ED9-D1945806016E",
+          "id" : "B28695FE-387D-4EC6-9F9C-9BE1ECF5D410",
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -140,7 +140,7 @@
         },
         {
           "end" : 7.804999999999999,
-          "id" : "9BB5D96A-11C8-4060-B057-61683051FC70",
+          "id" : "DE880EC3-1CAD-486E-914B-BB2EF5B2EADA",
           "start" : 7.324999999999999,
           "text" : "trénoval",
           "words" : [
@@ -153,7 +153,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "0326D9D4-CBE4-41C5-B565-F91CCDFBB5B2",
+          "id" : "DE72CA91-AA1F-470B-931F-D184C98A6C13",
           "start" : 7.844999999999999,
           "text" : "celé léto",
           "words" : [
@@ -325,7 +325,7 @@
       "cues" : [
         {
           "end" : 1.035,
-          "id" : "60A59D07-FDA6-4D4C-82FA-4972B287D64A",
+          "id" : "90C0495A-E6C8-4D1F-B085-9A4184E515D0",
           "start" : 0.2,
           "text" : "Ahoj lidi,",
           "words" : [
@@ -343,7 +343,7 @@
         },
         {
           "end" : 1.9549999999999998,
-          "id" : "312E717F-CB89-4D2E-8DFA-F846B9E831B5",
+          "id" : "029A4C77-458A-4471-A6E9-708107CF1035",
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -361,7 +361,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "6C361B60-0699-45A3-A70E-1F3A5C84A914",
+          "id" : "A739DB3A-5F05-4337-88A7-CE4B7AB120CE",
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -379,7 +379,7 @@
         },
         {
           "end" : 3.6999999999999997,
-          "id" : "B03A5CF4-D7C8-4FDD-9FB6-112F308DFBC1",
+          "id" : "7CF6B39B-14D5-4AC5-ACBB-48D06B8CBA99",
           "start" : 2.855,
           "text" : "a ukážu vám",
           "words" : [
@@ -402,7 +402,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "D4E15E5D-E4CB-4932-AE4F-B365791AB49B",
+          "id" : "CCB7F806-259F-43AD-A589-4F0D50576EE1",
           "start" : 3.7399999999999998,
           "text" : "nový trik.",
           "words" : [
@@ -420,7 +420,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "EE09795B-7227-48F8-9EE7-ADD44D3D77E2",
+          "id" : "48DBCBAC-DAE4-4A01-B0B0-12B9B86ECF8E",
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -443,7 +443,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "94946418-BA60-4770-B4A7-66C2BE1A44C5",
+          "id" : "AD77FDA8-963A-44C6-BD3C-964AE08E1F03",
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -461,7 +461,7 @@
         },
         {
           "end" : 7.804999999999999,
-          "id" : "846BC7A4-577F-4CE2-BFE5-EA9426E41AD2",
+          "id" : "4E35933A-F25F-4A44-9AA7-1619D8CC997E",
           "start" : 7.324999999999999,
           "text" : "trénoval",
           "words" : [
@@ -474,7 +474,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "92694C96-DC2D-4C93-A73A-617986A6846F",
+          "id" : "2CAE3D83-4974-4186-822E-8EB9833CFF33",
           "start" : 7.844999999999999,
           "text" : "celé léto.",
           "words" : [
@@ -646,7 +646,7 @@
       "cues" : [
         {
           "end" : 1.035,
-          "id" : "BD1A760C-E483-4309-B9C4-F6981BB65132",
+          "id" : "5A801180-F174-40E9-AAA4-B44BB3F8B398",
           "start" : 0.2,
           "text" : "Ahoj lidi",
           "words" : [
@@ -664,7 +664,7 @@
         },
         {
           "end" : 1.9549999999999998,
-          "id" : "1521C5BB-B447-4F74-A73D-4BF4DFBB3A15",
+          "id" : "C9DE506A-0AB8-4D84-851E-21E2F94C4A95",
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -682,7 +682,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "21649D9E-185C-445F-A999-60D74DC30749",
+          "id" : "23C396C0-4811-4383-8245-C5D285532D7E",
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -700,7 +700,7 @@
         },
         {
           "end" : 4.04,
-          "id" : "820AC00D-7E48-4FD6-A6D2-B748D6E8A832",
+          "id" : "20774143-87E0-463E-B365-EC7B9C74BA6C",
           "start" : 2.855,
           "text" : "a ukážu vám nový",
           "words" : [
@@ -728,7 +728,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "05E34773-9B82-4E95-A14A-86DAF574E2F8",
+          "id" : "93323165-01E0-4599-8FD0-884FAEA5C1B1",
           "start" : 4.08,
           "text" : "trik",
           "words" : [
@@ -741,7 +741,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "2456F4D7-3AD0-449F-91DA-D1F566F63559",
+          "id" : "195568C6-8BDC-4C5F-AFD8-BCF83C983F6B",
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -764,7 +764,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "CB8ACC52-D2AA-47AE-B9F5-36654E9A4E2D",
+          "id" : "43AF7F72-C34A-4133-A127-9BAE5D1F3DAE",
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -782,7 +782,7 @@
         },
         {
           "end" : 8.145,
-          "id" : "35278848-BD05-40E9-B8B4-E9A63DAE8B76",
+          "id" : "D5852F86-79B7-4B4E-89ED-54C966EA79A7",
           "start" : 7.324999999999999,
           "text" : "trénoval celé",
           "words" : [
@@ -800,7 +800,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "39DFD9EA-19FA-4539-B3E7-EA65ED5E613F",
+          "id" : "3F0994C2-347E-4106-9A5D-8B9B41B1AFE3",
           "start" : 8.184999999999999,
           "text" : "léto",
           "words" : [
@@ -967,7 +967,7 @@
       "cues" : [
         {
           "end" : 1.035,
-          "id" : "89DEB075-A6DA-4C49-8A1A-14D97F4E2F2A",
+          "id" : "B7A8BA6A-B6CF-4F98-93A4-FC89D94DD2DD",
           "start" : 0.2,
           "text" : "Ahoj lidi,",
           "words" : [
@@ -985,7 +985,7 @@
         },
         {
           "end" : 1.9549999999999998,
-          "id" : "12FE8D90-9EBB-4F98-BE35-D815CD303875",
+          "id" : "1BE49C35-4083-4CEC-8BC3-11EDFAA9D1B6",
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -1003,7 +1003,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "AE600B03-054F-4D9E-B394-56A8673A07E0",
+          "id" : "26BE3575-63E2-4E5B-9BBB-DE48FA23994A",
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -1021,7 +1021,7 @@
         },
         {
           "end" : 4.04,
-          "id" : "4CE5D0C8-0208-48C9-A052-26CBB0F42FC4",
+          "id" : "1F2E2455-9120-4560-B485-FE9C8EA85FC3",
           "start" : 2.855,
           "text" : "a ukážu vám nový",
           "words" : [
@@ -1049,7 +1049,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "D0FC94F0-0726-4060-ADF1-85D7797A75A7",
+          "id" : "E30DDE42-3E69-4610-B07A-41260BDFEBE0",
           "start" : 4.08,
           "text" : "trik.",
           "words" : [
@@ -1062,7 +1062,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "1BD1AFDE-9AF0-4743-8908-08D2E76D65E4",
+          "id" : "4F6CFABF-B3E0-41B5-8BC4-DB901DEE5162",
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -1085,7 +1085,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "0477327D-64EC-4EC8-9A37-EF90CC625C2F",
+          "id" : "0AAD66DB-D49D-4A43-97D2-C78CA8EC6A23",
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -1103,7 +1103,7 @@
         },
         {
           "end" : 8.145,
-          "id" : "0AAA6CAF-AA55-4D22-A8DB-DC7174DFBC1D",
+          "id" : "35DB34BE-D7A1-4A6A-A464-0C898FC7E4AF",
           "start" : 7.324999999999999,
           "text" : "trénoval celé",
           "words" : [
@@ -1121,7 +1121,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "C6885743-5C3F-4FD8-BAEC-61E17C333BC1",
+          "id" : "A4888768-62CB-4830-A634-C942F63F7ED0",
           "start" : 8.184999999999999,
           "text" : "léto.",
           "words" : [
@@ -1288,7 +1288,7 @@
       "cues" : [
         {
           "end" : 1.525,
-          "id" : "0C71F7EA-F01F-4DCB-98A8-925C640D6CFC",
+          "id" : "59200191-4EC7-4382-A2C9-D4D1ED89A3B6",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska",
           "words" : [
@@ -1311,7 +1311,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "FCD14866-C459-4241-B171-33F3D8DAFEAC",
+          "id" : "F34DCBA8-3342-4DE1-9AF3-EE17720D0804",
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -1334,7 +1334,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "46C3A46A-263E-4658-87C2-AB3A3DBAD4A1",
+          "id" : "9B77FA0B-8A65-4D3B-B851-120F60964329",
           "start" : 2.855,
           "text" : "a ukážu vám nový trik",
           "words" : [
@@ -1367,7 +1367,7 @@
         },
         {
           "end" : 6.944999999999999,
-          "id" : "3558144E-14E1-4F73-AECB-063D9CB059B5",
+          "id" : "810D5B55-259D-4A30-A1AD-500CD8BEB65B",
           "start" : 5.325,
           "text" : "Je to backflip který",
           "words" : [
@@ -1395,7 +1395,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "98D7115D-EDDE-4163-A3A9-089C79F5619A",
+          "id" : "94F34C19-DC8A-4C45-B8FC-370A6D5404BA",
           "start" : 6.984999999999999,
           "text" : "jsem trénoval celé léto",
           "words" : [
@@ -1577,7 +1577,7 @@
       "cues" : [
         {
           "end" : 1.525,
-          "id" : "ADB09537-F3FE-4127-9D9A-303D275F5744",
+          "id" : "6D2D2137-DDB7-490C-9955-9AC3C289A03A",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska",
           "words" : [
@@ -1600,7 +1600,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "FBBA9F53-567F-4247-B2AB-6CFB2AC3D9E8",
+          "id" : "A525498F-FD79-4017-9AFE-A4B86711FD4F",
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -1623,7 +1623,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "06ED5B5A-9076-456C-91C2-036DE31A7E2C",
+          "id" : "CC376424-02DD-40E5-9407-95B09382C881",
           "start" : 2.855,
           "text" : "a ukážu vám nový trik.",
           "words" : [
@@ -1656,7 +1656,7 @@
         },
         {
           "end" : 6.944999999999999,
-          "id" : "5AEC0EB2-3680-4038-B7EC-9F167282B8C6",
+          "id" : "ED90D4BF-F550-4B72-B051-1E0EC41E9EB2",
           "start" : 5.325,
           "text" : "Je to backflip, který",
           "words" : [
@@ -1684,7 +1684,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "13119C8F-2360-4B81-863B-5134F160335E",
+          "id" : "AE3B2306-F7A2-4139-9D3A-2A679984E0DF",
           "start" : 6.984999999999999,
           "text" : "jsem trénoval celé léto.",
           "words" : [
@@ -1866,7 +1866,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "A6D7BFEB-4749-40A9-AF7D-3EA17917374A",
+          "id" : "F854C795-3E45-4B48-A318-4153A8F2038E",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme",
           "words" : [
@@ -1894,7 +1894,7 @@
         },
         {
           "end" : 3.6999999999999997,
-          "id" : "242B35C8-792F-46E0-8383-7B6E70DF231A",
+          "id" : "330AA0EB-DD03-49FC-B84B-B0EA21C99734",
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám",
           "words" : [
@@ -1927,7 +1927,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "D3703A79-45A1-4ECB-B49B-5DD234A64053",
+          "id" : "0315F368-F4C2-4410-A0AA-AE38458EB391",
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -1945,7 +1945,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "91CADA2D-BCC5-4E0E-B431-E61594B8ACD9",
+          "id" : "66399391-5D0F-4A1C-8495-D83953D36A54",
           "start" : 5.325,
           "text" : "Je to backflip který jsem",
           "words" : [
@@ -1978,7 +1978,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "A9109C88-D9D3-429F-AD40-8AAF040E1120",
+          "id" : "F9B7C8D2-5BA7-4B10-A32A-FC86B90C666B",
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto",
           "words" : [
@@ -2155,7 +2155,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "97E29DD5-D461-4240-94B6-3F37D1A2BD71",
+          "id" : "121EA353-5040-4996-BAC5-1B0BF1F004E2",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme",
           "words" : [
@@ -2183,7 +2183,7 @@
         },
         {
           "end" : 3.6999999999999997,
-          "id" : "5AC31C7B-33D5-4F48-AC59-9FF1A626C99D",
+          "id" : "6815F234-3425-4C5F-A6CF-6F179FD34C6F",
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám",
           "words" : [
@@ -2216,7 +2216,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "AFE8276B-1746-4136-A7BD-5106BE4C9616",
+          "id" : "FDE3446D-6448-4CD4-9E18-CD607732C835",
           "start" : 3.7399999999999998,
           "text" : "nový trik.",
           "words" : [
@@ -2234,7 +2234,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "12B92674-96F9-4700-8177-C5F48A569F66",
+          "id" : "8875D21A-ABF9-46FF-8FDF-82711CDC6AA7",
           "start" : 5.325,
           "text" : "Je to backflip, který jsem",
           "words" : [
@@ -2267,7 +2267,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "B8DD2801-2F78-4902-AC26-903E0CF476B7",
+          "id" : "F98E0BE5-5927-4005-B039-055431CEC976",
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto.",
           "words" : [
@@ -2444,7 +2444,7 @@
       "cues" : [
         {
           "end" : 1.525,
-          "id" : "BF77C2EF-B15A-41C3-9E98-922283D65DD6",
+          "id" : "554B6A8E-BB9A-439D-9BE8-B1EC88F3A8B5",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska",
           "words" : [
@@ -2467,7 +2467,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "ACB783EF-A17F-42FC-9F6C-38E6C68203B3",
+          "id" : "7206EC2E-20C9-49AF-B684-39814965E45D",
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -2490,7 +2490,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "8D9BE0FC-B77D-4008-B791-B302D9D4DF7B",
+          "id" : "BC348A89-2A87-4545-B1E9-D62B92235BA5",
           "start" : 2.855,
           "text" : "a ukážu vám nový trik",
           "words" : [
@@ -2523,7 +2523,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "B9DDAA74-29E6-4D46-B97C-50F7CFBAE448",
+          "id" : "B3DE84B5-2A53-4089-8B76-184212AEFA85",
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -2546,7 +2546,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "9C631B97-0764-4BDE-B6F5-AA7AEB0763CC",
+          "id" : "C28F5F9A-1124-4D42-9ACB-29FF581A3722",
           "start" : 6.6,
           "text" : "který jsem trénoval celé léto",
           "words" : [
@@ -2733,7 +2733,7 @@
       "cues" : [
         {
           "end" : 1.525,
-          "id" : "4AA18B9B-B199-4B44-844A-B378E2C2325D",
+          "id" : "8FD0A15A-9D8A-4BDD-B62F-EA41CE4F2D7C",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska",
           "words" : [
@@ -2756,7 +2756,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "259AB51D-4BFA-4AD7-A73B-AC228946626D",
+          "id" : "7A03D17C-9B0C-473A-BD93-76D641B9F8C8",
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -2779,7 +2779,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "8984E7D0-737B-404B-AF37-38D241503DEE",
+          "id" : "25B5669E-B7BB-4C3E-98FC-52212D004A52",
           "start" : 2.855,
           "text" : "a ukážu vám nový trik.",
           "words" : [
@@ -2812,7 +2812,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "C7CE7E1E-BE3F-4F8F-B890-5E0A82BEB5DB",
+          "id" : "1AC1C71D-28DE-45F5-9830-4440DF6FDD1E",
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -2835,7 +2835,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "2E0FCEFA-5706-4902-85C7-AA1D88D5FADC",
+          "id" : "B6938637-96FD-4258-AA7E-40D25E541FE1",
           "start" : 6.6,
           "text" : "který jsem trénoval celé léto.",
           "words" : [
@@ -3022,7 +3022,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "0C628D73-B61F-46D2-A3D6-9A3D94FFFD87",
+          "id" : "85F525AC-0885-4F20-BFAC-4AE7B2793267",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme",
           "words" : [
@@ -3050,7 +3050,7 @@
         },
         {
           "end" : 4.04,
-          "id" : "C8C2D548-04C3-460B-BAD0-1EF88F11D03E",
+          "id" : "63E29C13-359E-4886-B86D-5BFFD6FD5477",
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám nový",
           "words" : [
@@ -3088,7 +3088,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "388E9C04-4E94-4479-8C7C-03742B6263B6",
+          "id" : "C1D74039-29D3-42AE-85C9-D4B2635503DE",
           "start" : 4.08,
           "text" : "trik",
           "words" : [
@@ -3101,7 +3101,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "941DF662-5798-4B3F-9332-DD7F4DAA3AA1",
+          "id" : "91B3CB25-61AF-425C-8257-E37049FF3C39",
           "start" : 5.325,
           "text" : "Je to backflip který jsem",
           "words" : [
@@ -3134,7 +3134,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "B99F4268-926A-473E-AD1E-315A1E0223C6",
+          "id" : "64E85A54-A006-4F9B-B221-2D11EC54FE99",
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto",
           "words" : [
@@ -3311,7 +3311,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "BA02D4FF-035B-4027-B9E1-F87D0A2FDC74",
+          "id" : "BEDC1458-3E9C-496C-8B14-B01B8C6D1F8E",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme",
           "words" : [
@@ -3339,7 +3339,7 @@
         },
         {
           "end" : 4.04,
-          "id" : "1857E0E0-647A-493D-9BF8-58B789C0204A",
+          "id" : "B2A6E51A-DF12-48D7-B6EC-1F87CAA0C1D4",
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám nový",
           "words" : [
@@ -3377,7 +3377,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "6D99726B-A560-4368-ACF9-EF75137AB156",
+          "id" : "B113B6C6-BC80-40BD-9E0D-6A365BE52754",
           "start" : 4.08,
           "text" : "trik.",
           "words" : [
@@ -3390,7 +3390,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "3F7321AE-98DB-4655-B511-C61A8AE70666",
+          "id" : "28582787-6654-4F0B-B0EB-A7ECE1B8FD7B",
           "start" : 5.325,
           "text" : "Je to backflip, který jsem",
           "words" : [
@@ -3423,7 +3423,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "63060EBA-4A5C-4F0E-B909-C80F3C1A2950",
+          "id" : "8CBCB958-E182-4A1B-8C0C-1B6E63213208",
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto.",
           "words" : [
@@ -3600,7 +3600,7 @@
       "cues" : [
         {
           "end" : 1.525,
-          "id" : "470301C1-B9A5-4B86-9941-EAE0188B3EB1",
+          "id" : "48662E41-0BCB-4EF2-BD5B-13BDC3D1F0B2",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska",
           "words" : [
@@ -3623,7 +3623,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "ED96456B-5F09-437C-B55C-33AEACC5121D",
+          "id" : "43FA182E-B724-4D70-9F79-68409E9CE639",
           "start" : 1.565,
           "text" : "jedeme\ndo skateparku",
           "words" : [
@@ -3646,7 +3646,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "19AAE930-B50C-49F1-8A92-804517CC06B6",
+          "id" : "E8EE7C4B-E68C-43A6-9C50-0BED824BAA8A",
           "start" : 2.855,
           "text" : "a ukážu vám\nnový trik",
           "words" : [
@@ -3679,7 +3679,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "DA2F44A5-4D2C-4A63-A68D-AF10192CC460",
+          "id" : "A1C3C348-992A-4BB0-B464-A44E7C1425C2",
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -3702,7 +3702,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "2CDF9E30-4F82-4510-A414-E49EF19C2E25",
+          "id" : "9A4F7B15-E9DE-41ED-A7D0-7DE8810DF99F",
           "start" : 6.6,
           "text" : "který jsem\ntrénoval celé léto",
           "words" : [
@@ -3889,7 +3889,7 @@
       "cues" : [
         {
           "end" : 1.525,
-          "id" : "84898174-32BF-46DE-8086-DFB12B2BA017",
+          "id" : "E540A655-FE36-4F8F-8C2F-E28161C0CA2A",
           "start" : 0.2,
           "text" : "Ahoj lidi,\ndneska",
           "words" : [
@@ -3912,7 +3912,7 @@
         },
         {
           "end" : 2.815,
-          "id" : "A092746B-9C79-4AF9-91B6-47895B91380A",
+          "id" : "04623DD9-2FC5-4248-B4FC-A8D5A3DB963F",
           "start" : 1.565,
           "text" : "jedeme\ndo skateparku",
           "words" : [
@@ -3935,7 +3935,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "A6874B0E-2538-4E4D-B018-5F9C218D7294",
+          "id" : "D5306BFB-87B0-4CF6-B349-0B4E12B1EABF",
           "start" : 2.855,
           "text" : "a ukážu vám\nnový trik.",
           "words" : [
@@ -3968,7 +3968,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "F2AA413E-D1D9-4F52-BBC7-818AD0AA699E",
+          "id" : "CFCEF623-D556-4383-A60A-C891F6320F87",
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -3991,7 +3991,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "598B0BCB-0444-4E0D-B033-6BAB6906B581",
+          "id" : "6D879BC5-F010-46AD-8A21-14BA1927F74D",
           "start" : 6.6,
           "text" : "který jsem\ntrénoval celé léto.",
           "words" : [
@@ -4178,7 +4178,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "BEB81B2A-C361-4EE2-AB50-213D039E679F",
+          "id" : "F992E9BA-81F0-4D4E-9C45-43BF3DE89F88",
           "start" : 0.2,
           "text" : "Ahoj lidi\ndneska jedeme",
           "words" : [
@@ -4206,7 +4206,7 @@
         },
         {
           "end" : 4.04,
-          "id" : "93F856FD-09BA-4863-B73C-EEC34BA1E30F",
+          "id" : "8F0D3634-E9F4-44B4-ACFE-4DD316153CC6",
           "start" : 1.9949999999999999,
           "text" : "do skateparku\na ukážu vám nový",
           "words" : [
@@ -4244,7 +4244,7 @@
         },
         {
           "end" : 5.08,
-          "id" : "76B08235-5ECD-4142-80E8-8CBB808B1F0D",
+          "id" : "400AF2CE-3911-41B4-8CF6-07928A51917B",
           "start" : 4.08,
           "text" : "trik",
           "words" : [
@@ -4257,7 +4257,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "EF7C5EB7-A186-47C0-B8AB-977FB0254473",
+          "id" : "98F8E8B7-FDA2-42B9-B501-BB27B7E592AB",
           "start" : 5.325,
           "text" : "Je to backflip\nkterý jsem",
           "words" : [
@@ -4290,7 +4290,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "0B5B1DE2-6758-4F57-9F25-AEDDCFC2B12E",
+          "id" : "B164A5FA-0514-44F4-A203-B21FB90DF00A",
           "start" : 7.324999999999999,
           "text" : "trénoval\ncelé léto",
           "words" : [
@@ -4467,7 +4467,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "111075F3-034E-4A21-BC6A-EED94AEB32D2",
+          "id" : "3099B857-1711-4A12-9E9C-519C692920D5",
           "start" : 0.2,
           "text" : "Ahoj lidi,\ndneska jedeme",
           "words" : [
@@ -4495,7 +4495,7 @@
         },
         {
           "end" : 4.04,
-          "id" : "85971001-FA17-4184-B2D6-3784C8388BCE",
+          "id" : "DF5B30D5-39FA-4554-986E-F14A11F2EEE7",
           "start" : 1.9949999999999999,
           "text" : "do skateparku\na ukážu vám nový",
           "words" : [
@@ -4533,7 +4533,7 @@
         },
         {
           "end" : 5.08,
-          "id" : "4FBFA21D-666F-4E11-A1A3-4DF937C4DC57",
+          "id" : "EECB39C3-42E9-4097-A52D-AD89940AB23F",
           "start" : 4.08,
           "text" : "trik.",
           "words" : [
@@ -4546,7 +4546,7 @@
         },
         {
           "end" : 7.284999999999999,
-          "id" : "94769927-1057-43D6-AA04-805BDDB6E8EC",
+          "id" : "A3162DB1-ED9F-4F23-9F55-EF97520F8D23",
           "start" : 5.325,
           "text" : "Je to backflip,\nkterý jsem",
           "words" : [
@@ -4579,7 +4579,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "2C833F9F-D117-4AF8-B3AB-CB87050156D8",
+          "id" : "FB88B301-C220-402B-9A99-B2AEAA49FDC3",
           "start" : 7.324999999999999,
           "text" : "trénoval\ncelé léto.",
           "words" : [
@@ -4756,7 +4756,7 @@
       "cues" : [
         {
           "end" : 2.815,
-          "id" : "3951A7FB-5EEC-4DC9-B9C9-8BDCD46A6E59",
+          "id" : "D747F931-4E92-49DD-AD8F-D7D44B664751",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska\njedeme do skateparku",
           "words" : [
@@ -4794,7 +4794,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "E4339FAC-8261-49CF-8B56-F48CCEA56D2E",
+          "id" : "3BC6CF64-BD2F-453E-84C7-3A74BD798235",
           "start" : 2.855,
           "text" : "a ukážu vám nový trik",
           "words" : [
@@ -4827,7 +4827,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "7EB55220-A25E-4D50-B911-6FA08DCCDAE9",
+          "id" : "ACF77EB3-D26A-47D8-A3B4-BBD7D618CFBF",
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -5029,7 +5029,7 @@
       "cues" : [
         {
           "end" : 2.815,
-          "id" : "5E34472E-15D8-4795-BA49-4FA6F73DD8FF",
+          "id" : "9AD319B9-7DF3-4D4A-BAED-53DD0A9074E3",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska\njedeme do skateparku",
           "words" : [
@@ -5067,7 +5067,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "E199AD38-BAD9-483F-ABF4-D7E6DC064D3D",
+          "id" : "D3CB19A7-40D0-461B-B401-4676053AD8BE",
           "start" : 2.855,
           "text" : "a ukážu vám nový trik.",
           "words" : [
@@ -5100,7 +5100,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "0CFFB242-9F20-495C-983C-53E475691B25",
+          "id" : "9920EEF8-AFFA-46E9-B7F0-F28E546C9977",
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -5302,7 +5302,7 @@
       "cues" : [
         {
           "end" : 3.6999999999999997,
-          "id" : "0AC680C2-806B-4C47-87B6-A335F3D02967",
+          "id" : "AFAAAE5B-E5FE-41B2-8B03-08E2CB0B5ECE",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám",
           "words" : [
@@ -5355,7 +5355,7 @@
         },
         {
           "end" : 4.74,
-          "id" : "BE36557C-E01C-47F0-8995-AC73FF8EFDE8",
+          "id" : "92A14169-580D-4392-B7D8-D8EECEEBD157",
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -5373,7 +5373,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "AF46D57E-9F96-45A4-8B68-3911EECE8A3C",
+          "id" : "585F11B0-6C33-49D7-B099-3F9DEAF24D61",
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -5575,7 +5575,7 @@
       "cues" : [
         {
           "end" : 3.6999999999999997,
-          "id" : "DB3B0A45-13AC-41E4-BE9C-A41879161A00",
+          "id" : "704DB783-1984-470B-9E16-07AACFE7D89B",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme\ndo skateparku a ukážu vám",
           "words" : [
@@ -5628,7 +5628,7 @@
         },
         {
           "end" : 4.74,
-          "id" : "F5A787CE-51F1-4C3D-8D0D-46303AD9CE43",
+          "id" : "923A5B54-29BD-498D-8419-BC581188742E",
           "start" : 3.7399999999999998,
           "text" : "nový trik.",
           "words" : [
@@ -5646,7 +5646,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "8F53EE5D-B434-4976-991C-3D2EF1FB9221",
+          "id" : "57AC7672-16F9-474C-9895-307A2FFDF90C",
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -5848,7 +5848,7 @@
       "cues" : [
         {
           "end" : 4.575,
-          "id" : "87FCE723-EE23-4541-835D-545510F4FD60",
+          "id" : "3451E09D-5D63-466D-AC46-5B286C9CB622",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám nový trik",
           "words" : [
@@ -5911,7 +5911,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "F3EF47C4-6050-4781-96CB-20FABBEA900D",
+          "id" : "276CBC53-C779-4286-8576-6A9B314B9F4C",
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -6113,7 +6113,7 @@
       "cues" : [
         {
           "end" : 4.575,
-          "id" : "9D682C0E-117C-46F3-8541-9F8759207A7E",
+          "id" : "F12C2A0E-1A21-4BD9-8402-C31CC615C300",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme\ndo skateparku a ukážu vám nový trik.",
           "words" : [
@@ -6176,7 +6176,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "7D08798A-99C7-4D69-A88E-6171C7D98E53",
+          "id" : "2C913708-B0AC-4966-B733-B55922A8CAE5",
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -6378,7 +6378,7 @@
       "cues" : [
         {
           "end" : 4.575,
-          "id" : "DCCF1A11-8AC9-42DF-AA94-FA3AB90F6A86",
+          "id" : "B0410BF2-F6F1-4D49-BD78-121F8EA84068",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám nový trik",
           "words" : [
@@ -6441,7 +6441,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "6545DACC-6F64-4EEF-99CE-0DF08E00453E",
+          "id" : "ACEBCE03-B5F3-4248-B63F-13EA7A1A677C",
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -6643,7 +6643,7 @@
       "cues" : [
         {
           "end" : 4.575,
-          "id" : "0E379A17-D751-4520-AD53-8BAE41A58415",
+          "id" : "763577DC-8CC9-4B55-B39D-A085B54AEA9B",
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme\ndo skateparku a ukážu vám nový trik.",
           "words" : [
@@ -6706,7 +6706,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "3E1A0F1D-B5B0-4312-BFB4-0DF610005791",
+          "id" : "91762249-AE2C-4DC4-B1DB-B7544ABA5374",
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -6908,7 +6908,7 @@
       "cues" : [
         {
           "end" : 3.6999999999999997,
-          "id" : "90459642-5317-48FE-BAC8-7BC5A1B6CD83",
+          "id" : "E8A70BB9-916D-409F-986D-6D6B1F100B1B",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám",
           "words" : [
@@ -6961,7 +6961,7 @@
         },
         {
           "end" : 4.74,
-          "id" : "DD86709D-B103-455D-B53F-C3FEFEB6EAA4",
+          "id" : "D3967E07-875D-498E-9A50-8CC146AF288B",
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -6979,7 +6979,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "01D473C2-9880-48DE-8194-AE4C1C65E66F",
+          "id" : "A6A23131-9507-4590-ABB0-93D20FA14C64",
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -7181,7 +7181,7 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
-          "id" : "10514E32-028B-4923-BC35-4A2D0D5CF0E1",
+          "id" : "27872860-459D-4CEB-AC52-5D056639202A",
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme",
           "words" : [
@@ -7209,7 +7209,7 @@
         },
         {
           "end" : 3.6999999999999997,
-          "id" : "0359527F-73D2-478A-816E-49E05CEBA8DC",
+          "id" : "811AE18F-5B67-4BFC-843E-B1FB81933716",
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám",
           "words" : [
@@ -7242,7 +7242,7 @@
         },
         {
           "end" : 4.575,
-          "id" : "42252E42-EF90-4D64-8FA6-9C0510D005D3",
+          "id" : "8CC596EA-B81E-443C-B1C8-C926E51039A8",
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -7260,7 +7260,7 @@
         },
         {
           "end" : 6.5,
-          "id" : "2049FA5C-C0B0-40BE-9E24-7FD584C996CC",
+          "id" : "D5EC0253-6E9B-4515-8EC4-BDD9CEC52587",
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -7283,7 +7283,7 @@
         },
         {
           "end" : 8.68,
-          "id" : "80AA791B-CF0C-4E5D-B190-5ED67FBC1011",
+          "id" : "E6B0B2B4-9619-404C-B50A-8CA714C29D3A",
           "start" : 6.6,
           "text" : "který jsem trénoval celé léto",
           "words" : [
@@ -7470,7 +7470,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "707BF8A1-BC56-4354-B5D2-05F63E173379",
+          "id" : "B12EA468-4CA3-4BE0-A686-9240272B2443",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -7493,7 +7493,7 @@
         },
         {
           "end" : 2.9000000000000004,
-          "id" : "B6084944-D043-4B05-85CF-6AF9B730132A",
+          "id" : "39A270F2-35A3-4D83-8AB9-DE73502166F4",
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -7511,7 +7511,7 @@
         },
         {
           "end" : 4.175000000000001,
-          "id" : "CB9D734D-D265-4D5D-9977-F71BA48D533A",
+          "id" : "72B914BF-88FF-4F68-B6FB-282A7B26EEE4",
           "start" : 2.9400000000000004,
           "text" : "dobře ale vítr",
           "words" : [
@@ -7534,7 +7534,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "EB08D8AB-EEAD-4C98-A9B2-2E27F6E608C9",
+          "id" : "364AA60F-57F0-4EE7-AA93-3FE788995352",
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -7552,7 +7552,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "69B6331E-A6CE-4E8E-86E4-FF5D5847B572",
+          "id" : "66951F2B-744B-48ED-B582-A5EB8EEF0F6F",
           "start" : 4.8950000000000005,
           "text" : "silnější",
           "words" : [
@@ -7565,7 +7565,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "6048FA0E-F507-4E48-83DB-E2D84293F5A8",
+          "id" : "28C638F7-53AE-420A-BA41-4189DB0B3F89",
           "start" : 5.67,
           "text" : "než jsem čekal",
           "words" : [
@@ -7588,7 +7588,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "6CF4BE2C-21E2-4F22-B964-A6F6B0CCDB22",
+          "id" : "BA301748-3583-4B3D-9921-1F445F0D829D",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -7745,7 +7745,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "6BEB2C89-7547-4471-9E9A-8BDDBCFAABD1",
+          "id" : "E0F4ADBF-9DAE-46E3-9ACA-7F3312373FFE",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -7768,7 +7768,7 @@
         },
         {
           "end" : 2.9000000000000004,
-          "id" : "639C69D1-60FA-4076-A20D-7F4F3F5919D1",
+          "id" : "EC426619-3788-4328-8374-EBB8EC96F2F9",
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -7786,7 +7786,7 @@
         },
         {
           "end" : 4.175000000000001,
-          "id" : "1E733ECA-8B8D-44AF-B045-B7774AC44495",
+          "id" : "26D49821-A245-44E2-BAB0-623F4AABEB69",
           "start" : 2.9400000000000004,
           "text" : "dobře, ale vítr",
           "words" : [
@@ -7809,7 +7809,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "47D2F72E-DDFC-4008-9F25-2C9A95251087",
+          "id" : "3F1878CA-91D8-4622-AAEB-3C6AAC2DBB74",
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -7827,7 +7827,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "06288C5C-BA3B-4CED-930F-CE17B849117D",
+          "id" : "67B6F6D3-405E-4DA3-8F87-3AA2CFEE8B08",
           "start" : 4.8950000000000005,
           "text" : "silnější,",
           "words" : [
@@ -7840,7 +7840,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "4A705D6F-5D1E-4E6B-8F4B-514E022FCBE6",
+          "id" : "507212DF-1DBD-4437-8ED0-413EEE437C42",
           "start" : 5.67,
           "text" : "než jsem čekal,",
           "words" : [
@@ -7863,7 +7863,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "BD2A12B6-82C5-42AF-9225-F1747A0F6B84",
+          "id" : "A1FCDF61-C02E-40BE-BD65-59FCA284E8D9",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -8020,7 +8020,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "ACF256AC-4FB0-4A32-87EE-CD165B2F6B69",
+          "id" : "0B426974-0955-4F2D-875F-A156556B28C9",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -8043,7 +8043,7 @@
         },
         {
           "end" : 2.9000000000000004,
-          "id" : "4E23221C-6A96-4DC4-AC57-3166B36E1AB7",
+          "id" : "A1B48F5B-2620-49D4-8C37-79D542233A44",
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -8061,7 +8061,7 @@
         },
         {
           "end" : 4.175000000000001,
-          "id" : "B0F955A0-5BF9-44D6-AFCD-300428D8DA55",
+          "id" : "52004D92-A4CC-4B10-BA0F-4D89C7F1621E",
           "start" : 2.9400000000000004,
           "text" : "dobře ale vítr",
           "words" : [
@@ -8084,7 +8084,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "4C84BCDA-C9C0-44FF-A238-77BE6AC5879F",
+          "id" : "E918004D-0F8A-4F50-BDDE-7ECC32B9D657",
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -8102,7 +8102,7 @@
         },
         {
           "end" : 5.925,
-          "id" : "AC8B9082-09BA-4D03-A375-14A4D83952AD",
+          "id" : "5EBEB03D-B59B-4483-B8A9-7222117BDDC4",
           "start" : 4.8950000000000005,
           "text" : "silnější než",
           "words" : [
@@ -8120,7 +8120,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "277D35DD-2348-43AB-B735-426AF3437B9C",
+          "id" : "A5B63B7C-371D-492E-9B8F-1135A51ED5E0",
           "start" : 5.965,
           "text" : "jsem čekal",
           "words" : [
@@ -8138,7 +8138,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "C9A4FB23-79F7-4D72-96D8-3EE0D8DCD319",
+          "id" : "45CC0528-BC22-41DC-8B91-0A962EE8C518",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -8295,7 +8295,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "277C5E71-4F8A-40BE-B3FC-F02DD861B314",
+          "id" : "37EB7F74-83C7-4B43-8C61-E7D68B1AECE7",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -8318,7 +8318,7 @@
         },
         {
           "end" : 2.9000000000000004,
-          "id" : "A35B1669-C8B4-4C68-A3C6-8D2FBABFA846",
+          "id" : "5453E561-4793-4A8F-BFB1-FCAE4ECBFA01",
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -8336,7 +8336,7 @@
         },
         {
           "end" : 4.175000000000001,
-          "id" : "468188F3-5682-4878-B2C4-106959AD40A0",
+          "id" : "91E98687-1861-4181-B194-65024FC69C03",
           "start" : 2.9400000000000004,
           "text" : "dobře, ale vítr",
           "words" : [
@@ -8359,7 +8359,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "3AEB5121-5146-4DBA-9F71-2988A5B4A570",
+          "id" : "6617DF11-B5D8-4DBC-B96C-AA79B62D100B",
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -8377,7 +8377,7 @@
         },
         {
           "end" : 5.925,
-          "id" : "F74D6B4C-5FEC-494E-AD23-D8F949A9816F",
+          "id" : "61C355C7-F1FE-409F-98FD-68C2E996AC07",
           "start" : 4.8950000000000005,
           "text" : "silnější, než",
           "words" : [
@@ -8395,7 +8395,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "27C40480-E7B3-4DE1-A620-ED7BECAF45F6",
+          "id" : "F8099E61-0F15-43E6-A795-0D6A600E4C74",
           "start" : 5.965,
           "text" : "jsem čekal,",
           "words" : [
@@ -8413,7 +8413,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "70E32D4A-6BFF-433B-A958-B57FD78BF91C",
+          "id" : "07A72ED4-1C7C-4E13-A250-F553860EFE62",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -8570,7 +8570,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "54B0A943-4946-4A2F-92E3-19B58794FE8F",
+          "id" : "02B0BB27-5C95-4B2C-8D8F-6C3319B63CBE",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -8593,7 +8593,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "FDC15120-C60B-4538-A246-D4745F7CA97C",
+          "id" : "579739EF-4CDB-4BC4-B413-D358CC526687",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře",
           "words" : [
@@ -8616,7 +8616,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "AD0EAB80-F472-4943-878C-E834C967C755",
+          "id" : "1C777817-4554-499D-A8C1-B99E9B920B5F",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -8644,7 +8644,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "F0BE358C-E5A9-419F-91C5-BF6953038FA1",
+          "id" : "708D56D4-D04C-44EA-9350-C2F8731CCC3E",
           "start" : 4.8950000000000005,
           "text" : "silnější než jsem čekal",
           "words" : [
@@ -8672,7 +8672,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "8DF220D6-1360-4CB6-A940-5E617CA0D2AB",
+          "id" : "B93D56E9-6D33-464D-96CF-B2EF1F95B636",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -8829,7 +8829,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "297F076E-109D-4129-945B-04A9CE3BD586",
+          "id" : "26911B85-7308-4EE0-BDC0-7C2F4CB0265A",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -8852,7 +8852,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "B1D55BFB-8F05-43BA-9624-C5C285F0FA81",
+          "id" : "093EA3DB-DD42-407C-AE8E-883ED982C886",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře,",
           "words" : [
@@ -8875,7 +8875,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "B2D4ECB6-719E-4F38-A97B-E365085BF87F",
+          "id" : "76B7BA16-BD08-4D07-B738-212AB09C1CAA",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -8903,7 +8903,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "42732D6F-F3ED-4746-BFF1-5C28054B0627",
+          "id" : "B90AF09D-2193-4849-8025-88DFB7D07F86",
           "start" : 4.8950000000000005,
           "text" : "silnější, než jsem čekal,",
           "words" : [
@@ -8931,7 +8931,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "D1FFE478-8D25-4805-B04D-919568B1765B",
+          "id" : "E49ECD28-508A-4185-BB90-19DAF48035C2",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -9088,7 +9088,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "B3169BA0-67D2-492A-8335-AEAC28806496",
+          "id" : "7BC8E432-663D-488E-9269-8FB97FB9DF8C",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -9111,7 +9111,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "DE945C86-A3D0-4855-BCA5-5710797AE3D0",
+          "id" : "EF686FC3-9676-476F-B797-5179106C4AB8",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře",
           "words" : [
@@ -9134,7 +9134,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "3FDED778-84D9-4427-8087-96F022409AAA",
+          "id" : "50989C5C-C30B-475E-AF46-8D11B1BBC594",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -9162,7 +9162,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "090BDE50-7210-4944-BDE0-E0247372DF7E",
+          "id" : "041B5C7C-59DC-4178-A407-D8EA1F9E80BD",
           "start" : 4.8950000000000005,
           "text" : "silnější než jsem čekal",
           "words" : [
@@ -9190,7 +9190,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "E20B8926-930C-49CA-A741-9FD687E1DA47",
+          "id" : "770D7DD3-9DC5-4E7D-87E8-284FA6B2AFCC",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -9347,7 +9347,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "61CBFE08-09E2-448E-BBC6-5271AFEE1EB9",
+          "id" : "BE970787-9EEE-48CD-9628-50A0793CF6EE",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -9370,7 +9370,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "340A50C7-B590-4EAE-B656-49A36F6B1D7F",
+          "id" : "01796099-2FD4-4F78-A7ED-737CF20B8D66",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře,",
           "words" : [
@@ -9393,7 +9393,7 @@
         },
         {
           "end" : 4.855,
-          "id" : "FAD179E2-23A8-4276-AE90-F8458794EB86",
+          "id" : "7A41AA74-4C62-4EF9-AD72-7BA0634BB9FA",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -9421,7 +9421,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "DB8DD038-31EB-419A-82D8-3CF47BCA737D",
+          "id" : "992C10E5-CECC-496B-9C9E-B9B614F6CF4F",
           "start" : 4.8950000000000005,
           "text" : "silnější, než jsem čekal,",
           "words" : [
@@ -9449,7 +9449,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "18992987-B72E-4183-8FC8-C893CB1FE54B",
+          "id" : "080EFE35-E9A9-4C82-8A30-5949CFE7419E",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -9606,7 +9606,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "38144008-038E-4628-8843-389E2E56277A",
+          "id" : "1B6E2337-F200-43F4-BA51-4F94565B9542",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -9629,7 +9629,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "E885E225-22A7-433A-BE61-A773426864E6",
+          "id" : "520BE11C-4BE2-4EDA-8AF3-BCA4BD03290E",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře",
           "words" : [
@@ -9652,7 +9652,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "59D67901-6BE3-49B0-A0C3-8EA64013670E",
+          "id" : "32898B9B-A071-4E79-98DA-58DEB826F49B",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu silnější",
           "words" : [
@@ -9685,7 +9685,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "9243D69B-A86D-432A-841B-AAC4D772C532",
+          "id" : "04B44980-CD80-4B76-8168-2C8AF79EEE44",
           "start" : 5.67,
           "text" : "než jsem čekal takže uvidíme",
           "words" : [
@@ -9857,7 +9857,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "D2F44666-8175-4046-91D4-1A1964628579",
+          "id" : "57ADE2E0-0183-4025-97FB-0B24C759CFF6",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -9880,7 +9880,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "58D89ECE-1189-42DC-8BE5-BF2FE5356F35",
+          "id" : "3BC73F41-FD1D-4762-A4C0-3BC655FB03E1",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře,",
           "words" : [
@@ -9903,7 +9903,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "23EC6A4B-64B4-4BFD-8248-43C090EF826E",
+          "id" : "A77314D6-CF84-468B-BFF2-D62A5A99379A",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu silnější,",
           "words" : [
@@ -9936,7 +9936,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "D7663697-AFBF-4AA3-8AE6-8A82F6C293B3",
+          "id" : "4015A068-385E-4FE6-B7A6-3A37BC090869",
           "start" : 5.67,
           "text" : "než jsem čekal, takže uvidíme.",
           "words" : [
@@ -10108,7 +10108,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "6E0A4586-E344-4335-8F91-AD93FDB70717",
+          "id" : "BE8158D5-5665-4FB3-A4EF-88FAEB1CC8F2",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -10131,7 +10131,7 @@
         },
         {
           "end" : 4.425000000000001,
-          "id" : "8E9ED20F-F832-45D7-82DD-0440F25A43F1",
+          "id" : "2CD50E62-362C-4F0D-ABE4-8FB61CD6B098",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr je",
           "words" : [
@@ -10169,7 +10169,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "E2188BAA-8275-42EC-ADA8-D5DB4CC41ED0",
+          "id" : "5B6520C2-E9F0-49C0-B14B-2B2350B05E37",
           "start" : 4.465000000000001,
           "text" : "trochu silnější než jsem čekal",
           "words" : [
@@ -10202,7 +10202,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "65C3D71D-8533-4859-A6E4-37FA7996210F",
+          "id" : "02D5B594-0C80-401A-91D9-4128C64DD886",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -10359,7 +10359,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "AC0DCDB7-FA53-4160-8912-C8DCD11790F4",
+          "id" : "BF99CEC7-6E48-4583-A958-E87DEB14CE1B",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -10382,7 +10382,7 @@
         },
         {
           "end" : 4.425000000000001,
-          "id" : "7C619D7E-5BEA-438C-8C86-A4258984E6AB",
+          "id" : "6958DACB-0E22-4607-A9C2-A119808CC4C8",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale vítr je",
           "words" : [
@@ -10420,7 +10420,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "D9A77D21-9551-4CAF-BD82-9E9F42C4AB73",
+          "id" : "20C807E7-4465-47D4-BDE6-22F889D9075D",
           "start" : 4.465000000000001,
           "text" : "trochu silnější, než jsem čekal,",
           "words" : [
@@ -10453,7 +10453,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "B800E286-22F1-453D-ACBF-F61D39C953E2",
+          "id" : "0BA97ACC-16E7-4518-9FB4-97880F501739",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -10610,7 +10610,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "CC4171B5-BE5D-4645-9F90-7DEC28AAFA10",
+          "id" : "86F4E62C-252D-44EF-BC57-F2ABF1876336",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -10633,7 +10633,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "3C503C29-9763-4C3A-9DCD-F5849726350E",
+          "id" : "D063357E-5EE7-46D5-85A4-27534F3FFC70",
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře",
           "words" : [
@@ -10656,7 +10656,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "A909788D-DE45-47F2-A6C1-21E5A3C7C292",
+          "id" : "5959E2B7-D14B-4BDA-B672-B8B04D7C431A",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější",
           "words" : [
@@ -10689,7 +10689,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "BF3508A7-0476-43C6-BABB-C0D65845BC01",
+          "id" : "EFFE587F-A3A3-4A2F-9667-F0FFDA22F37B",
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -10861,7 +10861,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "89E46978-953E-43B7-9596-41CA45A73730",
+          "id" : "48F63FF2-30AA-4CC2-813B-E9E85B82D6C6",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -10884,7 +10884,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "6790ACB2-17EA-4ACE-AE86-DE3AFDBF953C",
+          "id" : "20B828BC-AD1E-4F73-AF78-A632EEAA4CC8",
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře,",
           "words" : [
@@ -10907,7 +10907,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "68533D06-D174-4B03-B577-93B34516E8AA",
+          "id" : "CA9BACE6-0311-4F37-8F6C-3C17D3153D7B",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější,",
           "words" : [
@@ -10940,7 +10940,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "A4ADEBE7-050E-4A5B-9180-47A8D36DC27F",
+          "id" : "24C5FFDD-AE5B-4056-AE6C-E1EA150B450E",
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -11112,7 +11112,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "0E2A9040-67D5-42D1-9045-127326332D9C",
+          "id" : "1C88C47E-BFA7-4439-A645-ED767CE48DF0",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -11135,7 +11135,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "56DED6F6-F8CF-4CBB-A555-919C6A674478",
+          "id" : "4B93AAD5-4CC8-4AAD-BD1A-672DF235B4BC",
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře",
           "words" : [
@@ -11158,7 +11158,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "11D7C64C-7321-4F76-BDBB-C532A6FE46B7",
+          "id" : "3D30DADF-FA15-491D-BF6F-9ABE6EA044A9",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější",
           "words" : [
@@ -11191,7 +11191,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "339A31C4-1C0E-4D70-984D-5147FFE2348E",
+          "id" : "5C17BC75-E420-482C-8C8F-514C08F2373B",
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -11363,7 +11363,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "D3DEA430-7988-48A5-B47A-7BECD00DF256",
+          "id" : "C7F3CD63-175A-4818-AE69-9BACC6135804",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -11386,7 +11386,7 @@
         },
         {
           "end" : 3.4800000000000004,
-          "id" : "9D48A1C7-FEF7-4BB7-A128-20554A1B80A5",
+          "id" : "19A984C8-0DD5-4BBF-8299-751EC3398D91",
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře,",
           "words" : [
@@ -11409,7 +11409,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "6AB28506-599B-4FCC-A6B8-C112F5851822",
+          "id" : "90A3DDD5-8010-4845-982C-22BDD9CE9A36",
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější,",
           "words" : [
@@ -11442,7 +11442,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "DFAD9B22-6B9D-4490-97AE-AB03206362F7",
+          "id" : "24D82BDA-28AF-4DEF-B338-1ABFDE5971F6",
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -11614,7 +11614,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "F260697E-32C4-43DA-990D-FC4B8E60B162",
+          "id" : "6FFCF7FB-C3CE-4FDA-A858-1A7CE92DDA6A",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -11637,7 +11637,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "68DD42D5-30AA-4B7E-A1FE-46378D9AD944",
+          "id" : "E786486B-82AA-45BF-B759-1DF76B63090B",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale\nvítr je trochu silnější",
           "words" : [
@@ -11685,7 +11685,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "CA75F5B6-9CAE-401D-A6B8-BCCA2DFBA6A8",
+          "id" : "F9B30FFF-08A9-4E23-976C-C3D6525030C4",
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -11857,7 +11857,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "A005B074-A582-443C-B636-5CA552D61C8E",
+          "id" : "5775E221-D373-4747-B0D3-79237F33606D",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -11880,7 +11880,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "E3B242E6-FE88-4115-B273-0A6A5AB5F236",
+          "id" : "4C3315A6-D32F-4C78-9956-0F76CB91D476",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale\nvítr je trochu silnější,",
           "words" : [
@@ -11928,7 +11928,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "6DC2A850-A58B-4F71-87D4-B6AA54B47C22",
+          "id" : "B9E0D7D8-DCE6-4868-A248-3F80251F821A",
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -12100,7 +12100,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "59DD7665-9A15-4C95-9250-1A7FABCC9277",
+          "id" : "D910727A-E4BB-4868-BBA2-BE12002D319C",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -12123,7 +12123,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "BD1BB819-9183-4F79-96BC-D03D337AF08E",
+          "id" : "816D0E38-D7E7-4F17-88BE-EAA4B0E93D8D",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale\nvítr je trochu silnější",
           "words" : [
@@ -12171,7 +12171,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "8636D020-3494-4D44-80CB-2D14D0051AFC",
+          "id" : "C624D482-EB35-4FA0-A66F-765F9566F1FF",
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -12343,7 +12343,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "DE1BC902-EC56-4EA1-AD02-9592338044F6",
+          "id" : "D0C464EF-5774-4B7B-BC4E-A6120C94DBFE",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -12366,7 +12366,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "35F8B75E-1FED-4059-9108-90F673D0CA83",
+          "id" : "D71B6985-EB78-49D4-BFA4-1381DDAAE47C",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale\nvítr je trochu silnější,",
           "words" : [
@@ -12414,7 +12414,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "82522FEB-076E-4E49-A107-65764D27EF79",
+          "id" : "72D5156D-1509-439F-87C8-FF531B59359D",
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -12586,7 +12586,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "F01136C8-E15B-4F56-88C6-65570D1F7D9B",
+          "id" : "D716F933-4941-4CDF-B6D0-4103144A8DC9",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -12609,7 +12609,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "E2116D1B-4732-4DD2-9803-9338CCF3826C",
+          "id" : "AF48D351-CF26-4EAA-BDD3-6F6AACE33D5F",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr je trochu\nsilnější než jsem čekal takže uvidíme",
           "words" : [
@@ -12821,7 +12821,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "7BE0042D-8977-46A2-8AA6-8075FCEF9F3C",
+          "id" : "489C0D3B-DC66-4EC0-B00B-D83C0DEF910A",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -12844,7 +12844,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "A1BF24A3-D5B6-414C-A9B0-A71718DBFC58",
+          "id" : "64BB4B2C-05C8-4411-9696-0441F7FFEBBB",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale vítr je trochu\nsilnější, než jsem čekal, takže uvidíme.",
           "words" : [
@@ -13056,7 +13056,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "EAA832D5-4E63-47CF-92F7-C31C5913E196",
+          "id" : "E4C074E3-46F5-41C1-AFA8-B59339E28314",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -13079,7 +13079,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "DBADFF86-56A1-437B-9DCE-8B0032BF6692",
+          "id" : "8896E554-71C9-46EE-99F8-3DC1ED63CEC5",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr je\ntrochu silnější než jsem čekal",
           "words" : [
@@ -13142,7 +13142,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "872F73DE-4128-418F-9C1B-6F21AE809097",
+          "id" : "062EAF9A-4D04-45CB-8D08-7A6F59F31C1D",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -13299,7 +13299,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "354DB931-D7B0-49A9-838A-0417CC9B48F2",
+          "id" : "FBF13A96-B313-46F5-B873-734D185E229A",
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -13322,7 +13322,7 @@
         },
         {
           "end" : 6.845,
-          "id" : "361799CF-40C1-4F10-841D-D13034C16681",
+          "id" : "2C301147-A86B-4671-ADB5-A68FA85373BA",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale vítr je\ntrochu silnější, než jsem čekal,",
           "words" : [
@@ -13385,7 +13385,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "080871C0-43D6-40BC-8CEA-31BC314B8A6B",
+          "id" : "1A8DF80A-4D90-4CA4-9C96-DD5A87A32E6B",
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -13542,7 +13542,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "65AF2812-5764-4707-8590-EB51C62E1D79",
+          "id" : "4E1C4116-708E-49CD-B6CE-A498548A9A75",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -13565,7 +13565,7 @@
         },
         {
           "end" : 4.175000000000001,
-          "id" : "E2FCD6B4-6475-4C18-BBE0-E1A8A1E96EC2",
+          "id" : "4D05E512-73EA-457A-8E79-032965FFF478",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr",
           "words" : [
@@ -13598,7 +13598,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "8DBD8456-B782-42D7-93E8-F818925728FF",
+          "id" : "D959147B-6951-41AC-9F87-42919AC8E0B5",
           "start" : 4.215000000000001,
           "text" : "je trochu silnější než\njsem čekal takže uvidíme",
           "words" : [
@@ -13785,7 +13785,7 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
-          "id" : "FEE5AE14-74F5-49F7-9DFF-0864D6FF90FB",
+          "id" : "AAF8536C-F11E-4F5B-9B90-0621319EEFB5",
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -13808,7 +13808,7 @@
         },
         {
           "end" : 4.175000000000001,
-          "id" : "CE174995-5EB0-4EAD-A92C-99E9E53161BA",
+          "id" : "B9EA0A43-3B41-483F-8B8E-844A4B07812B",
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr",
           "words" : [
@@ -13841,7 +13841,7 @@
         },
         {
           "end" : 5.57,
-          "id" : "232708DC-CD39-4F66-9D30-80249FEF52BF",
+          "id" : "444C0BF4-BC07-45D9-9F1F-72C4F99B4DC5",
           "start" : 4.215000000000001,
           "text" : "je trochu silnější",
           "words" : [
@@ -13864,7 +13864,7 @@
         },
         {
           "end" : 7.959999999999999,
-          "id" : "CE098A5A-46FB-4FE4-8A78-E7936E746FE0",
+          "id" : "7CEDAB59-DEE1-4F88-894C-36E25247AEA5",
           "start" : 5.67,
           "text" : "než jsem čekal takže uvidíme",
           "words" : [
@@ -14036,7 +14036,7 @@
       "cues" : [
         {
           "end" : 1,
-          "id" : "E683B73F-05B1-4A8C-B996-BE502629D6C7",
+          "id" : "C0A06062-47CD-4ECE-AEC6-F5281C182EBB",
           "start" : 0.2,
           "text" : "So this is",
           "words" : [
@@ -14059,7 +14059,7 @@
         },
         {
           "end" : 1.6349999999999998,
-          "id" : "C5E699E6-DFB5-449F-A9E1-1C79C2EA1E2D",
+          "id" : "4E0DC91E-3504-4754-A0F2-9AC2319B6D33",
           "start" : 1.04,
           "text" : "the spot",
           "words" : [
@@ -14077,7 +14077,7 @@
         },
         {
           "end" : 2.6999999999999997,
-          "id" : "6AAD2F5B-2CAF-4DB6-9BCB-DE90D8B114A4",
+          "id" : "8D5ACC8C-563E-441C-8F0B-7F4EF80F8B33",
           "start" : 1.6749999999999998,
           "text" : "where we filmed",
           "words" : [
@@ -14100,7 +14100,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "171CE2D0-A24F-46A1-839F-78FE31F7F181",
+          "id" : "9BAD6CFB-5CE3-47E8-8015-5AFF041F270E",
           "start" : 2.7399999999999998,
           "text" : "the whole part",
           "words" : [
@@ -14123,7 +14123,7 @@
         },
         {
           "end" : 5.849999999999999,
-          "id" : "378C8A23-E8C2-4B66-80A5-B083B476668F",
+          "id" : "07826734-D464-4284-81B3-8571D77212C5",
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -14151,7 +14151,7 @@
         },
         {
           "end" : 7.034999999999998,
-          "id" : "73FDCCD2-383A-4BC8-9CE8-BF731FF674D6",
+          "id" : "A87CA508-C697-4D31-B9C9-D28393752858",
           "start" : 5.889999999999999,
           "text" : "weeks but it",
           "words" : [
@@ -14174,7 +14174,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "3DF35003-A5E3-4E95-8446-C3D12B593BE2",
+          "id" : "782167CB-EAA5-4442-8ECB-485E9D0A3D58",
           "start" : 7.074999999999998,
           "text" : "was worth it",
           "words" : [
@@ -14197,7 +14197,7 @@
         },
         {
           "end" : 9.149999999999999,
-          "id" : "CFE3A432-AB5C-4951-8B25-E88096D998B5",
+          "id" : "663F88C5-BBE9-409C-84C5-29A50902AC63",
           "start" : 8.259999999999998,
           "text" : "and the crew",
           "words" : [
@@ -14220,7 +14220,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "EA9A5914-F1F8-4E14-B628-38483FF022C0",
+          "id" : "36A3FF85-C5E7-4B66-BBBE-59CE873D7D0E",
           "start" : 9.189999999999998,
           "text" : "was amazing",
           "words" : [
@@ -14427,7 +14427,7 @@
       "cues" : [
         {
           "end" : 1,
-          "id" : "A25F29E6-15BC-427F-B348-6B4A8CB45209",
+          "id" : "D8D1E3C0-872E-4D0E-9D17-4F92CF69C085",
           "start" : 0.2,
           "text" : "So this is",
           "words" : [
@@ -14450,7 +14450,7 @@
         },
         {
           "end" : 1.6349999999999998,
-          "id" : "D78B027F-458C-4336-8D4A-0C999C0C211C",
+          "id" : "2145FA03-B23B-455B-A2C6-C0AF41E40F35",
           "start" : 1.04,
           "text" : "the spot",
           "words" : [
@@ -14468,7 +14468,7 @@
         },
         {
           "end" : 2.6999999999999997,
-          "id" : "3A4076F8-100B-42F8-9FD4-2234F7F7F59F",
+          "id" : "25E50F23-8DBF-4DF1-BE2F-203FEF14E059",
           "start" : 1.6749999999999998,
           "text" : "where we filmed",
           "words" : [
@@ -14491,7 +14491,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "ABC9542D-4CF4-43E0-8EC9-E1972BA4870D",
+          "id" : "BD16BB89-5264-40A7-9234-B9AA0ACF0C65",
           "start" : 2.7399999999999998,
           "text" : "the whole part.",
           "words" : [
@@ -14514,7 +14514,7 @@
         },
         {
           "end" : 5.849999999999999,
-          "id" : "01E426E0-B465-4BEA-B379-5718BD06548F",
+          "id" : "A15AB150-BAE7-4916-9619-A6C49F5F074C",
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -14542,7 +14542,7 @@
         },
         {
           "end" : 7.034999999999998,
-          "id" : "D8B28006-EDB6-41D4-8EF8-63D53982F113",
+          "id" : "D86FD401-D8D6-4072-BD5C-052D49CCDD08",
           "start" : 5.889999999999999,
           "text" : "weeks, but it",
           "words" : [
@@ -14565,7 +14565,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "DE9073A3-CE5E-456D-9CD7-29D097ABFBB4",
+          "id" : "FA9363DB-CD17-490C-92EE-BC38580A47EF",
           "start" : 7.074999999999998,
           "text" : "was worth it,",
           "words" : [
@@ -14588,7 +14588,7 @@
         },
         {
           "end" : 9.149999999999999,
-          "id" : "28708628-8841-4CBF-BE35-C2B33D6A25AD",
+          "id" : "1C848987-F38B-426B-B533-B5374BBBD238",
           "start" : 8.259999999999998,
           "text" : "and the crew",
           "words" : [
@@ -14611,7 +14611,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "EE0FF430-D9C2-428F-B594-DA2D522FE557",
+          "id" : "0E7CD457-A255-4D61-98BB-0ACD3B694787",
           "start" : 9.189999999999998,
           "text" : "was amazing.",
           "words" : [
@@ -14818,7 +14818,7 @@
       "cues" : [
         {
           "end" : 1.295,
-          "id" : "72E27778-BD4A-4141-8D20-E182D987322F",
+          "id" : "8BC257B3-3553-41BC-A7B8-FFB4644AE5F3",
           "start" : 0.2,
           "text" : "So this is the",
           "words" : [
@@ -14846,7 +14846,7 @@
         },
         {
           "end" : 2.2699999999999996,
-          "id" : "9E33BD8A-8E76-465D-8539-06D777FC5A70",
+          "id" : "E4DBADBC-BC19-4D02-B42B-B17CE6FFBE98",
           "start" : 1.335,
           "text" : "spot where we",
           "words" : [
@@ -14869,7 +14869,7 @@
         },
         {
           "end" : 3.3799999999999994,
-          "id" : "57F7EB0B-F408-4244-B238-5397637BAD90",
+          "id" : "C882D10A-7D59-4632-B1A0-C4080CA3297C",
           "start" : 2.3099999999999996,
           "text" : "filmed the whole",
           "words" : [
@@ -14892,7 +14892,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "B7087B17-81D9-49CC-BB16-25617CDE769D",
+          "id" : "A78D3DAB-2707-45BC-ABD4-3DA0881B8A1C",
           "start" : 3.4199999999999995,
           "text" : "part",
           "words" : [
@@ -14905,7 +14905,7 @@
         },
         {
           "end" : 5.849999999999999,
-          "id" : "F12F2D5E-94C6-4175-B895-EB2BE77D7367",
+          "id" : "C6E9D76F-5572-42B6-A1D0-964895B5E67B",
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -14933,7 +14933,7 @@
         },
         {
           "end" : 7.034999999999998,
-          "id" : "E0CF4294-FD1C-4A70-86AC-D1997960FEA1",
+          "id" : "5273A89E-FEF1-4BC1-9254-1CF9E5F6BC6E",
           "start" : 5.889999999999999,
           "text" : "weeks but it",
           "words" : [
@@ -14956,7 +14956,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "CEB6224A-55A4-4080-AE94-0C5B8697D6A0",
+          "id" : "4DF54507-568E-4FA8-AF48-304788DBE94D",
           "start" : 7.074999999999998,
           "text" : "was worth it",
           "words" : [
@@ -14979,7 +14979,7 @@
         },
         {
           "end" : 9.444999999999999,
-          "id" : "9F2FA934-E7C9-416B-8554-111BAA94AD75",
+          "id" : "479A02C6-CC93-4731-9637-0698B7A938BF",
           "start" : 8.259999999999998,
           "text" : "and the crew was",
           "words" : [
@@ -15007,7 +15007,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "0F3779D5-20BC-45E9-B29C-5FEE4AA1E3C0",
+          "id" : "B831A354-A613-4701-90DD-1F1D5CDB0C69",
           "start" : 9.484999999999998,
           "text" : "amazing",
           "words" : [
@@ -15209,7 +15209,7 @@
       "cues" : [
         {
           "end" : 1.295,
-          "id" : "F69800AF-279B-4C2A-9FD0-315EFC820C7A",
+          "id" : "00F1543F-51C7-433A-AB96-E19D1D71420F",
           "start" : 0.2,
           "text" : "So this is the",
           "words" : [
@@ -15237,7 +15237,7 @@
         },
         {
           "end" : 2.2699999999999996,
-          "id" : "82F4FBA7-E9F2-4B37-A220-E01EC3AAD611",
+          "id" : "BDEBEFAD-359D-4DC2-B5DC-2549671193A9",
           "start" : 1.335,
           "text" : "spot where we",
           "words" : [
@@ -15260,7 +15260,7 @@
         },
         {
           "end" : 3.3799999999999994,
-          "id" : "A8B34A54-367C-49E9-813F-288328F2FBAF",
+          "id" : "60158547-2401-4709-A8EB-65FB487B651B",
           "start" : 2.3099999999999996,
           "text" : "filmed the whole",
           "words" : [
@@ -15283,7 +15283,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "D751BC72-155B-44E2-99DC-841B1DCE4A6B",
+          "id" : "EA32D5EC-AC2D-41A5-B099-F513FEB5C3F0",
           "start" : 3.4199999999999995,
           "text" : "part.",
           "words" : [
@@ -15296,7 +15296,7 @@
         },
         {
           "end" : 5.849999999999999,
-          "id" : "0DD204BC-D5E4-43C1-91A5-6CA03D521F48",
+          "id" : "17E905A6-02A1-48D5-96AC-748517E2927D",
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -15324,7 +15324,7 @@
         },
         {
           "end" : 7.034999999999998,
-          "id" : "E3042101-FF6E-4EA7-9244-352D05DC4F7E",
+          "id" : "B7EF8148-E8C3-43BB-9073-A9AB3127855E",
           "start" : 5.889999999999999,
           "text" : "weeks, but it",
           "words" : [
@@ -15347,7 +15347,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "2D0D9D0B-EC4C-4171-89CE-425908E404F7",
+          "id" : "3D19969D-91EE-475A-A056-C300A6FBAB1F",
           "start" : 7.074999999999998,
           "text" : "was worth it,",
           "words" : [
@@ -15370,7 +15370,7 @@
         },
         {
           "end" : 9.444999999999999,
-          "id" : "2480DF9F-71AF-4F93-B951-9CF22D74882B",
+          "id" : "9FCE7B72-424C-4D1A-A1C1-54222A962EDC",
           "start" : 8.259999999999998,
           "text" : "and the crew was",
           "words" : [
@@ -15398,7 +15398,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "55C49B8C-1180-4EF0-B182-A4FF8B1CFA8A",
+          "id" : "12ECA5D3-0019-4CF6-B889-BA91DEC41A0F",
           "start" : 9.484999999999998,
           "text" : "amazing.",
           "words" : [
@@ -15600,7 +15600,7 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
-          "id" : "69BCDEB2-D5EA-4DA8-8373-1753D920C27F",
+          "id" : "F0872F6F-025F-46D0-8042-4EAF16BFE8DE",
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -15638,7 +15638,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "CD126540-FB2D-4F2E-8FF4-53326538B768",
+          "id" : "2C31E0C0-327E-4BFB-B21B-B27A734835C1",
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part",
           "words" : [
@@ -15671,7 +15671,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "CEEFE607-EEC2-4806-BE61-1D0D158B1DA5",
+          "id" : "B04B65DC-FA4A-4699-9A94-8275CEBC6629",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks",
           "words" : [
@@ -15704,7 +15704,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "D7FB164D-26CF-4E7E-AA78-946D0FEEE4EA",
+          "id" : "2443230D-ABC4-4628-B403-A8951A54E64D",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -15737,7 +15737,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "54513CE6-0E8D-4EAD-B361-EC3CE196692D",
+          "id" : "5AD618A5-B90B-4994-8886-EA4E3FFE229B",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -15959,7 +15959,7 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
-          "id" : "EB121FDD-4D69-428E-B1C1-65751CD9B21D",
+          "id" : "581F8478-8754-4987-8A0C-1D8FDDC5D16A",
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -15997,7 +15997,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "49C895D5-56D1-4415-9FBB-83F655DE222C",
+          "id" : "AC8A375A-FAC7-4421-BA81-03F69C2E64F5",
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part.",
           "words" : [
@@ -16030,7 +16030,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "B72F9970-9942-4EB9-B449-AFE5BAB5C7E7",
+          "id" : "D708A39F-4530-4ACC-8C55-B443DE3E05F8",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,",
           "words" : [
@@ -16063,7 +16063,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "A6C9B454-D978-4FC9-906D-4C723C352585",
+          "id" : "8C9B69CA-F408-40DC-B272-AE87224AF3AF",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it,",
           "words" : [
@@ -16096,7 +16096,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "40EF9694-0427-4986-89C9-5D18DBEC62C7",
+          "id" : "28C994BE-F028-4C08-943C-CF2936DE7ADA",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -16318,7 +16318,7 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
-          "id" : "0456F378-0386-4242-94A3-663195F92AE4",
+          "id" : "E8D827F4-5627-42E4-837F-5C5C446B5BBF",
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -16356,7 +16356,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "C36F3C20-470E-478D-99B7-31856E60745C",
+          "id" : "2385934E-BF93-4D3F-9575-36F17C14D1C4",
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part",
           "words" : [
@@ -16389,7 +16389,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "4F20D2B0-04A3-4F74-B1E4-A4C410468E61",
+          "id" : "38C6B9AA-00ED-4051-9FEB-E3DEA1A5D98F",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks",
           "words" : [
@@ -16422,7 +16422,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "52CC0F01-2F68-4916-8F56-DEE59FA8CEB2",
+          "id" : "A8617C02-BDC3-40C5-A29C-F0C0D1A0AE3E",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -16455,7 +16455,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "71C39758-0B8B-453E-BA22-83A7BAC1759B",
+          "id" : "75706C65-088B-4668-AE0B-EEC8FD58DF14",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -16677,7 +16677,7 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
-          "id" : "97090FB2-5379-4F92-A106-F3C3B2044F46",
+          "id" : "6DB60F4F-4896-42AB-9DF5-4C51DAD9211E",
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -16715,7 +16715,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "269353A8-DF51-4748-979A-B3CA8FDB4746",
+          "id" : "3C9076DA-5926-4CF3-A106-027482570D90",
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part.",
           "words" : [
@@ -16748,7 +16748,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "5926AA10-CBCC-41A7-9C71-CBE6BC387AE8",
+          "id" : "80CF5A69-0024-4417-BEE7-69D5FC84B2CE",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,",
           "words" : [
@@ -16781,7 +16781,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "443DA170-16FE-41D6-8A94-72300BE81114",
+          "id" : "26ADAC65-4059-4BA4-9238-7678CDBA234A",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it,",
           "words" : [
@@ -16814,7 +16814,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "3556162F-D1E0-4AA2-B628-EC455404D438",
+          "id" : "85BBC27C-C62B-442D-AC22-13542DEE8C82",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -17036,7 +17036,7 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
-          "id" : "448755DA-9E49-4610-A973-FBFF2251AD83",
+          "id" : "6F6A3CCB-4ECE-443E-9E86-C4AFB5EDDC94",
           "start" : 0.2,
           "text" : "So this is the spot",
           "words" : [
@@ -17069,7 +17069,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "DE626950-325E-42DD-9A6B-380CE7EE3FF2",
+          "id" : "40414F3D-75E4-4910-8328-409A7EB5E40C",
           "start" : 1.6749999999999998,
           "text" : "where we filmed the whole part",
           "words" : [
@@ -17107,7 +17107,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "1ADC92A1-0F40-4AE6-BB3F-223A4D18BE92",
+          "id" : "16801E94-626D-44E8-9F04-A3ABCE467A6E",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks",
           "words" : [
@@ -17140,7 +17140,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "57E5A205-E2DC-4A6C-B0C3-060242AAC536",
+          "id" : "098FCF61-4737-4447-A28C-09447850C7B0",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -17173,7 +17173,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "2D321C3D-3314-43FF-8B3D-1D996E7A5940",
+          "id" : "AB581B05-2E18-42E1-A437-2E95FBEC46FD",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -17395,7 +17395,7 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
-          "id" : "CC42FA81-7EA8-4BE0-8FE9-5204A43A97B1",
+          "id" : "D9012F02-4D6B-46EB-9EC3-4D23E858D11C",
           "start" : 0.2,
           "text" : "So this is the spot",
           "words" : [
@@ -17428,7 +17428,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "C6576B7B-281D-4186-8108-D02848ED984A",
+          "id" : "6EB43F58-7AA2-4174-9C23-28507DF329D2",
           "start" : 1.6749999999999998,
           "text" : "where we filmed the whole part.",
           "words" : [
@@ -17466,7 +17466,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "B59C360B-0116-4D3F-A98D-668CFE61AE36",
+          "id" : "E49FB504-0A94-40BC-81AF-8BEA6A6F20DA",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,",
           "words" : [
@@ -17499,7 +17499,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "00925633-AE8A-4AF2-89C6-ABA11FEF01BE",
+          "id" : "4FA15DFB-8608-4599-B23D-0C975F3DAE80",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it,",
           "words" : [
@@ -17532,7 +17532,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "490B1F7B-6263-4DF5-9964-3AC4F72A9222",
+          "id" : "EE825CF8-06EB-4E27-A56E-F86DA24DD0C3",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -17754,7 +17754,7 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
-          "id" : "D15B8433-1C9B-45FF-981A-C25EE71720F8",
+          "id" : "D5B3B1C0-D5CC-4C2F-A732-0FAF49763663",
           "start" : 0.2,
           "text" : "So this is the spot where we",
           "words" : [
@@ -17797,7 +17797,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "16465B39-D4EE-4850-A34A-1CF4ACD0AD45",
+          "id" : "1BA01E85-DB6B-42CA-8834-09CF113C5DA5",
           "start" : 2.3099999999999996,
           "text" : "filmed the whole part",
           "words" : [
@@ -17825,7 +17825,7 @@
         },
         {
           "end" : 7.034999999999998,
-          "id" : "F8E7C918-32A0-42C9-9C9B-6B4C1E8C4AA7",
+          "id" : "BC91DC83-FFDF-41A2-BDDF-6149AAF62099",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks but it",
           "words" : [
@@ -17868,7 +17868,7 @@
         },
         {
           "end" : 9.444999999999999,
-          "id" : "47BDD450-8AE4-464B-9225-82F729D8EAB3",
+          "id" : "E3005001-3B80-433B-9C90-462E75DB892D",
           "start" : 7.074999999999998,
           "text" : "was worth it and the crew was",
           "words" : [
@@ -17911,7 +17911,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "679B95C9-7067-4586-9CD5-AF6597275A0A",
+          "id" : "940CD038-D497-49E7-A63C-4D0248799A72",
           "start" : 9.484999999999998,
           "text" : "amazing",
           "words" : [
@@ -18113,7 +18113,7 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
-          "id" : "98C84B04-498C-45B1-B681-D3F107C49899",
+          "id" : "F1727058-542B-4788-A9AE-60618D65C9B0",
           "start" : 0.2,
           "text" : "So this is the spot where we",
           "words" : [
@@ -18156,7 +18156,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "4F1C4B5F-D030-4B32-A6AD-F4985EAB90EC",
+          "id" : "F0E85E1E-DF34-4E4B-8726-9A0F68AB99B4",
           "start" : 2.3099999999999996,
           "text" : "filmed the whole part.",
           "words" : [
@@ -18184,7 +18184,7 @@
         },
         {
           "end" : 7.034999999999998,
-          "id" : "C2FA673C-D8D3-406A-87B8-94F1F9098DD3",
+          "id" : "8C54E4F9-4417-4096-A10C-D128E316690D",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks, but it",
           "words" : [
@@ -18227,7 +18227,7 @@
         },
         {
           "end" : 9.444999999999999,
-          "id" : "0F448328-7450-43F9-8D1F-DD21125F0DC3",
+          "id" : "F550F74A-295D-44CC-8379-9DDEB121A1AE",
           "start" : 7.074999999999998,
           "text" : "was worth it, and the crew was",
           "words" : [
@@ -18270,7 +18270,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "96A90F2F-FDE2-4B9B-940A-275395F0F3C9",
+          "id" : "58F9CAE0-B960-4AE0-93E0-170F4A7325EC",
           "start" : 9.484999999999998,
           "text" : "amazing.",
           "words" : [
@@ -18472,7 +18472,7 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
-          "id" : "7873B260-4490-493C-A753-9853C121737E",
+          "id" : "E20E4497-C80C-4415-BC79-A608CEFB286A",
           "start" : 0.2,
           "text" : "So this is\nthe spot",
           "words" : [
@@ -18505,7 +18505,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "EF949F4F-9997-4C99-86E3-9253752583D4",
+          "id" : "5E177866-F79D-4E49-AE8D-52AD9CDEFFAC",
           "start" : 1.6749999999999998,
           "text" : "where we filmed\nthe whole part",
           "words" : [
@@ -18543,7 +18543,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "992C6E9A-612E-4D7F-9FCC-45827C61CAE8",
+          "id" : "3A9BF85D-7935-4C3D-80F3-11F6F7229A58",
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks",
           "words" : [
@@ -18576,7 +18576,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "53E63BF6-CF80-4498-A3C6-4528E328A0A7",
+          "id" : "4611ED33-B0D3-48FC-AA80-D372D26B57BE",
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it",
           "words" : [
@@ -18609,7 +18609,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "155D5476-83FD-4640-8AF9-14F020252B3B",
+          "id" : "9EDE39CB-F7D2-4499-8EAB-F20A5E644D33",
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing",
           "words" : [
@@ -18831,7 +18831,7 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
-          "id" : "CA2A96FC-17FE-49A8-BF0E-E80D43BAAC36",
+          "id" : "89831E9B-94D3-4512-B1CE-EE9C6D5DBD7A",
           "start" : 0.2,
           "text" : "So this is\nthe spot",
           "words" : [
@@ -18864,7 +18864,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "3798042E-12FA-4526-B7B7-5825E4D56949",
+          "id" : "6852021C-9118-4915-A122-B84224939715",
           "start" : 1.6749999999999998,
           "text" : "where we filmed\nthe whole part.",
           "words" : [
@@ -18902,7 +18902,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "5709A86B-0E85-4E62-B2FA-F92E95BC88C6",
+          "id" : "97B7AC9C-C190-4BC6-81B1-7ED668813912",
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks,",
           "words" : [
@@ -18935,7 +18935,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "79082A93-8C34-47C6-B7A1-F72B73F8EB7D",
+          "id" : "7F48EC95-9682-46F7-99FB-F6827863E07B",
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it,",
           "words" : [
@@ -18968,7 +18968,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "46062D65-E187-42FC-8433-ED9E5561C196",
+          "id" : "4C0D3742-E983-4278-AA0B-55CE0108FF8D",
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing.",
           "words" : [
@@ -19190,7 +19190,7 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
-          "id" : "4797D58C-00CE-43BB-95D6-2D11353739BF",
+          "id" : "4B28D718-3751-4242-8544-98D87983CBC2",
           "start" : 0.2,
           "text" : "So this is the\nspot where we",
           "words" : [
@@ -19233,7 +19233,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "4BB11FDF-36FA-4631-A77F-45F389ECB1EE",
+          "id" : "1C4E008A-D1C7-42B3-A3EC-66BF05340ADA",
           "start" : 2.3099999999999996,
           "text" : "filmed the\nwhole part",
           "words" : [
@@ -19261,7 +19261,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "207826BC-7037-4926-A020-C20994559D2F",
+          "id" : "F48B49E8-24CA-4BE7-865B-7506379186E4",
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks",
           "words" : [
@@ -19294,7 +19294,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "0A8E4056-8A95-4484-ADEC-0EC48A35EA4A",
+          "id" : "2A441CD3-944A-4954-BDA7-A5EF6BB430AE",
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it",
           "words" : [
@@ -19327,7 +19327,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "67F42AEA-4DFA-4E8D-9014-44BC224BCDE2",
+          "id" : "3917CDB5-CF82-49CA-85E3-860828E299B2",
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing",
           "words" : [
@@ -19549,7 +19549,7 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
-          "id" : "3FCDD816-4618-47D1-A81A-A506142CC66E",
+          "id" : "7EC6D1EA-E81E-4654-93C0-AD7B023089CC",
           "start" : 0.2,
           "text" : "So this is the\nspot where we",
           "words" : [
@@ -19592,7 +19592,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "44E399B1-7445-4657-88E9-9ADC2980DAEB",
+          "id" : "D2B17849-ACED-4C70-800E-6820DE97C15C",
           "start" : 2.3099999999999996,
           "text" : "filmed the\nwhole part.",
           "words" : [
@@ -19620,7 +19620,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "6084D2C8-366F-40C3-BA7E-4CE84DEDF7C8",
+          "id" : "DE626754-3CFB-442C-9A7C-E05BC8591FE4",
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks,",
           "words" : [
@@ -19653,7 +19653,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "3A519F56-6294-4D6F-A02F-1A2F8043841C",
+          "id" : "9F8AAF51-3BF5-4877-B7C6-2B3B5E891C65",
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it,",
           "words" : [
@@ -19686,7 +19686,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "FBF12700-887A-4B55-9F3B-69D06267ABD2",
+          "id" : "052FB90F-4692-4275-9F7D-D3DDCE6A6FC9",
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing.",
           "words" : [
@@ -19908,7 +19908,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "0F192A3A-C94A-47B3-9A19-E6AD0070F3B6",
+          "id" : "3F61A923-6E90-4B69-B73E-E284D44E4F2C",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -19971,7 +19971,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "AE510476-5E47-4530-9262-E99F59257657",
+          "id" : "D9A27897-1B26-4424-9485-055DB617ACEA",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks\nbut it was worth it",
           "words" : [
@@ -20029,7 +20029,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "C87895F4-F98F-40A8-9FB8-02A5823A202C",
+          "id" : "2F7EE13D-4171-4C25-9902-880906CAD47C",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -20251,7 +20251,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "A983FDDD-D57D-4A7F-8EBB-36E1E19ADC35",
+          "id" : "CDA4FCA6-3A2D-45A7-B09D-ED1ECBAB233F",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -20314,7 +20314,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "8A87C6CB-B09C-4801-9273-E8C33649A78E",
+          "id" : "D8DE81B2-E9BB-4A71-97B3-64E87407B3E8",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,\nbut it was worth it,",
           "words" : [
@@ -20372,7 +20372,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "4E78E1DF-D724-499D-9FDC-C446A356A11B",
+          "id" : "D1D933F1-FC9D-4AB3-9419-B8BCB01E3A66",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -20594,7 +20594,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "A99DA9EF-C322-4ADB-BDE2-9038B2F1ABD4",
+          "id" : "E7C9FF39-A2B6-464E-808C-6A8C82A580FB",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -20657,7 +20657,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "196B8BDF-ECE6-407C-87E7-F9CF47304CB1",
+          "id" : "F3FD2F79-167E-4E8F-BD8C-EA8A3386D2DC",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks\nbut it was worth it",
           "words" : [
@@ -20715,7 +20715,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "654D898B-AB23-4515-8F70-1B09B6D4D90F",
+          "id" : "CC97A9A9-30FE-4C1E-9BAC-42147A130076",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -20937,7 +20937,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "757EC6EC-FEFD-42DE-B238-9B88DE792804",
+          "id" : "DAE9FCE2-0C12-4F33-A54B-9E2B872DCA89",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -21000,7 +21000,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "7AA794B2-69F1-4C34-BCFB-4D5BFCAF2BF4",
+          "id" : "2DCB62FA-ED5B-495F-9E7C-352CAE56F761",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,\nbut it was worth it,",
           "words" : [
@@ -21058,7 +21058,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "4CA97783-460B-46CB-A20B-784FEBB5341B",
+          "id" : "20B8F55F-B435-4A3D-9626-1808DFB875DE",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -21280,7 +21280,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "5E730A55-FDDB-42B4-A9A6-FE48BB46E176",
+          "id" : "93D3BDCF-CA6F-4536-B1CD-CB49617BB7DC",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -21343,7 +21343,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "F34F7331-F49D-4D8E-9CDB-84856E876734",
+          "id" : "957F9CAD-20DD-4865-90A8-AC24E943FF50",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks but it was\nworth it and the crew was amazing",
           "words" : [
@@ -21615,7 +21615,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "F25B1A3A-7A09-416E-A180-C4C465C663E2",
+          "id" : "D2FFA6B8-A685-4163-BE0C-9B956799A386",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -21678,7 +21678,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "A340C0D3-411E-47FC-B69F-7EC0657FAEDB",
+          "id" : "6CA8D36E-F455-4B65-8213-C502D74A9DDD",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks, but it was\nworth it, and the crew was amazing.",
           "words" : [
@@ -21950,7 +21950,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "2A11B6C1-664C-4CAC-BD5E-66974211ED33",
+          "id" : "09C5EF41-1EB4-411B-B4B6-589962F72D4B",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -22013,7 +22013,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "5826351A-5E5E-4D31-859D-1D20E6EF5327",
+          "id" : "DF1D9C55-0E24-4A9C-9E5C-1197D95CE3D8",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks but it was\nworth it and the crew was amazing",
           "words" : [
@@ -22285,7 +22285,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "C5081744-4BA0-4AB4-B354-3BD3133E9E64",
+          "id" : "44801575-ED9E-40F2-B3DA-DA1A6E1A3573",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -22348,7 +22348,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "7480C59B-7CB1-41E2-8F53-F61D18CDF1F3",
+          "id" : "9790EC18-7B71-4CD9-A8C9-B1DA1F01C27F",
           "start" : 4.664999999999999,
           "text" : "It took us three weeks, but it was\nworth it, and the crew was amazing.",
           "words" : [
@@ -22620,7 +22620,7 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
-          "id" : "85E2BC46-F21A-4B29-8181-A11B7B246F47",
+          "id" : "65C09E9B-24B2-422C-A4FF-A6B8236E438E",
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -22683,7 +22683,7 @@
         },
         {
           "end" : 5.214999999999999,
-          "id" : "44782AFD-099B-4BBB-BAD2-93A9157D82D0",
+          "id" : "2C7C2350-562C-4646-A6B5-11A54A21B19D",
           "start" : 4.664999999999999,
           "text" : "It took",
           "words" : [
@@ -22701,7 +22701,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "C1490904-E73E-4A59-9B34-EFAE809004EE",
+          "id" : "15F73FD6-92B4-4DA4-AD3E-9B3AB1957239",
           "start" : 5.254999999999999,
           "text" : "us three weeks but it was worth\nit and the crew was amazing",
           "words" : [
@@ -22963,7 +22963,7 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
-          "id" : "B23135A8-2140-40ED-8F3F-6104C8D9E3DD",
+          "id" : "8C30EE33-7E62-450C-885B-AE785ED716A8",
           "start" : 0.2,
           "text" : "So this is the spot",
           "words" : [
@@ -22996,7 +22996,7 @@
         },
         {
           "end" : 3.9149999999999996,
-          "id" : "555BD5AD-BBCA-4011-97A2-7CFED44289C0",
+          "id" : "59B5C3DC-F204-4B38-9C78-4D1ED9575495",
           "start" : 1.6749999999999998,
           "text" : "where we filmed the whole part",
           "words" : [
@@ -23034,7 +23034,7 @@
         },
         {
           "end" : 5.214999999999999,
-          "id" : "F53E4B70-CADF-4988-B908-7F0E4D1C5C44",
+          "id" : "59FE1685-2CC8-42E0-96D2-ABA13CC24D3A",
           "start" : 4.664999999999999,
           "text" : "It took",
           "words" : [
@@ -23052,7 +23052,7 @@
         },
         {
           "end" : 6.429999999999999,
-          "id" : "C05E8400-98FE-47BD-8B92-DDD4B64008C7",
+          "id" : "0D0A1861-79C5-49B6-A2A4-A83CF9792170",
           "start" : 5.254999999999999,
           "text" : "us three weeks",
           "words" : [
@@ -23075,7 +23075,7 @@
         },
         {
           "end" : 8.159999999999998,
-          "id" : "7CED4A5E-2081-49AB-8D06-47A8BD52736D",
+          "id" : "7889D3F5-E793-4F5D-8014-A170322503BF",
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -23108,7 +23108,7 @@
         },
         {
           "end" : 10.114999999999998,
-          "id" : "DCE14BD4-90BE-4CBA-BB66-3E51AED0559E",
+          "id" : "FEF8108F-B62C-4BE7-89C2-5F1E4BA4AEB2",
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -23330,7 +23330,7 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
-          "id" : "3C7E6395-EBF5-4D04-88B8-648671434DE8",
+          "id" : "4272D4C7-1D5F-441C-9FF6-CB0451ECCC5E",
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -23353,7 +23353,7 @@
         },
         {
           "end" : 1.8399999999999999,
-          "id" : "F98CB8FD-EE51-483E-B740-6D3FF2BC91F3",
+          "id" : "22DA1F6B-7647-4B24-8EC2-05DD2AE8D180",
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -23376,7 +23376,7 @@
         },
         {
           "end" : 3.18,
-          "id" : "C79D6DEF-269F-4221-9570-DDE7ACF0CD89",
+          "id" : "A65E9A15-3326-49D2-BB4F-3D7F3BE89F34",
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -23409,7 +23409,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "D23290DA-1CCF-4989-8375-98ED1E47A223",
+          "id" : "44983848-43BA-4833-A835-0EB0D4F78AC5",
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -23422,7 +23422,7 @@
         },
         {
           "end" : 4.425,
-          "id" : "03AA4108-2D54-4471-AA97-5A1B937B03EF",
+          "id" : "1F0D956B-AE2C-4670-AD5A-92D4F62D3BB6",
           "start" : 3.785,
           "text" : "s klukama",
           "words" : [
@@ -23440,7 +23440,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "7EDC4EED-7EB7-4A0D-862E-3EFBEF5CFE00",
+          "id" : "B46DA5FF-762D-4C25-BD31-B27475229755",
           "start" : 4.465,
           "text" : "za dvě hodiny",
           "words" : [
@@ -23607,7 +23607,7 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
-          "id" : "2F9E7B63-9947-48C3-8BDF-1647C170D2DF",
+          "id" : "D887E182-2BAC-4CD5-9E18-0B39F928914A",
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -23630,7 +23630,7 @@
         },
         {
           "end" : 1.8399999999999999,
-          "id" : "0DDCE709-49C9-4C28-A4F6-402A58EC1B83",
+          "id" : "34272428-751B-49B2-8A0D-645FA673568C",
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -23653,7 +23653,7 @@
         },
         {
           "end" : 3.18,
-          "id" : "D2F2CFC7-647D-4C49-8909-AB78FEAAF9C8",
+          "id" : "D938A787-59DA-42A0-9F51-A6AF4E619F5A",
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -23686,7 +23686,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "9B165596-6C4C-4259-B92A-C1F1EFFB3451",
+          "id" : "E95ED43F-36DE-422A-AF40-FF922CC522C4",
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -23699,7 +23699,7 @@
         },
         {
           "end" : 4.425,
-          "id" : "C2B9A9D0-43DE-466C-BB5D-91293E0602F6",
+          "id" : "56DCBB29-8080-4FF3-BB93-A0D4A7F53E31",
           "start" : 3.785,
           "text" : "s klukama",
           "words" : [
@@ -23717,7 +23717,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "9069DE71-8E75-491F-86C7-F0915CE464B9",
+          "id" : "FC0364BD-5063-4669-BBD7-09229CD9442F",
           "start" : 4.465,
           "text" : "za dvě hodiny.",
           "words" : [
@@ -23884,7 +23884,7 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
-          "id" : "81706FB1-9E84-4A23-BC9F-A1C55145B8BA",
+          "id" : "10864150-83C6-4B3D-BA64-EDCA3D4EEB35",
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -23907,7 +23907,7 @@
         },
         {
           "end" : 1.8399999999999999,
-          "id" : "C00D9B55-64BA-4F86-86D8-DBAEFE0EEC89",
+          "id" : "28A8CFF5-E4BF-432B-857F-DA4A7D1D11FB",
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -23930,7 +23930,7 @@
         },
         {
           "end" : 3.18,
-          "id" : "7775609E-45D5-4C27-8537-111AB7BDFD30",
+          "id" : "A8983C69-2A32-4AD1-95A6-F1B175C7D2EB",
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -23963,7 +23963,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "6A8573FB-7C1C-49A7-888A-834F7B40F83B",
+          "id" : "DDB48267-B82B-491B-AAEB-0D87777074C2",
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -23976,7 +23976,7 @@
         },
         {
           "end" : 4.97,
-          "id" : "851EEF91-F735-4982-8EAF-9FC5C2647E99",
+          "id" : "B9D511E2-B0AD-4E71-A6F6-9F5C6BFE0297",
           "start" : 3.785,
           "text" : "s klukama za dvě",
           "words" : [
@@ -24004,7 +24004,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "CD295083-87B1-43C4-9E77-212ECDD96DEE",
+          "id" : "E3D0BA00-6D11-4B5E-9B0A-249EA99A8473",
           "start" : 5.01,
           "text" : "hodiny",
           "words" : [
@@ -24161,7 +24161,7 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
-          "id" : "7BA736E9-E64F-4593-BE67-66298D004917",
+          "id" : "9C0CD4A5-6FDF-4AAD-83BB-1E4A490EC017",
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -24184,7 +24184,7 @@
         },
         {
           "end" : 1.8399999999999999,
-          "id" : "DB63B32D-3680-4C52-8F8B-9838299E7C52",
+          "id" : "4E24070F-009C-4712-8825-94C3945E5F70",
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -24207,7 +24207,7 @@
         },
         {
           "end" : 3.18,
-          "id" : "A03A2803-BD6A-4993-8704-040AC9A9377B",
+          "id" : "093D56B9-1887-47A7-93C7-4A92DE4032DB",
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -24240,7 +24240,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "E34E4567-DAB4-4256-B781-C70E15B4A8B5",
+          "id" : "603E4D42-6F84-4EDF-B261-057D59266770",
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -24253,7 +24253,7 @@
         },
         {
           "end" : 4.97,
-          "id" : "4B926A77-F192-4391-83EF-A096C7CFC403",
+          "id" : "FCEEA84B-754D-49FB-A797-9CEDD43ED863",
           "start" : 3.785,
           "text" : "s klukama za dvě",
           "words" : [
@@ -24281,7 +24281,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "6DDAB2B5-6B3E-4ADB-87AF-0797F932A53A",
+          "id" : "2F77274E-5DC9-45CD-8819-D2C20260FB11",
           "start" : 5.01,
           "text" : "hodiny.",
           "words" : [
@@ -24438,7 +24438,7 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
-          "id" : "941261C7-F7BB-410E-8356-F80B83F3B4F9",
+          "id" : "3A56BF04-58A3-4D1C-A634-7F50CB4E440C",
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -24476,7 +24476,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "A7EE7CF8-1CC6-4FE5-8303-447153320AFC",
+          "id" : "B16075E2-B981-4FD4-8774-82F99FE99972",
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -24514,7 +24514,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "8DF06209-C81D-4BA0-920D-77047D37050D",
+          "id" : "6F0D4D08-8D00-46A7-8279-0FE5C73E70E2",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -24691,7 +24691,7 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
-          "id" : "3F9EF915-8B4E-48A2-AA61-983BB971F63A",
+          "id" : "8D986149-59E6-4757-9FAC-5AD1BB70A365",
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -24729,7 +24729,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "BEB685E9-C9CB-4B4E-BBCF-40B30D7752DE",
+          "id" : "08268E57-30DF-473B-B6A9-A081BA1BF35A",
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -24767,7 +24767,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "1E7AB94E-0CCF-4428-8BF3-5AD5720A6BA0",
+          "id" : "CAE41F1E-B9A7-4EC3-B915-E813CAB21E54",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -24944,7 +24944,7 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
-          "id" : "7FF64D25-8A6A-435F-83EC-D358F6401513",
+          "id" : "4F828BDA-AF67-4AB9-BD61-DCE26BE2AAF4",
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -24982,7 +24982,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "292FC208-A77C-4189-AD20-777D42E02C4B",
+          "id" : "8C45E47B-EBBC-4C01-B9DD-71F5BA240E94",
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -25020,7 +25020,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "3E2CD758-EAB5-43A6-9D00-30932BFED09F",
+          "id" : "B1F76BF2-504E-43B2-92E8-19E56D0D148E",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -25197,7 +25197,7 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
-          "id" : "C317EEF1-5819-47AF-AEB4-3F8E347A60E3",
+          "id" : "0F619472-C3BB-4113-B962-2428FBDFE804",
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -25235,7 +25235,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "659711F3-940C-415D-8961-B651BB5F2075",
+          "id" : "396C4EA8-619C-4A11-A39C-40BB64322329",
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -25273,7 +25273,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "28E57821-8856-4410-9FD6-EE1BFF464AFF",
+          "id" : "6926ACB2-D387-48A8-9A7D-84232BF67293",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -25450,7 +25450,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "4C34E8D4-57CF-45EF-8DBD-59A50723996D",
+          "id" : "825234D7-62C6-4A6A-BF4D-9706D84E36C0",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -25498,7 +25498,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "881A9D29-4D0D-4C44-986E-BC16743F1669",
+          "id" : "1EA172D5-D58D-43E0-8B31-736187925F70",
           "start" : 2.515,
           "text" : "a že to zvládneme",
           "words" : [
@@ -25526,7 +25526,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "2C49055F-0603-4977-9E73-EB0D277527BF",
+          "id" : "4176DB82-9DF0-405D-BD15-321C752036F1",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -25703,7 +25703,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "75F31B8F-DC26-4C95-81A2-0F0B955614B6",
+          "id" : "DC79C0BB-D689-4A45-A159-10195EAEEF45",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -25751,7 +25751,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "8B6C29F8-5B20-490D-A88B-FA46DBA0C16D",
+          "id" : "D47FA9C0-7B99-4831-8F28-3469BCD9B4EB",
           "start" : 2.515,
           "text" : "a že to zvládneme",
           "words" : [
@@ -25779,7 +25779,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "A6BEA6D6-9B04-47A7-9D6D-B487FDFFA5B2",
+          "id" : "8FB4D6CE-AC3C-43C4-A3D2-97AF11CA03FF",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -25956,7 +25956,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "C338C2DC-6028-4283-8E6A-7838A39010FA",
+          "id" : "4314813B-7091-4200-9DBF-17FDAC427893",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -26004,7 +26004,7 @@
         },
         {
           "end" : 4.425,
-          "id" : "F3B15126-10DD-4CD7-96AD-1898133092BA",
+          "id" : "D20BA4FB-54AF-4A2F-895B-93C55A12DD4C",
           "start" : 2.515,
           "text" : "a že to zvládneme s klukama",
           "words" : [
@@ -26042,7 +26042,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "69938230-77C9-487F-B2DD-713FDFEA057A",
+          "id" : "E5141D95-4665-421F-87D4-41CD5E0C4BD9",
           "start" : 4.465,
           "text" : "za dvě hodiny",
           "words" : [
@@ -26209,7 +26209,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "89952BE6-6AFF-473D-8EB5-6D0AB0DE6A43",
+          "id" : "5E0DFDCF-7CC1-4218-AEF3-C03005C4EF0B",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -26257,7 +26257,7 @@
         },
         {
           "end" : 4.425,
-          "id" : "A5D96825-E518-4B1F-ACB9-D1522AFB6FC3",
+          "id" : "01ED45ED-A475-4F8D-B070-FCEE4E142712",
           "start" : 2.515,
           "text" : "a že to zvládneme s klukama",
           "words" : [
@@ -26295,7 +26295,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "90295ABA-31DF-4F54-820F-C9B16FC1FE9B",
+          "id" : "9FF1E793-28C9-40DB-9F23-CB68AB7307C5",
           "start" : 4.465,
           "text" : "za dvě hodiny.",
           "words" : [
@@ -26462,7 +26462,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "194CEBCA-447C-4222-8B61-6E25EAAB2B52",
+          "id" : "303CF720-C575-4A0E-8CF0-C9832F073E08",
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -26510,7 +26510,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "E11AFC5C-CBA5-49DC-92D6-C3D5238ADD8B",
+          "id" : "8533D0F4-7AC7-4A58-89C5-4A0E1D1DE39F",
           "start" : 2.515,
           "text" : "a že to\nzvládneme",
           "words" : [
@@ -26538,7 +26538,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "095B11D4-90CA-4955-84E5-48A33A9E53E4",
+          "id" : "2D8AE804-34BF-4548-9814-562FFC408C51",
           "start" : 3.785,
           "text" : "s klukama\nza dvě hodiny",
           "words" : [
@@ -26715,7 +26715,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "8338138F-BA32-4BB6-9531-70095488919B",
+          "id" : "72E8B01F-5055-44E3-ABAE-DC2DF233FC01",
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -26763,7 +26763,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "34B475AE-C78C-44AD-9D7D-9A0DCF99D379",
+          "id" : "46CA7DFF-E13D-4E3C-8280-A1DAC7EDE27C",
           "start" : 2.515,
           "text" : "a že to\nzvládneme",
           "words" : [
@@ -26791,7 +26791,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "469A2C48-217A-4AB0-BA46-AB712E768D24",
+          "id" : "210249C2-1DD2-4BF5-A281-46D534BE3A16",
           "start" : 3.785,
           "text" : "s klukama\nza dvě hodiny.",
           "words" : [
@@ -26968,7 +26968,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "109ABAC7-B909-41BA-ADA7-B3FAE98CB5AF",
+          "id" : "5158D624-CC0F-46E3-A6AE-2F22559105FB",
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -27016,7 +27016,7 @@
         },
         {
           "end" : 4.425,
-          "id" : "229866D0-DF6B-4279-A847-34511295371F",
+          "id" : "E384B80A-8495-4B68-958B-5F3B91D1AC02",
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama",
           "words" : [
@@ -27054,7 +27054,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "15994D22-CA09-4D90-978F-0261146BC1FD",
+          "id" : "C79484DC-7D53-42DF-95B3-1CA790A84670",
           "start" : 4.465,
           "text" : "za dvě hodiny",
           "words" : [
@@ -27221,7 +27221,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "C820A0FD-1A27-4555-BE81-9D78EF0CA02A",
+          "id" : "DCDABCB1-C285-4D48-BAFB-647C98E16097",
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -27269,7 +27269,7 @@
         },
         {
           "end" : 4.425,
-          "id" : "7BF0119E-3364-4B00-84FC-1FCB2F5F3AD5",
+          "id" : "DD203D86-598B-4736-A8AB-ABBBACD23E62",
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama",
           "words" : [
@@ -27307,7 +27307,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "D913DBA4-C59E-4953-AED6-852FA7956AED",
+          "id" : "86CF66A3-99EA-41FB-8764-E94C3922C592",
           "start" : 4.465,
           "text" : "za dvě hodiny.",
           "words" : [
@@ -27474,7 +27474,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "36403714-F85F-46F1-A347-217FD0DF5356",
+          "id" : "CA45157F-3036-47B4-B99D-D19C33D99DCF",
           "start" : 0.2,
           "text" : "Já si myslím\nže to je v pohodě",
           "words" : [
@@ -27522,7 +27522,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "6AA852A9-6DB7-4A62-BBB7-7875C92FA62B",
+          "id" : "22F7199C-5485-4F5A-8797-8A8CD2C37AE5",
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama za dvě hodiny",
           "words" : [
@@ -27719,7 +27719,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "5824B452-5885-4A16-9336-01843D635849",
+          "id" : "FE0255B9-F999-4474-B6B2-D6FEC6B8E6AC",
           "start" : 0.2,
           "text" : "Já si myslím\nže to je v pohodě",
           "words" : [
@@ -27767,7 +27767,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "9AE0CE35-915E-428E-9CBD-13EE0C0FE099",
+          "id" : "727621F0-3E5A-4928-9B02-0B06168A6D0B",
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama za dvě hodiny.",
           "words" : [
@@ -27964,7 +27964,7 @@
       "cues" : [
         {
           "end" : 3.745,
-          "id" : "F48050A5-6C2B-4BF7-9775-BB3AD45CEFBA",
+          "id" : "7C456D28-FF97-48AF-9ECC-4DC9FA711FD8",
           "start" : 0.2,
           "text" : "Já si myslím že to je\nv pohodě a že to zvládneme",
           "words" : [
@@ -28032,7 +28032,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "9BCE41E3-B0AF-4805-A7C8-64723821EDCC",
+          "id" : "59511CF6-EF45-4D4E-83DE-7E5B1A1E62DD",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -28209,7 +28209,7 @@
       "cues" : [
         {
           "end" : 3.745,
-          "id" : "39911CD1-A869-44C6-8CDA-41BFA89293E2",
+          "id" : "4B9FC3FA-CF0D-4ECE-81E6-E46A49C7D74B",
           "start" : 0.2,
           "text" : "Já si myslím že to je\nv pohodě a že to zvládneme",
           "words" : [
@@ -28277,7 +28277,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "E669A34D-8CFE-48A8-857B-6EA3BA71DBAA",
+          "id" : "E46E5AED-DB30-4ACF-98EE-1C1FAD688D37",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -28454,7 +28454,7 @@
       "cues" : [
         {
           "end" : 5.595,
-          "id" : "21E486D7-3679-47EE-A6BD-60392C6EE163",
+          "id" : "FA2E4BE8-032A-49EE-8A28-B6CFBBEAADAC",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny",
           "words" : [
@@ -28691,7 +28691,7 @@
       "cues" : [
         {
           "end" : 5.595,
-          "id" : "3BB9945B-770A-4759-A551-6CEB8A063030",
+          "id" : "35FCEC5A-CF71-42BF-A3D5-059B941AAD1A",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny.",
           "words" : [
@@ -28928,7 +28928,7 @@
       "cues" : [
         {
           "end" : 5.595,
-          "id" : "A81085B2-BB8B-4382-8B37-4C778A7BC336",
+          "id" : "578A6581-48DE-457E-928D-47ADE4CECBD7",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny",
           "words" : [
@@ -29165,7 +29165,7 @@
       "cues" : [
         {
           "end" : 5.595,
-          "id" : "86E66850-BB52-4153-BBB5-A279DFE07885",
+          "id" : "CE22F8DF-46A4-4966-8172-8AF7719828FF",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny.",
           "words" : [
@@ -29402,7 +29402,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "7CCDD283-B3F2-460E-886A-1728372AA700",
+          "id" : "6246C432-2B90-423E-BE24-D44663CA0CDB",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -29450,7 +29450,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "F2426B35-D118-4DDA-925E-D2ED8C72832E",
+          "id" : "22B680D5-173D-4C5A-9C62-810E41805754",
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama za dvě hodiny",
           "words" : [
@@ -29647,7 +29647,7 @@
       "cues" : [
         {
           "end" : 2.475,
-          "id" : "96ABBCBF-6EEC-43BD-9292-50C9AD987AE0",
+          "id" : "3F5FF092-61DA-4DEA-A7FA-B071EE4C6339",
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -29695,7 +29695,7 @@
         },
         {
           "end" : 3.745,
-          "id" : "89C2D062-0AD8-47E4-A1AF-95A84E9A7F44",
+          "id" : "C2B08214-4C51-41DC-9727-B7CAD99DEF3D",
           "start" : 2.515,
           "text" : "a že to zvládneme",
           "words" : [
@@ -29723,7 +29723,7 @@
         },
         {
           "end" : 5.595,
-          "id" : "79CEAFA8-9E45-4946-BD44-C6023803DA0C",
+          "id" : "FEE2D2FD-C692-44ED-8992-F77E316B2036",
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -29900,7 +29900,7 @@
       "cues" : [
         {
           "end" : 0.6799999999999999,
-          "id" : "859E6867-0A72-4C9C-8500-399388F33120",
+          "id" : "47EF51AF-9215-4764-987A-C9C6493913DA",
           "start" : 0.2,
           "text" : "Rychlost",
           "words" : [
@@ -29913,7 +29913,7 @@
         },
         {
           "end" : 1.565,
-          "id" : "E349A9C9-8DB9-4138-B4B2-0A47AAE844D7",
+          "id" : "D318B310-4742-4BC1-8F9E-FC2C037187E5",
           "start" : 0.72,
           "text" : "2.5 krát je",
           "words" : [
@@ -29936,7 +29936,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "EA7A064D-5561-4079-A6C1-1A34A9B2AA71",
+          "id" : "DC43CF0C-883B-44F8-A070-E72F0E846070",
           "start" : 1.605,
           "text" : "fakt hodně",
           "words" : [
@@ -29954,7 +29954,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "1512281A-962A-430C-A490-100CF59E71CA",
+          "id" : "26A87F5D-0CC7-4E3D-B267-F40E901AC496",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -29972,7 +29972,7 @@
         },
         {
           "end" : 4.395,
-          "id" : "3F802EA4-8914-41D4-8DA3-257BAB8F9433",
+          "id" : "9CDBF6EC-B3CE-483B-AF7D-54C6682DF952",
           "start" : 3.96,
           "text" : "Zkusíme",
           "words" : [
@@ -29985,7 +29985,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "7420319F-2002-412A-BEAA-1F6DDEF2065C",
+          "id" : "49E1364F-C9D6-4A47-B42A-C93247FBA722",
           "start" : 4.435,
           "text" : "to znovu!",
           "words" : [
@@ -30117,7 +30117,7 @@
       "cues" : [
         {
           "end" : 0.6799999999999999,
-          "id" : "5FE71FDC-B873-47CB-981B-16ABBF14A866",
+          "id" : "24179B9A-D4FD-4A9C-ACB6-FE9C19E4F9C7",
           "start" : 0.2,
           "text" : "Rychlost",
           "words" : [
@@ -30130,7 +30130,7 @@
         },
         {
           "end" : 1.565,
-          "id" : "D5CA0C04-7CF1-4541-B024-DEFC3AC96603",
+          "id" : "16678049-CB08-4CAC-8DD7-8502D1DFFDE4",
           "start" : 0.72,
           "text" : "2.5 krát je",
           "words" : [
@@ -30153,7 +30153,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "C7843092-0220-4EDF-9840-7949D3572326",
+          "id" : "ECE2F6DC-80F6-4287-8912-23081210015E",
           "start" : 1.605,
           "text" : "fakt hodně…",
           "words" : [
@@ -30171,7 +30171,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "04E6E486-128D-4082-91D0-D197C00266AC",
+          "id" : "8EF329AC-C355-44AF-A777-4244B68F5819",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30189,7 +30189,7 @@
         },
         {
           "end" : 4.395,
-          "id" : "E12DB873-089E-4A14-A3BF-CFC126B285FC",
+          "id" : "9F50D21D-B6D5-4DF6-A9B3-DF7A04D576DD",
           "start" : 3.96,
           "text" : "Zkusíme",
           "words" : [
@@ -30202,7 +30202,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "2B3EB37A-8FCF-4407-BAFE-9AB1DBFDB210",
+          "id" : "69145A21-6104-43A1-A606-BDFD28F629BE",
           "start" : 4.435,
           "text" : "to znovu!",
           "words" : [
@@ -30334,7 +30334,7 @@
       "cues" : [
         {
           "end" : 0.9749999999999999,
-          "id" : "146500B1-B85B-4847-814D-95CEE7362DFA",
+          "id" : "B38B75D4-282F-41AB-B796-E4DB4BA152E8",
           "start" : 0.2,
           "text" : "Rychlost 2.5",
           "words" : [
@@ -30352,7 +30352,7 @@
         },
         {
           "end" : 1.9049999999999998,
-          "id" : "A8838CCA-C8A5-413D-947F-9DFCF78CF42A",
+          "id" : "CD7C6F76-CD21-4674-8046-208E37E089AB",
           "start" : 1.015,
           "text" : "krát je fakt",
           "words" : [
@@ -30375,7 +30375,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "1671298F-A0B3-4E94-95A7-7252034D7D59",
+          "id" : "969CCF49-6B46-4D32-B157-396C306E1493",
           "start" : 1.9449999999999998,
           "text" : "hodně",
           "words" : [
@@ -30388,7 +30388,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "B4D1DE68-1001-4234-9C0A-01D1A4BB2C3A",
+          "id" : "79A7DC8D-2571-4B5B-82ED-B65657E03384",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30406,7 +30406,7 @@
         },
         {
           "end" : 4.645,
-          "id" : "18BEC3DE-672D-483C-B0A5-183A4569D188",
+          "id" : "526D672D-31CF-4D73-9C8C-001F24244A9D",
           "start" : 3.96,
           "text" : "Zkusíme to",
           "words" : [
@@ -30424,7 +30424,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "BA3C8FA0-1812-4123-A5BB-0601F60A8100",
+          "id" : "DCB80145-4537-4E42-B318-011B9EC68C16",
           "start" : 4.685,
           "text" : "znovu!",
           "words" : [
@@ -30551,7 +30551,7 @@
       "cues" : [
         {
           "end" : 0.9749999999999999,
-          "id" : "C79C3EB5-7660-421F-9A77-CA2FC2822B2A",
+          "id" : "2A4EA6F3-FFF5-4551-9FFF-98F435F7DB40",
           "start" : 0.2,
           "text" : "Rychlost 2.5",
           "words" : [
@@ -30569,7 +30569,7 @@
         },
         {
           "end" : 1.9049999999999998,
-          "id" : "D6891BA4-DE0D-4F69-9123-FC209EE3C6C7",
+          "id" : "E1598FF8-8294-47B2-AC69-490CBB8F4FC7",
           "start" : 1.015,
           "text" : "krát je fakt",
           "words" : [
@@ -30592,7 +30592,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "14958BA3-5263-4D23-A03D-9C4594A12269",
+          "id" : "D54FDDE6-AD1B-4257-A41C-CA727D558DF6",
           "start" : 1.9449999999999998,
           "text" : "hodně…",
           "words" : [
@@ -30605,7 +30605,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "AFC06D53-EB4F-40F9-9DB0-28B9E541FB41",
+          "id" : "9EA476B1-E28B-4C8E-95DE-4E239D44CEC6",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30623,7 +30623,7 @@
         },
         {
           "end" : 4.645,
-          "id" : "569A0B46-938D-4266-9EDC-68447DF83CF1",
+          "id" : "F05F35F6-450A-4FF7-B4CB-5B4B24D4506E",
           "start" : 3.96,
           "text" : "Zkusíme to",
           "words" : [
@@ -30641,7 +30641,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "28231E66-D6D7-4530-AF14-DE7D7F5CEF02",
+          "id" : "6E47F503-B022-4EBB-B00F-A10878E123EC",
           "start" : 4.685,
           "text" : "znovu!",
           "words" : [
@@ -30768,7 +30768,7 @@
       "cues" : [
         {
           "end" : 1.315,
-          "id" : "9D1E5C85-F243-4242-9D73-542CF66ADCF0",
+          "id" : "5B532D1C-CA64-4439-AB8E-7754DA87F534",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát",
           "words" : [
@@ -30791,7 +30791,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "4907EF5A-090E-41DD-9C17-40E598AD547D",
+          "id" : "61C12591-610D-44DE-BD8C-E0FC65DC1A7B",
           "start" : 1.355,
           "text" : "je fakt hodně",
           "words" : [
@@ -30814,7 +30814,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "E98BA5BD-F4E3-4DA5-A5A1-05A59B74A0F3",
+          "id" : "428C47CF-DEB7-4F9C-B678-D3E13BAC3150",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30832,7 +30832,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "2D2EBA8E-5635-4ADA-90C7-C37ADB506CA3",
+          "id" : "57A8B474-B71F-4262-A776-D2277754CF3B",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -30969,7 +30969,7 @@
       "cues" : [
         {
           "end" : 1.315,
-          "id" : "72E4F652-22DE-40A5-A7BF-70BF5AC43EEF",
+          "id" : "256F5133-51CB-4A81-8040-E107DF495A87",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát",
           "words" : [
@@ -30992,7 +30992,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "769FD72D-89F1-4FB7-817B-723D8280497C",
+          "id" : "5EB8EEB3-D995-4325-8E2C-A6D752DBEC1E",
           "start" : 1.355,
           "text" : "je fakt hodně…",
           "words" : [
@@ -31015,7 +31015,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "3B0C3810-A57C-4896-A197-C003E997ABD3",
+          "id" : "8AFA9228-4F9D-4544-AC18-C1014FFCEA7B",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31033,7 +31033,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "49822655-9E4D-459C-954A-C772095DF937",
+          "id" : "2B6C76AB-CC8C-45F6-94EE-3043F195FB21",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31170,7 +31170,7 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
-          "id" : "36FF5422-EBFA-4FC4-A051-457AAE55C789",
+          "id" : "613E8C18-06CF-4E6B-9ADC-B62FD16EA0AB",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -31203,7 +31203,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "82C2EA1F-D112-4129-A2DC-54AB3864E942",
+          "id" : "7D748816-6CD1-4DCB-A4C0-0576ED4EB6B0",
           "start" : 1.9449999999999998,
           "text" : "hodně Co myslíš?",
           "words" : [
@@ -31226,7 +31226,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "A1C34121-29DD-4F63-831D-5CDCACD3080C",
+          "id" : "31EC06CA-BBCF-439A-93C4-DDD9AD99BCAE",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31363,7 +31363,7 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
-          "id" : "7879BC8D-EF20-4450-A4DD-2D87E583F4B1",
+          "id" : "330FC7E6-91AF-48B9-A47E-13D608A75ED7",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -31396,7 +31396,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "65A8FBB1-37E4-48FD-99F3-A331636A5A35",
+          "id" : "98F9EE71-7748-4BC7-A6A9-23FB8E135117",
           "start" : 1.9449999999999998,
           "text" : "hodně… Co myslíš?",
           "words" : [
@@ -31419,7 +31419,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "01EE4D3D-BB1A-472B-8A6C-AE12D24A485C",
+          "id" : "93C45983-125B-420F-A284-BF5BA95668DE",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31556,7 +31556,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "E01D809C-1455-4A65-933E-73CE121BD71A",
+          "id" : "130E1E95-8CC3-4D9B-A295-E1CF60D1E4A5",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně",
           "words" : [
@@ -31594,7 +31594,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "C12CC18A-E1E6-4FF9-BE70-64BCF564E54E",
+          "id" : "F2F9834C-50E5-4E9F-8BA6-103E47161641",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31612,7 +31612,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "55C9900A-3E0A-406F-8721-0BB6B2CB727A",
+          "id" : "977BCFF4-2A73-45FB-8C1E-274EB9506160",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31749,7 +31749,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "2AA6CB07-1F56-4E63-9FC4-2674572E9CD7",
+          "id" : "48426420-C5CF-4153-9252-D6674097B579",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně…",
           "words" : [
@@ -31787,7 +31787,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "9B886EAE-591C-417A-8EC3-94664E8BAA19",
+          "id" : "2CDA2198-41B9-4311-9D6B-240F5FE9A336",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31805,7 +31805,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "A87064D6-FB68-4A87-8668-E49C6358833E",
+          "id" : "D297C300-A25C-484E-90C2-1A3138BBCB54",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31942,7 +31942,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "8716C998-472C-45AB-961D-60366DF4B14F",
+          "id" : "B4FFBF40-1A90-4715-8474-C020F9113FAC",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně",
           "words" : [
@@ -31980,7 +31980,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "35881B74-8D04-4AE9-92E7-EB0C7B795F63",
+          "id" : "22614A6E-0649-49FF-991B-0DD8B6E6584E",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31998,7 +31998,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "C05D611A-554C-4134-AAA3-3236B36723A5",
+          "id" : "F6CF97CD-B3B3-4BE6-BFA2-571AB0E91C27",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -32135,7 +32135,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "E2DB2A65-DF27-4F42-8527-A4F80148BA1C",
+          "id" : "BE3558EF-1167-458A-B70D-A9244DEC0EFA",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně…",
           "words" : [
@@ -32173,7 +32173,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "C43EEDC8-7944-451B-A08D-76CC78DCC4F9",
+          "id" : "7BA3A088-1994-4B8A-832D-73186B519026",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32191,7 +32191,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "882E8AA7-4C8F-4EE2-9D73-28FE0F6B3BAE",
+          "id" : "E9474D45-1C2B-418E-AA99-BB3CBB03D1AD",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -32328,7 +32328,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "816870FA-D061-4925-93F7-56E575C5492F",
+          "id" : "C5E633AF-03AE-40F8-A0D1-CFCFFDC67396",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně",
           "words" : [
@@ -32366,7 +32366,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "1ADCFFC9-90D2-4A8D-BB44-010D6E17F233",
+          "id" : "79DCCC2B-37AE-4CB9-93E0-4EB1EF843279",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32384,7 +32384,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "39D84732-B055-41A2-9B3B-DDA08AA92DB0",
+          "id" : "29A276ED-2548-49F5-9C81-AC085418832F",
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -32521,7 +32521,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "4E513C7C-6529-4078-8526-AFD6BA6FB327",
+          "id" : "C1CF3E0F-DD5D-41C0-AE57-E4D1894795F2",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně…",
           "words" : [
@@ -32559,7 +32559,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "1C3C88CC-3BFF-447C-A1F1-ECDAD8B3497C",
+          "id" : "70AF1993-7610-4AE9-AFAA-4F8643247650",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32577,7 +32577,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "B94B9DA1-FDE7-4F20-BF90-8ADFE4BCFCCB",
+          "id" : "54EF21BE-5882-4F2B-8901-F86DF6F2F500",
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -32714,7 +32714,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "839CA631-EEAB-4A74-9C41-7A29A9B1E60B",
+          "id" : "DD36AC3C-04A2-433D-8514-292FB30BB186",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně",
           "words" : [
@@ -32752,7 +32752,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "1D77B792-18D0-4BF4-BCF1-46369566A89A",
+          "id" : "67E3DD5E-DA51-407B-8F65-5FB4D126E061",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32770,7 +32770,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "329CB307-5030-4769-AAFB-4E4901C0AD02",
+          "id" : "32F56FED-B7D0-4797-A6CC-7AF569FC41F4",
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -32907,7 +32907,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "BAED720B-64AB-4E1B-A39F-DF23089AFA15",
+          "id" : "9D1D8A2A-51DE-4454-8F3B-4BD2BD1279E8",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně…",
           "words" : [
@@ -32945,7 +32945,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "FD55674D-1493-46AE-B5F9-CAF2FDD55D25",
+          "id" : "DB73142F-92D6-447E-A9BE-A2704DD9BC1C",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32963,7 +32963,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "DF6C5375-F974-4AAA-A5CD-5678330A4B92",
+          "id" : "CD87B835-C864-4734-9209-030B1E77607E",
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -33100,7 +33100,7 @@
       "cues" : [
         {
           "end" : 3.21,
-          "id" : "6E2894E7-2290-4459-A5DB-CEBE92AE99A7",
+          "id" : "ACAEB138-2F90-4E6B-8DC2-40EE971E771A",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je\nfakt hodně Co myslíš?",
           "words" : [
@@ -33148,7 +33148,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "248BFABE-834A-4230-9337-DC30AE4772BA",
+          "id" : "87178C2D-8473-44CF-B3D2-77D59782925D",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33285,7 +33285,7 @@
       "cues" : [
         {
           "end" : 3.21,
-          "id" : "B0B59C00-207A-452B-9C89-48EDA8EC11D7",
+          "id" : "C73C8957-D8F1-40E6-9D9E-B9613DA3A673",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je\nfakt hodně… Co myslíš?",
           "words" : [
@@ -33333,7 +33333,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "89ACEAFA-5320-4A75-8624-1229D04EAB21",
+          "id" : "5E26B18F-4278-4FAE-87B0-F35AEA42D613",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33470,7 +33470,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "0F6321D0-9947-47C9-856E-911A15AA6FDA",
+          "id" : "1C534ECD-5B38-452C-9D8E-4E3B7276E296",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně",
           "words" : [
@@ -33508,7 +33508,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "331F7B61-3D9E-42A3-890B-27FABA2F5E1B",
+          "id" : "2FA87980-1137-4B1A-94B2-989572BCE18B",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -33526,7 +33526,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "75DFB6CA-5FA6-45B2-B880-18B8FF73187C",
+          "id" : "4D657C1F-8C66-4DDF-BE3E-3D97527689EC",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33663,7 +33663,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "8B0AFBFF-820D-460A-A311-387E96099329",
+          "id" : "A5AA939D-7468-44BC-994A-A291E3A537A8",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně…",
           "words" : [
@@ -33701,7 +33701,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "1F9742CD-0305-4B8B-AEF2-9DFA73F56D07",
+          "id" : "30EFEDD8-2FB2-4B84-88C0-1EAF4E05B2CD",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -33719,7 +33719,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "159E7D2B-E0C0-43FF-A25A-0976311A04FA",
+          "id" : "55E5E6EC-0331-4562-A8B4-B731F502FA89",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33856,7 +33856,7 @@
       "cues" : [
         {
           "end" : 3.21,
-          "id" : "1A71D46C-66B9-4F8E-BCD2-96E65C701945",
+          "id" : "AE9F81B6-6883-48BF-9E4C-FD9832A5292D",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně Co myslíš?",
           "words" : [
@@ -33904,7 +33904,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "132F8AC3-A3AD-4B4B-AD1D-685D68CA09E9",
+          "id" : "2C69768B-EFDD-4AC5-9921-743C1FE859EC",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34041,7 +34041,7 @@
       "cues" : [
         {
           "end" : 3.21,
-          "id" : "5C871770-B989-4592-A507-B0C4D84539BE",
+          "id" : "6877D10E-BE30-4E80-B028-35F99C9CF2DD",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je\nfakt hodně… Co myslíš?",
           "words" : [
@@ -34089,7 +34089,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "1855CA40-C95F-4773-B697-2458478E0CA5",
+          "id" : "B75D51C7-9215-4CD3-9286-82C406D28946",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34226,7 +34226,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "6338F366-019B-47C8-A746-9D92457CC970",
+          "id" : "966FCB1A-9A9D-4FB9-A5BB-FFA7DB2A02F2",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně",
           "words" : [
@@ -34264,7 +34264,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "FFF567D5-132E-46AE-91A6-ED09B0C5AA76",
+          "id" : "B3F8334F-D9DA-4061-B326-D73E50BAB861",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -34282,7 +34282,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "A7F45530-6451-4BCB-8905-AE14DC298018",
+          "id" : "F6DDA071-0CDF-42BE-A541-369CF1E8380B",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34419,7 +34419,7 @@
       "cues" : [
         {
           "end" : 2.335,
-          "id" : "7DB3FAB9-2E0F-44B0-B2A9-322B687DFD31",
+          "id" : "0C37CF3C-35B7-41A9-AF60-16225960D9F1",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně…",
           "words" : [
@@ -34457,7 +34457,7 @@
         },
         {
           "end" : 3.375,
-          "id" : "052ECADB-4849-4A14-854E-08F9DF073B69",
+          "id" : "65ECBE91-260C-4A87-B251-C387C736B02A",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -34475,7 +34475,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "A35F307C-7ABE-4A96-9E81-BCD4E3151033",
+          "id" : "FA33AC0B-62CD-487B-B177-49450E4B9046",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34612,7 +34612,7 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
-          "id" : "9AB50E9B-D991-4B60-9C67-F0E182A735BB",
+          "id" : "0D969BD4-CBE0-4DA8-A6D0-D0221FF6629A",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -34645,7 +34645,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "24EF8CC3-5D22-421A-84CB-39E0E4D46D69",
+          "id" : "9E9CA105-E37C-4F49-99CD-89B1D50A6877",
           "start" : 1.9449999999999998,
           "text" : "hodně Co myslíš?",
           "words" : [
@@ -34668,7 +34668,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "6B2F99A7-7E1A-45E0-A6C5-E347533DCD31",
+          "id" : "F5ECF7E2-F5C8-4CC9-9129-96C9DFBA82F7",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34805,7 +34805,7 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
-          "id" : "3DA338C1-AF7E-4B89-970F-09D8A62B8C57",
+          "id" : "9B04C870-E58C-4CFD-B4CF-93E467C04832",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -34838,7 +34838,7 @@
         },
         {
           "end" : 2.335,
-          "id" : "D0ACA0F4-EE40-492E-B2AC-2F0F314301D6",
+          "id" : "5870A774-739A-49CC-B30E-759F5CB89D21",
           "start" : 1.9449999999999998,
           "text" : "hodně",
           "words" : [
@@ -34851,7 +34851,7 @@
         },
         {
           "end" : 3.21,
-          "id" : "A3A8E6B7-C47C-40A1-9655-DB6652069458",
+          "id" : "E7C0CD09-BF4A-4F10-B8FB-66E292361034",
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -34869,7 +34869,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "16090480-F0FA-44A4-AE67-FB74359B3D38",
+          "id" : "60F57981-919D-411F-A7F5-F59B64EED0E7",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -35009,7 +35009,7 @@
         "cues" : [
           {
             "end" : 2.1044444444444443,
-            "id" : "3617E477-839C-4DC1-AB76-78249F4F6D00",
+            "id" : "3E274B06-DA5F-47A6-9F2A-3EC1288AF693",
             "start" : 0.2,
             "text" : "Upravený",
             "words" : [
@@ -35022,7 +35022,7 @@
           },
           {
             "end" : 4.725,
-            "id" : "F9456815-E1D0-49F2-922C-BF8670352D19",
+            "id" : "7B34FCCD-4FFE-4199-ABDC-1C0CAAC3CF49",
             "start" : 2.1444444444444444,
             "text" : "první řádek",
             "words" : [
@@ -35040,7 +35040,7 @@
           },
           {
             "end" : 6.5,
-            "id" : "328C0019-63B7-42D5-83A0-23D4F5AB5823",
+            "id" : "28162B68-95DD-4CC0-A435-DB283D434EA9",
             "start" : 5.325,
             "text" : "Je to backflip",
             "words" : [
@@ -35063,7 +35063,7 @@
           },
           {
             "end" : 7.284999999999999,
-            "id" : "DEADCB1A-E8C8-4DFE-BA47-A2197CA883E5",
+            "id" : "179979B7-7249-4341-B606-9DB83DB85191",
             "start" : 6.6,
             "text" : "který jsem",
             "words" : [
@@ -35081,7 +35081,7 @@
           },
           {
             "end" : 8.68,
-            "id" : "266BCF5F-8E7F-419A-BEE2-9FB9A2481C7E",
+            "id" : "6B9F8115-026E-43B5-B244-EC7528A6D197",
             "start" : 7.324999999999999,
             "text" : "trénoval celé léto",
             "words" : [
@@ -35215,7 +35215,7 @@
         "cues" : [
           {
             "end" : 4.575,
-            "id" : "67EA5DAB-29F5-4790-A384-C1AF7E125772",
+            "id" : "48567D28-DC08-4D15-B156-EEFF669234B9",
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -35238,7 +35238,7 @@
           },
           {
             "end" : 8.68,
-            "id" : "BC9488ED-01F8-4B1D-8FB7-EFEB907AEBDA",
+            "id" : "EA3109AF-2292-45B3-A90C-7784B34FF273",
             "start" : 5.325,
             "text" : "Je to backflip který\njsem trénoval celé léto",
             "words" : [
@@ -35442,7 +35442,7 @@
         "cues" : [
           {
             "end" : 1.4799999999999998,
-            "id" : "46668BBC-D249-4A54-BE44-C0682BD3B2BC",
+            "id" : "8BB5E788-9A36-4E35-B681-0BB5FCB7329E",
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -35465,7 +35465,7 @@
           },
           {
             "end" : 3.4800000000000004,
-            "id" : "031B319E-1084-4DDA-A9CA-AB933142EBF5",
+            "id" : "EF00E8D2-E6B4-4033-AACB-290103006BE5",
             "start" : 2.08,
             "text" : "Počasí vypadá dobře",
             "words" : [
@@ -35488,7 +35488,7 @@
           },
           {
             "end" : 4.425000000000001,
-            "id" : "8D8B2DF7-3927-4569-B313-09E6EB11F483",
+            "id" : "1539ED15-4CAC-4290-90AD-885892E488DF",
             "start" : 3.5800000000000005,
             "text" : "ale vítr je",
             "words" : [
@@ -35511,7 +35511,7 @@
           },
           {
             "end" : 5.57,
-            "id" : "03CC1AD0-4EF7-4490-AA44-1389AC987F20",
+            "id" : "F7631106-9666-4AA7-8390-FBD5DDC89CB5",
             "start" : 4.465000000000001,
             "text" : "trochu silnější",
             "words" : [
@@ -35529,7 +35529,7 @@
           },
           {
             "end" : 6.845,
-            "id" : "F14CA6B5-2A8E-4A4B-966C-CBCA046E4C69",
+            "id" : "ED33C4CE-EFBE-4CD3-AA8E-88F688F73ED8",
             "start" : 5.67,
             "text" : "než jsem čekal",
             "words" : [
@@ -35552,7 +35552,7 @@
           },
           {
             "end" : 7.959999999999999,
-            "id" : "6DFCD8FF-C188-4F94-A5D7-FDDBDB44C5AE",
+            "id" : "0CC55A93-EADE-484A-A207-69E7E650763A",
             "start" : 6.944999999999999,
             "text" : "takže uvidíme",
             "words" : [
@@ -35706,7 +35706,7 @@
         "cues" : [
           {
             "end" : 1.3299999999999998,
-            "id" : "35C91174-3186-4E2A-9619-DEC9090B26D9",
+            "id" : "82708864-A25F-4D7F-AA36-9A42DB677E54",
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -35729,7 +35729,7 @@
           },
           {
             "end" : 5.57,
-            "id" : "A6726AF0-7838-4AEE-AD6E-E7B8F8325848",
+            "id" : "E1F9C9C7-331F-4B35-8E6A-FDC1F719B49E",
             "start" : 2.08,
             "text" : "Počasí vypadá dobře\nale vítr je trochu silnější",
             "words" : [
@@ -35777,7 +35777,7 @@
           },
           {
             "end" : 7.959999999999999,
-            "id" : "7BD7A8F7-77EB-47B6-915C-A904A2C3592C",
+            "id" : "72DB08C0-FEA9-4356-92B4-BB9173257D65",
             "start" : 5.67,
             "text" : "než jsem čekal takže uvidíme",
             "words" : [
@@ -35951,7 +35951,7 @@
         "cues" : [
           {
             "end" : 1.8111111111111107,
-            "id" : "80DC5295-821D-4AAD-8B29-9717A21B9DA5",
+            "id" : "872119E6-FA00-410F-9278-2505FBC364D8",
             "start" : 0.2,
             "text" : "Upravený",
             "words" : [
@@ -35964,7 +35964,7 @@
           },
           {
             "end" : 4.0649999999999995,
-            "id" : "E10F9F72-5686-4D56-AF86-576BF609948A",
+            "id" : "7A19973C-4ACB-44B7-B696-B41D12635175",
             "start" : 1.8511111111111107,
             "text" : "první řádek",
             "words" : [
@@ -35982,7 +35982,7 @@
           },
           {
             "end" : 5.464999999999999,
-            "id" : "B9616CAE-8D2E-4393-BAA0-8CDFF74DBB41",
+            "id" : "EA982FD2-43BA-4B23-87CE-53C51E747A6A",
             "start" : 4.664999999999999,
             "text" : "It took us",
             "words" : [
@@ -36005,7 +36005,7 @@
           },
           {
             "end" : 6.429999999999999,
-            "id" : "CA28D561-A260-483E-B39D-5073CBD22115",
+            "id" : "EE0171D2-6A10-4507-8BAE-77BB4211B5AC",
             "start" : 5.504999999999999,
             "text" : "three weeks",
             "words" : [
@@ -36023,7 +36023,7 @@
           },
           {
             "end" : 8.159999999999998,
-            "id" : "E49A6AAD-49BC-45CC-A30E-0490880828A1",
+            "id" : "E7A335E2-A0E3-4B83-8C43-5480FE15E359",
             "start" : 6.5299999999999985,
             "text" : "but it was worth it",
             "words" : [
@@ -36056,7 +36056,7 @@
           },
           {
             "end" : 9.149999999999999,
-            "id" : "3DE366D8-939D-437A-ADBB-32263CEB7D6E",
+            "id" : "43308E06-E2F9-4E6E-AB30-0B474268D58E",
             "start" : 8.259999999999998,
             "text" : "and the crew",
             "words" : [
@@ -36079,7 +36079,7 @@
           },
           {
             "end" : 10.114999999999998,
-            "id" : "E1C008B3-5EC8-4767-9A32-AAC7D0B4DDF5",
+            "id" : "DEE88144-9BFB-421B-B27C-0CCD452ACDE2",
             "start" : 9.189999999999998,
             "text" : "was amazing",
             "words" : [
@@ -36243,7 +36243,7 @@
         "cues" : [
           {
             "end" : 3.9149999999999996,
-            "id" : "81AEE7C9-2E24-4C32-AF72-2539C588206B",
+            "id" : "4ACD26C4-6A1B-4EC5-B52E-1C68D6BC4067",
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -36266,7 +36266,7 @@
           },
           {
             "end" : 8.159999999999998,
-            "id" : "F9AB7E56-FE83-4F88-BA70-9EB36D660E5A",
+            "id" : "ACFBD756-463A-4828-875D-1CDA26871C7F",
             "start" : 4.664999999999999,
             "text" : "It took us three weeks\nbut it was worth it",
             "words" : [
@@ -36324,7 +36324,7 @@
           },
           {
             "end" : 10.114999999999998,
-            "id" : "E2723E08-50C0-46B7-A990-96B13AF40E45",
+            "id" : "AF5E5500-7EEA-43F8-94FF-763C6688CB1D",
             "start" : 8.259999999999998,
             "text" : "and the crew was amazing",
             "words" : [
