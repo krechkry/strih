@@ -28,10 +28,15 @@ final class CaptionRenderer: @unchecked Sendable {
     static let shared = CaptionRenderer()
     private let lock = NSLock()
     private var cache: [String: CIImage] = [:]
+    private var rowTexts: [String: String] = [:]
+    /// Bytes of the pictures in it, and the most there may be.
+    private var cached = 0
+    private static let cacheLimit = 160_000_000
 
     func clearCache() {
         lock.lock()
         cache.removeAll()
+        cached = 0
         lock.unlock()
     }
 
@@ -39,8 +44,106 @@ final class CaptionRenderer: @unchecked Sendable {
     func overlay(_ caps: Captions, at t: Double, canvas size: CGSize) -> CIImage? {
         guard let at = caps.cueIndex(at: t), caps.cues[at].disabled != true else { return nil }
         let cue = caps.cues[at]
-        let joins = caps.joins(at)
         let style = caps.style
+        guard let look = look(cue, style: style, at: t, canvas: size, joins: caps.joins(at), fewWords: style.maxWords != nil,
+                              key: "\(cue.id)", wordOffset: {
+            // word colors run on along the whole track, not from the first word of each caption
+            caps.cues.firstIndex(where: { $0.id == cue.id }).map { ci in caps.cues[..<ci].reduce(0) { $0 + $1.words.count } } ?? 0
+        }) else { return nil }
+        var out = look.picture
+        let fontPixels = CGFloat(style.size) * min(size.width, size.height)
+        if style.vhs == true { out = Self.vhsLook(out, t: t, fontSize: fontPixels) }
+
+        // place: style.x from the center, style.y from the top
+        let e = out.extent
+        let cx = size.width / 2 + style.x * size.width, cy = size.height * (1 - style.y)
+        let jitter = style.vhs == true ? Self.vhsJitter(t, fontSize: fontPixels) : 0
+        out = out.transformed(by: CGAffineTransform(translationX: cx - e.width / 2 - e.minX + jitter, y: cy - e.height / 2 - e.minY))
+        let alpha = look.alpha, scale = look.scale, dy = look.dy
+        if abs(scale - 1) > 0.001 || dy != 0 {
+            out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
+                .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+                .concatenating(CGAffineTransform(translationX: cx, y: cy - dy)))
+        }
+        if abs(style.rotation) > 0.0001 {
+            // Core Image is y-up: a clockwise turn on screen is a negative angle
+            out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
+                .concatenating(CGAffineTransform(rotationAngle: -style.rotation))
+                .concatenating(CGAffineTransform(translationX: cx, y: cy)))
+        }
+        if alpha < 0.999 {
+            out = out.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, alpha))])
+        }
+        return out
+    }
+
+    /// A text layer that moves or shows a few words at a time, `t` seconds into its text (`TextPlan`). `box`: where the
+    /// text itself sits in the picture; what moves (Slide up, Pop, VHS) may reach past it. `clock`: the timeline's time.
+    func text(_ plan: TextPlan, style: CaptionStyle, at t: Double, clock: Double, canvas size: CGSize) -> (picture: CIImage, box: CGRect)? {
+        guard !plan.cues.isEmpty else { return nil }
+        let k = plan.index(at: t)
+        var cue = plan.cues[k]
+        let few = plan.cues.count > 1
+        let offset = plan.cues[..<k].reduce(0) { $0 + $1.words.count }
+        // Pop rows goes by the rows as they are on screen, also where the frame's edge made them
+        if style.anim == .popRows, style.stacked != true, !plan.fixedLines { cue.text = rows(cue.text, style: style, canvas: size) }
+        let marks = cue.words.contains { $0.big != nil } ? cue.words.map { $0.big.map { $0 ? "1" : "0" } ?? "-" }.joined() : ""
+        guard let look = look(cue, style: style, at: min(max(t, cue.start), cue.end - 0.0001), canvas: size,
+                              joins: (k > 0, k + 1 < plan.cues.count), fewWords: few,
+                              key: "text|\(cue.text)|\(marks)|\(plan.fixedLines)|\(offset)", typing: plan.typing(k),
+                              wrap: !plan.fixedLines, wordOffset: { offset }) else { return nil }
+        let box = look.picture.extent
+        var out = look.picture
+        if style.vhs == true {
+            let fontPixels = CGFloat(style.size) * min(size.width, size.height)
+            out = Self.vhsLook(out, t: clock, fontSize: fontPixels)
+                .transformed(by: CGAffineTransform(translationX: Self.vhsJitter(clock, fontSize: fontPixels), y: 0))
+        }
+        if abs(look.scale - 1) > 0.001 || look.dy != 0 {
+            out = out.transformed(by: CGAffineTransform(translationX: -box.midX, y: -box.midY)
+                .concatenating(CGAffineTransform(scaleX: look.scale, y: look.scale))
+                .concatenating(CGAffineTransform(translationX: box.midX, y: box.midY - look.dy)))
+        }
+        if look.alpha < 0.999 {
+            out = out.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, look.alpha))])
+        }
+        return (out, box)
+    }
+
+    /// The text with a line break where the frame's edge makes one.
+    private func rows(_ text: String, style: CaptionStyle, canvas: CGSize) -> String {
+        let key = "\(text)|\(style.hashValue)|\(Int(canvas.width))x\(Int(canvas.height))"
+        lock.lock()
+        let known = rowTexts[key]
+        lock.unlock()
+        if let known { return known }
+        let maxWidth = canvas.width * 0.88
+        var size = CGFloat(style.size) * min(canvas.width, canvas.height)
+        func width(_ s: String) -> CGFloat {
+            let shown = style.caps ? s.uppercased() : s
+            return (shown as NSString).size(withAttributes: [.font: Self.uiFont(style, size: size), .kern: CGFloat(style.tracking) * size]).width
+        }
+        let widest = text.split(whereSeparator: \.isWhitespace).map { width(String($0)) }.max() ?? 0
+        if widest > maxWidth { size *= maxWidth / widest }
+        let out = text.components(separatedBy: "\n").flatMap { Self.wrapped($0, maxWidth: maxWidth, width: width) }.joined(separator: "\n")
+        lock.lock()
+        if rowTexts.count > 60 { rowTexts.removeAll() }
+        rowTexts[key] = out
+        lock.unlock()
+        return out
+    }
+
+    /// A caption (or a part of a text) at one moment: its picture, and how the whole of it moves.
+    private struct Look {
+        var picture: CIImage
+        var alpha = 1.0, scale = 1.0, dy = 0.0
+    }
+
+    /// `joins`: it takes over right from the one before it, hands over right to the next. `fewWords`: made to show a few
+    /// words at a time. `typing`: how long the letters take to type (nil: as long as captions do). `key`: names this text
+    /// in the cache.
+    private func look(_ cue: CaptionCue, style: CaptionStyle, at t: Double, canvas size: CGSize, joins: (before: Bool, after: Bool),
+                      fewWords: Bool, key name: String, typing: Double? = nil, wrap: Bool = false, wordOffset: () -> Int) -> Look? {
         let local = t - cue.start
         let dur = max(cue.end - cue.start, 0.01)
 
@@ -52,7 +155,7 @@ final class CaptionRenderer: @unchecked Sendable {
         switch style.anim {
         case .highlight: active = max(0, spoken)
         case .words: visibleWords = max(1, spoken + 1)
-        case .typewriter: visibleFraction = min(1, local / max(min(dur * 0.7, 1.6), 0.2))
+        case .typewriter: visibleFraction = min(1, local / (typing ?? max(min(dur * 0.7, 1.6), 0.2)))
         case .popWords: visibleWords = max(1, spoken + 1)
         case .wordRise: visibleWords = cue.words.isEmpty ? nil : max(1, spoken + 1)
         case .popRows:
@@ -65,11 +168,14 @@ final class CaptionRenderer: @unchecked Sendable {
         // the spoken word counts for more than Highlight: its own color (Brainrot) and the second font (Mixed font)
         // (Mixed font keeps its second font on fixed words, it does not follow the spoken word: Krystof 5. 12.)
         if active == nil, style.activeColors?.isEmpty == false { active = max(0, spoken) }
-        var typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
-        if style.maxWords != nil, style.anim == .typewriter {
+        // (a long text goes letter by letter too)
+        let letters = max(cue.text.count, 1)
+        let typeSteps = typing == nil ? 40 : max(40, letters)
+        var typeStep = visibleFraction.map { Int(($0 * Double(typeSteps)).rounded()) }
+        if fewWords, style.anim == .typewriter {
             // few words at a time: typed within the time they have, with a letter there from the start
-            let p = min(1, local / max(min(dur * 0.6, 1.6), 0.03))
-            typeStep = max(Int((p * 40).rounded()), Int((40 / Double(max(cue.text.count, 1))).rounded(.up)))
+            let p = min(1, local / max(min(dur * 0.6, typing ?? 1.6), 0.03))
+            typeStep = max(Int((p * Double(typeSteps)).rounded()), Int((Double(typeSteps) / Double(letters)).rounded(.up)))
         }
 
         // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
@@ -130,37 +236,28 @@ final class CaptionRenderer: @unchecked Sendable {
         }
         let riseKey = rise.keys.sorted().map { "\($0)@\(rise[$0]!)" }.joined(separator: ",")
 
-        let key = "\(cue.id)|\(style.hashValue)|\(Int(size.width))x\(Int(size.height))|\(active ?? -1)|\(visibleWords ?? -1)|\(typeStep ?? -1)|\(fxWord ?? -1)|\(fxStep)|\(slideStep)|\(riseKey)"
+        let key = "\(name)|\(style.hashValue)|\(Int(size.width))x\(Int(size.height))|\(active ?? -1)|\(visibleWords ?? -1)|\(typeStep ?? -1)|\(fxWord ?? -1)|\(fxStep)|\(slideStep)|\(riseKey)"
         lock.lock()
         var img = cache[key]
         lock.unlock()
         if img == nil {
-            // word colors run on along the whole track, not from the first word of each caption
-            var offset = 0
-            if style.wordColors != nil || style.activeColors != nil, let ci = caps.cues.firstIndex(where: { $0.id == cue.id }) {
-                offset = caps.cues[..<ci].reduce(0) { $0 + $1.words.count }
-            }
+            let offset = style.wordColors != nil || style.activeColors != nil ? wordOffset() : 0
             img = render(cue, style: style, canvas: size, active: active, visibleWords: visibleWords,
-                         visibleFraction: typeStep.map { Double($0) / 40 },
-                         fx: fxWord.map { ($0, (Double(fxStep) + 0.5) / Double(Self.fxSteps)) }, wordOffset: offset,
+                         visibleFraction: typeStep.map { Double($0) / Double(typeSteps) },
+                         fx: fxWord.map { ($0, (Double(fxStep) + 0.5) / Double(Self.fxSteps)) }, wordOffset: offset, wrap: wrap,
                          slide: slideStep >= 0 ? (spoken - 1, Double(slideStep + 1) / Double(Self.fxSteps)) : nil,
                          rise: rise.mapValues { (Double($0) + 0.5) / Double(Self.riseSteps) })
             if let img {
                 lock.lock()
-                if cache.count > 300 { cache.removeAll() }
+                // (big texts are big pictures: the cache holds so many of them, not just so many)
+                let bytes = Int(img.extent.width * img.extent.height) * 4
+                if cache.count > 300 || cached + bytes > Self.cacheLimit { cache.removeAll(); cached = 0 }
                 cache[key] = img
+                cached += bytes
                 lock.unlock()
             }
         }
-        guard var out = img else { return nil }
-        let fontPixels = CGFloat(style.size) * min(size.width, size.height)
-        if style.vhs == true { out = Self.vhsLook(out, t: t, fontSize: fontPixels) }
-
-        // place: style.x from the center, style.y from the top
-        let e = out.extent
-        let cx = size.width / 2 + style.x * size.width, cy = size.height * (1 - style.y)
-        let jitter = style.vhs == true ? Self.vhsJitter(t, fontSize: fontPixels) : 0
-        out = out.transformed(by: CGAffineTransform(translationX: cx - e.width / 2 - e.minX + jitter, y: cy - e.height / 2 - e.minY))
+        guard let picture = img else { return nil }
 
         // entrance / exit animation
         // (few words at a time: no fading where one caption takes over from another, fast speech would blink)
@@ -181,21 +278,7 @@ final class CaptionRenderer: @unchecked Sendable {
         case .words, .popWords, .popRows, .wordRise, .none:
             break
         }
-        if abs(scale - 1) > 0.001 || dy != 0 {
-            out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
-                .concatenating(CGAffineTransform(scaleX: scale, y: scale))
-                .concatenating(CGAffineTransform(translationX: cx, y: cy - dy)))
-        }
-        if abs(style.rotation) > 0.0001 {
-            // Core Image is y-up: a clockwise turn on screen is a negative angle
-            out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
-                .concatenating(CGAffineTransform(rotationAngle: -style.rotation))
-                .concatenating(CGAffineTransform(translationX: cx, y: cy)))
-        }
-        if alpha < 0.999 {
-            out = out.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, alpha))])
-        }
-        return out
+        return Look(picture: picture, alpha: alpha, scale: scale, dy: dy)
     }
 
     /// Word rise: how long a word takes to rise into place, and in how many steps (the pictures are cached per step).
@@ -470,7 +553,7 @@ final class CaptionRenderer: @unchecked Sendable {
                        visibleFraction: Double?, fx: (word: Int, phase: Double)?, wordOffset: Int,
                        wrap: Bool = false, slide: (from: Int, phase: Double)? = nil,
                        rise: [Int: Double] = [:]) -> UIImage? {
-        if style.stacked == true, !wrap {
+        if style.stacked == true, !wrap || style.motion != nil {
             return stackedImage(cue, style: style, canvas: canvas, visibleWords: visibleWords,
                                 rowFx: style.anim == .popRows ? fx : nil)
         }
@@ -514,7 +597,19 @@ final class CaptionRenderer: @unchecked Sendable {
                 fontSize *= maxWidth / widestWord
                 font = Self.uiFont(style, size: fontSize)
             }
-            lines = lines.flatMap { Self.wrapped($0, maxWidth: maxWidth, width: width) }
+            if style.motion != nil {
+                // with the room the animation leaves between words, and whichever of them is in the second font
+                mixFont = mixFontAt(fontSize)
+                lines = lines.flatMap {
+                    Self.wrapped($0, maxWidth: maxWidth) { l in
+                        let ws = l.split(separator: " ").map(String.init)
+                        let room = CGFloat(max(0, ws.count - 1)) * spaceRoom * fontSize
+                        return width(l) + room + (mixFont == nil ? 0 : max(0, ws.map(mixGrowth).max() ?? 0))
+                    }
+                }
+            } else {
+                lines = lines.flatMap { Self.wrapped($0, maxWidth: maxWidth, width: width) }
+            }
         } else {
             // shrink to fit the widest line
             let widest = lines.indices.map(lineWidth).max() ?? 0

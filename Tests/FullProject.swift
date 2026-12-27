@@ -82,6 +82,24 @@ enum FullProject {
         p.overlays[0].style.shadowColor = .red
         p.overlays[0].style.activeColors = [.cyan]
         p.overlays[0].style.rules = .white
+        // a text with an animation, a piece of a cut one (iOS 1.6 15)
+        p.overlays[0].style.maxWords = 2
+        p.overlays[0].style.motion = {
+            var m = TextMotion(anim: .popWords)
+            m.pace = 4.5
+            m.lines = 2
+            m.chars = 18
+            return m
+        }()
+        p.overlays[0].textWords = {
+            var w = TextWords()
+            w.starts = [0, 0.4]
+            w.length = 2.5
+            w.big = [true, nil]
+            w.offset = 0.5
+            w.span = 4
+            return w
+        }()
         p.overlays[3].area = AdjustArea(shape: .rect)
         var sticker = Overlay(kind: .sticker("arrow", color: .pink), start: 1, duration: 2)
         sticker.id = u(440)
@@ -127,7 +145,7 @@ enum FullProject {
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",
         "ContactShadowFX", "StopMotionFX", "SlowShutterFX", "CensorFX", "CensorBox", "CensorAreaTrack", "CensorFaceTrack", "CensorEyeTrack", "EyeSample",
         "LensBlurFX", "HeliosFX", "DadcamFX", "LowQualityFX", "GaussianBlurFX", "InvertColorFX", "WiggleFX", "PaperFX", "LensDistortionFX", "FisheyeFX", "ClipStack", "Overlay",
-        "CaptionStyle", "OverlayPin", "PinSample", "AdjustArea", "AudioItem", "AudioReverse", "SongMap", "Section", "Accent", "Guesses", "Captions",
+        "CaptionStyle", "TextMotion", "TextWords", "OverlayPin", "PinSample", "AdjustArea", "AudioItem", "AudioReverse", "SongMap", "Section", "Accent", "Guesses", "Captions",
         "CaptionCue", "CaptionWord", "AutoMixState", "AutoMixSettings", "AutoMixSource", "AutoMixDuck", "TimeSpan", "ProjectTempo", "ExportRange", "PhotosRef",
     ]
 }

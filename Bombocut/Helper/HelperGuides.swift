@@ -495,7 +495,7 @@ enum HelperGuides {
                         closePanel(),
                         .selectNothing,
                         HelperStep(anchor: HelperAnchor.tool("Text"), text: "Now a text of your own: tap Text.", icon: "textformat"),
-                        panel("Type your text. Font, color and animation are right here. Tap the check when you're done.", icon: "textformat"),
+                        panel("Type your text. Style changes the look and the animation, Presets are ready-made looks. Tap the check when you're done.", icon: "textformat"),
                         HelperStep(anchor: HelperAnchor.editorPreview, text: "On the video, drag a text to move it and pinch it to make it bigger.", icon: "hand.draw"),
                     ],
                     practice: true),

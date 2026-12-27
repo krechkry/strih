@@ -756,7 +756,7 @@ struct PreviewArea: View {
             let o = model.project.overlays[i]
             if model.currentTime >= o.start - 0.01 && model.currentTime < o.end + 0.01 && (!o.isAdjustment || o.hasDrawnArea)
                 && !model.areaPanelOpen {
-                let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect)
+                let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect, at: model.currentTime)
                 let t = OverlayStore.shared.shown(o, at: model.currentTime)
                 let pts = t.corners(base.width, base.height, canvas: canvas)
                 if o.isAdjustment && o.area?.shape == .ellipse {
@@ -779,7 +779,7 @@ struct PreviewArea: View {
 
     /// An overlay's picture (0...1 across and down, upright) to canvas points, at the playhead.
     private func overlayMap(_ o: Overlay, _ canvas: CGSize) -> CGAffineTransform {
-        let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect)
+        let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect, at: model.currentTime)
         let t = OverlayStore.shared.shown(o, at: model.currentTime)
         let bw = base.width, bh = base.height
         let flip = o.crop(at: model.currentTime).flipScale

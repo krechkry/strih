@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The selected overlay, in tabs: Text (words, font, color, size), Style (outline, box, shadow),
-/// Animation (in / out), Blend (blend mode, opacity, behind subject, sound) and Speed (videos).
+/// The selected overlay, in tabs. A text has the ones captions have: Text (its words), Style (the same sections and
+/// controls, see StyleSections.swift) and Presets. The other parts open on their own: Animation (in / out), Blend (blend mode, opacity, behind subject, sound) and Speed (videos).
 struct OverlaySheet: View {
     @ObservedObject var model: EditorModel
     @Environment(\.closePanel) private var close
@@ -10,13 +10,15 @@ struct OverlaySheet: View {
     @State private var tab: Tab = .text
     @State private var speed: Double?          // while the speed slider moves
     @State private var snapped = false
+    @AppStorage("textStyleTab") private var styleSection = 0
+    /// A wheel in Layout is spinning.
+    @State private var spinning = false
 
     enum Tab: String, CaseIterable {
-        case text, font, style, presets, animation, blend, speed
+        case text, style, presets, animation, blend, speed
         var title: String {
             switch self {
             case .text: return "Text"
-            case .font: return "Font"
             case .style: return "Style"
             case .presets: return "Presets"
             case .animation: return "Animation"
@@ -30,8 +32,8 @@ struct OverlaySheet: View {
     /// only that part; a text's words and its style stay together.
     private func tabs(_ o: Overlay) -> [Tab] {
         switch tab {
-        case .text, .font, .style, .presets:
-            if case .text = o.kind { return UIMode.isPro ? [.text, .font, .style, .presets] : [.text, .font, .presets] }
+        case .text, .style, .presets:
+            if case .text = o.kind { return [.text, .style, .presets] }
             if o.kind.isSticker { return [.style] }   // a sticker's Style is its color
             return [.animation]
         case .speed: return o.kind.isVideo ? [.speed] : [.animation]
@@ -80,14 +82,7 @@ struct OverlaySheet: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 ForEach(tabs(o), id: \.self) { t in
-                                    Button { tab = t } label: {
-                                        Text(loc(t.title)).font(.subheadline.weight(.bold))
-                                            .lineLimit(1).minimumScaleFactor(0.7)
-                                            .foregroundStyle(shown == t ? .black : .white)
-                                            .padding(.horizontal, 14).frame(height: 36)
-                                            .background(shown == t ? Theme.accent : Theme.panel2, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
+                                    StylePanelTab(title: t.title, on: shown == t) { tab = t }
                                 }
                             }
                         }
@@ -96,16 +91,19 @@ struct OverlaySheet: View {
                             .foregroundStyle(Theme.muted)
                     }
                 }
-                if case .text(let text) = o.kind, shown == .text { textField(text) }
+                if case .text(let text) = o.kind, shown == .text {
+                    textField(text)
+                    if !compact, o.style.asText.stacked == true { bigWords(text, o) }
+                }
+                if case .text = o.kind, shown == .style, !compact { StyleSectionTabs(section: $styleSection) }
                 if !compact {
                     ScrollView {
                         // landscape iPad: two columns
                         PanelStack(spacing: 18) {
                             switch shown {
-                            case .text: EmptyView()   // just the text field above (size and spacing are in Font)
-                            case .font: fontTab(o)
+                            case .text: EmptyView()   // just the text field above
                             case .style:
-                                if case .sticker(_, let color) = o.kind { stickerColor(color, solid: o.kind.isSolid) } else { styleTab(o.style) }
+                                if case .sticker(_, let color) = o.kind { stickerColor(color, solid: o.kind.isSolid) } else { styleTab(o) }
                             case .presets:
                                 TextPresetsTab(model: model, style: o.style)
                                 ApplyRow(model: model, kind: .textStyle)
@@ -133,6 +131,9 @@ struct OverlaySheet: View {
                 model.blendTabOpen = t == .blend
             }
             .onChange(of: model.editTextRequest) { editTapped() }
+            .onChange(of: tab) { showWholeText() }
+            .onChange(of: styleSection) { showWholeText() }
+            .onChange(of: o.style.motion?.anim) { if tab == .presets { showWholeText() } }
         }
     }
 
@@ -152,7 +153,7 @@ struct OverlaySheet: View {
     private func textField(_ text: String) -> some View {
         TextField("Text", text: Binding(get: { text }, set: { t in
             model.liveEditBegan()
-            model.editOverlay { $0.kind = .text(t) }
+            model.editOverlay { $0.retype(t) }
         }), axis: .vertical)
         .font(.title3.weight(.bold))
         .lineLimit(1...4)
@@ -164,10 +165,10 @@ struct OverlaySheet: View {
             if now && t == loc("Text") {
                 // the placeholder word goes away as you start typing
                 model.liveEditBegan()
-                model.editOverlay { $0.kind = .text("") }
+                model.editOverlay { $0.retype("") }
             }
             if was && !now {
-                if t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { model.editOverlay { $0.kind = .text(loc("Text")) } }
+                if t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { model.editOverlay { $0.retype(loc("Text")) } }
                 model.liveEditEnded()
             }
         }
@@ -186,58 +187,98 @@ struct OverlaySheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { typing = true }
     }
 
-    @ViewBuilder
-    private func textLook(_ s: CaptionStyle) -> some View {
-        slider("Size", value: s.size, def: Overlay.defaultTextStyle.size, in: 0.03...0.4) { v in model.editOverlay { $0.style.size = v } }
-        PanelBreak()
-        slider("Letter spacing", value: s.tracking, def: Overlay.defaultTextStyle.tracking, in: -0.2...1) { v in model.editOverlay { $0.style.tracking = v } }
-        slider("Line spacing", value: s.lineSpacing, def: Overlay.defaultTextStyle.lineSpacing, in: 0.2...4) { v in model.editOverlay { $0.style.lineSpacing = v } }
+    /// Stacked words: tap one to make it big or small.
+    private func bigWords(_ text: String, _ o: Overlay) -> some View {
+        let plan = TextPlan(text, style: o.style.asText, words: o.textWords, duration: o.duration)
+        let big = plan.cues.flatMap { CaptionStyle.bigWords($0.words.map(\.text), marks: $0.words.map(\.big)) }
+        return BigWordChips(words: plan.cues.flatMap { $0.words.map(\.text) }, big: big) { k in
+            guard big.indices.contains(k) else { return }
+            model.setOverlay { o in
+                var own = o.textWords ?? TextWords()
+                var marks = own.big.flatMap { $0.count == big.count ? $0 : nil } ?? Array(repeating: nil, count: big.count)
+                marks[k] = !big[k]
+                own.big = marks
+                o.textWords = own
+            }
+        }
     }
 
     // MARK: Style
 
-    // MARK: Font
-
+    /// The same sections and controls as captions have (StyleSections.swift).
     @ViewBuilder
-    private func fontTab(_ o: Overlay) -> some View {
+    private func styleTab(_ o: Overlay) -> some View {
         if case .text(let t) = o.kind {
-            FontMenu(style: o.style, sample: t, pick: { c in model.setOverlay { c.apply(&$0.style) } },
-                     began: { model.liveEditBegan() },
-                     live: { c in model.editOverlay { c.apply(&$0.style) } },
-                     ended: { model.liveEditEnded() })
-            // size and spacing live with the font (Krystof, 2026-11-29; they were on the Text tab)
-            PanelBreak()
-            textLook(o.style)
-            ApplyRow(model: model, kind: .textFont)
+            let s = o.style.asText
+            let section = StyleSection(rawValue: styleSection) ?? .layout
+            StyleSectionView(section: section, s: s, base: Overlay.defaultTextStyle, sample: t, sizes: 0.03...0.4, notes: false,
+                             hands: hands, preview: { showWholeText(); model.previewOverlayAnim() },
+                             layout: { layoutSection(o, s) }, pace: { paceSlider(s) })
+                .environment(\.switchNotes, false)
+            ApplyRow(model: model, kind: section == .font ? .textFont : .textStyle)
         }
     }
 
+    private var hands: StyleHands {
+        StyleHands(set: { change in model.setOverlay { $0.restyle(change) } },
+                   live: { change in model.editOverlay { $0.restyle(change) } },
+                   began: { model.liveEditBegan() }, ended: { model.liveEditEnded() })
+    }
+
     @ViewBuilder
-    private func styleTab(_ s: CaptionStyle) -> some View {
-        colors("Color", s.text, { c in model.setOverlay { $0.style.text = c } },
-               live: { c in model.editOverlay { $0.style.text = c } })
-        colors("Outline", s.stroke, { c in model.setOverlay { $0.style.stroke = c } },
-               live: { c in model.editOverlay { $0.style.stroke = c } })
-        slider("Outline width", value: s.strokeWidth, def: Overlay.defaultTextStyle.strokeWidth, in: 0...2) { v in model.editOverlay { $0.style.strokeWidth = v } }
-        if s.strokeWidth > 0 {
-            OnOffRow(title: "Outline outside only", isOn: s.strokeOutside) { v in model.setOverlay { $0.style.strokeOutside = v } }
+    private func layoutSection(_ o: Overlay, _ s: CaptionStyle) -> some View {
+        let m = s.motion ?? TextMotion()
+        SidesToggle(sides: [("As typed", "text.alignleft"), ("1 line", "minus"), ("2 lines", "equal")], picked: min(m.lines ?? 0, 2)) { n in
+            setCut(CaptionCut(lines: n))
         }
+        CutWheels(chars: m.chars ?? 0, words: s.maxWords ?? 0, freeChars: true, live: liveCut, set: setCut)
         PanelBreak()
-        OnOffRow(title: "Shadow", isOn: s.shadow) { v in model.setOverlay { $0.style.shadow = v } }
-        if s.shadow {
-            slider("Shadow opacity", value: s.shadowOpacity, def: Overlay.defaultTextStyle.shadowOpacity, in: 0.05...1) { v in model.editOverlay { $0.style.shadowOpacity = v } }
-            slider("Shadow blur", value: s.shadowBlur, def: Overlay.defaultTextStyle.shadowBlur, in: 0...1.2) { v in model.editOverlay { $0.style.shadowBlur = v } }
-            slider("Shadow distance", value: s.shadowDistance, def: Overlay.defaultTextStyle.shadowDistance, in: 0...0.6) { v in model.editOverlay { $0.style.shadowDistance = v } }
-            slider("Shadow angle", value: s.shadowAngle, def: Overlay.defaultTextStyle.shadowAngle, in: 0...360) { v in model.editOverlay { $0.style.shadowAngle = v } }
+        OnOffRow(title: "Behind subject", isOn: o.behindSubject) { v in model.setOverlay { $0.behindSubject = v } }
+        OnOffRow(title: "Stacked words", isOn: s.stacked == true) { v in hands.set { $0.stacked = v ? true : nil } }
+    }
+
+    /// A wheel while it spins: shown at once, one undo step when it rests.
+    private func liveCut(_ cut: CaptionCut) {
+        if !spinning {
+            spinning = true
+            hands.began()
         }
-        OnOffRow(title: "Box", isOn: s.box) { v in model.setOverlay { $0.style.box = v } }
-        if s.box {
-            colors("Box color", s.boxColor, { c in model.setOverlay { $0.style.boxColor = c } },
-                   live: { c in model.editOverlay { $0.style.boxColor = c } })
-            slider("Box opacity", value: s.boxOpacity, def: Overlay.defaultTextStyle.boxOpacity, in: 0.1...1) { v in model.editOverlay { $0.style.boxOpacity = v } }
+        hands.live(cut.applyToText)
+    }
+
+    private func setCut(_ cut: CaptionCut) {
+        guard spinning else { hands.set(cut.applyToText); return }
+        spinning = false
+        hands.live(cut.applyToText)
+        hands.ended()
+    }
+
+    /// How fast the words come, where that is up to you (Highlight and Bounce go through the whole text while it is on).
+    @ViewBuilder
+    private func paceSlider(_ s: CaptionStyle) -> some View {
+        if s.anim.bringsWords || (s.maxWords != nil && !s.anim.goesThroughWords) {
+            StyleSlider(title: "Pace", value: s.motion?.pace ?? TextMotion.usualPace, def: TextMotion.usualPace,
+                        range: TextMotion.paces, hands: hands, ended: { model.previewOverlayAnim() }) { v in { $0.motion?.pace = v } }
         }
-        OnOffRow(title: "Capital letters", isOn: s.caps) { v in model.setOverlay { $0.style.caps = v } }
-        ApplyRow(model: model, kind: .textStyle)
+    }
+
+    /// Style and Presets change how the text looks, so all of it has to be on screen: from where its words are still
+    /// coming in (or fading) the playhead goes to where they are there. A text that doesn't move leaves it alone.
+    private func showWholeText() {
+        guard tab == .style || tab == .presets, let i = model.selectedOverlayIndex else { return }
+        let o = model.project.overlays[i]
+        guard case .text(let t) = o.kind, o.style.motion != nil else { return }
+        let s = o.style.asText
+        let plan = TextPlan(t, style: s, words: o.textWords, duration: o.duration)
+        guard !plan.still else { return }
+        let now = model.currentTime
+        let inside = now >= o.start && now < o.end
+        let local = plan.offset + (inside ? now - o.start : 0)
+        let whole = plan.shown(at: local, s.anim)
+        if inside, whole.contains(local) { return }
+        model.pause()
+        let to = o.start + min(whole.lowerBound + 0.03, whole.upperBound) - plan.offset
+        model.scrub(to: min(max(to, o.start), max(o.start, o.end - 0.03)))
     }
 
     // MARK: Animation

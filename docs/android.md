@@ -277,6 +277,16 @@ Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té do
 - [ ] **Nová pole vrstvy** `gif` (id dlaždice z knihovny) a `gifColor` (barva kresleného GIFu, než ho nahradil GIF bez barvy).
 - Rychlá kontrola: stejné případy jako `Tests/GifReplaceTests.swift` a `Tests/SolidLayerTests.swift`.
 
+## Převzít z iOS 1.6: Text jako Titulky (iOS 1.6 15, 2026-12-27)
+Do té doby Android projekt otevře a uloží bez ztráty, text s animací ukáže v klidu a celý. Slova nad sebou, VHS a počet slov u textu nekreslí.
+- [ ] **Pole:** ve stylu `motion` (`anim`, `pace` slov za vteřinu, `lines`, `chars`) a na vrstvě `textWords` (`starts`, `length`, `big`, `offset`, `span`). Bez `motion` kreslit text přesně jako dosud, i když má ve stylu `stacked`, `vhs` nebo `anim`. `anim` ve stylu textu nechat `none`, animace je v `motion.anim`.
+- [ ] **Výpočet** `Bombocut/Model/TextMotion.swift` řádek po řádku: `TextPlan` (části, časy slov), `asText`, `editText`, `wear` (preset z titulků), `retype`, `moveWords` (Rozdělit a zkrácení).
+- [ ] **Kreslení** částí stejnou cestou jako titulky (`CaptionRenderer.text`). Rámeček výběru podle právě ukázané části.
+- [ ] **Panel:** Text, Styl, Presety, sekce společné s titulky, tříbokový přepínač řádků, kolečka, Tempo. Bez vysvětlujících vět.
+- [ ] **Titulek do vrstev** si nechá animaci a časy slov.
+- [ ] **Bombo:** po přenesení smazat `beforeTextMotion` v `helper/HelperKnowledge.kt` a z katalogu staré texty "A preset holds the whole look of the text..." a "Type your text. Font, color and animation are right here...".
+- Rychlá kontrola: stejné případy jako `Tests/TextMotionTests.swift`.
+
 ## Převzít z iOS 1.6: titulky, nejvyšší počet slov (iOS 1.6 15, 2026-12-27)
 Pole se na Androidu neztratí (`KeepUnknown`), titulky z iPhonu ukáže nařezané správně. Dokud ho nezná, nový řez na Androidu limit nedodrží a mezi navazujícími titulky stmívá.
 - [ ] **Pole** `maxWords` ve stylu titulků (1 až 10, chybí = bez omezení). Řez v `Bombocut/Model/Captions.swift`: `Limits.words`, `counts` (co je slovo), `hold` (časy bez blikání), `limited` (řádek ze SRT nebo poslechnutý znovu), `cutAgain` (vypnuté a zapnuté řádky se nespojí), `remapped` a `joins`.

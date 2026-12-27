@@ -250,6 +250,7 @@ final class OverlayRenderer: @unchecked Sendable {
     private let lock = NSLock()
     private var images: [String: CIImage] = [:]       // pictures by file
     private var texts: [String: CIImage] = [:]        // rendered text by content + size
+    private var plans: [PlanKey: TextPlan] = [:]
     private var looks: [String: CIImage] = [:]        // pictures with their cut-out and effects, rendered once
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     /// Draws a Stack of layers only (its layer is the same as a Stack's on its clips).
@@ -386,11 +387,13 @@ final class OverlayRenderer: @unchecked Sendable {
         // a keyframed crop: the one at this moment (iOS 1.4.1)
         if o.keyframes.has(.crop) { o.crop = o.crop(at: t) }
         var img: CIImage
+        var box: CGRect?      // a text that moves reaches past its box
         var natural = false   // text keeps its rendered pixel size; pictures fit the canvas
         switch o.kind {
         case .text(let s):
-            guard let ti = text(s, style: o.style, size: size) else { return nil }
-            img = ti
+            guard let ti = text(s, of: o, at: Self.held(o, at: t, preview: preview), size: size) else { return nil }
+            img = ti.picture
+            box = ti.box
             natural = true
         case .image(let file):
             guard let pi = picture(file) else { return nil }
@@ -411,7 +414,7 @@ final class OverlayRenderer: @unchecked Sendable {
                                                    side: min(1080, Int(max(size.width, size.height) * 0.75))) else { return nil }
             img = si
         }
-        let e = img.extent
+        let e = box ?? img.extent
         img = img.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
         let w = e.width, h = e.height
         guard w > 0, h > 0 else { return nil }
@@ -460,8 +463,12 @@ final class OverlayRenderer: @unchecked Sendable {
                     "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.3)]))
                 : kept
         }
+        // (its look is worked out from the picture's own corner; a moving text's corner is not its box's)
+        let corner = box == nil ? .zero : img.extent.origin
+        if corner != .zero { img = img.transformed(by: CGAffineTransform(translationX: -corner.x, y: -corner.y)) }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
                        matte: reframe == nil ? nil : .some(rawMatte))
+        if corner != .zero { img = img.transformed(by: CGAffineTransform(translationX: corner.x, y: corner.y)) }
         // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
         let d: CGFloat = natural || o.kind.isSolid ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
         let s: CGFloat
@@ -737,14 +744,15 @@ final class OverlayRenderer: @unchecked Sendable {
     }
 
     /// Size of the overlay on the canvas before move / scale / rotate, in canvas points (for the selection box).
-    func baseSize(_ o: Overlay, canvas: CGSize, canvasAspect A: Double) -> CGSize {
+    /// `at`: the timeline time, for a text that shows a few words at a time.
+    func baseSize(_ o: Overlay, canvas: CGSize, canvasAspect A: Double, at t: Double? = nil) -> CGSize {
         switch o.kind {
         case .text(let s):
             // text is rendered for the output size; the preview canvas is smaller
             let out = CGSize(width: 1080, height: 1080 / max(A, 0.01))
-            guard let img = text(s, style: o.style, size: out) else { return .zero }
+            guard let box = text(s, of: o, at: min(max(t ?? o.start, o.start), o.end), size: out)?.box else { return .zero }
             let k = canvas.width / out.width
-            return CGSize(width: img.extent.width * k, height: img.extent.height * k)
+            return CGSize(width: box.width * k, height: box.height * k)
         case .adjustment:
             return canvas   // the whole frame (it is never grabbed on the preview)
         default:
@@ -766,6 +774,40 @@ final class OverlayRenderer: @unchecked Sendable {
         images[file] = small
         lock.unlock()
         return small
+    }
+
+    /// A text layer at timeline time `t`, and where the text itself sits in that picture.
+    private func text(_ s: String, of o: Overlay, at t: Double, size: CGSize) -> (picture: CIImage, box: CGRect)? {
+        if let m = o.style.motion {
+            let style = o.style.asText
+            let plan = plan(s, style: style, of: o)
+            if !plan.still || m.lines != nil || m.chars != nil || style.stacked == true {
+                return CaptionRenderer.shared.text(plan, style: style, at: plan.offset + t - o.start, clock: t, canvas: size)
+            }
+        }
+        return text(s, style: o.style, size: size).map { ($0, $0.extent) }
+    }
+
+    /// When its words come, worked out once and not for every frame.
+    private func plan(_ s: String, style: CaptionStyle, of o: Overlay) -> TextPlan {
+        let key = PlanKey(text: s, style: style, words: o.textWords, duration: o.duration)
+        lock.lock()
+        let known = plans[key]
+        lock.unlock()
+        if let known { return known }
+        let new = TextPlan(s, style: style, words: o.textWords, duration: o.duration)
+        lock.lock()
+        if plans.count > 60 { plans.removeAll() }
+        plans[key] = new
+        lock.unlock()
+        return new
+    }
+
+    private struct PlanKey: Hashable {
+        let text: String
+        let style: CaptionStyle
+        let words: TextWords?
+        let duration: Double
     }
 
     private func text(_ s: String, style: CaptionStyle, size: CGSize) -> CIImage? {

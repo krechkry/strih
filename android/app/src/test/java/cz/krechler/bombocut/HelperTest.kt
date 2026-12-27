@@ -137,6 +137,11 @@ class HelperTest {
         // nor is a default color for every GIF
         val gifs = tools.first { it.id == "tool.GIFs" }.text
         assertTrue(gifs.en.endsWith("in any color).") && gifs.cs.endsWith("v jakékoli barvě)."))
+        // nor are the words at once and texts with the captions' panel
+        val style = tools.first { it.id == "tool.Style" }.text
+        assertTrue(style.en.endsWith("animation of the captions.") && style.cs.endsWith("animace titulků."))
+        val edit = tools.first { it.id == "tool.Edit" }.text
+        assertTrue(edit.en.endsWith("how it moves.") && edit.cs.endsWith("jak se hýbe."))
         assertTrue("Paper Texture lays" in effects.en && "On an adjustment layer" in effects.en)
         assertTrue(HelperKnowledge.entries.none { "have their own keyframes" in it.text.en })
         assertTrue("round button" in tools.first { it.id == "tool.Transition" }.where!!.en)

@@ -308,15 +308,15 @@ struct CaptionsSheet: View {
             HStack(spacing: 8) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        tabButton("Text", 0)
-                        tabButton("Style", 1)
-                        tabButton("Translate", 3)
+                        StylePanelTab(title: "Text", on: tab == 0) { tab = 0 }
+                        StylePanelTab(title: "Style", on: tab == 1) { tab = 1 }
+                        StylePanelTab(title: "Translate", on: tab == 3) { tab = 3 }
                             .overlay {
                                 Capsule().strokeBorder(Theme.accent, lineWidth: 2)
                                     .opacity(translateGlow)
                                     .allowsHitTesting(false)
                             }
-                        tabButton("Presets", 4)
+                        StylePanelTab(title: "Presets", on: tab == 4) { tab = 4 }
                     }
                 }
                 regenerateButton
@@ -424,18 +424,6 @@ struct CaptionsSheet: View {
         .accessibilityLabel(loc("Regenerate"))
     }
 
-    private func tabButton(_ title: String, _ i: Int) -> some View {
-        Button { tab = i } label: {
-            Text(loc(title))
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(tab == i ? .black : .white)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 14).frame(height: 36)
-                .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
     private func textList(_ caps: Captions) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -523,21 +511,8 @@ struct CaptionsSheet: View {
     private func bigWordChips(_ cue: CaptionCue, _ caps: Captions) -> some View {
         let big = CaptionStyle.bigWords(cue.words.map(\.text), marks: cue.words.map(\.big))
         return VStack(alignment: .leading, spacing: 4) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Array(cue.words.enumerated()), id: \.offset) { k, w in
-                        Button {
-                            model.setCaptions({ var c = caps; c.toggleBig(cue: cue.id, word: k); return c }())
-                        } label: {
-                            Text(verbatim: w.text)
-                                .font(big[k] ? .footnote.weight(.black) : .caption.weight(.medium))
-                                .foregroundStyle(big[k] ? Color.black : Color.white)
-                                .padding(.horizontal, 9).frame(height: 28)
-                                .background(big[k] ? Theme.accent : Color.white.opacity(0.1), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            BigWordChips(words: cue.words.map(\.text), big: big) { k in
+                model.setCaptions({ var c = caps; c.toggleBig(cue: cue.id, word: k); return c }())
             }
             Text("Tap a word to make it big or small").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
         }
@@ -613,42 +588,29 @@ struct CaptionsSheet: View {
 
     // MARK: Style
 
-    private static let styleSections = ["Layout", "Font", "Color", "Outline", "Shadow", "Box", "Animation"]
-    private static let animationSection = 6
+    private static let animationSection = StyleSection.animation.rawValue
 
     private func styleEditor(_ caps: Captions) -> some View {
         let s = caps.style
         return VStack(alignment: .leading, spacing: 14) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Self.styleSections.indices, id: \.self) { i in
-                        Button { styleSection = i } label: {
-                            Text(loc(Self.styleSections[i])).font(.footnote.weight(.bold))
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                                .foregroundStyle(styleSection == i ? .black : .white.opacity(0.85))
-                                .padding(.horizontal, 11).frame(height: 26)
-                                .background(styleSection == i ? Color.white : Theme.panel2, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
+            StyleSectionTabs(section: $styleSection)
             ScrollView {
                 // landscape iPad: two columns
                 PanelStack(spacing: 18) {
-                    switch styleSection {
-                    case 1: fontSection(s)
-                    case 2: colorSection(s)
-                    case 3: outlineSection(s)
-                    case 4: shadowSection(s)
-                    case 5: boxSection(s)
-                    case 6: animationSection(s)
-                    default: layoutSection(s)
-                    }
+                    StyleSectionView(section: StyleSection(rawValue: styleSection) ?? .layout, s: s, base: Self.base,
+                                     sample: "Aa", hands: hands, preview: { model.previewCaption() },
+                                     layout: { layoutSection(s) }, pace: { EmptyView() })
                 }
                 .padding(.bottom, 30)
             }
         }
+    }
+
+    /// Where the shared controls put a change: the style of the track, which is another look than its template then.
+    private var hands: StyleHands {
+        StyleHands(set: { change in setStyle(change) },
+                   live: { change in model.editCaptions { c in change(&c.style); c.templateID = nil } },
+                   began: { model.liveEditBegan() }, ended: { model.liveEditEnded() })
     }
 
     // MARK: Presets
@@ -659,16 +621,7 @@ struct CaptionsSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 LazyVGrid(columns: Device.grid(4, spacing: 10, padMin: 150), spacing: 10) {
                     ForEach(templates) { t in templateCard(t, selected: caps.templateID == t.id) }
-                    Button { templateName = ""; savingTemplate = true } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: "plus").font(.system(size: 22, weight: .bold))
-                            Text("Save").font(.caption2.weight(.bold))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 84)
-                        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .buttonStyle(.plain)
+                    SavePresetTile { templateName = ""; savingTemplate = true }
                 }
                 Text("A preset holds the whole style: layout, font, colors, outline, shadow, box and animation. Save makes one from how your captions look now; hold a preset to update it with the current look or delete it.")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -686,18 +639,7 @@ struct CaptionsSheet: View {
     private func layoutSection(_ s: CaptionStyle) -> some View {
         TwoSideToggle(left: ("1 line", "minus"), right: ("2 lines", "equal"),
                       leftOn: Binding(get: { s.lines == 1 }, set: { one in setCut(CaptionCut(lines: one ? 1 : 2)) }))
-        // characters and words side by side, each wheel under its name; the preview follows as you spin
-        HStack(alignment: .top, spacing: 8) {
-            wheel("Characters per line") {
-                NumberWheel(values: Array(stride(from: 8, through: 48, by: 2)), value: s.maxChars,
-                            live: { v in liveCut(CaptionCut(chars: v)) }) { v in setCut(CaptionCut(chars: v)) }
-            }
-            wheel("Words at once") {
-                NumberWheel(values: Array(0...CaptionStyle.mostWords), value: s.maxWords ?? 0,
-                            live: { v in liveCut(CaptionCut(words: v)) },
-                            text: { $0 == 0 ? "∞" : "\($0)" }) { v in setCut(CaptionCut(words: v)) }
-            }
-        }
+        CutWheels(chars: s.maxChars, words: s.maxWords ?? 0, live: liveCut, set: setCut)
         PanelBreak()
         OnOffRow(title: "Commas and full stops", isOn: s.punctuation) { v in
             CaptionPrefs.remember(punctuation: v)
@@ -712,167 +654,6 @@ struct CaptionsSheet: View {
                  isOn: s.behindSubject) { v in setStyle { $0.behindSubject = v } }
         OnOffRow(title: "Stacked words", subtitle: "Key words big on their own rows, the rest small. Tap words in Text to change them.",
                  isOn: s.stacked == true) { v in setStyle { $0.stacked = v ? true : nil } }
-    }
-
-    private func wheel<W: View>(_ title: String, @ViewBuilder _ content: () -> W) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(loc(title)).font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.leading, 4)
-                .accessibilityHidden(true)
-            content().accessibilityLabel(loc(title))
-        }
-    }
-
-    /// The font and how the letters sit: size, spacing, capitals.
-    @ViewBuilder
-    private func fontSection(_ s: CaptionStyle) -> some View {
-        if s.mixFontName != nil {
-            Text("Font 1").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-        }
-        FontMenu(style: s, sample: "Aa", pick: { c in setStyle { c.apply(&$0) } },
-                 began: { model.liveEditBegan() },
-                 live: { c in model.editCaptions { cap in c.apply(&cap.style); cap.templateID = nil } },
-                 ended: { model.liveEditEnded() })
-        OnOffRow(title: "Two fonts", subtitle: "The longest word of each caption in a second font",
-                 isOn: s.mixFontName != nil) { v in
-            setStyle { $0.mixFontName = v ? Self.mixDefault.name : nil; $0.mixFontWeight = v ? Self.mixDefault.weight : nil }
-        }
-        if let mix = s.mixFontName {
-            // the second font in the same menu: a style that wears it, what is picked goes back to the second font
-            let second = { () -> CaptionStyle in var m = s; m.fontName = mix; m.fontWeight = s.mixFontWeight; return m }()
-            let apply: (FontChoice, inout CaptionStyle) -> Void = { c, st in
-                guard let n = c.name else { return }      // only the app's fonts can be the second one
-                st.mixFontName = n
-                st.mixFontWeight = c.weight
-            }
-            Text("Font 2").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            FontMenu(style: second, sample: "Aa", pick: { c in setStyle { apply(c, &$0) } },
-                     began: { model.liveEditBegan() },
-                     live: { c in model.editCaptions { cap in apply(c, &cap.style); cap.templateID = nil } },
-                     ended: { model.liveEditEnded() })
-        }
-        slider("Size", value: s.size, def: Self.base.size, in: 0.03...0.28) { v in { $0.size = v } }
-        PanelBreak()
-        slider("Letter spacing", value: s.tracking, def: Self.base.tracking, in: -0.2...1) { v in { $0.tracking = v } }
-        slider("Line spacing", value: s.lineSpacing, def: Self.base.lineSpacing, in: 0.2...4) { v in { $0.lineSpacing = v } }
-        OnOffRow(title: "Capital letters", isOn: s.caps) { v in setStyle { $0.caps = v } }
-    }
-
-    @ViewBuilder
-    private func colorSection(_ s: CaptionStyle) -> some View {
-        colorRow("Text", s.text) { c in { $0.text = c } }
-        PanelBreak()
-        colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
-        OnOffRow(title: "Colorful words", subtitle: "Every other word purple or yellow",
-                 isOn: s.wordColors != nil) { v in setStyle { $0.wordColors = v ? CaptionStyle.brainrotColors : nil } }
-        PanelBreak()
-        OnOffRow(title: "Spoken word in color", subtitle: "Each spoken word takes one of these colors",
-                 isOn: s.activeColors != nil) { v in setStyle { $0.activeColors = v ? CaptionStyle.brainrotActive : nil } }
-        if let set = s.activeColors {
-            ForEach(set.indices, id: \.self) { i in
-                HStack(alignment: .bottom, spacing: 8) {
-                    colorRow(String(format: loc("Spoken word color %lld"), i + 1), set[i]) { c in { st in
-                        if st.activeColors?.indices.contains(i) == true { st.activeColors?[i] = c }
-                    } }
-                    if set.count > 1 {
-                        Button {
-                            setStyle { st in if st.activeColors?.indices.contains(i) == true { st.activeColors?.remove(at: i) } }
-                        } label: {
-                            Image(systemName: "minus").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                                .frame(width: 40, height: 40).background(Theme.panel2, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(loc("Remove color"))
-                        .padding(.bottom, 3)
-                    }
-                }
-            }
-            if set.count < CaptionStyle.maxActiveColors {
-                Button {
-                    setStyle { st in
-                        let next = CaptionStyle.brainrotActive.first { c in !(st.activeColors ?? []).contains { $0.near(c) } } ?? .pink
-                        st.activeColors = (st.activeColors ?? []) + [next]
-                    }
-                } label: {
-                    Label(loc("Add color"), systemImage: "plus")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(height: 36)
-                        .background(Theme.panel2, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        Text("Highlight colors the word being said (the Highlight animation).")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder
-    private func outlineSection(_ s: CaptionStyle) -> some View {
-        colorRow("Outline", s.stroke) { c in { $0.stroke = c } }
-        PanelBreak()
-        slider("Outline width", value: s.strokeWidth, def: Self.base.strokeWidth, in: 0...2) { v in { $0.strokeWidth = v } }
-        if s.strokeWidth > 0 {
-            OnOffRow(title: "Outline outside only", isOn: s.strokeOutside) { v in setStyle { $0.strokeOutside = v } }
-        }
-    }
-
-    @ViewBuilder
-    private func shadowSection(_ s: CaptionStyle) -> some View {
-        OnOffRow(title: "Shadow", isOn: s.shadow) { v in setStyle { $0.shadow = v } }
-        if s.shadow {
-            slider("Shadow opacity", value: s.shadowOpacity, def: Self.base.shadowOpacity, in: 0.05...1) { v in { $0.shadowOpacity = v } }
-            slider("Shadow blur", value: s.shadowBlur, def: Self.base.shadowBlur, in: 0...1.2) { v in { $0.shadowBlur = v } }
-            PanelBreak()
-            slider("Shadow distance", value: s.shadowDistance, def: Self.base.shadowDistance, in: 0...0.6) { v in { $0.shadowDistance = v } }
-            slider("Shadow angle", value: s.shadowAngle, def: Self.base.shadowAngle, in: 0...360) { v in { $0.shadowAngle = v } }
-        }
-    }
-
-    @ViewBuilder
-    private func boxSection(_ s: CaptionStyle) -> some View {
-        OnOffRow(title: "Box", isOn: s.box) { v in setStyle { $0.box = v } }
-        if s.box {
-            colorRow("Box color", s.boxColor) { c in { $0.boxColor = c } }
-            PanelBreak()
-            slider("Box opacity", value: s.boxOpacity, def: Self.base.boxOpacity, in: 0.1...1) { v in { $0.boxOpacity = v } }
-            OnOffRow(title: "Square corners", isOn: s.boxRadius == 0) { v in setStyle { $0.boxRadius = v ? 0 : nil } }
-        }
-        PanelBreak()
-        OnOffRow(title: "Box on the spoken word", subtitle: "In the highlight color, with the Highlight animation",
-                 isOn: s.wordBox == true) { v in
-            setStyle { $0.wordBox = v ? true : nil; if v { $0.anim = .highlight } }
-        }
-        if s.wordBox == true {
-            colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
-            OnOffRow(title: "Box slides to the next word", subtitle: "Off: it pops onto each word",
-                     isOn: s.wordBoxSlide == true) { v in setStyle { $0.wordBoxSlide = v ? true : nil } }
-        }
-        PanelBreak()
-        OnOffRow(title: "Lines above and below", isOn: s.rules != nil) { v in setStyle { $0.rules = v ? .vhsRed : nil } }
-        if let rc = s.rules { colorRow("Line color", rc) { c in { $0.rules = c } } }
-    }
-
-    @ViewBuilder
-    private func animationSection(_ s: CaptionStyle) -> some View {
-        LazyVGrid(columns: Device.grid(3, spacing: 10, padMin: 170), spacing: 10) {
-            ForEach(CaptionAnim.allCases, id: \.self) { a in
-                Button {
-                    setStyle { $0.anim = a }
-                    model.previewCaption()
-                } label: {
-                    CaptionAnimTile(anim: a, style: s, selected: s.anim == a)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        PanelBreak()
-        if s.anim == .highlight { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
-        OnOffRow(title: "VHS look", subtitle: "Color fringes, scanlines, noise and a little jitter",
-                 isOn: s.vhs == true) { v in setStyle { $0.vhs = v ? true : nil } }
-        Text("Tap one to see it on your video.")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
     }
 
     private func templateCard(_ t: CaptionTemplate, selected: Bool) -> some View {
@@ -895,27 +676,7 @@ struct CaptionsSheet: View {
                 return c
             }())
         } label: {
-            VStack(spacing: 6) {
-                // drawn by the caption renderer itself: font, colors, outline, shadow or glow, box, word colors
-                if let img = PresetSample.image(st) {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: 40)
-                        .padding(.horizontal, 4)
-                } else {
-                    Text(st.caps ? "AA" : "Aa")
-                        .font(Font(CaptionRenderer.uiFont(st, size: 24) as CTFont))
-                        .foregroundStyle(Color(red: st.text.r, green: st.text.g, blue: st.text.b))
-                }
-                Text(t.name).font(.caption2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 84)
-            // a dim gray like footage, so black boxes and outlines show
-            .background(LinearGradient(colors: [Color(white: 0.3), Color(white: 0.17)], startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Theme.accent : Theme.line, lineWidth: selected ? 2.5 : 1))
+            PresetCard(name: t.name, style: st, selected: selected)
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -1004,85 +765,16 @@ struct CaptionsSheet: View {
         model.setCaptions(c)
     }
 
-    private func setStyle(recut: Bool = false, _ change: (inout CaptionStyle) -> Void) {
+    private func setStyle(_ change: (inout CaptionStyle) -> Void) {
         guard var c = model.project.captions else { return }
-        if recut { c.restyle(change) } else { change(&c.style) }
+        change(&c.style)
         c.templateID = nil
         model.setCaptions(c)
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            content()
-        }
-    }
-
-    private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(loc(title))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(on ? .black : .white)
-                .padding(.horizontal, 14).frame(height: 36)
-                .background(on ? Theme.accent : Theme.panel2, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// The second font "Two fonts" starts with: the Mixed font preset's.
-    private static let mixDefault: (name: String, weight: Double?) = {
-        let m = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }?.style
-        return (m?.mixFontName ?? "InstrumentSerif-Italic", m?.mixFontWeight)
-    }()
-
     /// The style double tap on a slider goes back to (the default template).
     private static let base = CaptionTemplate.builtIns[0].style
 
-    private func slider(_ title: String, value: Double, def: Double, in range: ClosedRange<Double>,
-                        _ make: @escaping (Double) -> (inout CaptionStyle) -> Void) -> some View {
-        section(title) {
-            BSlider(value: Binding(get: { value }, set: { v in
-                model.editCaptions { c in make(v)(&c.style); c.templateID = nil }
-            }), in: range, onEditingChanged: { editing in
-                if editing { model.liveEditBegan() } else { model.liveEditEnded() }
-            })
-            .doubleTapReset {
-                model.liveEditBegan()
-                model.editCaptions { c in make(def)(&c.style); c.templateID = nil }
-                model.liveEditEnded()
-            }
-        }
-    }
-
-    private func colorRow(_ title: String, _ current: RGBA,
-                          _ make: @escaping (RGBA) -> (inout CaptionStyle) -> Void) -> some View {
-        section(title) {
-            ColorControl(current: current, set: { c in setStyle(make(c)) },
-                         began: { model.liveEditBegan() },
-                         live: { c in model.editCaptions { cap in make(c)(&cap.style); cap.templateID = nil } },
-                         ended: { model.liveEditEnded() })
-        }
-    }
-}
-
-/// What decides how captions are cut, the parts that change: lines, characters per line, words at once (0: no limit).
-struct CaptionCut {
-    var lines: Int?
-    var chars: Int?
-    var words: Int?
-
-    mutating func take(_ o: CaptionCut) {
-        lines = o.lines ?? lines
-        chars = o.chars ?? chars
-        words = o.words ?? words
-    }
-
-    func apply(_ s: inout CaptionStyle) {
-        if let lines { s.lines = lines }
-        if let chars { s.maxChars = chars }
-        if let words { s.maxWords = words == 0 ? nil : words }
-    }
 }
 
 /// The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs. The captions
