@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Posun hrany masky, Zúžit / rozšířit (iOS 1.6 13)
+Krystof: "přidej slider pro 'border offset' kterým budu moct ovládat offset hrany masky (protože easing teď jde od středu hrany ale někdy bych to chtěl offsetnout ven když mám třeba přesně vybraný objekt)".
+- **Kde:** Oříznout > Křivka a Elipsa, hned pod Měkkým okrajem. Jmenuje se Zúžit / rozšířit jako stejný posuvník v Masce a u Chroma Key. Obdélník ho nemá, jeho hrany se táhnou přímo.
+- **Hrana se posouvá všude o stejnou vzdálenost,** není to zvětšení od středu. Rohy se cestou ven zakulatí, díra se zmenší, tvary přes sebe zůstanou jeden, malý tvar cestou dovnitř čistě zmizí.
+- **Rozsah 18 % kratší strany obrazu.** Na +100 je i nejměkčí přechod celý za čárou, takže nakreslený objekt zůstane plný. U velké měkké elipsy jde posun dál, protože její přechod je širší (běží od čáry dovnitř). Kolem nuly se posuvník přichytí jen o kousek (1,5), aby šel posun i o pár pixelů.
+- **Elipsa zůstane elipsou.** Na čtyřech krajních bodech sedí posun přesně, mezi nimi je u hodně protáhlé o maličko menší.
+- **Okraj obrazu není hrana masky.** Křivka dotažená na kraj záběru (postava uříznutá dole) se při zúžení od kraje neodlepí, stejně jako se tam dnes nerozmaže.
+- **Čára a body se nehýbou,** mění se jen maska. Úprava bodů je pořád tam, kde jsi je nakreslil.
+- **Resetovat** vrátí i posun. Obrátit posouvá stejnou čáru.
+- **Soubor:** nové nepovinné pole `grow` v ořezu, na nule chybí. Projekt, kde je vidět, má v `needs` jméno `crop.grow`: 1.5.2, Android a Mac ho otevřou k prohlížení nebo jako kopii.
+- **Výpočet** (`Model/MaskGrow.swift`) jde z hotového obrazu masky, ne z čar, takže mu nevadí žádné křížení. Systémové spojování tvarů u děr a překřížených čar občas selhalo, proto vlastní. Ověřeno proti přesnému výpočtu na tisících náhodných masek. Testy `MaskGrowTests`.
+
 ## 2026-12-27: Tlumené barvy GIFů a výchozí barva pro každý GIF (iOS 1.6 14)
 Krystof: "Hele jak jsme měli ty muted barvy, chtěl bych je mít jako preset colors u GIF COLORS ... tu LIME barvu lidi používat nebudou" a "když na GIF kliknu poprvé, nabídne se mi vyjíždějící okno s těmi muted barvami a zvolím si jakou barvu chci - ta zůstane jako default od té chvíle u daného gif. Když chci default změnit, podržel bych click na daném gifu".
 - **Barvy:** rezavá, písková, šalvějová, šedomodrá, šedofialová a starorůžová z carouselu 1.5.2, k tomu bílá a černá. Limetková se u GIFů nenabízí, ani v Moje barvy v nabídce barev (z Moje barvy se nemaže, jinde zůstala). Platí jen pro kreslené GIFy, titulky, texty, pozadí, efekty i barevná vrstva mají rychlé barvy jako dřív.

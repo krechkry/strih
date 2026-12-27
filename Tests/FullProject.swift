@@ -27,6 +27,7 @@ enum FullProject {
             r.points = [CropPoint(x: 0, y: 0), CropPoint(x: 1, y: 0), CropPoint(x: 1, y: 1)]
             r.closed = true
             r.moreShapes = [CropShape(points: [CropPoint(x: 0.5, y: 0.5), CropPoint(x: 1, y: 0.5), CropPoint(x: 1, y: 1)], closed: true)]
+            r.grow = 0.25
             return r
         }()
         c.spinTrigger = SpinTrigger(times: [1.5], seed: UInt64.max - 5)

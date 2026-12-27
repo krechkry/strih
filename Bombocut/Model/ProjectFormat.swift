@@ -15,7 +15,7 @@ import Foundation
 enum ProjectFormat {
     static let current = 1
     /// Everything a project can ask for that this version knows.
-    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes]
+    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes, grow]
     /// Paper Texture (iOS 1.5.2 45)
     static let paper = "fx.paper"
     /// Lens distortion and Fisheye (iOS 1.6 12)
@@ -23,6 +23,8 @@ enum ProjectFormat {
     static let fisheye = "fx.fisheye"
     /// A drawn mask of more than one shape, or one merged from more (iOS 1.6 13)
     static let shapes = "crop.shapes"
+    /// Shrink / grow on an ellipse or a drawn mask (iOS 1.6 13)
+    static let grow = "crop.grow"
 
     static func fits(format: Int, needs: [String]) -> Bool {
         format <= current && needs.allSatisfy(supported.contains)
@@ -33,15 +35,18 @@ enum ProjectFormat {
         let fxs = p.clips.flatMap(\.fxs) + p.overlays.flatMap(\.fxs) + p.stacks.flatMap(\.fxs)
         let names: [(FXKind, String)] = [(.paper, paper), (.lensDistortion, lensDistortion), (.fisheye, fisheye)]
         var needs = names.filter { n in fxs.contains { $0.kind == n.0 } }.map(\.1)
-        let merged = p.clips.contains(where: mergesShapes) || p.overlays.contains(where: mergesShapes) || p.stacks.contains(where: mergesShapes)
-        if merged { needs.append(shapes) }
+        if crops(p, \.needsShapes) { needs.append(shapes) }
+        if crops(p, \.needsGrow) { needs.append(grow) }
         return (1, needs)
     }
 
-    /// Its mask shows more than one drawn shape or a corner in a Smooth line, all the time or on a keyframe. (Shapes put aside under a Rectangle or an
-    /// Ellipse need nothing: older versions carry them along.)
-    private static func mergesShapes<T: Keyframed>(_ v: T) -> Bool {
-        v.crop?.needsShapes == true || v.keyframes.contains { $0.crop?.needsShapes == true }
+    /// A crop in the project, all the time or on a keyframe, that older versions would show wrong. (What is put aside
+    /// under a Rectangle needs nothing: they carry it along.)
+    private static func crops(_ p: Project, _ odd: KeyPath<CropRect, Bool>) -> Bool {
+        func any<T: Keyframed>(_ v: T) -> Bool {
+            v.crop?[keyPath: odd] == true || v.keyframes.contains { $0.crop?[keyPath: odd] == true }
+        }
+        return p.clips.contains(where: any) || p.overlays.contains(where: any) || p.stacks.contains(where: any)
     }
 }
 

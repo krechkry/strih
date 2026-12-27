@@ -153,6 +153,7 @@ extension CropRect {
         shapes = []
         guard kind == .curve else { return }
         feather = 0
+        grow = nil
         invert = false
     }
 }

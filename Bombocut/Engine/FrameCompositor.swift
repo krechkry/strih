@@ -1168,8 +1168,8 @@ enum CropShapeMask {
         var m: CIImage?
         switch c.kind {
         case .rect: return nil
-        case .ellipse: m = ellipse(c.ellipse(aspect: Double(size.width / size.height)), feather: c.feather, size)
-        case .curve: m = curve(c.shapes, choppy: c.choppy, feather: c.feather, size)
+        case .ellipse: m = ellipse(c.ellipse(aspect: Double(size.width / size.height)), feather: c.feather, grow: c.growth, size)
+        case .curve: m = curve(c.shapes, choppy: c.choppy, feather: c.feather, grow: c.growth, size)
         }
         guard var mask = m else { return nil }
         mask = mask.composited(over: CIImage(color: .black)).cropped(to: full)
@@ -1178,26 +1178,28 @@ enum CropShapeMask {
     }
 
     /// A radial gradient (soft band inside the edge), stretched into the ellipse.
-    private static func ellipse(_ e: CropEllipse, feather: Double, _ size: CGSize) -> CIImage? {
+    private static func ellipse(_ e: CropEllipse, feather: Double, grow: Double, _ size: CGSize) -> CIImage? {
         guard let g = CIFilter(name: "CIRadialGradient") else { return nil }
-        let band = max(0.006, min(feather, 1) * 0.7)
+        // (shrunk to nothing: nothing is kept)
+        guard let now = e.grown(grow, feather: feather, size.width, size.height) else { return CIImage(color: .black) }
+        let band = now.band
         g.setValue(CIVector(x: 0, y: 0), forKey: "inputCenter")
         g.setValue(100 * (1 - band), forKey: "inputRadius0")
         g.setValue(100, forKey: "inputRadius1")
         g.setValue(CIColor.white, forKey: "inputColor0")
         g.setValue(CIColor.black, forKey: "inputColor1")
         guard let out = g.outputImage else { return nil }
-        let rx = max(0.001, e.rx) * size.width / 100, ry = max(0.001, e.ry) * size.height / 100
+        let rx = now.rx / 100, ry = now.ry / 100
         return out.maskLevel.transformed(by: CGAffineTransform(scaleX: rx, y: ry)
             .concatenating(CGAffineTransform(translationX: e.cx * size.width, y: (1 - e.cy) * size.height)))
     }
 
-    /// The curve's shapes filled white on black (drawn once at up to 1024 px and kept), blurred for a soft edge. Each
+    /// The curve's shapes filled white on black (drawn once at up to 1024 px and kept), their edge moved by Shrink / grow, then blurred for a soft edge. Each
     /// is filled on its own, so where they overlap it stays full (Merge), whichever way they were drawn, and a hole is cut
     /// only out of its own shape.
-    private static func curve(_ shapes: [CropShape], choppy: Bool, feather: Double, _ size: CGSize) -> CIImage? {
+    private static func curve(_ shapes: [CropShape], choppy: Bool, feather: Double, grow: Double, _ size: CGSize) -> CIImage? {
         guard shapes.contains(where: { $0.drawn && !$0.isHole }) else { return nil }
-        let key = "\(shapes.hashValue)|\(choppy)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))"
+        let key = "\(shapes.hashValue)|\(choppy)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))|\(grow)"
         lock.lock()
         if let hit = curves[key] { lock.unlock(); return hit }
         lock.unlock()
@@ -1225,6 +1227,7 @@ enum CropShapeMask {
             ctx.fillPath()
             ctx.restoreGState()
         }
+        if grow != 0 { move(ctx, by: grow * MaskGrow.reach * Double(min(w, h))) }
         guard let cg = ctx.makeImage() else { return nil }
         let full = CGRect(origin: .zero, size: size)
         var img = CIImage(cgImage: cg).maskGray.transformed(by: CGAffineTransform(scaleX: size.width / CGFloat(w), y: size.height / CGFloat(h)))
@@ -1237,6 +1240,21 @@ enum CropShapeMask {
         curves[key] = img
         lock.unlock()
         return img
+    }
+
+    /// Shrink / grow on the drawn shapes, before the soft edge.
+    private static func move(_ ctx: CGContext, by d: Double) {
+        guard let data = ctx.data else { return }
+        let w = ctx.width, h = ctx.height, step = ctx.bytesPerRow
+        let px = data.assumingMemoryBound(to: UInt8.self)
+        var mask = [UInt8](unsafeUninitializedCapacity: w * h) { to, n in
+            for y in 0..<h { (to.baseAddress! + y * w).initialize(from: px + y * step, count: w) }
+            n = w * h
+        }
+        MaskGrow.move(&mask, w, h, by: d)
+        mask.withUnsafeBufferPointer { from in
+            for y in 0..<h { (px + y * step).update(from: from.baseAddress! + y * w, count: w) }
+        }
     }
 }
 

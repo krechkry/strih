@@ -97,7 +97,7 @@ object HelperKnowledge {
                                                cut(e.text.cs, "Rybí oko je ", "ať je pořadí jakékoli. ")))
     }
 
-    /** More shapes in a drawn mask and the picked point (iPhone 1.6) aren't on Android yet: Crop doesn't mention them. Goes
+    /** More shapes in a drawn mask, the picked point and Shrink / grow (iPhone 1.6) aren't on Android yet: Crop doesn't mention them. Goes
      *  away with the port (docs/android.md, kreslená maska z víc tvarů). */
     internal fun beforeMoreShapes(e: HelperEntry): HelperEntry {
         if (e.id != "tool.Crop") return e
@@ -106,8 +106,8 @@ object HelperKnowledge {
             val b = text.indexOf(last, maxOf(a, 0))
             return if (a < 0 || b < 0) text else text.removeRange(a, b + last.length)
         }
-        return e.copy(text = HelperEntry.Words(cut(e.text.en, " In Curve > Draw", "or a whole shape."),
-                                               cut(e.text.cs, " V Křivka > Kreslit", "nebo celý tvar.")))
+        return e.copy(text = HelperEntry.Words(cut(e.text.en, " In Curve > Draw", "start past the line."),
+                                               cut(e.text.cs, " V Křivka > Kreslit", "začít až za čárou.")))
     }
 
     /** A default color for every drawn GIF (iPhone 1.6) isn't on Android yet: GIFs doesn't mention it. Goes away with the

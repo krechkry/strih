@@ -522,6 +522,11 @@ final class CropShapesTests: XCTestCase {
         for flip in [false, true] {
             var m = mask([box(0.1, 0.1, 0.6, 0.6), box(0.4, 0.4, 0.9, 0.9, back: true)])
             m.flipX = flip
+            if flip {
+                // the same mask drawn smaller, its edge pushed out
+                m.shapes = [box(0.23, 0.23, 0.53, 0.53), box(0.47, 0.47, 0.77, 0.77)]
+                m.growth = 0.4
+            }
             let want = flip ? [false, true, false, true, true, false] : [true, true, true, false, false, false]
             for what in ["clip", "layer", "stack"] {
                 var p = Project(name: what)

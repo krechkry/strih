@@ -659,6 +659,9 @@ struct CropRect: Codable, Hashable {
     var ellipse: CropEllipse?   // nil: a circle in the middle
     var points: [CropPoint] = []
     var feather = 0.0           // 0...1 soft edge of the ellipse / curve
+    /// Shrink / grow of the ellipse / curve (iOS 1.6 13): its edge pushed out (up to 1) or pulled in (down to -1). nil: where
+    /// it was drawn, and nothing in the file. Read and change it through `growth` (MaskGrow.swift).
+    var grow: Double?
     var invert = false          // ellipse / curve: keep the outside instead
     /// Curve: Choppy (true) joins the points with straight lines and sharp corners, Smooth (false) with a rounded
     /// line through them. New crops are Choppy; a crop saved before this choice existed stays Smooth.
@@ -704,7 +707,7 @@ struct CropRect: Codable, Hashable {
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case extra, left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, closed, moreShapes, flipX, flipY }
+    enum CodingKeys: String, CodingKey { case extra, left, top, right, bottom, softness, radius, kind, ellipse, points, feather, grow, invert, choppy, closed, moreShapes, flipX, flipY }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -718,6 +721,7 @@ struct CropRect: Codable, Hashable {
         ellipse = try? c.decodeIfPresent(CropEllipse.self, forKey: .ellipse)
         points = (try? c.decodeIfPresent([CropPoint].self, forKey: .points)) ?? []
         feather = (try? c.decodeIfPresent(Double.self, forKey: .feather)) ?? 0
+        grow = try? c.decodeIfPresent(Double.self, forKey: .grow)
         invert = (try? c.decodeIfPresent(Bool.self, forKey: .invert)) ?? false
         // saved before Smooth / Choppy: a curve already drawn was smooth, so it stays that way (a new one is Choppy)
         choppy = (try? c.decodeIfPresent(Bool.self, forKey: .choppy)) ?? (points.count < 3)
@@ -731,7 +735,7 @@ struct CropRect: Codable, Hashable {
 }
 
 extension CropRect {
-    /// Between two crops: edges, softness, corners, the ellipse and the soft edge move smoothly. The shape kind,
+    /// Between two crops: edges, softness, corners, the ellipse, the soft edge and Shrink / grow move smoothly. The shape kind,
     /// Invert and the mirror switch at the second keyframe, and a shape of a curve only moves when both have the same
     /// points in it (they do, see `Keyframed.editCurve`; older projects may not).
     static func lerp(_ a: CropRect, _ b: CropRect, _ f: Double) -> CropRect {
@@ -747,6 +751,7 @@ extension CropRect {
         c.softness = mix(a.softness, b.softness)
         c.radius = mix(a.radius, b.radius)
         c.feather = mix(a.feather, b.feather)
+        if a.grow != nil || b.grow != nil { c.growth = mix(a.growth, b.growth) }
         if let ea = a.ellipse ?? b.ellipse, let eb = b.ellipse ?? a.ellipse {
             c.ellipse = CropEllipse(extra: ea.extra, cx: mix(ea.cx, eb.cx), cy: mix(ea.cy, eb.cy), rx: mix(ea.rx, eb.rx), ry: mix(ea.ry, eb.ry))
         }

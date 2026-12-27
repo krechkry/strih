@@ -296,12 +296,13 @@ Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (
 - Rychlá kontrola: stejné případy jako `Tests/LensFXTests.swift`.
 
 ## Převzít z iOS 1.6: kreslená maska z víc tvarů (iOS 1.6 13, 2026-12-26)
-Do té doby Android projekt s více tvary otevře jen k prohlížení nebo jako kopii (`crop.shapes`) a ukáže první tvar.
+Do té doby Android projekt s více tvary (`crop.shapes`) nebo s posunutou hranou (`crop.grow`) otevře jen k prohlížení nebo jako kopii. Ukáže první tvar a hranu bez posunu.
 - [ ] **Pole** `moreShapes` v `CropRect`: `[{points, closed, hole?}]`, další tvary za prvním. `hole: true` je díra v posledním tvaru před ní, který díra není. Bod má nové `corner: true` (roh v Plynule). První zůstává v `points` a `closed`. Bez dalších tvarů pole chybí. `crop.shapes` do `ProjectFormat.supported` a do `needed`, když je vidět víc nakreslených tvarů nebo roh v Plynule (`CropRect.needsShapes`).
 - [ ] **Vykreslení** (`CropCurve.mask`, `CropMask`): každý tvar vyplnit zvlášť a vzít větší hodnotu, až potom měkký okraj a Obrátit. Díra se vyřízne jen ze svého tvaru. Nesčítat tvary do jedné výplně ze sudého a lichého počtu, udělala by díru.
 - [ ] **Spojení protnutých tvarů** (`Bombocut/Model/CurveMerge.swift`): čistá matematika, převzít řádek po řádku. Volá se po každé změně (`Keyframed.mergeCurve`) v tomtéž kroku Zpět.
 - [ ] **Přelévání** po tvarech, **přidání a smazání** na všech keyframech masky (`Bombocut/Model/CropShapes.swift`, `editCurve`, `clearCurve`).
 - [ ] **Dotyky** (`Bombocut/Model/CurveMask.swift`, `CurveFinger`): stejná pravidla ťuknutí, tažení a druhého prstu. Kreslení čáry a bodů je v `Bombocut/Editor/CurveEditor.swift`.
+- [ ] **Zúžit / rozšířit** (2026-12-27): pole `grow` v `CropRect` (-1...1, na nule chybí), `crop.grow` do `supported` a `needed` (`CropRect.needsGrow`), posuvník pod Měkkým okrajem u Křivky a Elipsy. Výpočet `Bombocut/Model/MaskGrow.swift` je čistá matematika nad polem pixelů, převzít řádek po řádku a pustit před rozmazáním okraje. Elipsa přes `CropEllipse.grown`. Resetovat vrátí i posun. Kontrola: `Tests/MaskGrowTests.swift`.
 - [ ] **Bombo:** po přenesení smazat `beforeMoreShapes` v `helper/HelperKnowledge.kt`.
 - Rychlá kontrola: stejné případy jako `Tests/CropShapesTests.swift`.
 
