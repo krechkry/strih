@@ -123,8 +123,16 @@ final class BackdropTests: XCTestCase {
         return Picture(w: w, h: h, px: px)
     }
 
-    private func far(_ a: [Double], _ b: [Double]) -> Double { zip(a, b).map { abs($0 - $1) }.max() ?? 0 }
-    private func worst(_ a: Picture, _ b: Picture) -> Double { Double(zip(a.px, b.px).map { abs($0 - $1) }.max() ?? 0) * 255 }
+    private func far(_ a: [Double], _ b: [Double]) -> Double {
+        var most: Double = 0
+        for i in a.indices { most = max(most, abs(a[i] - b[i])) }
+        return most
+    }
+    private func worst(_ a: Picture, _ b: Picture) -> Double {
+        var most: Float = 0
+        for i in a.px.indices { most = max(most, abs(a.px[i] - b.px[i])) }
+        return Double(most) * 255
+    }
 
     // MARK: The file
 
@@ -291,9 +299,13 @@ final class BackdropTests: XCTestCase {
         let times = (15..<45).map { (Double($0) + 0.5) / 30 }
         let one = try await frames(p, times)
         let glow = one.map { $0.at(0.5, 0.33)[0] }, picture = one.map { $0.at(0.5, 0.5)[0] }
-        let step = zip(glow, glow.dropFirst()).map { abs($0 - $1) }.max() ?? 0
-        XCTAssertGreaterThan(zip(picture, picture.dropFirst()).map { abs($0 - $1) }.max() ?? 0, 180)
-        XCTAssertLessThan(step, 12, "\(glow)")
+        func jump(_ v: [Double]) -> Double {
+            var most: Double = 0
+            for i in 1..<v.count { most = max(most, abs(v[i] - v[i - 1])) }
+            return most
+        }
+        XCTAssertGreaterThan(jump(picture), 180)
+        XCTAssertLessThan(jump(glow), 12, "\(glow)")
         // in another order
         let back = try await frames(p, times.reversed())
         for (a, b) in zip(one, back.reversed()) { XCTAssertLessThan(worst(a, b), 0.5) }
@@ -308,11 +320,23 @@ final class BackdropTests: XCTestCase {
         var p = project(file, .glow)
         p.backdrop.reach = 1
         let f = try await frames(p, [1], size: CGSize(width: 720, height: 1280))[0]
-        let lines = (20..<420).map { y in (0..<720).reduce(0.0) { $0 + Double(f.px[(y * 720 + $1) * 4]) } / 720 * 255 }
-        let steps = zip(lines, lines.dropFirst()).map { $1 - $0 }
-        XCTAssertLessThan(steps.max() ?? 1, 0.6)
-        XCTAssertGreaterThan(steps.min() ?? -1, -0.35)
-        XCTAssertGreaterThan(Set((0..<720).map { f.px[(200 * 720 + $0) * 4] }).count, 1, "no noise")
+        var lines: [Double] = []
+        for y in 20..<420 {
+            var sum: Double = 0
+            for x in 0..<720 { sum += Double(f.px[(y * 720 + x) * 4]) }
+            lines.append(sum / 720 * 255)
+        }
+        var most: Double = 0, least: Double = 0
+        for i in 1..<lines.count {
+            let step: Double = lines[i] - lines[i - 1]
+            most = max(most, step)
+            least = min(least, step)
+        }
+        XCTAssertLessThan(most, 0.6)
+        XCTAssertGreaterThan(least, -0.35)
+        var levels = Set<Float>()
+        for x in 0..<720 { levels.insert(f.px[(200 * 720 + x) * 4]) }
+        XCTAssertGreaterThan(levels.count, 1, "no noise")
     }
 
     // MARK: Both
