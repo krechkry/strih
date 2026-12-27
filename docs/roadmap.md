@@ -60,6 +60,7 @@ Poslední aktualizace: 2026-12-27 (1.6: posun hrany masky, Zúžit / rozšířit
 - [ ] Vyzkoušet na iPhonu (Krystof): první ťuknutí, podržení prstem (i při posouvání knihovny), duhové kolečko, barvy v náhledu a v exportu
 - [ ] Android a Mac: převzít barvy GIFů ([android.md](android.md)). Projekty se nemění, nic nečeká
 - [x] Kreslená maska z víc tvarů, protnuté se spojí do čistého obrysu, vybraný bod a jeho smazání (iOS 1.6 13, 2026-12-26, `CropShapesTests`). Vyzkoušené dotyky v simulátoru
+- [x] Šedé přepínače v Oříznout > Křivka a Auto / Ručně v Odstranit ticho (iOS 1.6 13, 2026-12-27, `SilenceTests`). Půjde do osmého buildu
 - [x] Zúžit / rozšířit u Křivky a Elipsy: hrana masky ven nebo dovnitř (iOS 1.6 13, 2026-12-27, `MaskGrowTests`). Půjde do osmého buildu
 - [ ] Vyzkoušet na iPhonu (Krystof): posun hrany na přesně obtaženém objektu, jestli se náhled při tažení netrhá
 - [ ] Vyzkoušet na iPhonu (Krystof): kreslení víc tvarů prstem, spojení protnutých, trefování a mazání bodů, vibrace

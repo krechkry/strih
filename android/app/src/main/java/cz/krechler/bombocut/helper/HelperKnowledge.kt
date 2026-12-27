@@ -69,7 +69,7 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit).map(::beforeSilenceModes)
             .filterNot(::ownKeyframes)
     }
 
@@ -124,6 +124,14 @@ object HelperKnowledge {
         if (e.id != "tool.GIFs") return e
         return e.copy(text = HelperEntry.Words(e.text.en.substringBefore(" The first tap on a drawn GIF"),
                                                e.text.cs.substringBefore(" První ťuknutí na kreslený GIF")))
+    }
+
+    /** Auto and Manual in Remove silence (iPhone 1.6) aren't on Android yet: it doesn't mention them. Goes away with the port
+     *  (docs/android.md, Odstranit ticho). */
+    internal fun beforeSilenceModes(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.Remove silence") return e
+        return e.copy(text = HelperEntry.Words(e.text.en.replace(" Auto needs no settings, Manual shows the wheels to fine-tune it.", ""),
+                                               e.text.cs.replace(" Auto nic nenastavuješ, Ručně ukáže kolečka na doladění.", "")))
     }
 
     /** Keyframes of their own for Transform, Adjust and Crop (iPhone 1.6): here one keyframe still holds all of it. Goes away

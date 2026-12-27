@@ -131,6 +131,9 @@ class HelperTest {
         // nor is a mask of more shapes
         val crop = tools.first { it.id == "tool.Crop" }.text
         assertTrue("joins the mask" !in crop.en && "cross" !in crop.en && "Shrink" !in crop.en && "Zúžit" !in crop.cs && "do masky" !in crop.cs && "Mirror" in crop.en && "Zrcadlit" in crop.cs)
+        // nor are Auto and Manual in Remove silence
+        val silence = tools.first { it.id == "tool.Remove silence" }.text
+        assertTrue("Manual" !in silence.en && "Ručně" !in silence.cs && "quiet parts" in silence.en)
         // nor is a default color for every GIF
         val gifs = tools.first { it.id == "tool.GIFs" }.text
         assertTrue(gifs.en.endsWith("in any color).") && gifs.cs.endsWith("v jakékoli barvě)."))

@@ -304,6 +304,11 @@ Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (
 - [ ] **Bombo:** po přenesení smazat `beforeLenses` v `helper/HelperKnowledge.kt`.
 - Rychlá kontrola: stejné případy jako `Tests/LensFXTests.swift`.
 
+## Převzít z iOS 1.6: Odstranit ticho, Auto a Ručně (iOS 1.6 13, 2026-12-27)
+- [ ] Šedý přepínač Auto / Ručně pod obrázkem zvuku. Auto = výchozí nastavení bez koleček, Ručně = kolečka s vlastními uloženými hodnotami (ukládají se hned). Volba se pamatuje, kdo má vlastní hodnoty, začne v Ručně (`Engine/Silence.swift` `Settings.used`, `manual`, `Editor/SilenceSheet.swift`).
+- [ ] **Bombo:** po přenesení smazat `beforeSilenceModes` v `helper/HelperKnowledge.kt`.
+- Rychlá kontrola: `Tests/SilenceTests.swift`.
+
 ## Převzít z iOS 1.6: kreslená maska z víc tvarů (iOS 1.6 13, 2026-12-26)
 Do té doby Android projekt s více tvary (`crop.shapes`) nebo s posunutou hranou (`crop.grow`) otevře jen k prohlížení nebo jako kopii. Ukáže první tvar a hranu bez posunu.
 - [ ] **Pole** `moreShapes` v `CropRect`: `[{points, closed, hole?}]`, další tvary za prvním. `hole: true` je díra v posledním tvaru před ní, který díra není. Bod má nové `corner: true` (roh v Plynule). První zůstává v `points` a `closed`. Bez dalších tvarů pole chybí. `crop.shapes` do `ProjectFormat.supported` a do `needed`, když je vidět víc nakreslených tvarů nebo roh v Plynule (`CropRect.needsShapes`).

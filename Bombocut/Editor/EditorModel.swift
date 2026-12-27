@@ -8171,7 +8171,6 @@ extension EditorModel {
             showNote(loc("No pauses to cut with these settings."))
             return
         }
-        Silence.Settings.saved = s
         mutate { p in
             // a word whose time begins a little early, still in the pause, is said after the cut: its caption stays
             for k in p.captionTracks.indices { p.captionTracks[k].startAfter(holes) }

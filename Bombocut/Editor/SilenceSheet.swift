@@ -1,10 +1,15 @@
 import SwiftUI
 
 /// Remove silence: the pauses in the selected clip (or all clips) are found from its sound and cut out in one
-/// step. The picture shows the clip's loudness, the silence line and, in red, what goes.
+/// step. The picture shows the clip's loudness, the silence line and, in red, what goes. Auto needs no settings, Manual
+/// unfolds the wheels.
 struct SilenceSheet: View {
     @ObservedObject var model: EditorModel
-    @State private var s = Silence.Settings.saved
+    /// Manual's settings, kept while Auto is on.
+    @State private var own = Silence.Settings.saved
+    @State private var manual = Silence.Settings.manual
+    /// What the picture shows and the button does.
+    private var s: Silence.Settings { .used(manual: manual, own: own) }
     @State private var all = false
     /// The pieces of each clip become one Stack (Krystof 2026-12-22: on by default, remembered).
     @AppStorage("silenceMergeStack") private var mergeStack = true
@@ -38,11 +43,18 @@ struct SilenceSheet: View {
             // the settings scroll in between: one row each, the name on the left, the wheel on the right
             ScrollView {
                 PanelStack(spacing: 12, span: 2) {
-                    thresholdRow
-                    wheelRow("Shortest pause", s.minSilence, 0.2...2, step: 0.1) { s.minSilence = $0 }
-                    wheelRow("Keep before speech", s.before, 0...0.5, step: 0.01) { s.before = $0 }
-                    wheelRow("Keep after speech", s.after, 0...0.5, step: 0.01) { s.after = $0 }
-                    wheelRow("Soft cuts", s.fade, 0...0.2, step: 0.01) { s.fade = $0 }
+                    TwoSideToggle(left: ("Auto", "wand.and.stars"), right: ("Manual", "slider.horizontal.3"),
+                                  leftOn: Binding(get: { !manual }, set: { auto in withAnimation(.snappy(duration: 0.3)) { manual = !auto } }))
+                    if manual {
+                        Group {
+                            thresholdRow
+                            wheelRow("Shortest pause", own.minSilence, 0.2...2, step: 0.1) { own.minSilence = $0 }
+                            wheelRow("Keep before speech", own.before, 0...0.5, step: 0.01) { own.before = $0 }
+                            wheelRow("Keep after speech", own.after, 0...0.5, step: 0.01) { own.after = $0 }
+                            wheelRow("Soft cuts", own.fade, 0...0.2, step: 0.01) { own.fade = $0 }
+                        }
+                        .transition(.opacity)
+                    }
                     OnOffRow(title: "Merge into Stack", subtitle: "The pieces of each clip stay together as one",
                              isOn: mergeStack) { mergeStack = $0 }
                     Text("Captions, texts and sounds move along with their footage. Undo brings everything back.")
@@ -59,6 +71,8 @@ struct SilenceSheet: View {
         }
         .onGeometryChange(for: Bool.self) { $0.size.height < 330 } action: { compact = $0 }
         .onAppear { model.readSilence(targets) }
+        .onChange(of: own) { Silence.Settings.saved = own }
+        .onChange(of: manual) { Silence.Settings.manual = manual }
         .onChange(of: all) { model.readSilence(targets) }
         .onChange(of: model.selectedClipID) { model.readSilence(targets) }
     }
@@ -172,23 +186,25 @@ struct SilenceSheet: View {
     /// The silence line: Auto (from each clip's own noise and voice) or a level of its own, in one row.
     /// Spinning the wheel sets a level of its own, Auto goes back.
     private var thresholdRow: some View {
-        let auto = s.threshold == nil
-        let shown = s.threshold ?? autoShown
+        let auto = own.threshold == nil
+        let shown = own.threshold ?? autoShown
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Silence below").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                     .lineLimit(2).minimumScaleFactor(0.8)
-                Button { s.threshold = auto ? autoShown.rounded() : nil } label: {
+                Button { own.threshold = auto ? autoShown.rounded() : nil } label: {
                     Text("Auto").font(.caption.weight(.heavy))
-                        .foregroundStyle(auto ? .black : .white)
+                        .foregroundStyle(.white.opacity(auto ? 1 : 0.4))
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(auto ? Theme.accent : Theme.panel2, in: Capsule())
+                        // grey: the lime ones here are the numbers and the button
+                        .background(auto ? Color.white.opacity(0.16) : Theme.panel2, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(auto ? .isSelected : [])
             }
             .frame(width: Self.labelW, alignment: .leading)
-            NumberWheel(values: Array(-70...(-10)), value: Int(shown.rounded()), live: { s.threshold = Double($0) },
-                        itemW: 52) { s.threshold = Double($0) }
+            NumberWheel(values: Array(-70...(-10)), value: Int(shown.rounded()), live: { own.threshold = Double($0) },
+                        itemW: 52) { own.threshold = Double($0) }
                 .accessibilityLabel(loc("Silence below"))
                 .accessibilityValue(String(format: "%.0f dB", shown))
         }

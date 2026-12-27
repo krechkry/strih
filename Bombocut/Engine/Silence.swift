@@ -29,6 +29,22 @@ enum Silence {
             }
             set { if let d = try? JSONEncoder().encode(newValue) { UserDefaults.standard.set(d, forKey: key) } }
         }
+
+        /// Auto or Manual (iOS 1.6 13, Krystof 2026-12-27: "Auto has the default settings and no sliders, Manual unfolds
+        /// them"). Auto is always the plain settings above, `own` (Manual's) stay saved beside it.
+        static func used(manual: Bool, own: Settings) -> Settings { manual ? own : Settings() }
+
+        static let manualKey = "silenceManual"
+        /// The panel is on Manual. The first time: whoever already has settings of their own goes on with them.
+        static var manual: Bool {
+            get {
+                if let on = UserDefaults.standard.object(forKey: manualKey) as? Bool { return on }
+                let on = saved != Settings()
+                UserDefaults.standard.set(on, forKey: manualKey)
+                return on
+            }
+            set { UserDefaults.standard.set(newValue, forKey: manualKey) }
+        }
     }
 
     // MARK: Finding silence

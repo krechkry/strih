@@ -23355,6 +23355,16 @@
           }
         }
       }
+    },
+    "Manual": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ručně"
+          }
+        }
+      }
     }
   }
 }

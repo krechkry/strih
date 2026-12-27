@@ -42,6 +42,64 @@ final class SilenceTests: XCTestCase {
         XCTAssertEqual(cuts[2].upperBound, 7)
     }
 
+    // MARK: Auto and Manual (iOS 1.6 13)
+
+    /// The saved settings as they were before a test, put back after it.
+    private func withSaved(_ own: Silence.Settings?, _ test: () throws -> Void) rethrows {
+        let d = UserDefaults.standard, keys = [Silence.Settings.key, Silence.Settings.manualKey]
+        let was = keys.map { d.object(forKey: $0) }
+        defer { for (k, v) in zip(keys, was) { d.set(v, forKey: k) } }
+        for k in keys { d.removeObject(forKey: k) }
+        if let own { Silence.Settings.saved = own }
+        try test()
+    }
+
+    private var mine: Silence.Settings {
+        var s = Silence.Settings()
+        s.threshold = -30
+        s.minSilence = 0.3
+        return s
+    }
+
+    func testAutoIsAlwaysPlainAndKeepsYourOwn() throws {
+        withSaved(mine) {
+            let auto = Silence.Settings.used(manual: false, own: mine), manual = Silence.Settings.used(manual: true, own: mine)
+            XCTAssertEqual(auto, Silence.Settings())
+            XCTAssertEqual(manual, mine)
+            var p = Project(name: "Talk")
+            p.clips = [Clip(mediaFile: "a.mov", sourceDuration: 5)]
+            let m = EditorModel(project: p, store: ProjectStore())
+            defer { m.tearDown() }
+            // the 0.4 s pause goes only with Manual's shorter limit
+            let c = m.project.clips[0]
+            m.silenceLevels[EditorModel.silenceKey(c)] = levels([(1, true), (0.4, false), (1.6, true), (1, false), (1, true)])
+            XCTAssertEqual(m.silenceCuts(c, auto)?.count, 1)
+            XCTAssertEqual(m.silenceCuts(c, manual)?.count, 2)
+            // cut on Auto: Manual still has its own settings
+            m.removeSilence([c], auto)
+            XCTAssertEqual(m.project.clips.count, 2)
+            XCTAssertEqual(Silence.Settings.saved, mine)
+            m.undo()
+            m.removeSilence([m.project.clips[0]], manual)
+            XCTAssertEqual(m.project.clips.count, 3)
+        }
+    }
+
+    func testWhoHadSettingsStartsOnManual() {
+        withSaved(nil) { XCTAssertFalse(Silence.Settings.manual, "a new user") }
+        withSaved(Silence.Settings()) { XCTAssertFalse(Silence.Settings.manual, "cut before, changed nothing") }
+        withSaved(mine) {
+            XCTAssertTrue(Silence.Settings.manual, "settings of their own from before")
+            XCTAssertEqual(Silence.Settings.saved, mine)
+            // from then on it is what was picked, whatever the wheels say
+            Silence.Settings.saved = Silence.Settings()
+            XCTAssertTrue(Silence.Settings.manual)
+            Silence.Settings.manual = false
+            Silence.Settings.saved = mine
+            XCTAssertFalse(Silence.Settings.manual)
+        }
+    }
+
     func testAutoThresholdSitsBetweenNoiseAndVoice() {
         let t = Silence.autoThreshold(levels([(3, true), (3, false)]))
         XCTAssertLessThan(t, -20)

@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Odstranit ticho, Auto a Ručně (iOS 1.6 13)
+Krystof: "Pro Silence removal přidej taky šedý přepínač 'Auto' a 'Manual' s tím že auto bude mít default nastavení a žádný sliders, a manual rozbalí ty sliders na nastavení detailů."
+- **Auto** má vždy výchozí hodnoty a hranici ticha počítá pro každý klip zvlášť. **Ručně** rozbalí kolečka s vlastními hodnotami. Obrázek, tlačítko i Všechny klipy jedou podle zvoleného režimu.
+- **Vlastní hodnoty se ukládají hned při točení,** dřív až po odstranění ticha. Přepnutí na Auto je nesmaže.
+- **Volba se pamatuje** (`silenceManual`). Kdo už měl vlastní hodnoty, začne v Ručně, ostatní v Auto.
+- **Sloučení kousků** je vidět v obou režimech, mění výsledek. Malé Auto u Ticho pod je šedé.
+- **Panel má v obou režimech stejnou výšku.** Auto se do ní vejde celé, nižší panel by při přepnutí poskočil.
+
 ## 2026-12-27: Šedé přepínače v Oříznout > Křivka (iOS 1.6 13)
 Krystof: "změn UI pro Draw / points a choppy / smooth na šedý, teď je tam zas moc lime políček a začíná to být matoucí".
 - **Limetkový je jen vybraný tvar** (Obdélník, Elipsa, Křivka). Kreslit / Body a Sekaně / Plynule jsou šedý `TwoSideToggle`, stejný jako u titulků, každý na celou šířku. Vedle sebe se na menším iPhonu oříznul text.
