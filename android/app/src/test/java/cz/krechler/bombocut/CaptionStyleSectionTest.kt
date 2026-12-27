@@ -7,12 +7,12 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import java.io.File
 
-/** Caption style in sections, same order as iOS CaptionsSheet.styleSections; the new texts come from the iOS strings. */
+/** Caption style in sections, same order as iOS StyleSection (StyleSections.swift); the new texts come from the iOS strings. */
 class CaptionStyleSectionTest {
     @Test fun sameSectionsAsIos() {
-        val swift = File("../../Bombocut/Editor/CaptionsSheet.swift").readText()
-        val line = swift.lineSequence().first { "styleSections = [" in it }
-        val ios = Regex("\"([^\"]+)\"").findAll(line).map { it.groupValues[1] }.toList()
+        val swift = File("../../Bombocut/Editor/StyleSections.swift").readText()
+        val titles = swift.substringAfter("enum StyleSection:").substringAfter("switch self {").substringBefore("}")
+        val ios = Regex("return \"([^\"]+)\"").findAll(titles).map { it.groupValues[1] }.toList()
         assertEquals(ios, CaptionStyleSection.entries.map { it.title })
     }
 
