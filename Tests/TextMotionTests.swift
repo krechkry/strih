@@ -405,7 +405,7 @@ final class TextMotionTests: XCTestCase {
         var light: [Double] = []
         for t in [0.6, 1.4, 2.4] {
             let cg = try await gen.image(at: CMTime(seconds: t, preferredTimescale: 600)).image
-            let mean = CIImage(cgImage: cg).applyingFilter("CIAreaAverage")
+            let mean = CIImage(cgImage: cg).applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(x: 0, y: 0, z: 180, w: 320)])
             var px = [Float](repeating: 0, count: 4)
             ctx.render(mean, toBitmap: &px, rowBytes: 16, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBAf, colorSpace: nil)
             light.append(Double(px[0]))
