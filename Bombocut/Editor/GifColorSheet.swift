@@ -81,7 +81,7 @@ private struct PadWindow: ViewModifier {
 
     func body(content: Content) -> some View {
         if Device.pad {
-            content.frame(width: 420, height: height).presentationSizing(.fitted)
+            content.frame(minWidth: 420, idealWidth: 420, maxWidth: .infinity, minHeight: height, idealHeight: height).presentationSizing(.fitted)
         } else {
             content
         }
