@@ -2058,8 +2058,8 @@ struct EditorView: View {
             try? await Task.sleep(for: .seconds(0.6))
             if mode == "keysfold" { foldCrop(true) }
             if mode == "keyseasing" { openEasing(from: .adjust) }
-        case "mask", "maskpoints":
-            // a drawn mask merged from three shapes, in Draw or in Points (iOS 1.6 13)
+        case "cropmask", "cropmaskpoints", "cropmasksoft", "cropmaskgrown", "cropmaskshrunk", "cropellipse":
+            // a drawn mask merged from three shapes, in Draw or in Points, with its edge moved (iOS 1.6 13)
             guard let first = clips.first else { break }
             var c = CropRect()
             c.kind = .curve
@@ -2071,8 +2071,11 @@ struct EditorView: View {
                 }, closed: true)
             }
             c.shapes = [oval(0.38, 0.45, 0.2, 0.22, 9), oval(0.6, 0.55, 0.17, 0.24, 9), oval(0.5, 0.82, 0.1, 0.1, 6)]
+            if mode == "cropellipse" { c.kind = .ellipse; c.ellipse = CropEllipse(cx: 0.5, cy: 0.45, rx: 0.3, ry: 0.2) }
+            if ["cropmasksoft", "cropmaskgrown", "cropellipse"].contains(mode) { c.feather = 0.5 }
+            c.growth = ["cropmaskgrown": 0.5, "cropellipse": 0.5, "cropmaskshrunk": -0.25][mode] ?? 0
             model.mutateLook { $0.clips[0].crop = c }
-            UserDefaults.standard.set(mode == "mask", forKey: "curveDraws")
+            UserDefaults.standard.set(mode != "cropmaskpoints", forKey: "curveDraws")
             model.selectedClipID = first.id
             model.scrub(to: 1)
             try? await Task.sleep(for: .seconds(0.6))

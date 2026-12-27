@@ -6,7 +6,7 @@ import SwiftUI
 /// change), Crop (Rectangle: drag the lime edges on the preview, softness, rounded corners; Ellipse: drag it, its
 /// handles or pinch; Curve: draw around something with one finger, or tap point after point and tap the first one to
 /// close it, as many shapes as you like, merged into one mask, then drag the points or tap one twice to delete it;
-/// Ellipse and Curve have a soft edge and can keep the outside instead; the crop works on the picture itself, before stabilization, tracking and masks) and 3D
+/// Ellipse and Curve have a soft edge, Shrink / grow (the edge moved out or in) and can keep the outside instead; the crop works on the picture itself, before stabilization, tracking and masks) and 3D
 /// (the whole picture turned as a card, after crop and the flat placement). Mirror is stored with the crop and
 /// flips the picture as it is placed, so the crop stays on the same footage.
 struct CropSheet: View {
@@ -89,16 +89,19 @@ struct CropSheet: View {
             hint("Drag the ellipse to move it, its lime handles or two fingers to size it.")
             shapeControls(c)
         case .curve:
-            HStack(spacing: 6) {
-                drawTab("Draw", "hand.draw", draws: true)
-                drawTab("Points", "point.topleft.down.to.point.bottomright.curvepath", draws: false)
+            // closer together, so both sliders are in view without scrolling
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    drawTab("Draw", "hand.draw", draws: true)
+                    drawTab("Points", "point.topleft.down.to.point.bottomright.curvepath", draws: false)
+                }
+                hint(curveHint(c))
+                HStack(spacing: 6) {
+                    lineTab("Choppy", "pentagon", choppy: true, c)
+                    lineTab("Smooth", "scribble", choppy: false, c)
+                }
+                shapeControls(c)
             }
-            hint(curveHint(c))
-            HStack(spacing: 6) {
-                lineTab("Choppy", "pentagon", choppy: true, c)
-                lineTab("Smooth", "scribble", choppy: false, c)
-            }
-            shapeControls(c)
         }
         // Apply to: other clips, or other pictures and videos (a layer's crop, iOS 1.4.1)
         if model.selectedStackIndex == nil {
@@ -188,6 +191,7 @@ struct CropSheet: View {
     @ViewBuilder
     private func shapeControls(_ c: CropRect) -> some View {
         slider("Feather", c.feather) { v in model.editCrop { $0.feather = v } }
+        slider("Shrink / grow", c.growth, range: -1...1, center: true) { v in model.editCrop { $0.growth = v } }
         OnOffRow(title: "Invert", subtitle: "Keep the outside instead.", isOn: c.invert) { v in
             var n = c
             n.invert = v
@@ -230,6 +234,7 @@ struct CropSheet: View {
             return
         }
         n.feather = 0
+        n.grow = nil
         n.invert = false
         model.setCropShape(n)
     }
@@ -240,15 +245,15 @@ struct CropSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func slider(_ title: String, _ value: Double, _ set: @escaping (Double) -> Void) -> some View {
+    private func slider(_ title: String, _ value: Double, range: ClosedRange<Double> = 0...1, center: Bool = false, _ set: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(verbatim: "\(Int((value * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
+                Text(verbatim: center && value > 0.005 ? "+\(Int((value * 100).rounded()))" : "\(Int((value * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
                     .doubleTapNumberReset { model.liveEditBegan(); set(0); model.liveEditEnded() }
             }
-            BSlider(value: Binding(get: { value }, set: set), in: 0...1,
+            BSlider(value: Binding(get: { value }, set: { v in set(center && abs(v) < 0.015 ? 0 : v) }), in: range,
                     onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
                 .doubleTapReset { model.liveEditBegan(); set(0); model.liveEditEnded() }
         }

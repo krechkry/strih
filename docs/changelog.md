@@ -56,6 +56,7 @@ NEW IN 1.6
 - Shapes that cross become one shape with a clean outline, with no lines or points left inside. It also works when you drag a point or a whole shape into another one. A ring keeps its hole, and one Undo brings both shapes back.
 - In Points the point you tapped is bigger and pink, so you always know which one you have. Tap it again and it's gone.
 - Points and shapes added or deleted on a keyframed mask change on all its keyframes, so the mask keeps moving.
+- Shrink / grow in Crop, for a curve and an ellipse: push the edge of the mask out or pull it in. Pick an object exactly, soften the edge, push it out, and the object stays whole while only what is around it fades. Your points stay where you drew them, and keyframes animate it.
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
 - Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
 - The drawn GIFs come in muted colors: rust, sand, sage, dusk, mauve and rose, next to white and black. Any other color is one tap away.
@@ -124,6 +125,7 @@ NOVINKY V 1.6
 - Tvary, které se protnou, se spojí v jeden s čistým obrysem, bez čar a bodů uvnitř. Funguje to i tažením bodu nebo celého tvaru do druhého. Prstenec si nechá díru a jedno Zpět vrátí oba tvary.
 - V Bodech je bod, na který klepneš, větší a růžový, takže hned vidíš, který máš vybraný. Dalším klepnutím ho smažeš.
 - Bod nebo tvar přidaný či smazaný na masce s keyframy se změní na všech, takže se maska hýbe dál.
+- Zúžit / rozšířit v Oříznout, u křivky a elipsy: posune hranu masky ven nebo dovnitř. Vybereš objekt přesně, změkčíš hranu, posuneš ji ven a objekt zůstane celý, prolíná se až okolí za ním. Body zůstanou, kde jsi je nakreslil, a s keyframy se posun hýbe.
 - Každý panel má vlastní keyframy. Rozhýbeš klip a pak animuješ jeho masku: maska dostane svoje keyframy a pohyb zůstane, jak jsi ho udělal. Stejně tak Úpravy. Kosočtverec, šipky i Plynulost patří k panelu, který máš otevřený, bez panelu k pohybu.
 - Na časové ose svítí keyframy, se kterými zrovna děláš, ostatní jsou malé a tlumené. Plynulost má nově tlačítko rovnou v panelu.
 - Starší projekty vypadají stejně. Keyframe, který v některém panelu nic neměnil, v něm už není.

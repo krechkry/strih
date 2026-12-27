@@ -16,6 +16,18 @@ Krystof: "'Text' je teď hodně omezený, zatímco Captions jsme vypimpili. Poj�
 - **Rychlost:** animovaný text stojí stejně jako animovaný titulek (8,5 ms na snímek u Slov nahoru v plném rozlišení, simulátor). Paměť hotových obrázků má nově strop 160 MB, platí i pro titulky.
 - Kód: `Model/TextMotion.swift` (`TextMotion`, `TextWords`, `TextPlan`), `CaptionRenderer.text`, testy `TextMotionTests`.
 
+## 2026-12-27: Posun hrany masky, Zúžit / rozšířit (iOS 1.6 13)
+Krystof: "přidej slider pro 'border offset' kterým budu moct ovládat offset hrany masky (protože easing teď jde od středu hrany ale někdy bych to chtěl offsetnout ven když mám třeba přesně vybraný objekt)".
+- **Kde:** Oříznout > Křivka a Elipsa, hned pod Měkkým okrajem. Jmenuje se Zúžit / rozšířit jako stejný posuvník v Masce a u Chroma Key. Obdélník ho nemá, jeho hrany se táhnou přímo.
+- **Hrana se posouvá všude o stejnou vzdálenost,** není to zvětšení od středu. Rohy se cestou ven zakulatí, díra se zmenší, tvary přes sebe zůstanou jeden, malý tvar cestou dovnitř čistě zmizí.
+- **Rozsah 18 % kratší strany obrazu.** Na +100 je i nejměkčí přechod celý za čárou, takže nakreslený objekt zůstane plný. U velké měkké elipsy jde posun dál, protože její přechod je širší (běží od čáry dovnitř). Kolem nuly se posuvník přichytí jen o kousek (1,5), aby šel posun i o pár pixelů.
+- **Elipsa zůstane elipsou.** Na čtyřech krajních bodech sedí posun přesně, mezi nimi je u hodně protáhlé o maličko menší.
+- **Okraj obrazu není hrana masky.** Křivka dotažená na kraj záběru (postava uříznutá dole) se při zúžení od kraje neodlepí, stejně jako se tam dnes nerozmaže.
+- **Čára a body se nehýbou,** mění se jen maska. Úprava bodů je pořád tam, kde jsi je nakreslil.
+- **Resetovat** vrátí i posun. Obrátit posouvá stejnou čáru.
+- **Soubor:** nové nepovinné pole `grow` v ořezu, na nule chybí. Projekt, kde je vidět, má v `needs` jméno `crop.grow`: 1.5.2, Android a Mac ho otevřou k prohlížení nebo jako kopii.
+- **Výpočet** (`Model/MaskGrow.swift`) jde z hotového obrazu masky, ne z čar, takže mu nevadí žádné křížení. Systémové spojování tvarů u děr a překřížených čar občas selhalo, proto vlastní. Ověřeno proti přesnému výpočtu na tisících náhodných masek. Testy `MaskGrowTests`.
+
 ## 2026-12-27: Titulky, nejvyšší počet slov (iOS 1.6 15)
 Krystof: "U titulku chci mít kromě nastavení maximálního počtu characters i nastavení maximálního počtu slov, a to až na 1."
 - **Kde:** Titulky > Styl > Layout, dvě kolečka vedle sebe, nad každým název: Znaků na řádek a Slov najednou. Přepínač 1 řádek / 2 řádky je nad nimi. Bez omezení je znak nekonečna hned vedle jedničky, takže na slovo po slovu stačí jeden zub.

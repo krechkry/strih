@@ -235,7 +235,7 @@ final class KeepUnknownTests: XCTestCase {
             guard case .object(var saved) = try tree(ProjectCoder.encode(ours)) else { return XCTFail(i.name) }
             XCTAssertEqual(saved.removeValue(forKey: "format"), .int(1), i.name)
             // (the full one has every effect, also the ones older versions don't know)
-            XCTAssertEqual(saved.removeValue(forKey: "needs"), .array(i.name == "full" ? [ProjectFormat.paper, ProjectFormat.lensDistortion, ProjectFormat.fisheye, ProjectFormat.shapes].map { .string($0) } : []), i.name)
+            XCTAssertEqual(saved.removeValue(forKey: "needs"), .array(i.name == "full" ? [ProjectFormat.paper, ProjectFormat.lensDistortion, ProjectFormat.fisheye, ProjectFormat.shapes, ProjectFormat.grow].map { .string($0) } : []), i.name)
             guard case .object(var was) = try tree(JSONEncoder().encode(plain)) else { return XCTFail(i.name) }
             (was["format"], was["needs"]) = (nil, nil)      // (the plain coder says it only when something is needed)
             XCTAssertNil(Self.difference(.object(was), .object(saved)), i.name)
@@ -285,13 +285,17 @@ final class KeepUnknownTests: XCTestCase {
     /// 1.5.1 and older open what this version saves (they read with the plain decoder, `format` and `needs` are new).
     func testOlderVersionsOpenWhatWeSave() throws {
         var p = FullProject.make()
-        XCTAssertEqual(try tree(ProjectCoder.encode(p))["needs"], .array([ProjectFormat.paper, ProjectFormat.lensDistortion, ProjectFormat.fisheye, ProjectFormat.shapes].map { .string($0) }))
-        // (an effect or a mask of more shapes, which they don't know, locks it there: `PaperFXTests`, `LensFXTests`,
-        // `CropShapesTests`)
+        XCTAssertEqual(try tree(ProjectCoder.encode(p))["needs"], .array([ProjectFormat.paper, ProjectFormat.lensDistortion, ProjectFormat.fisheye, ProjectFormat.shapes, ProjectFormat.grow].map { .string($0) }))
+        // (an effect or a mask of more shapes or with its edge moved, which they don't know, locks it there: `PaperFXTests`, `LensFXTests`,
+        // `CropShapesTests`, `MaskGrowTests`)
         for i in p.clips.indices {
             p.clips[i].fxs.removeAll { $0.kind == .paper || $0.kind.isLens }
             p.clips[i].crop?.moreShapes = nil
-            for k in p.clips[i].keyframes.indices { p.clips[i].keyframes[k].crop?.moreShapes = nil }
+            p.clips[i].crop?.grow = nil
+            for k in p.clips[i].keyframes.indices {
+                p.clips[i].keyframes[k].crop?.moreShapes = nil
+                p.clips[i].keyframes[k].crop?.grow = nil
+            }
         }
         let d = try ProjectCoder.encode(p)
         let old = try JSONDecoder().decode(Project.self, from: d)

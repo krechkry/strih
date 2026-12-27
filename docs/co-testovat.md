@@ -23,6 +23,7 @@ RYBÍ OKO A ZKRESLENÍ OBJEKTIVU
 
 MASKA A KEYFRAMY
 - Oříznout > Křivka > Kreslit: víc tvarů, protnuté se spojí. V Bodech další ťuknutí bod smaže. Trefíš se?
+- Zúžit / rozšířit (Křivka i Elipsa): obtáhni věc přesně, přidej Měkký okraj a posuň hranu ven. Zůstala věc celá?
 - Pohyb, Oříznout a Úpravy mají každý svoje keyframy.
 
 STABILIZACE A TRACKING
@@ -51,6 +52,7 @@ FROM EARLIER BUILDS
 - GIFs: every drawn GIF has a default color, hold it to change it.
 - Fisheye and Lens distortion on a clip, a text and a smaller Stack.
 - Crop > Curve > Draw: more shapes, crossing ones join. Points: tap a picked point again to delete it.
+- Crop > Curve or Ellipse: outline a thing exactly, add Feather, push the edge out with Shrink / grow. Is it still whole?
 - Transform, Adjust and Crop each have their own keyframes.
 - Stabilize > Flicker correction. Sony clips: Go by. Track a face, a thing, a whole person.
 - Background > Add color layer, Replace on a GIF, Paper Texture without flicker.

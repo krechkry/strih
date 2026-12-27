@@ -203,7 +203,9 @@ extension CropRect {
         var r = rect
         if kind == .ellipse {
             let e = ellipse(aspect: Double(size.width / size.height))
-            r = CGRect(x: e.cx - e.rx, y: e.cy - e.ry, width: 2 * e.rx, height: 2 * e.ry)
+            let now = e.grown(growth, feather: feather, size.width, size.height)
+            let rx = growth == 0 ? e.rx : (now?.rx ?? 0) / size.width, ry = growth == 0 ? e.ry : (now?.ry ?? 0) / size.height
+            r = CGRect(x: e.cx - rx, y: e.cy - ry, width: 2 * rx, height: 2 * ry)
         }
         let b = CGRect(x: r.minX * size.width, y: (1 - r.maxY) * size.height, width: r.width * size.width, height: r.height * size.height)
         let kept = b.intersection(full)

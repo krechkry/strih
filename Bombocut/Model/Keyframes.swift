@@ -563,7 +563,7 @@ extension SharedKeyframe {
               same(a.curve, b.curve), same(a.curveR, b.curveR), same(a.curveG, b.curveG), same(a.curveB, b.curveB),
               same(a.hslHue, b.hslHue), same(a.hslSat, b.hslSat), same(a.hslLum, b.hslLum) else { return false }
         func numbers(_ c: CropRect) -> [Double] {
-            var n: [Double] = [c.left, c.top, c.right, c.bottom, c.softness, c.radius, c.feather]
+            var n: [Double] = [c.left, c.top, c.right, c.bottom, c.softness, c.radius, c.feather, c.growth]
             n += [c.invert, c.choppy, c.closed, c.flipX, c.flipY].map { $0 ? 1 : 0 }
             if let e = c.ellipse { n += [e.cx, e.cy, e.rx, e.ry] }
             for s in c.shapes { n += [Double(s.points.count), s.closed ? 1 : 0, s.isHole ? 1 : 0] + s.points.flatMap { [$0.x, $0.y, $0.isCorner ? 1 : 0] } }
