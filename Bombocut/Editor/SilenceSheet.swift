@@ -49,8 +49,10 @@ struct SilenceSheet: View {
                         Group {
                             thresholdRow
                             wheelRow("Shortest pause", own.minSilence, 0.2...2, step: 0.1) { own.minSilence = $0 }
-                            wheelRow("Keep before speech", own.before, 0...0.5, step: 0.01) { own.before = $0 }
-                            wheelRow("Keep after speech", own.after, 0...0.5, step: 0.01) { own.after = $0 }
+                            HStack(alignment: .top, spacing: 8) {
+                                keepWheel("Keep before speech", own.before) { own.before = $0 }
+                                keepWheel("Keep after speech", own.after) { own.after = $0 }
+                            }
                             wheelRow("Soft cuts", own.fade, 0...0.2, step: 0.01) { own.fade = $0 }
                         }
                         .transition(.opacity)
@@ -217,6 +219,14 @@ struct SilenceSheet: View {
     private var autoShown: Double {
         for c in targets { if let lv = model.silenceLevels[EditorModel.silenceKey(c)], !lv.isEmpty { return Silence.autoThreshold(lv) } }
         return -40
+    }
+
+    /// What stays around speech, 0 to 0.5 s in hundredths: half a row, the name above the wheel.
+    private func keepWheel(_ title: String, _ value: Double, _ set: @escaping (Double) -> Void) -> some View {
+        TitledWheel(title: title, unit: "s") {
+            NumberWheel(values: Array(0...50), value: min(max(Int((value * 100).rounded()), 0), 50), live: { set(Double($0) / 100) },
+                        text: { String(format: "%.2f", Double($0) / 100) }, itemW: 56) { set(Double($0) / 100) }
+        }
     }
 
     /// A setting in seconds, in one row: its name and value on the left, the wheel (in `step`s) on the right.

@@ -354,11 +354,11 @@ struct CutWheels: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            wheel("Characters per line") {
+            TitledWheel(title: "Characters per line") {
                 NumberWheel(values: (freeChars ? [0] : []) + Array(stride(from: 8, through: 48, by: 2)), value: chars,
                             live: { v in live(CaptionCut(chars: v)) }, text: Self.number) { v in set(CaptionCut(chars: v)) }
             }
-            wheel("Words at once") {
+            TitledWheel(title: "Words at once") {
                 NumberWheel(values: Array(0...CaptionStyle.mostWords), value: words,
                             live: { v in live(CaptionCut(words: v)) }, text: Self.number) { v in set(CaptionCut(words: v)) }
             }
@@ -366,10 +366,18 @@ struct CutWheels: View {
     }
 
     private static func number(_ v: Int) -> String { v == 0 ? "∞" : "\(v)" }
+}
 
-    private func wheel<W: View>(_ title: String, @ViewBuilder _ content: () -> W) -> some View {
+/// A wheel with its name above it, narrow enough for two side by side (captions, texts, Remove silence).
+struct TitledWheel<W: View>: View {
+    let title: String
+    /// What the numbers are in, after the name: "s".
+    var unit: String? = nil
+    @ViewBuilder let content: () -> W
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(loc(title)).font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(verbatim: loc(title) + (unit.map { " (\($0))" } ?? "")).font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.leading, 4)
                 .accessibilityHidden(true)

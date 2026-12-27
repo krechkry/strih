@@ -58,7 +58,7 @@ NEW IN 1.6
 - Points and shapes added or deleted on a keyframed mask change on all its keyframes, so the mask keeps moving.
 - Shrink / grow in Crop, for a curve and an ellipse: push the edge of the mask out or pull it in. Pick an object exactly, soften the edge, push it out, and the object stays whole while only what is around it fades. Your points stay where you drew them, and keyframes animate it.
 - Crop > Curve is calmer: Draw / Points and Choppy / Smooth are grey switches, lime is only the shape you picked.
-- Remove silence has Auto and Manual. Auto finds the pauses by itself, with nothing to set. Manual unfolds the wheels and remembers your own settings, also when you switch to Auto and back.
+- Remove silence has Auto and Manual. Auto finds the pauses by itself, with nothing to set. Manual unfolds the wheels and remembers your own settings, also when you switch to Auto and back. The two wheels for what stays before and after speech sit side by side.
 - Stack is now called Group. It works the same, your older projects too: Group, Ungroup, Open group, Merge into Group. Bombo still understands Stack.
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
 - Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
@@ -130,7 +130,7 @@ NOVINKY V 1.6
 - Bod nebo tvar přidaný či smazaný na masce s keyframy se změní na všech, takže se maska hýbe dál.
 - Zúžit / rozšířit v Oříznout, u křivky a elipsy: posune hranu masky ven nebo dovnitř. Vybereš objekt přesně, změkčíš hranu, posuneš ji ven a objekt zůstane celý, prolíná se až okolí za ním. Body zůstanou, kde jsi je nakreslil, a s keyframy se posun hýbe.
 - Oříznout > Křivka je klidnější: Kreslit / Body a Sekaně / Plynule jsou šedé přepínače, limetkový je jen vybraný tvar.
-- Odstranit ticho má Auto a Ručně. Auto najde pauzy samo a nic se nenastavuje. Ručně rozbalí kolečka a pamatuje si tvoje hodnoty, i když přepneš na Auto a zpátky.
+- Odstranit ticho má Auto a Ručně. Auto najde pauzy samo a nic se nenastavuje. Ručně rozbalí kolečka a pamatuje si tvoje hodnoty, i když přepneš na Auto a zpátky. Kolečka Nechat před řečí a Nechat po řeči jsou vedle sebe.
 - Stack se teď všude jmenuje Skupina. Funguje stejně, i ve starších projektech. Bombo slovu Stack pořád rozumí.
 - Každý panel má vlastní keyframy. Rozhýbeš klip a pak animuješ jeho masku: maska dostane svoje keyframy a pohyb zůstane, jak jsi ho udělal. Stejně tak Úpravy. Kosočtverec, šipky i Plynulost patří k panelu, který máš otevřený, bez panelu k pohybu.
 - Na časové ose svítí keyframy, se kterými zrovna děláš, ostatní jsou malé a tlumené. Plynulost má nově tlačítko rovnou v panelu.

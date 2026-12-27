@@ -319,7 +319,7 @@ Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (
 - Mac 2.0 to má převzít taky: texty z `Localizable.xcstrings`, `HelperAnchor.before`, pole `also` v `Knowledge.json`.
 
 ## Převzít z iOS 1.6: Odstranit ticho, Auto a Ručně (iOS 1.6 13, 2026-12-27)
-- [ ] Šedý přepínač Auto / Ručně pod obrázkem zvuku. Auto = výchozí nastavení bez koleček, Ručně = kolečka s vlastními uloženými hodnotami (ukládají se hned). Volba se pamatuje, kdo má vlastní hodnoty, začne v Ručně (`Engine/Silence.swift` `Settings.used`, `manual`, `Editor/SilenceSheet.swift`).
+- [ ] Šedý přepínač Auto / Ručně pod obrázkem zvuku. Auto = výchozí nastavení bez koleček, Ručně = kolečka s vlastními uloženými hodnotami (ukládají se hned). Nechat před řečí a po řeči vedle sebe. Volba se pamatuje, kdo má vlastní hodnoty, začne v Ručně (`Engine/Silence.swift` `Settings.used`, `manual`, `Editor/SilenceSheet.swift`).
 - [ ] **Bombo:** po přenesení smazat `beforeSilenceModes` v `helper/HelperKnowledge.kt`.
 - Rychlá kontrola: `Tests/SilenceTests.swift`.
 

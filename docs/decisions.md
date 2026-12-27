@@ -17,6 +17,7 @@ Krystof: "Pro Silence removal přidej taky šedý přepínač 'Auto' a 'Manual' 
 - **Vlastní hodnoty se ukládají hned při točení,** dřív až po odstranění ticha. Přepnutí na Auto je nesmaže.
 - **Volba se pamatuje** (`silenceManual`). Kdo už měl vlastní hodnoty, začne v Ručně, ostatní v Auto.
 - **Sloučení kousků** je vidět v obou režimech, mění výsledek. Malé Auto u Ticho pod je šedé.
+- **Nechat před řečí a Nechat po řeči jsou vedle sebe,** název nad kolečkem jako u titulků (společný `TitledWheel`), vteřiny jsou v názvu. Krystof: "použij ten layout wheels vedle sebe pro before/after pause. Silence below nech jako slider."
 - **Panel má v obou režimech stejnou výšku.** Auto se do ní vejde celé, nižší panel by při přepnutí poskočil.
 
 ## 2026-12-27: Šedé přepínače v Oříznout > Křivka (iOS 1.6 13)
