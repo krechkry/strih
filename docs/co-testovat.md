@@ -11,6 +11,12 @@ BAREVNÁ KOLEČKA (NOVÉ)
 - LOG záběr s LOG filtrem, HDR záběr, obloha: nejsou v přechodu pruhy?
 - Keyframy v Úpravách, vrstva úprav, skupina, Použít na, Uložit jako filtr, export.
 
+PŘIDAT TITULEK (NOVÉ)
+- Vyber titulky v timeline a ťukni na Přidat (plus vedle Rozdělit). Na bílé čáře je prázdný titulek a jde rovnou psát?
+- Má 2 vteřiny, v menší mezeře ji vyplní. S čárou na titulku se vloží za něj. Bez místa je tlačítko šedé.
+- Prázdný titulek posuň, zkrať, smaž. V obraze ani v exportu není. Zpět vrátí celé vložení.
+- Na napsaný text dej animaci Po slovech, Zvýraznění a Slov najednou.
+
 TITULKY A TEXT
 - Titulky > Styl > Layout: Slov najednou na 1, rychlá řeč. Nebliká to?
 - Starší projekt s texty vypadá stejně?
@@ -42,6 +48,10 @@ NEW: COLOR WHEELS
 - The slider under a wheel sets the brightness. Too much, too little?
 - Double tap resets a wheel. Undo takes back a whole drag.
 - Try it with curves and HSL, on LOG and HDR footage, on a sky (any bands?), with keyframes, on an adjustment layer, a group, Apply to, Save as filter and in an export.
+
+NEW: ADD A CAPTION
+- Select the captions and tap Add, next to Split. An empty line comes in at the white line, ready to write: 2 seconds, or the free place when there is less. On a caption it goes right after it. No room: greyed out.
+- Move it, trim it, delete it, undo it. Empty, it is not in the export.
 
 FROM EARLIER BUILDS
 - Captions > Style > Layout: Words at once, set to 1 with fast speech.

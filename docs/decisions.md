@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Plus pro prázdný titulek (iOS 1.6 17)
+Krystof: "nejde teď přidat nový prázdný Caption, když ho appka sama nevygeneruje, to je blbý. Přidej obyčejný Plus když je captions track selected, který na dané místo přidá prázdný titulek v nějaké Basic length nebo tak aby vyplnil prázdný prostor když je min místa."
+- **Tlačítko Přidat** s ikonou plus je v liště vybraných titulků hned za Rozdělit, bílé jako ostatní nástroje na stříhání.
+- **Délka 2 s** (`Captions.newCue`). Když je do dalšího titulku nebo do konce videa míň místa, vyplní ho celé. Volné místo je tam, kam jde titulek dotáhnout prstem: mezi titulky zůstává mezera 0,02 s, se Slov najednou žádná.
+- **Bílá čára na titulku:** nový jde hned za něj. Nejkratší je 0,2 s jako při zkracování (`Captions.leastCue`), když se nevejde ani ten, je tlačítko šedé. Ostatní titulky se nikdy neposunou. Šedé je i ve chvíli, kdy se titulky zrovna tvoří, výsledek by ho přepsal.
+- **Otevře se rovnou psaní.** Zpět vrátí celé vložení jedním krokem, napsaný text je krok zvlášť, stejně jako u nového Textu.
+- **Prázdný titulek zůstává,** dokud ho sám nesmažeš. V obraze, exportu ani v SRT není. Nové nařezání (řádky, délka, interpunkce, Slov najednou) a překlad se Slov najednou by ho potichu smazaly, proto ho teď nechávají a sousední titulek přes něj nepřeleze. Vytvořit titulky znovu pro celou stopu nahradí i titulky přidané ručně, tak to bylo i dřív.
+- **Projekt bez titulků:** ruční prázdná stopa založit nejde, první stopa vzniká jen vytvořením titulků nebo importem SRT. Když appka nenajde řeč, řekne to a stopa nevznikne. Zatím se to nemění.
+
 ## 2026-12-27: Barevná kolečka v Úpravách (iOS 1.6 16)
 Krystof: "Chtěl bych přidat do adjustments do tabu pokročilý color wheels. Stejně jako třeba v Lightroom nebo jako primaries v DaVinci Resolve. Chtěl bych 3 kolečka s barvama vedle sebe na jednoduchý grading. (...) prvně je křivka, potom HSL a potom color wheels."
 - **Pořadí:** křivky, HSL, kolečka. Efekty (bloom, zrno) až po nich. U LOG záběrů s filtrem, který převádí, jdou kolečka na hotové barvy, i když jsou ostatní Úpravy z verze před 1.6.
