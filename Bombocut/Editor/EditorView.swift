@@ -136,7 +136,7 @@ struct EditorView: View {
         switch s {
         case .export: return 0
         case .canvas: return 124
-        case .background: return model.project.backdrop.kind == .glow ? 450 : 380
+        case .background: return 430
         case .volume: return 400
         case .speed: return model.selectedStackIndex != nil ? 300 : 620
         case .adjust: return 470
@@ -1905,7 +1905,8 @@ struct EditorView: View {
             try? await Task.sleep(for: .seconds(0.8))
             model.selectStack(st.id)
         case "background", "backblur", "backglow":
-            // the blurred video or the glow around the clips, the panel open (iOS 1.6 19)
+            // the blurred video or the glow around the clips, lying ones in a standing video, the panel open (iOS 1.6 19)
+            model.setCanvas(Canvas(ratioW: 9, ratioH: 16))
             model.setBackdrop(mode == "backblur" ? .blur : mode == "backglow" ? .glow : .color)
             try? await Task.sleep(for: .seconds(0.4))
             sheet = .background

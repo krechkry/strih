@@ -78,17 +78,22 @@ enum BackdropRenderer {
             let way: CGFloat = area >= 0 ? 1 : -1
             let xs = line.map(\.x), ys = line.map(\.y)
             guard let x0 = xs.min(), let x1 = xs.max(), let y0 = ys.min(), let y1 = ys.max() else { continue }
-            // the color of a place on the edge is taken a little inside the picture
-            let inset: CGFloat = min(x1 - x0, y1 - y0) * 0.05
+            let short: CGFloat = min(x1 - x0, y1 - y0)
             for p in BackdropShape.pieces(line, count: 72) {
                 let dx = p.b.x - p.a.x, dy = p.b.y - p.a.y, len = max(hypot(dx, dy), 1e-6)
-                let inX: CGFloat = (p.a.x + p.b.x) / 2 - dy / len * inset * way
-                let inY: CGFloat = (p.a.y + p.b.y) / 2 + dx / len * inset * way
+                // the color of a place on the edge is taken just inside the picture, that of the light further out deeper in it
+                func inside(_ part: CGFloat) -> SIMD2<Float> {
+                    let x: CGFloat = (p.a.x + p.b.x) / 2 - dy / len * short * part * way
+                    let y: CGFloat = (p.a.y + p.b.y) / 2 + dx / len * short * part * way
+                    return SIMD2(Float(x / g), Float(y / g))
+                }
+                let edge = inside(0.03), deep = inside(0.14), deeper = inside(0.28)
                 edges.append(SIMD4(Float(p.a.x / g), Float(p.a.y / g), Float(p.b.x / g), Float(p.b.y / g)))
-                edges.append(SIMD4(Float(inX / g), Float(inY / g), Float(len / g), 0))
+                edges.append(SIMD4(edge.x, edge.y, Float(len / g), 0))
+                edges.append(SIMD4(deep.x, deep.y, deeper.x, deeper.y))
             }
         }
-        guard !edges.isEmpty, edges.count < 2000, edges.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite }) else { return nil }
+        guard !edges.isEmpty, edges.count < 3000, edges.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite }) else { return nil }
         let low = CGRect(x: 0, y: 0, width: (size.width / g).rounded(.up), height: (size.height / g).rounded(.up))
         // (a picture bigger than the canvas has edges outside of it)
         let seen = low.insetBy(dx: -(low.width / 2).rounded(.up), dy: -(low.height / 2).rounded(.up))
@@ -233,7 +238,8 @@ enum Shrink {
 }
 
 /// The glow itself, in one pass: every pixel looks at all pieces of the picture's edge. The nearer a piece, the more its
-/// color counts, so right at the picture there is the color of that very place and further out they flow together. How
+/// color counts, so right at the picture there is the color of that very place and further out they flow together, with
+/// more and more of the light from deeper in the picture (a dark rim alone would make no glow). How
 /// much of it is left goes by the distance to the picture alone, so it doesn't jump when the picture moves.
 final class GlowKernel: CIImageProcessorKernel {
     final class Job: @unchecked Sendable {
@@ -255,6 +261,7 @@ final class GlowKernel: CIImageProcessorKernel {
         var count: UInt32
         var reach: Float
         var soft: Float
+        var deep: Float = 0.7          // how much of the far light comes from deeper in the picture
     }
 
     override class func process(with inputs: [any CIImageProcessorInput]?, arguments: [String: Any]?, output: any CIImageProcessorOutput) throws {
@@ -264,7 +271,7 @@ final class GlowKernel: CIImageProcessorKernel {
         }
         let i = input.region, o = output.region
         var put = Put(input: SIMD4(Float(i.minX), Float(i.maxY), Float(i.width), Float(i.height)),
-                      output: SIMD2(Float(o.minX), Float(o.maxY)), count: UInt32(job.edges.count / 2), reach: max(job.reach, 0.01), soft: job.soft)
+                      output: SIMD2(Float(o.minX), Float(o.maxY)), count: UInt32(job.edges.count / 3), reach: max(job.reach, 0.01), soft: job.soft)
         enc.setComputePipelineState(pipe)
         enc.setTexture(from, index: 0)
         enc.setTexture(to, index: 1)
@@ -291,7 +298,7 @@ final class GlowKernel: CIImageProcessorKernel {
     private static let source = """
     #include <metal_stdlib>
     using namespace metal;
-    struct Put { float4 input; float2 output; uint count; float reach; float soft; };
+    struct Put { float4 input; float2 output; uint count; float reach; float soft; float deep; };
     kernel void bomboglow(texture2d<float> from [[texture(0)]], texture2d<float, access::write> to [[texture(1)]],
                           constant Put &p [[buffer(0)]], constant float4 *edges [[buffer(1)]], uint2 g [[thread_position_in_grid]])
     {
@@ -300,10 +307,10 @@ final class GlowKernel: CIImageProcessorKernel {
         float2 at = float2(p.output.x + float(g.x) + 0.5, p.output.y - float(g.y) - 0.5);
         float near = 1e12;
         bool inside = false;
-        float4 sum = float4(0.0);
+        float4 sum = float4(0.0), deep = float4(0.0);
         float soft = p.soft * p.soft;
         for (uint i = 0; i < p.count; i++) {
-            float4 e = edges[i * 2], c = edges[i * 2 + 1];
+            float4 e = edges[i * 3], c = edges[i * 3 + 1], q = edges[i * 3 + 2];
             float2 a = e.xy, d = e.zw - e.xy, v = at - a;
             float2 off = v - d * clamp(dot(v, d) / max(dot(d, d), 1e-9), 0.0, 1.0);
             float far = dot(off, off);
@@ -311,10 +318,15 @@ final class GlowKernel: CIImageProcessorKernel {
             if ((e.y > at.y) != (e.w > at.y) && at.x < a.x + v.y / d.y * d.x) { inside = !inside; }
             float2 uv = float2(c.x - p.input.x, p.input.y - c.y) / p.input.zw;
             float n = far + soft;
-            sum += from.sample(smooth, uv, level(0)) * (c.z / (n * sqrt(n)));
+            float w = c.z / (n * sqrt(n));
+            sum += from.sample(smooth, uv, level(0)) * w;
+            float2 uv1 = float2(q.x - p.input.x, p.input.y - q.y) / p.input.zw, uv2 = float2(q.z - p.input.x, p.input.y - q.w) / p.input.zw;
+            deep += (from.sample(smooth, uv1, level(0)) + from.sample(smooth, uv2, level(0))) * w * 0.5;
         }
+        float x = inside ? 0.0 : clamp(sqrt(near) / p.reach, 0.0, 1.0);
+        sum = mix(sum, deep, p.deep * smoothstep(0.0, 0.6, x));
         if (!(sum.a > 0.0)) { to.write(float4(0.0), g); return; }
-        float u = inside ? 1.0 : 1.0 - clamp(sqrt(near) / p.reach, 0.0, 1.0);
+        float u = 1.0 - x;
         float left = u * u * (0.35 + 0.65 * u);
         to.write(float4(sum.rgb / sum.a * left, left), g);
     }
