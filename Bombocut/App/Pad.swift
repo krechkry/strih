@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// A Files picker opened from inside a panel is up (its search keyboard isn't the panel's).
+/// Something with a keyboard of its own is up over a panel: a Files picker, or the search in Fonts. That keyboard isn't
+/// the panel's, so the panel doesn't shrink for it.
 enum FilesPicker {
     static var open = false
 }

@@ -10138,6 +10138,36 @@
         }
       }
     },
+    "Search fonts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledat písmo"
+          }
+        }
+      }
+    },
+    "Close search": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavřít hledání"
+          }
+        }
+      }
+    },
+    "No font with that name here. Add your own:": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písmo s tímhle názvem tu není. Přidej si vlastní:"
+          }
+        }
+      }
+    },
     "%@ is already here.": {
       "localizations": {
         "cs": {
