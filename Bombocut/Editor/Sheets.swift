@@ -52,29 +52,35 @@ struct CanvasSheet: View {
 
 // MARK: Background
 
-/// The empty space around and behind the clips: a few colors, or any color. (More background options can join it.)
+/// The empty space around and behind the clips (`Backdrop`): one color, the clip's own picture blurred, or its glow.
 struct BackgroundSheet: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
-        let cur = model.project.background ?? [0, 0, 0]
-        let rgba = RGBA(r: cur[0], g: cur[1], b: cur[2])
         // its own scroll view, like the caption and text panels: the color menu opens from the bubble the same way
         ScrollView(.vertical) {
-            content(rgba)
+            content
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    private func content(_ rgba: RGBA) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+    private var content: some View {
+        let kinds = Backdrop.Kind.allCases, drop = model.project.backdrop
+        return VStack(alignment: .leading, spacing: 16) {
             Text("Background").font(.title3.weight(.heavy))
-            Text("Color").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            ColorControl(current: rgba, set: { c in model.setBackground([c.r, c.g, c.b]) },
-                         began: { model.liveEditBegan() },
-                         live: { c in model.editBackground([c.r, c.g, c.b]) },
-                         ended: { model.liveEditEnded() })
+            SidesToggle(sides: kinds.map { ($0.title, "") }, picked: kinds.firstIndex(of: drop.kind) ?? 0) { model.setBackdrop(kinds[$0]) }
+            switch drop.kind {
+            case .color:
+                color
+            case .blur:
+                slider("Blur", drop.blur, in: 0...1, text: Self.hundred(drop.blur), reset: Backdrop.blurStart) { $0.blur = $1 }
+                slider("Zoom", drop.zoom, in: Backdrop.zoomRange, text: Self.hundred(drop.zoom) + " %", reset: Backdrop.zoomStart) { $0.zoom = $1 }
+            case .glow:
+                slider("Reach", drop.reach, in: 0...1, text: Self.hundred(drop.reach), reset: Backdrop.reachStart) { $0.reach = $1 }
+                Text("Color").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                color
+            }
             // a color over the video instead of behind it (iOS 1.6 10)
             Button { model.pause(); model.addSolid() } label: {
                 HStack(spacing: 8) {
@@ -89,6 +95,39 @@ struct BackgroundSheet: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var color: some View {
+        let cur = model.project.background ?? [0, 0, 0]
+        return ColorControl(current: RGBA(r: cur[0], g: cur[1], b: cur[2]), set: { c in model.setBackground([c.r, c.g, c.b]) },
+                            began: { model.liveEditBegan() },
+                            live: { c in model.editBackground([c.r, c.g, c.b]) },
+                            ended: { model.liveEditEnded() })
+    }
+
+    private static func hundred(_ v: Double) -> String { "\(Int((v * 100).rounded()))" }
+
+    /// One slider: live, one undo step for a drag, a double tap puts it back.
+    private func slider(_ title: String, _ value: Double, in range: ClosedRange<Double>, text: String, reset: Double,
+                        _ set: @escaping (inout Backdrop, Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc(title)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: text).monospacedDigit()
+            }
+            .font(.subheadline.weight(.bold))
+            .accessibilityHidden(true)
+            BSlider(value: Binding(get: { value }, set: { v in model.editBackdrop { set(&$0, v) } }), in: range,
+                    onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+                .doubleTapReset {
+                    model.liveEditBegan()
+                    model.editBackdrop { set(&$0, reset) }
+                    model.liveEditEnded()
+                }
+                .accessibilityLabel(Text(loc(title)))
+                .accessibilityValue(Text(verbatim: text))
+        }
     }
 }
 

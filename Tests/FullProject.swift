@@ -8,6 +8,7 @@ enum FullProject {
     static func make() -> Project {
         var p = ParityFixtures.richProject()
         p.name = "Everything"
+        p.backdrop = Backdrop(kind: .glow, blur: 0.3, zoom: 1.5, reach: 0.7)
         var c = p.clips[1]
         c.stabilization = Stabilization(strength: 0.4, path: [PathSample(t: 0, x: 0, y: 0), PathSample(t: 1, x: 0.1, y: 0.2)])
         c.stabilization?.motion = StabMotion(aspect: 16.0 / 9, t: [0, 0.5, 1], moves: [StabVec(), StabVec([0.1, 0.2]), StabVec()], sure: [1, 1, 1],
@@ -140,7 +141,7 @@ enum FullProject {
 
     /// Every type a project is saved from, `extra` holders all (the test fails when one is missing in `make`).
     static let types: Set<String> = [
-        "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "AdjustLook", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropShape", "CropEllipse",
+        "Project", "Backdrop", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "AdjustLook", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropShape", "CropEllipse",
         "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "AudioFXItem", "Stabilization", "StabMotion", "PathSample", "Tracking",
         "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",

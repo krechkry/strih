@@ -13,7 +13,7 @@ struct TwoSideToggle: View {
     }
 }
 
-/// The same switch with any number of sides.
+/// The same switch with any number of sides (an empty icon: only the title).
 struct SidesToggle: View {
     let sides: [(title: String, icon: String)]
     let picked: Int
@@ -46,7 +46,9 @@ struct SidesToggle: View {
     private func side(_ s: (title: String, icon: String), on: Bool, width: CGFloat,
                       _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(loc(s.title), systemImage: s.icon)
+            Group {
+                if s.icon.isEmpty { Text(loc(s.title)) } else { Label(loc(s.title), systemImage: s.icon) }
+            }
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(on ? Color.white : Color.white.opacity(0.4))
                 .lineLimit(1).minimumScaleFactor(0.7)

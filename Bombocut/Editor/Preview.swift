@@ -707,7 +707,8 @@ struct PreviewArea: View {
                 Text("Add a clip, text or GIF to start").foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.horizontal, 12)
             } else {
                 PlayerLayerView(player: model.player)
-                if let l = model.live, let img = l.frame {
+                // (what is around the clip goes along with it: the real picture alone shows that)
+                if let l = model.live, let img = l.frame, !model.project.hasBackdrop {
                     LiveFrame(live: l, image: img, canvas: canvas, canvasAspect: model.project.canvas.aspect)
                 }
                 if let tv = model.trimView {

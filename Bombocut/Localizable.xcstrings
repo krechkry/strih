@@ -2,6 +2,36 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Blurred video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmazané video"
+          }
+        }
+      }
+    },
+    "Ambient": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záře"
+          }
+        }
+      }
+    },
+    "Reach": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosah"
+          }
+        }
+      }
+    },
     "Wheels": {
       "localizations": {
         "cs": {

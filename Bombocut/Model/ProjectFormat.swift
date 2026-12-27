@@ -15,7 +15,7 @@ import Foundation
 enum ProjectFormat {
     static let current = 1
     /// Everything a project can ask for that this version knows.
-    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes, grow, wheels]
+    static let supported: Set<String> = [paper, lensDistortion, fisheye, shapes, grow, wheels, blurredBackground, glow]
     /// Paper Texture (iOS 1.5.2 45)
     static let paper = "fx.paper"
     /// Lens distortion and Fisheye (iOS 1.6 12)
@@ -27,6 +27,9 @@ enum ProjectFormat {
     static let grow = "crop.grow"
     /// Color wheels in Adjust (iOS 1.6 16)
     static let wheels = "adjust.wheels"
+    /// The space around the clips: their blurred picture, their glow (iOS 1.6 19)
+    static let blurredBackground = "background.blur"
+    static let glow = "background.glow"
 
     static func fits(format: Int, needs: [String]) -> Bool {
         format <= current && needs.allSatisfy(supported.contains)
@@ -40,6 +43,11 @@ enum ProjectFormat {
         if crops(p, \.needsShapes) { needs.append(shapes) }
         if crops(p, \.needsGrow) { needs.append(grow) }
         if hasWheels(p) { needs.append(wheels) }
+        switch p.backdrop.kind {
+        case .color: break
+        case .blur: needs.append(blurredBackground)
+        case .glow: needs.append(glow)
+        }
         return (1, needs)
     }
 

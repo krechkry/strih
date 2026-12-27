@@ -992,6 +992,11 @@ final class EditorModel: ObservableObject {
     }
 
     func rebuild() {
+        // the glow's calm colors came: the frame on screen is drawn with them
+        GlowSamples.arrived = { [weak self] in
+            guard let self, !self.closed, !self.isPlaying, self.project.backdrop.kind == .glow else { return }
+            self.refreshFrame()
+        }
         // heavy clips (4K, 10-bit, ProRes) get a light copy for the preview; each one ready builds again
         Proxies.shared.changed = { [weak self] in self?.backgroundReady() }
         Proxies.shared.want(project.footage.map(\.mediaFile) + project.overlays.compactMap { o -> String? in
@@ -1967,6 +1972,18 @@ final class EditorModel: ObservableObject {
         let v = rgb.flatMap { $0 == [0, 0, 0] ? nil : $0 }
         guard project.background != v else { return }
         mutateLook { $0.background = v }
+    }
+
+    /// What is around the clips: one color, their blurred video or their glow (iOS 1.6 19).
+    func setBackdrop(_ kind: Backdrop.Kind) {
+        guard project.backdrop.kind != kind else { return }
+        mutateLook { $0.backdrop.kind = kind }
+    }
+
+    /// Live change of its sliders; pair with liveEditBegan / liveEditEnded.
+    func editBackdrop(_ change: (inout Backdrop) -> Void) {
+        change(&project.backdrop)
+        publishLook()
     }
 
     func rename(_ name: String) {

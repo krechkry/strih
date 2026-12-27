@@ -125,6 +125,9 @@ class HelperTest {
         assertEquals("tool.Autotune", HelperKnowledge.search("autotune").first().id)
         // neither are Replace on a GIF and the color layer
         assertTrue(HelperKnowledge.entries.none { it.id == "tool.Replace" || "color layer" in it.text.en })
+        // nor are the blurred video and Ambient in Background
+        val background = HelperKnowledge.entries.first { it.id == "tool.Background" }
+        assertTrue("blur" !in background.text.en && "Ambient" !in background.text.en && "Záře" !in background.text.cs && background.also == null)
         // nor are Fisheye and Lens distortion
         val effects = HelperKnowledge.entries.first { it.id == "tool.Effects" }.text
         assertTrue("Fisheye" !in effects.en && "Lens distortion" !in effects.en && "Rybí oko" !in effects.cs)

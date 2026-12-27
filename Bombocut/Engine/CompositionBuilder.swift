@@ -22,6 +22,8 @@ struct ClipRenderInfo {
     var media = ""                     // the clip's file (what its transition's mask was found in)
     var seeThrough = false             // footage with an alpha channel
     var pixels = CGSize.zero           // of the file that is read
+    var url: URL? = nil                // the file that is read (the preview may read a light copy)
+    var still = false                  // a photo or a freeze frame: all its frames are the same
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -543,7 +545,8 @@ enum CompositionBuilder {
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
                                       bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
-                                      media: clip.mediaFile, seeThrough: Self.seeThrough(formats), pixels: Self.pixels(formats))
+                                      media: clip.mediaFile, seeThrough: Self.seeThrough(formats), pixels: Self.pixels(formats),
+                                      url: videoAsset.url, still: clip.still)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
@@ -959,6 +962,14 @@ enum CompositionBuilder {
         vc.instructions = instructions
         vc.renderSize = renderSize
         vc.frameDuration = frameTime
+        colors(vc, hdr: hdr)
+
+        return BuiltComposition(composition: comp, videoComposition: vc, audioMix: audioMix, duration: cursor.seconds,
+                                cardStart: cardStart, unopened: unopened, layersLeftOut: layersLeftOut)
+    }
+
+    /// The colors the frames come to the compositor in.
+    static func colors(_ vc: AVMutableVideoComposition, hdr: Bool) {
         if hdr {
             // HDR export: every source arrives as HLG (BT.2100); SDR clips sit at SDR white inside it
             vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_2020
@@ -970,9 +981,6 @@ enum CompositionBuilder {
             vc.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
             vc.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
         }
-
-        return BuiltComposition(composition: comp, videoComposition: vc, audioMix: audioMix, duration: cursor.seconds,
-                                cardStart: cardStart, unopened: unopened, layersLeftOut: layersLeftOut)
     }
 
     /// The preview's frame rate: the rate most of the footage was shot at, at most 30 (24 fps footage plays

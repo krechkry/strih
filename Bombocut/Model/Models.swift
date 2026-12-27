@@ -841,6 +841,8 @@ struct Project: Identifiable, Codable, Hashable {
     var stacks: [ClipStack] = []   // groups of neighbouring clips treated as one (see ClipStack)
     /// Color of the empty space around and behind the clips (red, green, blue 0...1); nil is black.
     var background: [Double]?
+    /// Something else there than one color: the clip's blurred picture, or its glow (iOS 1.6 19).
+    var backdrop = Backdrop()
     /// Videos that should come from iCloud Photos but weren't there yet on this device (a project from another
     /// device): tried again later, and passed on when this device backs the project up. nil when none.
     var cloudPhotos: [ProjectFile.PhotosRef]?
@@ -924,7 +926,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case extra, id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange, timelines
+        case layerRows, stacks, background, backdrop, cloudPhotos, autoMix, tempo, exportRange, timelines
         case format, needs
     }
 
@@ -960,6 +962,7 @@ struct Project: Identifiable, Codable, Hashable {
         try c.encode(true, forKey: .layerRows)
         if !stacks.isEmpty { try c.encode(stacks, forKey: .stacks) }
         if let background { try c.encode(background, forKey: .background) }
+        if backdrop != Backdrop() { try c.encode(backdrop, forKey: .backdrop) }
         if let cloudPhotos, !cloudPhotos.isEmpty { try c.encode(cloudPhotos, forKey: .cloudPhotos) }
         if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
         if let tempo { try c.encode(tempo, forKey: .tempo) }
@@ -998,6 +1001,7 @@ struct Project: Identifiable, Codable, Hashable {
         stacks = (try? ProjectCoder.items(ClipStack.self, c, .stacks, log)) ?? []
         syncStackSpeeds()
         if let b = try? c.decodeIfPresent([Double].self, forKey: .background), b.count == 3 { background = b }
+        backdrop = try soft { try c.decodeIfPresent(Backdrop.self, forKey: .backdrop) } ?? Backdrop()
         cloudPhotos = try? c.decodeIfPresent([ProjectFile.PhotosRef].self, forKey: .cloudPhotos)
         autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
         tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)

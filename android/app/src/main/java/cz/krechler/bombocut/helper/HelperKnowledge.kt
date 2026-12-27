@@ -80,7 +80,8 @@ object HelperKnowledge {
     internal fun beforeColorLayer(all: List<HelperEntry>): List<HelperEntry> = all.mapNotNull { e ->
         when (e.id) {
             "tool.Replace" -> null
-            "tool.Background" -> e.copy(text = HelperEntry.Words("The color behind and around your clips.", "Barva za klipy a kolem nich."))
+            // (nor are the blurred video and Ambient, docs/android.md, rozmazané video a záře v Pozadí)
+            "tool.Background" -> e.copy(text = HelperEntry.Words("The color behind and around your clips.", "Barva za klipy a kolem nich."), also = null)
             "tool.Color" -> e.copy(text = HelperEntry.Words("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."))
             else -> e
         }

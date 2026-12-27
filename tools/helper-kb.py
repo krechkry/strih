@@ -55,7 +55,8 @@ CONTEXTS = {
 # search still knows them (`also`).
 BEFORE = {"Group": "Stack", "Open group": "Open stack", "Close group": "Close stack", "Ungroup": "Unstack"}
 ALSO = dict(BEFORE, **{"Merge into Group": "Merge into Stack",
-                       "Adjust": "Color wheels, grading, primaries, lift, gamma, gain, barevná kolečka"})
+                       "Adjust": "Color wheels, grading, primaries, lift, gamma, gain, barevná kolečka",
+                       "Background": "Blurred background, black bars, glow, ambient, rozmazané pozadí, černé pruhy, záře"})
 
 
 def tool_id(label):
@@ -170,8 +171,8 @@ TOOLS = {
             "Tempo projektu: zadáš ho a doby se ukážou jako mřížka v timeline."),
     "Aspect": ("The shape of the video: tall for Stories and TikTok, wide, square and more.",
                "Tvar videa: na výšku pro Stories a TikTok, na šířku, čtverec a další."),
-    "Background": ("The color behind and around your clips. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
-                   "Barva za klipy a kolem nich. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."),
+    "Background": ("What is behind and around your clips: a color, the video itself blurred with its own zoom, or Ambient, a glow of the video's own colors like on YouTube. Good for a wide video in a tall one. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
+                   "Co je za klipy a kolem nich: barva, samotné video rozmazané a přiblížené, nebo Záře, barvy z okrajů videa jako na YouTube. Hodí se, když dáváš video na šířku do videa na výšku. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."),
     "Fades": ("The sound comes in and goes out softly.", "Nástup a doznění: zvuk pomalu nastoupí a pomalu odejde."),
     "Beats": ("Finds the beats of the song so clip edges, texts and captions snap to them.",
               "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),

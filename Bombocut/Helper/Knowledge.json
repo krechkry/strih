@@ -1331,8 +1331,8 @@
     "cs": "Pozadí"
    },
    "text": {
-    "en": "The color behind and around your clips. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
-    "cs": "Barva za klipy a kolem nich. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."
+    "en": "What is behind and around your clips: a color, the video itself blurred with its own zoom, or Ambient, a glow of the video's own colors like on YouTube. Good for a wide video in a tall one. Add color layer puts one color over the video instead, as a layer you can fade, blend, crop and animate.",
+    "cs": "Co je za klipy a kolem nich: barva, samotné video rozmazané a přiblížené, nebo Záře, barvy z okrajů videa jako na YouTube. Hodí se, když dáváš video na šířku do videa na výšku. Přidat barevnou vrstvu dá barvu naopak přes video, jako vrstvu, která jde prolnout, oříznout i animovat."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
@@ -1344,7 +1344,8 @@
    "contexts": [
     "none"
    ],
-   "pro": false
+   "pro": false,
+   "also": "Blurred background, black bars, glow, ambient, rozmazané pozadí, černé pruhy, záře"
   },
   {
    "id": "tool.Close gap",

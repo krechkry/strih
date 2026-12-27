@@ -288,25 +288,33 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 ? StackStore.shared.layer(clips[0].layer.info.clipID).flatMap { a in
                     StackStore.shared.layer(clips[1].layer.info.clipID)?.id == a.id ? a : nil }
                 : nil
+            // (a glow around the Stack: made from both clips' calm colors)
+            let glows = shared.map { StackStore.shared.backdrop.kind == .glow && self.stackLeavesFree($0, t: t, size: size) } ?? false
+            var calm: CIImage?
+            let calmBase = glows ? Box() : nil, calmTop = glows ? Box() : nil
             var image = clipImage(clips[0], t: t, size: size, hasOverlays: hasOverlays, video: videoFrame, masked: &masked,
-                                  withStack: shared == nil && !bare, even: even)
+                                  withStack: shared == nil && !bare, even: even, calm: calmBase)
             if clips.count > 1, let cut {
                 let top = clipImage(clips[1], t: t, size: size, hasOverlays: hasOverlays, video: videoFrame, masked: &masked,
-                                    withStack: shared == nil && !bare, even: even)
+                                    withStack: shared == nil && !bare, even: even, calm: calmTop)
                 // the look as the Transition panel's sliders have it right now (preview only)
                 let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
                                   start: cut.start, length: cut.length, stillTrackID: cut.stillTrackID,
                                   stillAt: cut.stillAt, frame: cut.frame)
                 let p = min(max((t - cut.start) / max(cut.length, 1e-6), 0), 1)
+                if let a = calmBase?.image, let b = calmTop?.image {
+                    calm = a.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: b, kCIInputTimeKey: p]).cropped(to: frame)
+                }
                 if cut.cut.kind == .smooth {
                     // smooth cut: the frame engine morphs the shot going out into the one coming in
+                    let mixed = calm
                     smoothCut(request, from: image, to: top, phase: p * p * (3 - 2 * p), t: t,
                               light: clips[0].layer.info.light, preview: preview) { morphed in
                         var m = masked
                         var out = morphed
                         if let shared {
                             out = self.stackLayer(out, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,
-                                                  video: videoFrame, masked: &m, even: even)
+                                                  video: videoFrame, masked: &m, even: even, calm: mixed)
                         }
                         self.complete(request, out, t: t, masked: m, hasOverlays: hasOverlays, preview: preview, bare: bare,
                                       video: videoFrame)
@@ -351,7 +359,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 }
                 if let shared {
                     image = stackLayer(image, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,
-                                       video: videoFrame, masked: &masked, even: even)
+                                       video: videoFrame, masked: &masked, even: even, calm: calm)
                 }
             }
             complete(request, image, t: t, masked: masked, hasOverlays: hasOverlays, preview: preview, bare: bare,
@@ -521,7 +529,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// subject mask with the overlays behind the subject, and the frame effects.
     private func clipImage(_ p: Prepared, t: Double, size: CGSize, hasOverlays: Bool,
                            video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool,
-                           withStack: Bool = true, even: Evened = [:]) -> CIImage {
+                           withStack: Bool = true, even: Evened = [:], calm: Box? = nil) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let info = p.layer.info, state = p.state, srcT = p.srcT
         // disabled: its place on the timeline shows the background, nothing of the clip
@@ -634,16 +642,76 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 image = FXRenderer.contactShadow(image, f.contactSettings, size: size)
             }
         }
+        let solid = image
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
         if opacity < 0.999 {
             image = image.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))])
         }
         let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
-        image = image.composited(over: bg).cropped(to: frame)
+        // the project's blurred video or glow around it, only where some of the canvas is free (iOS 1.6 19)
+        let drop = StackStore.shared.backdrop
+        let around = drop.kind != .color && !info.bare && !p.forMask && !editingCrop && !showMatte && info.clipID != EndCard.clipID
+        let stack = withStack && around && drop.kind == .glow ? StackStore.shared.layer(info.clipID) : nil
+        // (its Stack's own glow is made from this clip's calm colors)
+        let forStack = calm != nil || stack.map { stackLeavesFree($0, t: t, size: size) } == true
+        var behind: CIImage?
+        var calmHere: CIImage?
+        if around {
+            let lines = Self.outlines(p.source.extent.size, prefTransform: info.transform, fill: state.fill, transform: look.transform,
+                                      stab: state.stab.map { $0.pose(at: srcT, between: p.between) },
+                                      follow: state.track.map { $0.follow(at: srcT, between: p.between) },
+                                      crop: cropNow, desqueeze: state.desqueeze * info.pixelAspect, anim: anim, in: size)
+            let whole = state.key == nil && !info.seeThrough && !lens.seeThrough && shake?.autoZoom != false
+                && (cropNow.map { $0.kind == .rect && $0.softness < 0.001 && $0.radius < 0.001 || $0.keepsAll } ?? true)
+            let free = !(whole && lines.count == 1 && BackdropShape.covers(lines[0], size))
+            // the key without its edge work (that is made for a big picture)
+            var plainKey = key
+            plainKey?.fillHoles = 0; plainKey?.edge = 0; plainKey?.feather = 0
+            func grade(_ img: CIImage) -> CIImage { LogGrade.apply(KeyRenderer.apply(img, plainKey), look.effects, filter, log: state.log) }
+            if drop.kind == .blur, free {
+                let upright = Self.uprightSize(p.source.extent.size, info.transform)
+                let first = state.look(atSource: info.retime.source(atLocal: info.lead)).transform.rotation
+                let shown = BackdropRenderer.Shown(orientation: Self.orientation(for: info.transform),
+                                                   kept: cropNow?.keptBox(aspect: Double(upright.width / max(upright.height, 1))) ?? CGRect(x: 0, y: 0, width: 1, height: 1),
+                                                   flip: cropNow.flipScale, turns: Int((first / (.pi / 2)).rounded()),
+                                                   desqueeze: state.desqueeze * info.pixelAspect,
+                                                   stab: state.stab.map { $0.pose(at: srcT, between: p.between) })
+                behind = BackdropRenderer.blurred(p.source, shown, drop, size: size, hdr: Self.hdr) { img in
+                    // what is censored stays censored in the blurred picture too
+                    fxs.compactMap(\.censorRendered).reduce(grade(img)) {
+                        Self.censorSource($0, $1, prefTransform: info.transform, at: srcT, file: info.media, preview: info.preview)
+                    }
+                }
+            } else if drop.kind == .glow, free || forStack {
+                let e = p.source.extent, tiny = grade(calmColors(p, t: t))
+                let put = CGAffineTransform(scaleX: e.width / tiny.extent.width, y: e.height / tiny.extent.height)
+                    .concatenating(CGAffineTransform(translationX: e.minX, y: e.minY))
+                let there = geometry(tiny.clampedToExtent().transformed(by: put).cropped(to: e), upright: false)
+                if free {
+                    behind = BackdropRenderer.glow(there, lines, drop, size: size)
+                        .map { BackdropRenderer.dithered($0.composited(over: bg).cropped(to: frame), frame, hdr: Self.hdr) }
+                }
+                if forStack { calmHere = behind.map { there.composited(over: $0) } ?? there }
+            }
+        }
+        // (the subject is looked for without the blurred picture behind, or the people in it would be found too)
+        let alone = image.composited(over: bg).cropped(to: frame)
+        if behind != nil || calmHere != nil {
+            // opacity takes the clip and what is around it together
+            func faded(_ img: CIImage) -> CIImage {
+                let whole = opacity < 0.999 ? img.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))]) : img
+                return whole.composited(over: bg).cropped(to: frame)
+            }
+            image = behind.map { faded(solid.composited(over: $0)) } ?? alone
+            calmHere = calmHere.map(faded)
+        } else {
+            image = alone
+        }
+        calm?.image = calmHere
 
         // subject cut-out: background effects and overlays that go behind the subject
-        if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+        if let m = state.mask, let raw = subjectMask(m, p, canvasImage: alone, frame: frame, geometry: geometry) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
             if let c = contact, !m.invert, !p.forMask,
@@ -701,7 +769,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {
             image = stackLayer(image, st, t: t, size: size, preview: info.preview, hasOverlays: hasOverlays, video: video,
-                               masked: &masked, even: even)
+                               masked: &masked, even: even, calm: calmHere)
         }
         return image
     }
@@ -714,7 +782,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// under it (no background, no subject mask), the looks only where the layers are.
     func stackLayer(_ img: CIImage, _ l: StackStore.Layer, t: Double, size: CGSize, preview: Bool, hasOverlays: Bool,
                     video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool,
-                    transparent: Bool = false, even: Evened = [:]) -> CIImage {
+                    transparent: Bool = false, even: Evened = [:], calm: CIImage? = nil) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let s = l.stack
         // the Stack's own texts, pictures and videos: on its clips' picture, so its layer goes over them too
@@ -801,6 +869,28 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 image = FXRenderer.contactShadow(image, f.contactSettings, size: size)
             }
         }
+        // a Stack made smaller: around it the same as around one clip, from its finished picture (iOS 1.6 19)
+        let drop = StackStore.shared.backdrop
+        if !transparent, drop.kind != .color, !editingCrop, !showMatte, stackLeavesFree(l, t: t, size: size) {
+            let plain = CIImage(color: StackStore.shared.background).cropped(to: frame)
+            var behind: CIImage?
+            func grade(_ src: CIImage) -> CIImage { showMatte ? src : LogGrade.apply(src, look.effects, filter, log: l.log) }
+            if drop.kind == .blur {
+                let shown = BackdropRenderer.Shown(orientation: .up, kept: cropNow?.keptBox(aspect: Double(size.width / size.height)) ?? CGRect(x: 0, y: 0, width: 1, height: 1),
+                                                   flip: cropNow.flipScale, turns: Int((s.look(at: 0).transform.rotation / (.pi / 2)).rounded()))
+                behind = BackdropRenderer.blurred(img.cropped(to: frame), shown, drop, size: size, hdr: Self.hdr, grade: grade)
+            } else {
+                let lines = Self.outlines(size, prefTransform: .identity, fill: false, transform: tr, stab: l.stab.map { $0.pose(at: local, between: true) },
+                                          follow: l.track.map { $0.follow(at: local) }, crop: cropNow, anim: anim, in: size)
+                let k = CGFloat(GlowSamples.side) / max(size.width, size.height)
+                let small = Shrink.down((calm ?? img).cropped(to: frame), to: (max(4, Int((size.width * k).rounded())), max(4, Int((size.height * k).rounded()))))
+                let put = CGAffineTransform(scaleX: size.width / small.extent.width, y: size.height / small.extent.height)
+                let there = geometry(grade(small).clampedToExtent().transformed(by: put).cropped(to: frame))
+                behind = BackdropRenderer.glow(there, lines, drop, size: size)
+                    .map { BackdropRenderer.dithered($0.composited(over: plain).cropped(to: frame), frame, hdr: Self.hdr) }
+            }
+            if let behind { image = image.composited(over: behind).cropped(to: frame) }
+        }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
         if opacity < 0.999 {
@@ -848,6 +938,79 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         return looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
             kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: frame),
             kCIInputMaskImageKey: image]).cropped(to: frame)
+    }
+
+    // MARK: Around the picture (iOS 1.6 19)
+
+    /// Some of the canvas is free around the Stack's picture at timeline time `t`.
+    private func stackLeavesFree(_ l: StackStore.Layer, t: Double, size: CGSize) -> Bool {
+        let s = l.stack, local = t - l.start, length = max(l.duration, 0.01)
+        let crop = s.crop(at: local), shake = s.shownFXs.shake.flatMap { $0.intensity > 0.001 ? $0 : nil }
+        if s.key != nil || shake?.autoZoom == false { return true }
+        if let c = crop, !c.keepsAll, c.kind != .rect || c.softness > 0.001 || c.radius > 0.001 { return true }
+        var tr = s.look(at: local).transform
+        if let z = s.autoZoom { tr = z.apply(tr, at: min(max(local / length, 0), 1)) }
+        if let trig = s.spinTrigger { tr = SpinPlan(trigger: trig).apply(tr, at: local) }
+        if let shake { tr = FXRenderer.shaken(tr, shake, at: local, size: size) }
+        let lines = Self.outlines(size, prefTransform: .identity, fill: false, transform: tr, stab: l.stab.map { $0.pose(at: local, between: true) },
+                                  follow: l.track.map { $0.follow(at: local) }, crop: crop,
+                                  anim: s.anim.isNone ? nil : s.anim.pose(local: local, length: length), in: size)
+        return !(lines.count == 1 && BackdropShape.covers(lines[0], size))
+    }
+
+    /// The footage's colors around this moment, calm in time (`GlowSamples`), as a tiny picture lying like the source.
+    /// The export waits for them, the preview shows the frame's own ones until they are read.
+    private func calmColors(_ p: Prepared, t: Double) -> CIImage {
+        let info = p.layer.info
+        if !info.still, let url = info.url,
+           let calm = GlowSamples.shared.mixed(.init(url: url, hdr: Self.hdr), GlowSamples.parts(info.retime, at: t - info.start, length: info.duration),
+                                               wait: !info.preview) {
+            return calm.image
+        }
+        let e = p.source.extent, k = CGFloat(GlowSamples.side) / max(e.width, e.height, 1)
+        return Shrink.down(p.source.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY)),
+                           to: (max(4, Int((e.width * k).rounded())), max(4, Int((e.height * k).rounded()))))
+    }
+
+    /// The size of a frame turned upright.
+    private static func uprightSize(_ s: CGSize, _ prefTransform: CGAffineTransform) -> CGSize {
+        [.left, .right].contains(orientation(for: prefTransform)) ? CGSize(width: s.height, height: s.width) : s
+    }
+
+    /// The lines around a picture `place` puts on the canvas (canvas pixels, y up): its four corners, or the shape its crop
+    /// keeps. Empty: nothing of it is drawn.
+    static func outlines(_ source: CGSize, prefTransform: CGAffineTransform, fill: Bool, transform t: ClipTransform, stab: StabPose?, follow: Follow?,
+                         crop: CropRect?, desqueeze: CGFloat = 1, anim: (dx: Double, dy: Double, scale: Double, opacity: Double)?, in size: CGSize) -> [[CGPoint]] {
+        let up = uprightSize(source, prefTransform), flip = crop.flipScale
+        let p = placement(source: up, fill: fill, transform: t, stab: stab, follow: follow, flip: flip, desqueeze: desqueeze, in: size)
+        let onto = p.held?.frame ?? p.place
+        func down(_ q: CGPoint) -> CGPoint { CGPoint(x: q.x, y: size.height - q.y) }
+        let card = t.has3D ? Card3D(t, anchor: down(anchorInSource(up, t, flip: flip).applying(onto)), canvas: size) : nil
+        if let card, !card.front, t.hideBack { return [] }
+        let whole = CGRect(origin: .zero, size: up)
+        var out: [[CGPoint]] = []
+        for line in (crop ?? CropRect()).outlines(up) {
+            var pts = line
+            // the crop goes along with what steadies the picture, inside its own frame
+            if let inside = p.held?.inside ?? (stab.flatMap { $0.warp == nil ? $0.plain(up) : nil }), crop?.keepsAll == false {
+                pts = pts.map { q in
+                    let m = q.applying(inside)
+                    return CGPoint(x: min(max(m.x, whole.minX), whole.maxX), y: min(max(m.y, whole.minY), whole.maxY))
+                }
+            }
+            pts = pts.map { $0.applying(onto) }
+            if let card {
+                let flat = pts.map(down)
+                guard card.visible(flat) else { return [] }
+                pts = flat.map { down(card.apply($0)) }
+            }
+            if let a = anim {
+                let cx = size.width / 2, cy = size.height / 2
+                pts = pts.map { CGPoint(x: cx + ($0.x - cx) * a.scale + a.dx * size.width, y: cy + ($0.y - cy) * a.scale - a.dy * size.height) }
+            }
+            out.append(pts)
+        }
+        return out
     }
 
     /// How fast a Stack's picture moves at Stack time `local` (canvas fractions and log zoom per second), for its
