@@ -33,7 +33,7 @@ enum ToolGroup: Int, Comparable {
     /// Which group a tool belongs to, by its (English) label.
     static func of(_ label: String) -> ToolGroup {
         switch label {
-        case "Split", "Replace", "Merge", "Slip", "Speed", "Duplicate",
+        case "Split", "Add", "Replace", "Merge", "Slip", "Speed", "Duplicate",
              "Group", "Open group", "Close group", "Ungroup", "Layers", "BPM", "Close gap":
             return .cut
         case "Freeze", "Reverse", "Forward", "Copy as overlay":

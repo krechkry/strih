@@ -22,7 +22,7 @@ final class ToolBarOrderTests: XCTestCase {
                                    "Crop", "Transform", "Mask", "Chroma Key", "Track", "Duplicate", "Disable"],
         "GIF": ["Split", "Replace", "Color", "Transition", "Composite", "Adjust", "Filters", "Effects", "Crop", "Transform", "AutoZoom",
                 "Mask", "Chroma Key", "Track", "Duplicate", "Disable"],
-        "captions": ["Split", "Merge", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
+        "captions": ["Split", "Add", "Merge", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
                      "Reset", "Disable"],
         "sound": ["Split", "Volume", "Fades", "Speed", "Speech", "Beats", "Slip", "Reverse", "Duplicate", "Disable"],
         "adjustment layer": ["Split", "Adjust", "Filters", "Effects", "Area", "Track", "Transition", "Opacity", "Duplicate", "Disable"],

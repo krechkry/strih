@@ -1171,6 +1171,12 @@ struct EditorView: View {
                 } else if model.captionsSelected, model.project.captions != nil {
                     ToolButton(icon: "scissors", label: "Split") { model.splitCaption() }
                         .disabled(!model.canSplitCaption)
+                    // greyed out where no line fits, so it follows the playhead
+                    PlayheadReader(clock: model.clock) { _ in
+                        ToolButton(icon: "plus", label: "Add") { model.addCaption() }
+                            .accessibilityLabel(loc("Add caption"))
+                            .disabled(!model.canAddCaption)
+                    }
                     ToolButton(icon: "arrow.triangle.merge", label: "Merge",
                                on: model.mergePick != nil) { model.mergeCaption() }
                         .disabled(!model.canMergeCaption)
@@ -2127,6 +2133,17 @@ struct EditorView: View {
                 try? await Task.sleep(for: .seconds(0.6))
                 sheet = .captions
             }
+        case "captionadd", "captionaddtext":
+            // Add: an empty line where the second one was, on the timeline or with its text field open (iOS 1.6 17)
+            var caps = Self.demoCaptions(template: 0)
+            guard caps.cues.count > 2 else { break }
+            let gone = caps.cues.remove(at: 1)
+            model.setCaptions(caps)
+            model.captionsSelected = true
+            model.scrub(to: gone.start + 0.2)
+            try? await Task.sleep(for: .seconds(0.6))
+            model.addCaption()
+            if mode == "captionadd" { try? await Task.sleep(for: .seconds(0.8)); sheet = nil }
         case "stabilize", "track", "trackpick":
             guard clips.count > 2 else { break }
             let c = clips[2]

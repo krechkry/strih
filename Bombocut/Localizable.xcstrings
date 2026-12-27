@@ -17862,6 +17862,16 @@
         }
       }
     },
+    "Add caption": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat titulek"
+          }
+        }
+      }
+    },
     "Add captions": {
       "localizations": {
         "cs": {

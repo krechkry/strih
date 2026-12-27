@@ -103,6 +103,8 @@ TOOLS = {
                   "Udělá kopii hned za originálem."),
     "Merge": ("Joins a caption line with the one before or after it.",
               "Spojí řádek titulků s předchozím nebo následujícím."),
+    "Add": ("Puts an empty caption line at the white line and opens the keyboard. Next to another line it takes the free place, the other lines don't move.",
+            "Vloží na bílou čáru prázdný titulek a otevře klávesnici. Vedle jiného titulku vyplní volné místo, ostatní se neposunou."),
     "Edit text": ("Fix the words of your captions.", "Oprav slova v titulcích."),
     "Style": ("Font, colors, size and animation of the captions. Words at once in Layout sets how many words show at a time: 1 goes word by word.",
               "Písmo, barvy, velikost a animace titulků. Slov najednou v Layoutu nastaví, kolik slov je vidět naráz: 1 jde slovo po slovu."),

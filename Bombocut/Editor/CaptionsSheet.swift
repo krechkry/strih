@@ -348,7 +348,8 @@ struct CaptionsSheet: View {
         syncLayoutFlag()
         guard tab == 1 || tab == 4, let caps = model.project.captions else { return }
         let t = model.currentTime
-        let cues = scopedCues(caps)
+        // (an empty line shows nothing to judge a look by)
+        let cues = scopedCues(caps).filter { !$0.isBlank }
         let anim = caps.style.anim
         // on a line, but where its fade, pop or slide hides part of it (or words are still coming in): not good
         // enough to judge a look, so it moves to where that line shows in full
@@ -539,7 +540,8 @@ struct CaptionsSheet: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.clear)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(minWidth: 44, alignment: .leading)
+                    // (an empty line has no words to tap: its whole width starts the typing)
+                    .frame(minWidth: 44, maxWidth: cue.isBlank ? .infinity : nil, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { focusedCue = cue.id }
             }

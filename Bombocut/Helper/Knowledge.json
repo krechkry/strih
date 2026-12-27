@@ -591,6 +591,29 @@
    "pro": false
   },
   {
+   "id": "tool.Add",
+   "kind": "tool",
+   "title": {
+    "en": "Add",
+    "cs": "Přidat"
+   },
+   "text": {
+    "en": "Puts an empty caption line at the white line and opens the keyboard. Next to another line it takes the free place, the other lines don't move.",
+    "cs": "Vloží na bílou čáru prázdný titulek a otevře klávesnici. Vedle jiného titulku vyplní volné místo, ostatní se neposunou."
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Add",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Merge",
    "kind": "tool",
    "title": {

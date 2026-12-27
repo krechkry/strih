@@ -2083,7 +2083,7 @@ final class EditorModel: ObservableObject {
     var autoMixTask: Task<Void, Never>?
 
     /// Edit text: the line tapped, else the one under the playhead.
-    var captionLineForEditing: UUID? { tappedCue ?? project.captions?.cue(at: currentTime)?.id }
+    var captionLineForEditing: UUID? { tappedCaption?.id ?? project.captions?.cue(at: currentTime)?.id }
 
     /// Captions from a clip's (or Stack's) toolbar. With lines on it already: the same captions panel as
     /// everywhere, on the track those lines are on. Without: the generate page for this clip only.
@@ -2546,7 +2546,7 @@ final class EditorModel: ObservableObject {
     private var stopAt: Double?
     private var returnTo: Double?
     func previewCaption() {
-        guard let cue = project.captions?.cues.first else { return }
+        guard let cue = project.captions?.cues.first(where: { !$0.isBlank }) else { return }
         pause()
         scrub(to: cue.start)
         stopAt = cue.end + 0.05
@@ -6684,12 +6684,11 @@ extension EditorModel {
         if cueSnapshot == nil { cueSnapshot = project }
         var caps = project.captionTracks[k]
         let old = caps.cues[i]
-        // (few words at a time: the lines follow each other with no gap)
-        let room = caps.style.maxWords == nil ? 0.02 : 0
+        let room = caps.room
         let lo = i > 0 ? caps.cues[i - 1].end + room : 0
         let hi = i + 1 < caps.cues.count ? caps.cues[i + 1].start - room : max(duration, old.end)
         let len = old.end - old.start
-        let least = min(0.2, len)
+        let least = min(Captions.leastCue, len)
         var s = start, e = end
         if abs((end - start) - len) < 1e-6 {
             s = min(max(lo, s), max(lo, hi - len))
@@ -7339,6 +7338,31 @@ extension EditorModel {
         mergePick = nil
         setCaptions(caps)
         tappedCue = keep
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    /// Whether a new line fits at the playhead (or right after the line under it). Not while captions are being made:
+    /// they would replace it.
+    var canAddCaption: Bool {
+        guard captionsSelected, captionJob == nil || captionJob?.error != nil else { return false }
+        return project.captions?.freePlace(at: currentTime, until: duration) != nil
+    }
+
+    /// Add (the plus with the captions selected): an empty line at the playhead on the active track, selected, with the
+    /// keyboard up to write it. One undo step.
+    func addCaption() {
+        // a line still being typed is its own undo step
+        if liveSnapshot != nil { liveEditEnded() }
+        guard canAddCaption, var caps = project.captions, let cue = caps.addBlank(at: currentTime, until: duration) else {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            return
+        }
+        mergePick = nil
+        captionsGenerator = false
+        captionsNewTrack = false
+        setCaptions(caps)
+        tappedCue = cue.id
+        openCaption(cue)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 

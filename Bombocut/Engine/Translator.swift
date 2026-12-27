@@ -684,6 +684,7 @@ enum CaptionTranslate {
         }
         var c = Captions(language: language, words: words, cues: [], style: caps.style, templateID: caps.templateID)
         c.recut()
+        c.keep(caps.cues.filter(\.isBlank))
         return c
     }
 }

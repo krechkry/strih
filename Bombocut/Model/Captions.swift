@@ -34,6 +34,10 @@ struct CaptionCue: Codable, Hashable, Identifiable {
             return CaptionWord(text: w, start: cursor, end: cursor + d)
         }
     }
+
+    /// Nothing is written in it: a line put in by hand (Add) that waits for its text. It has its place on the timeline,
+    /// the video and the exported file go on without it.
+    var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
 }
 
 struct RGBA: Codable, Hashable {
@@ -641,6 +645,7 @@ struct Captions: Codable, Hashable {
         guard style.maxWords != nil, cues.indices.contains(i) else { return (false, false) }
         func meet(_ a: Int, _ b: Int) -> Bool {
             cues.indices.contains(a) && cues.indices.contains(b) && cues[a].disabled != true && cues[b].disabled != true
+                && !cues[a].isBlank && !cues[b].isBlank
                 && cues[b].start - cues[a].end < 0.001
         }
         return (meet(i - 1, i), meet(i, i + 1))
@@ -666,11 +671,56 @@ struct Captions: Codable, Hashable {
         let off = cues.filter { $0.disabled == true }.map { ($0.start, $0.end) }
         let sorted = off.isEmpty ? [] : cues.sorted { $0.start < $1.start }
         let borders = zip(sorted, sorted.dropFirst()).filter { ($0.disabled == true) != ($1.disabled == true) }.map(\.1.start)
-        cues = CaptionCutter.cues(from: words, style: style, cuts: (cuts ?? []) + borders)
-        guard !off.isEmpty else { return }
-        for i in cues.indices {
-            let m = (cues[i].start + cues[i].end) / 2
-            if off.contains(where: { m >= $0.0 - 0.001 && m <= $0.1 + 0.001 }) { cues[i].disabled = true }
+        // empty lines have no words to be cut from: they stay as they are, and no line runs over one
+        let blanks = cues.filter { q in
+            q.isBlank && !words.contains { let m = ($0.start + $0.end) / 2; return m >= q.start && m <= q.end }
+        }
+        cues = CaptionCutter.cues(from: words, style: style, cuts: (cuts ?? []) + borders + blanks.map(\.start))
+        if !off.isEmpty {
+            for i in cues.indices {
+                let m = (cues[i].start + cues[i].end) / 2
+                if off.contains(where: { m >= $0.0 - 0.001 && m <= $0.1 + 0.001 }) { cues[i].disabled = true }
+            }
+        }
+        keep(blanks)
+    }
+
+    // MARK: A line put in by hand (Add)
+
+    /// How long a new line is, when there is room for it.
+    static let newCue = 2.0
+    /// The shortest a line can be trimmed to, or put in.
+    static let leastCue = 0.2
+    /// Between two lines (few words at a time: they follow each other with no gap).
+    var room: Double { style.maxWords == nil ? 0.02 : 0 }
+
+    /// Where a new line goes: from `t`, or right after the line that is there, as long as `newCue` or up to the next
+    /// line or `end`. Nil when not even the shortest one fits. No other line moves.
+    func freePlace(at t: Double, until end: Double) -> (start: Double, end: Double)? {
+        let from = cues.lazy.filter { $0.start <= t }.reduce(max(0, t)) { max($0, $1.end + room) }
+        let next = cues.lazy.filter { $0.start > t }.map(\.start).min()
+        let to = min(next.map { $0 - room } ?? end, end)
+        guard to - from >= Self.leastCue - 1e-6 else { return nil }
+        return (from, min(to, from + Self.newCue))
+    }
+
+    /// Puts an empty line there. Nil when there is no room.
+    @discardableResult
+    mutating func addBlank(at t: Double, until end: Double) -> CaptionCue? {
+        guard let place = freePlace(at: t, until: end) else { return nil }
+        let cue = CaptionCue(start: place.start, end: place.end, text: "", words: [])
+        cues.insert(cue, at: cues.firstIndex { $0.start > cue.start } ?? cues.count)
+        return cue
+    }
+
+    /// Empty lines put back among lines that were made anew; a line that got longer ends where the empty one starts.
+    mutating func keep(_ blanks: [CaptionCue]) {
+        for var b in blanks {
+            let at = cues.firstIndex { $0.start >= b.start } ?? cues.count
+            if at < cues.count { b.end = min(b.end, cues[at].start - room) }
+            guard b.end - b.start >= 0.05 else { continue }
+            if at > 0 { cues[at - 1].end = max(min(cues[at - 1].end, b.start - room), cues[at - 1].start + 0.05) }
+            cues.insert(b, at: at)
         }
     }
 
