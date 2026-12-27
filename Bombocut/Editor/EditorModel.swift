@@ -6671,16 +6671,19 @@ extension EditorModel {
         if cueSnapshot == nil { cueSnapshot = project }
         var caps = project.captionTracks[k]
         let old = caps.cues[i]
-        let lo = i > 0 ? caps.cues[i - 1].end + 0.02 : 0
-        let hi = i + 1 < caps.cues.count ? caps.cues[i + 1].start - 0.02 : max(duration, old.end)
+        // (few words at a time: the lines follow each other with no gap)
+        let room = caps.style.maxWords == nil ? 0.02 : 0
+        let lo = i > 0 ? caps.cues[i - 1].end + room : 0
+        let hi = i + 1 < caps.cues.count ? caps.cues[i + 1].start - room : max(duration, old.end)
         let len = old.end - old.start
+        let least = min(0.2, len)
         var s = start, e = end
         if abs((end - start) - len) < 1e-6 {
             s = min(max(lo, s), max(lo, hi - len))
             e = s + len
         } else {
-            s = min(max(lo, s), old.end - 0.2)
-            e = max(min(hi, e), s + 0.2)
+            s = min(max(lo, s), old.end - least)
+            e = max(min(hi, e), s + least)
         }
         if abs(s - old.start) > 1e-6 || abs(e - old.end) > 1e-6 {
             let f = (e - s) / max(len, 1e-6)

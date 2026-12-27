@@ -12,12 +12,13 @@ RYBÍ OKO A ZKRESLENÍ OBJEKTIVU
 - Efekty > Rybí oko a Zkreslení objektivu: klip, text, zmenšený Stack, export. Netrhá se náhled?
 
 MASKA: OŘÍZNOUT > KŘIVKA
+- NOVÉ, i u Elipsy: obtáhni věc přesně, přidej Měkký okraj a v Zúžit / rozšířit posuň hranu ven. Zůstala věc celá?
 - Kreslit: nakresli víc tvarů. Protnuté se spojí do jednoho čistého obrysu, Zpět je vrátí.
 - Body: ťuknutý bod zrůžoví, dalším ťuknutím zmizí. Trefíš se?
 - Maska s keyframy: přidej tvar, pohyb se nerozbije.
 
 KEYFRAMY PODLE FUNKCÍ
-- Rozhýbej klip dvěma keyframy, pak otevři Oříznout a dej dva keyframy masce. Maska má svoje a pohyb zůstal stejný. Totéž v Úpravách.
+- Rozhýbej klip dvěma keyframy, pak dej dva keyframy masce v Oříznout. Pohyb zůstal stejný? Totéž v Úpravách.
 - Starý projekt s keyframy vypadá stejně, i export. Zkus i text, GIF a Stack, Rozdělit a Zpět.
 
 KOREKCE BLIKÁNÍ
@@ -33,7 +34,7 @@ TEXTURA PAPÍRU
 - Na světlý klip: papír má žít, ale neblikat.
 
 ZPĚT PO ZAVŘENÍ PROJEKTU
-- Smaž klip, zavři projekt, chvíli dělej na jiném, do 5 minut se vrať a dej Zpět: klip je zpátky a hraje.
+- Smaž klip, zavři projekt, do 5 minut se vrať a dej Zpět: klip je zpátky.
 
 OPRAVENO
 - Klip s Wiggle nebo Rozmazáním objektivu ve zmenšeném Stacku, i v přechodu Pop: kolem jen pozadí.
@@ -59,20 +60,21 @@ ENGLISH
 
 NEW
 - GIFs: tap an arrow, pick its color, and it is on the video. The second time it doesn't ask. Hold a GIF to change its default color, GIFs on the video stay as they are.
+- Crop > Curve or Ellipse: outline a thing exactly, add Feather, push the edge out with Shrink / grow. Is the thing still whole?
 
 FROM THE SIXTH BUILD
 - Effects > Fisheye and Lens distortion: on a clip, a text, a smaller Stack, and in the export.
-- Crop > Curve > Draw: draw more shapes, crossing ones join into one clean outline. Points: tap a point to pick it, tap it again to delete it.
+- Crop > Curve: shapes that cross join into one. Points: tap a point to pick it, again to delete it.
 
 FROM THE FIFTH BUILD
-- Keyframes by function: Transform, Adjust and Crop each have their own keyframes and easing. Animate a move, then the mask: the move stays as it was.
+- Transform, Adjust and Crop have their own keyframes. Animate a move, then the mask: the move stays as it was.
 
 FROM THE FOURTH BUILD
 - Stabilize > Flicker correction: less flicker on handheld clips, also in the export?
 - Background > Add color layer: fade it, blend it, crop it, put it under a text.
-- A GIF > Replace: swap an arrow for another one, a dance or your own GIF. Everything else stays.
-- Paper Texture on a bright clip, Clean, Mid and Dirty: alive, but no flicker.
-- Delete a clip, close the project, open it again within 5 minutes and tap Undo: the clip is back.
+- A GIF > Replace: an arrow for another one, a dance or your GIF. The rest stays.
+- Paper Texture on a bright clip: alive, but no flicker.
+- Delete a clip, close the project, reopen it within 5 minutes, Undo: the clip is back.
 
 FIXED
 - Wiggle or Lens Blur in a smaller Stack, also in a Pop transition: only the background around it.

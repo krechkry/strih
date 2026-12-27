@@ -520,7 +520,11 @@ enum CaptionTranslate {
     static func captions(_ caps: Captions, sentences: [Sentence], translated: [String], timedBy lines: Bool,
                          language: String) -> Captions {
         let cues = caps.cues.sorted { $0.start < $1.start }
-        guard !cues.isEmpty else { return captions(caps, sentences: sentences, translated: translated, language: language) }
+        // few words at a time: the translation has another number of words, so it is cut on its own (over the time of the
+        // same sentences) instead of squeezed into lines made for the original's words
+        guard !cues.isEmpty, caps.style.maxWords == nil else {
+            return captions(caps, sentences: sentences, translated: translated, language: language)
+        }
         // which line each word was shown in (by its middle; a word between lines goes to the nearest one)
         func cueIndex(_ w: CaptionWord) -> Int {
             let m = (w.start + w.end) / 2

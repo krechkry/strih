@@ -69,7 +69,7 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit)
             .filterNot(::ownKeyframes)
     }
 
@@ -108,6 +108,14 @@ object HelperKnowledge {
         }
         return e.copy(text = HelperEntry.Words(cut(e.text.en, " In Curve > Draw", "start past the line."),
                                                cut(e.text.cs, " V Křivka > Kreslit", "začít až za čárou.")))
+    }
+
+    /** Words at once (iPhone 1.6) isn't on Android yet: Style of the captions doesn't mention it. Goes away with the port
+     *  (docs/android.md, nejvyšší počet slov). */
+    internal fun beforeWordLimit(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.Style") return e
+        return e.copy(text = HelperEntry.Words(e.text.en.substringBefore(" Words at once in Layout"),
+                                               e.text.cs.substringBefore(" Slov najednou v Layoutu")))
     }
 
     /** A default color for every drawn GIF (iPhone 1.6) isn't on Android yet: GIFs doesn't mention it. Goes away with the

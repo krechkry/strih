@@ -163,8 +163,10 @@ enum CaptionImport {
                          duration: Double) throws -> Captions {
         let lines = fitted(cues, duration: duration)
         guard !lines.isEmpty else { throw Failure.pastEnd }
-        return Captions(language: language, words: lines.flatMap(\.words), cues: lines, style: style,
-                        templateID: templateID, cuts: Array(lines.dropFirst().map(\.start)))
+        var c = Captions(language: language, words: lines.flatMap(\.words), cues: lines, style: style,
+                         templateID: templateID, cuts: Array(lines.dropFirst().map(\.start)))
+        c.limitWords()
+        return c
     }
 
     /// The file's lines joined into an existing track. Where a new line overlaps an old one, the old one goes (one
@@ -179,7 +181,8 @@ enum CaptionImport {
         let gone = c.cues.filter { overlaps($0.start, $0.end) }.map { ($0.start, $0.end) } + lines.map { ($0.start, $0.end) }
         c.words = (c.words.filter { w in let m = (w.start + w.end) / 2; return !gone.contains { m >= $0.0 && m <= $0.1 } }
                    + lines.flatMap(\.words)).sorted { $0.start < $1.start }
-        c.cues = (keep + lines).sorted { $0.start < $1.start }
+        // (the file's lines with more words than this track shows at once come in several)
+        c.cues = (keep + lines.flatMap { CaptionCutter.limited($0, style: c.style) }).sorted { $0.start < $1.start }
         c.cuts = Array(Set((c.cuts ?? []) + lines.map(\.start).filter { $0 > 0 })).sorted()
         return c
     }

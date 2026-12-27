@@ -643,8 +643,8 @@
     "cs": "Styl"
    },
    "text": {
-    "en": "Font, colors, size and animation of the captions.",
-    "cs": "Písmo, barvy, velikost a animace titulků."
+    "en": "Font, colors, size and animation of the captions. Words at once in Layout sets how many words show at a time: 1 goes word by word.",
+    "cs": "Písmo, barvy, velikost a animace titulků. Slov najednou v Layoutu nastaví, kolik slov je vidět naráz: 1 jde slovo po slovu."
    },
    "where": {
     "en": "Select the captions on the timeline, then find it in the tools at the bottom.",

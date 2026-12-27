@@ -37,7 +37,9 @@ final class CaptionRenderer: @unchecked Sendable {
 
     /// The caption layer for time t, already positioned on a canvas of `size` (Core Image, y-up).
     func overlay(_ caps: Captions, at t: Double, canvas size: CGSize) -> CIImage? {
-        guard let cue = caps.cue(at: t), cue.disabled != true else { return nil }
+        guard let at = caps.cueIndex(at: t), caps.cues[at].disabled != true else { return nil }
+        let cue = caps.cues[at]
+        let joins = caps.joins(at)
         let style = caps.style
         let local = t - cue.start
         let dur = max(cue.end - cue.start, 0.01)
@@ -63,7 +65,12 @@ final class CaptionRenderer: @unchecked Sendable {
         // the spoken word counts for more than Highlight: its own color (Brainrot) and the second font (Mixed font)
         // (Mixed font keeps its second font on fixed words, it does not follow the spoken word: Krystof 5. 12.)
         if active == nil, style.activeColors?.isEmpty == false { active = max(0, spoken) }
-        let typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
+        var typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
+        if style.maxWords != nil, style.anim == .typewriter {
+            // few words at a time: typed within the time they have, with a letter there from the start
+            let p = min(1, local / max(min(dur * 0.6, 1.6), 0.03))
+            typeStep = max(Int((p * 40).rounded()), Int((40 / Double(max(cue.text.count, 1))).rounded(.up)))
+        }
 
         // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
         // Highlight with a word box (box and word pop onto the spoken word)
@@ -112,7 +119,9 @@ final class CaptionRenderer: @unchecked Sendable {
             } else {
                 for i in 0...max(0, spoken) where i < cue.words.count {
                     // the first word shows from the caption's start (like Word by word), the rest when said
-                    let since = t - (i == 0 ? min(cue.start, cue.words[0].start) : cue.words[i].start)
+                    var since = t - (i == 0 ? min(cue.start, cue.words[0].start) : cue.words[i].start)
+                    // (one word right after another: a frame on its way already, or the picture would be empty for one)
+                    if i == 0, joins.before { since += 1.0 / 60 }
                     if since >= 0, since < Self.riseTime {
                         rise[i] = min(Self.riseSteps - 1, Int(since / Self.riseTime * Double(Self.riseSteps)))
                     }
@@ -154,7 +163,9 @@ final class CaptionRenderer: @unchecked Sendable {
         out = out.transformed(by: CGAffineTransform(translationX: cx - e.width / 2 - e.minX + jitter, y: cy - e.height / 2 - e.minY))
 
         // entrance / exit animation
-        let inT = min(1, local / 0.18), outT = min(1, (cue.end - t) / 0.12)
+        // (few words at a time: no fading where one caption takes over from another, fast speech would blink)
+        let moveIn = min(1, local / 0.18)
+        let inT = joins.before ? 1 : moveIn, outT = joins.after ? 1 : min(1, (cue.end - t) / 0.12)
         var alpha = 1.0, scale = 1.0, dy = 0.0
         switch style.anim {
         case .fade, .highlight, .typewriter, .bounce:
@@ -162,11 +173,11 @@ final class CaptionRenderer: @unchecked Sendable {
         case .pop:
             let p = min(1, local / 0.22)
             scale = p < 0.6 ? 0.55 + (p / 0.6) * 0.6 : 1.15 - ((p - 0.6) / 0.4) * 0.15
-            alpha = min(1, local / 0.08)
+            alpha = joins.before ? 1 : min(1, local / 0.08)
         case .slide:
-            let p = 1 - pow(1 - inT, 3)
+            let p = 1 - pow(1 - moveIn, 3)
             dy = Double(size.height) * 0.035 * (1 - p)
-            alpha = min(p, outT)
+            alpha = min(joins.before ? 1 : p, outT)
         case .words, .popWords, .popRows, .wordRise, .none:
             break
         }
