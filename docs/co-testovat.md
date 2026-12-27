@@ -12,7 +12,7 @@ TEXT JAKO TITULKY (NOVÉ)
 - Animace: zkus všechny. Posuvník Tempo, zkrať vrstvu, slova se mají vejít.
 - Slov najednou 1 a 2, Slova nad sebou (v záložce Text ťukni na slovo), Dvě písma, VHS.
 - Presety z titulků i tvoje uložené. Text má zůstat na místě.
-- Rozděl text uprostřed animace: má pokračovat. K tomu keyframy, Tracking, Přechod, Stack, Použít na všechny, export.
+- Rozděl text uprostřed animace: má pokračovat. K tomu keyframy, Tracking, Přechod, Skupina, Použít na všechny, export.
 - Přetáhni titulek z timeline nahoru do vrstev: slova chodí ve stejný čas jako řeč?
 
 BARVY GIFŮ
