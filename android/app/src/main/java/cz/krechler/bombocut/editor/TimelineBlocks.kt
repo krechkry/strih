@@ -389,7 +389,7 @@ private fun StackFrames(model: EditorModel, tl: TimelineState, clips: List<Clip>
 @Composable
 private fun StackLock(st: ClipStack, modifier: Modifier, open: () -> Unit) {
     val ink = if (st.open) Color.White else Color.Black
-    Box(modifier.size(TimelineMap.lockWidth.dp, TimelineMap.lockHeight.dp).semantics { contentDescription = loc(if (st.open) "Close stack" else "Open stack"); onClick { open(); true } },
+    Box(modifier.size(TimelineMap.lockWidth.dp, TimelineMap.lockHeight.dp).semantics { contentDescription = loc(if (st.open) "Close group" else "Open group"); onClick { open(); true } },
         contentAlignment = Alignment.CenterEnd) {
         Row(Modifier.padding(8.dp).height(18.dp).background(if (st.open) Color.Black.copy(alpha = 0.65f) else Color.White, RoundedCornerShape(5.dp)).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {

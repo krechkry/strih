@@ -187,7 +187,7 @@ fun SilenceSheet(model: EditorModel) {
     WheelRow("Keep before speech", s.before, 0.0..0.5, 0.01) { s = s.copy(before = it) }
     WheelRow("Keep after speech", s.after, 0.0..0.5, 0.01) { s = s.copy(after = it) }
     WheelRow("Soft cuts", s.fade, 0.0..0.2, 0.01) { s = s.copy(fade = it) }
-    OnOffRow("Merge into Stack", "The pieces of each clip stay together as one", isOn = mergeStack) { mergeStack = it; silenceMergeStack = it }
+    OnOffRow("Merge into Group", "The pieces of each clip stay together as one", isOn = mergeStack) { mergeStack = it; silenceMergeStack = it }
     Text(loc("Captions, texts and sounds move along with their footage. Undo brings everything back."), color = Theme.muted,
          fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     // always at the bottom, inside the panel: the lime button that does it (like Export); the panel's own check above

@@ -23,6 +23,8 @@ struct HelperEntry: Decodable, Identifiable {
     /// The tool that shows the user got to that bar.
     let until: String?
     let pro: Bool
+    /// Another name people know it by (a group was a Stack until 1.6): searched like the title, never shown.
+    let also: String?
 
     var icon: String {
         switch kind {
@@ -38,7 +40,7 @@ struct HelperEntry: Decodable, Identifiable {
         guard let anchor else { return nil }
         var steps: [HelperStep] = [.openProject]
         if let c = context, let s = HelperStep.select(c, until: until) { steps.append(s) }
-        let label = anchor.hasPrefix("tool.") ? String(anchor.dropFirst(5)) : "Export"
+        let label = HelperAnchor.label(anchor) ?? "Export"
         if kind == "switch" {
             steps.append(HelperStep(anchor: anchor, text: "Tap %@. The switch is in there.", icon: "switch.2", arg: label))
         } else if kind == "effect" {
@@ -66,7 +68,7 @@ enum HelperKnowledge {
         guard !q.isEmpty else { return [] }
         let order = ["tool": 0, "effect": 1, "switch": 2, "tip": 3]
         return entries.compactMap { e -> (HelperEntry, Double)? in
-            let title = [e.title?.en, e.title?.cs].compactMap { $0 }.joined(separator: " ")
+            let title = [e.title?.en, e.title?.cs, e.also].compactMap { $0 }.joined(separator: " ")
             let body = [e.text.en, e.text.cs, e.where?.current ?? ""].joined(separator: " ")
             guard let s = HelperSearch.score(q, title: title, body: body, loose: loose) else { return nil }
             return (e, s)

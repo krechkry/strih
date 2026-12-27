@@ -73,7 +73,7 @@ fun EditorModel.saveLookAsFilter(name: String, sliders: List<LookParam>): cz.kre
 private fun EditorModel.adjustHint(): String {
     val at = cz.krechler.bombocut.app.Fmt.time(currentTime)
     selectedStack?.let { st ->
-        if (st.keyframes.isEmpty()) return loc("Whole stack")
+        if (st.keyframes.isEmpty()) return loc("Whole group")
         val l = stackLocal ?: 0.0
         return if (st.keyframes.any { abs(it.t - l) < 0.025 }) loc("Editing keyframe at %@").replace("%@", at)
                else loc("Change adds a keyframe at %@").replace("%@", at)

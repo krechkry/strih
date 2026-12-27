@@ -188,7 +188,7 @@ object ImportTips {
         "Tip: an Adjustment layer changes the look of everything under it on the timeline, and it can fade in and out.",
         "Tip: like a look you made in Adjust? Save it as your own filter and find it in the Mine tab.",
         "Tip: drag a text or GIF in front of your first clip or past the last one, and the video starts or ends with it.",
-        "Tip: select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+        "Tip: select a few clips and Group them. Speed, Mask, Track and keyframes then work on all of them at once.",
         "Tip: flip a clip left to right or upside down with Mirror, at the top of the Crop panel.",
         "Tip: Guides next to Socials overlay show thirds, the center, the golden ratio and frames for other shapes.",
         "Tip: set up your Quick menu by holding and dragging the tools you use most.",

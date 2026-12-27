@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Stack se jmenuje Group, česky Skupina (iOS 1.6 13)
+Krystof: "název Stack měníme na Group (v češtině zůstává Skupina) a všechny další zmínky s tím spojené taky přejmenuj."
+- **Texty:** Group, Ungroup, Open group, Close group, Whole group, Group settings, Merge into Group. Česky všude Skupina, tlačítka zůstávají Seskupit a Odskupit. iPhone i Android ve `v1.6`.
+- **Značka při výběru** nad skupinou na timeline říká Skupina (dřív tam česky bylo omylem Seskupit). Vlastní název skupiny appka neumí, není co převádět.
+- **Beze změny:** názvy v kódu, soubory projektů, uložená nastavení a kotvy Bomba (`tool.Stack`, převádí je `HelperAnchor.tool`). Starý projekt se otevře stejně.
+- **Efekty se dál "stackují"** a Saved stack of effects i Stacked words zůstávají, to je jiný význam.
+- **Bombo a hledání** rozumí i slovu Stack (pole `also` v `Knowledge.json`), nápověda k tlačítku řekne, že se to dřív tak jmenovalo.
+- V tomhle souboru a ve starších update lozích Stack zůstává. Od 1.6 se o tom píše jako o skupině. Mac 2.0 to převezme.
+
 ## 2026-12-27: Odstranit ticho, Auto a Ručně (iOS 1.6 13)
 Krystof: "Pro Silence removal přidej taky šedý přepínač 'Auto' a 'Manual' s tím že auto bude mít default nastavení a žádný sliders, a manual rozbalí ty sliders na nastavení detailů."
 - **Auto** má vždy výchozí hodnoty a hranici ticha počítá pro každý klip zvlášť. **Ručně** rozbalí kolečka s vlastními hodnotami. Obrázek, tlačítko i Všechny klipy jedou podle zvoleného režimu.

@@ -142,6 +142,15 @@ class HelperTest {
         assertTrue("round button" in tools.first { it.id == "tool.Transition" }.where!!.en)
     }
 
+    /** A Stack is called Group since 1.6. People still type the old name. */
+    @Test fun groupIsFoundByItsOldNameToo() {
+        for (q in listOf("stack", "group", "seskupit")) assertTrue(q, HelperKnowledge.search(q).any { it.id == "tool.Stack" })
+        val e = HelperKnowledge.entries.first { it.id == "tool.Stack" }
+        assertEquals("Group", e.title?.en)
+        assertEquals(e.anchor, HelperAnchor.tool("Group"))
+        assertEquals("Group", e.guide?.steps?.last()?.arg)
+    }
+
     // MARK: Questions
 
     @Test fun preparedAnswers() {
@@ -772,7 +781,7 @@ class HelperAnchorTest {
             for (line in f.readLines()) {
                 for (m in Regex("HelperAnchor\\.(\\w+)").findAll(line)) ids[m.groupValues[1]]?.let(out::add)
                 val tool = line.indexOf("ToolButton(")
-                if (tool >= 0) for (m in Regex("\"([^\"]+)\"").findAll(line.substring(tool))) out += "tool." + m.groupValues[1]
+                if (tool >= 0) for (m in Regex("\"([^\"]+)\"").findAll(line.substring(tool))) out += HelperAnchor.tool(m.groupValues[1])
             }
         }
         return out

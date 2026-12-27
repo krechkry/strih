@@ -642,7 +642,7 @@ struct TimelineView: View {
         return Button { model.togglePick(st.id) } label: {
             HStack(spacing: 3) {
                 Image(systemName: picked ? "checkmark.circle.fill" : source ? "star.fill" : "square.stack.3d.up.fill")
-                Text("Stack")
+                Text("A group")     // the thing: "Group" is the button that makes one
             }
             .font(.system(size: 10, weight: .heavy))
             .foregroundStyle(picked || source ? .black : .white)
@@ -671,7 +671,7 @@ struct TimelineView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(loc(st.open ? "Close stack" : "Open stack"))
+        .accessibilityLabel(loc(st.open ? "Close group" : "Open group"))
     }
 
     /// One lane at its fixed height; an empty lane is a faint strip as long as the video.
@@ -2180,7 +2180,7 @@ struct OverlayLane: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(loc(st.open ? "Close stack" : "Open stack"))
+                .accessibilityLabel(loc(st.open ? "Close group" : "Open group"))
             }
         }
         .onTapGesture {
@@ -2788,12 +2788,12 @@ extension TimelineView {
     func stackQuickItems(_ st: ClipStack) -> [QuickMenu.Item] {
         func run(_ f: @escaping () -> Void) -> () -> Void { { model.quickMenuStackID = nil; f() } }
         return [
-            .init(icon: ToolLabel.openStack, label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
+            .init(icon: ToolLabel.openStack, label: "Open group", action: run { model.toggleStackOpen(st.id) }),
             .init(icon: "scissors", label: "Split", action: run { model.splitStack() }),
             .init(icon: ToolLabel.stackLayers, label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
                   action: run { model.startStackLayersPick() }),
             .init(icon: "plus.square.on.square", label: "Duplicate", action: run { model.duplicateStack() }),
-            .init(icon: "square.stack.3d.up.slash", label: "Unstack", action: run { model.unstackSelected() }),
+            .init(icon: "square.stack.3d.up.slash", label: "Ungroup", action: run { model.unstackSelected() }),
             .init(icon: "trash", label: "Delete", tint: Color(red: 1, green: 0.38, blue: 0.36),
                   action: run { model.deleteSelectedStack() }),
         ]
@@ -2830,7 +2830,7 @@ struct QuickMenu: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if let unstack { button("square.stack.3d.up.slash", "Unstack", action: unstack) }
+            if let unstack { button("square.stack.3d.up.slash", "Ungroup", action: unstack) }
             ForEach(actions) { a in
                 if a == .disable && clipOff {
                     button("eye", "Enable", tint: Theme.accent) { perform(a) }

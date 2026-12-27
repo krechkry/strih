@@ -4863,8 +4863,8 @@ final class EditorModel: ObservableObject {
             case .overlayMask: return "Mask"
             case .overlaySpeed: return "Speed"
             case .autoZoom: return "AutoZoom"
-            case .stack: return "Stack settings"
-            case .stackLayers: return "Stack layers"
+            case .stack: return "Group settings"
+            case .stackLayers: return "Group layers"
             case .crop, .overlayCrop: return "Crop"
             case .filter, .overlayFilter: return "Filters"
             case .overlayTransform: return "Transform"
@@ -5279,7 +5279,7 @@ final class EditorModel: ObservableObject {
             })
             let format = kind.forSounds ? "Applied to %lld sounds" : kind.textsOnly ? "Applied to %lld texts"
                 : types.count > 1 ? "Applied to %lld items"
-                : types == [2] ? "Applied to %lld stacks"
+                : types == [2] ? "Applied to %lld groups"
                 : types == [1] || (types.isEmpty && kind.forOverlays) ? "Applied to %lld overlays" : "Applied to %lld clips"
             var text = String(format: loc(format), out.changed)
             if skipped > 0 { text += ". " + loc("Effects that don't fit there were left out.") }
@@ -5379,7 +5379,7 @@ final class EditorModel: ObservableObject {
         }
         if project.clips.contains(where: { $0.id == id }) {
             if p.picked.contains(id) {
-                guard canLeaveStack(id, picked: p.picked) else { return refuse("Only a clip at either end can leave the Stack.") }
+                guard canLeaveStack(id, picked: p.picked) else { return refuse("Only a clip at either end can leave the group.") }
                 p.picked.remove(id)
             } else {
                 p.picked.insert(id)
@@ -5391,7 +5391,7 @@ final class EditorModel: ObservableObject {
             var q = p
             q.picked.insert(id)
             guard let (_, dropped) = stackAsPicked(p.source, q.picked), dropped == 0 else {
-                return refuse("Only a layer over the Stack's clips can join it.")
+                return refuse("Only a layer over the group's clips can join it.")
             }
             p.picked.insert(id)
         }
@@ -5402,7 +5402,7 @@ final class EditorModel: ObservableObject {
     /// The clips between the picked ones picked too, the layers no longer over the clips let go (with a note).
     private func stackPickTidied(_ p: PickSession, quiet: Bool = false) -> Set<UUID> {
         guard let (st, dropped) = stackAsPicked(p.source, p.picked) else { return p.picked }
-        if dropped > 0 && !quiet { showNote(loc("Only a layer over the Stack's clips can join it.")) }
+        if dropped > 0 && !quiet { showNote(loc("Only a layer over the group's clips can join it.")) }
         return Set(st.clipIDs).union(st.layerIDs)
     }
 
@@ -7226,14 +7226,14 @@ extension EditorModel {
     /// (`Project.stackOf`). Layers only make a Stack of layers (iOS 1.5 24).
     func stackClips(_ ids: Set<UUID>) {
         guard let new = project.stackOf(ids) else {
-            showNote(loc("Only a layer over the Stack's clips can join it."))
+            showNote(loc("Only a layer over the group's clips can join it."))
             return
         }
         // clips (and layers) that were in another Stack move over to this one, cleanly (`Project.putStack`)
         if leavesSound(new.stack) { mutate { $0.putStack(new.stack) } } else { mutateLook { $0.putStack(new.stack) } }
         selectStack(new.stack.id)
-        if new.dropped > 0 { showNote(loc("Only a layer over the Stack's clips can join it.")) }
-        else if new.reached { showNote(loc("The clips between joined the Stack too.")) }
+        if new.dropped > 0 { showNote(loc("Only a layer over the group's clips can join it.")) }
+        else if new.reached { showNote(loc("The clips between joined the group too.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 

@@ -144,7 +144,7 @@ final class WhatsNewTests: XCTestCase {
     // MARK: the real list
 
     func testTheListPointsAtRealFeatures() {
-        let bar: Set = ["Split", "Adjustment", "Text", "Stack", "Overlay", "GIFs", "Add sound", "Sound library", "Voiceover",
+        let bar: Set = ["Split", "Adjustment", "Text", "Group", "Overlay", "GIFs", "Add sound", "Sound library", "Voiceover",
                         "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background", "Effects",
                         // of a selected clip
                         "Stabilize", "Audio FX"]

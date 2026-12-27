@@ -239,7 +239,17 @@ enum HelperAnchor {
     static let panelPinSelect = "panel.pinSelect"
     static let panelPinFollow = "panel.pinFollow"
 
-    static func tool(_ label: String) -> String { "tool." + label }
+    static func tool(_ label: String) -> String { "tool." + (before[label] ?? label) }
+
+    /// The label of the tool an anchor marks.
+    static func label(_ id: String) -> String? {
+        guard id.hasPrefix("tool.") else { return nil }
+        let name = String(id.dropFirst(5))
+        return before.first { $0.value == name }?.key ?? name
+    }
+
+    /// A Stack is called Group since 1.6. The tools' anchors keep their names, the ones in Knowledge.json too.
+    private static let before = ["Group": "Stack", "Open group": "Open stack", "Close group": "Close stack", "Ungroup": "Unstack"]
 
     /// Buttons: tapping one is what its step asks for. The rest (the video, the timeline) are only looked at
     /// or used with gestures.
@@ -288,7 +298,7 @@ extension HelperStep {
             anchor = HelperAnchor.editorSounds
             missing = "No sound or song yet. Add one with the + left of your clips."
         case "stack":
-            text = "Tap a Stack on the timeline to select it."
+            text = "Tap a group on the timeline to select it."
             anchor = HelperAnchor.editorClips
         case "gap":
             text = "Tap an empty place on the timeline to select it."

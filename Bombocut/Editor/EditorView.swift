@@ -1201,7 +1201,7 @@ struct EditorView: View {
                     let clip = model.project.clips[i]
                     if let st = model.project.stack(of: clip.id) {
                         // a clip inside an open Stack: close it again from here
-                        ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
+                        ToolButton(icon: "square.stack.3d.up.fill", label: "Close group") { model.toggleStackOpen(st.id) }
                     }
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
                     // Captions right after Split (Krystof 2026-12-03): the tool he reaches for most after cutting
@@ -1214,7 +1214,7 @@ struct EditorView: View {
                         model.pause(); model.playheadIntoSelected(); sheet = .fx
                     }
                     if clip.stack != nil {
-                        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+                        ToolButton(icon: "square.stack.3d.up.slash", label: "Ungroup") { model.unstackSelected() }
                     }
                     // (into a Stack: only through the Stack's Layers, Krystof 2026-12-22)
                     ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
@@ -1279,7 +1279,7 @@ struct EditorView: View {
                     }
                     ToolButton(icon: "textformat", label: "Text") { model.pause(); model.addText() }
                     if pro && model.project.stackableCount > 1 {
-                        ToolButton(icon: "square.stack.3d.up", label: "Stack") { sheet = nil; model.startStackPick() }
+                        ToolButton(icon: "square.stack.3d.up", label: "Group") { sheet = nil; model.startStackPick() }
                     }
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
@@ -1433,7 +1433,7 @@ struct EditorView: View {
     /// tools that need clips (split, speed, freeze, captions, sound).
     @ViewBuilder
     private func layerStackTools(_ st: ClipStack) -> some View {
-        ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: ToolLabel.openStack, label: "Open group") { model.toggleStackOpen(st.id) }
         ToolButton(icon: ToolLabel.stackLayers, label: "Layers", on: true) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
@@ -1446,13 +1446,13 @@ struct EditorView: View {
         if !model.stackTransformNow(st).isIdentity {
             ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetStackTransform() }
         }
-        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+        ToolButton(icon: "square.stack.3d.up.slash", label: "Ungroup") { model.unstackSelected() }
     }
 
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
-        ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: ToolLabel.openStack, label: "Open group") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
         ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
         ToolButton(icon: ToolLabel.stackLayers, label: "Layers",
@@ -1497,7 +1497,7 @@ struct EditorView: View {
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
         audioFXButton
         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
-        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+        ToolButton(icon: "square.stack.3d.up.slash", label: "Ungroup") { model.unstackSelected() }
         disableButton
     }
 
@@ -1657,7 +1657,7 @@ struct EditorView: View {
             }
             let enough = model.pickIsEnough(pk)
             Button { model.finishPick(apply: true) } label: {
-                Text(String(format: loc(pk.kind == .stack ? "Stack (%lld)" : "Apply (%lld)"), pk.picked.count))
+                Text(String(format: loc(pk.kind == .stack ? "Group (%lld)" : "Apply (%lld)"), pk.picked.count))
                     .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
                     .padding(.horizontal, 14).frame(height: 40)
                     .background(Theme.accent.opacity(enough ? 1 : 0.4), in: Capsule())

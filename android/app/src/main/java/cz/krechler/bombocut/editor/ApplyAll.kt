@@ -258,7 +258,7 @@ fun EditorModel.runApply(a: ApplyPick): ApplyOutcome {
         if (out.changed > 0) mutate { n.cleanStacks() }
         val done = if (out.changed == 0) out.message(a.target) else locf(when {
             refs.any { !it.sameType(refs[0]) } -> "Applied to %lld items"
-            refs[0] is ItemRef.OfStack -> "Applied to %lld stacks"
+            refs[0] is ItemRef.OfStack -> "Applied to %lld groups"
             refs[0] is ItemRef.OfOverlay -> "Applied to %lld overlays"
             else -> "Applied to %lld clips"
         }, out.changed)
@@ -463,7 +463,7 @@ fun AnyApplyRow(model: EditorModel, prop: CopyProp) {
     val mine = model.crossOwnKind()
     val all = when (me) {
         is ItemRef.OfClip -> "All clips"
-        is ItemRef.OfStack -> "All stacks"
+        is ItemRef.OfStack -> "All groups"
         is ItemRef.OfOverlay -> if (model.selectedOverlay?.isAdjustment == true) "All adjustment layers" else "All overlays"
     }
     val close = LocalClosePanel.current
@@ -497,7 +497,7 @@ fun CrossCopyRow(model: EditorModel, prop: cz.krechler.bombocut.model.CopyProp) 
     val meAdj = p.overlays.firstOrNull { it.id == src }?.isAdjustment
     fun group(r: cz.krechler.bombocut.model.ItemRef): String = when (r) {
         is cz.krechler.bombocut.model.ItemRef.OfClip -> "All clips"
-        is cz.krechler.bombocut.model.ItemRef.OfStack -> "All stacks"
+        is cz.krechler.bombocut.model.ItemRef.OfStack -> "All groups"
         is cz.krechler.bombocut.model.ItemRef.OfOverlay -> if (p.overlays.firstOrNull { it.id == r.id }?.isAdjustment == true) "All adjustment layers" else "All overlays"
     }
     val mine = group(me)

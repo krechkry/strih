@@ -9,14 +9,14 @@ final class ToolBarOrderTests: XCTestCase {
 
     /// Every state of the bar, as written (before sorting).
     private let states: [String: [String]] = [
-        "nothing selected": ["Split", "Adjustment", "Text", "Stack", "Overlay", "GIFs", "Add sound", "Sound library", "Voiceover",
+        "nothing selected": ["Split", "Adjustment", "Text", "Group", "Overlay", "GIFs", "Add sound", "Sound library", "Voiceover",
                              "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background"],
-        "clip": ["Close stack", "Split", "Captions", "Adjust", "Filters", "Effects", "Unstack", "Speed", "Slip", "Crop",
+        "clip": ["Close group", "Split", "Captions", "Adjust", "Filters", "Effects", "Ungroup", "Speed", "Slip", "Crop",
                  "Transform", "AutoZoom", "Track", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
                  "Fill", "Reset", "Duplicate", "Copy as overlay", "Sound from video", "Speech", "Volume", "Remove silence", "Disable"],
-        "stack": ["Open stack", "Split", "Captions", "Layers", "Adjust", "Filters", "Speed", "Crop", "Transform",
+        "stack": ["Open group", "Split", "Captions", "Layers", "Adjust", "Filters", "Speed", "Crop", "Transform",
                   "AutoZoom", "Track", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Freeze", "Fill", "Reset",
-                  "Duplicate", "Sound from video", "Speech", "Volume", "Unstack", "Disable"],
+                  "Duplicate", "Sound from video", "Speech", "Volume", "Ungroup", "Disable"],
         "text": ["Split", "Edit", "Transition", "Composite", "Adjust", "Transform", "Track", "Duplicate", "Disable"],
         "picture or video layer": ["Split", "Transition", "Composite", "Volume", "Speed", "Slip", "Adjust", "Filters",
                                    "Crop", "Transform", "Mask", "Chroma Key", "Track", "Duplicate", "Disable"],
@@ -45,10 +45,10 @@ final class ToolBarOrderTests: XCTestCase {
         XCTAssertEqual(ToolGroup.sorted(labels: states["sound"]!),
                        ["Split", "Speed", "Slip", "Duplicate", "Volume", "Fades", "Speech", "Beats", "Reverse", "Disable"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["nothing selected"]!),
-                       ["Split", "Stack", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "GIFs", "Background",
+                       ["Split", "Group", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "GIFs", "Background",
                         "Add sound", "Sound library", "Voiceover", "Auto Mix", "Remove silence"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["clip"]!),
-                       ["Close stack", "Split", "Unstack", "Speed", "Slip", "Duplicate",
+                       ["Close group", "Split", "Ungroup", "Speed", "Slip", "Duplicate",
                         "Captions",
                         "Crop", "Transform", "AutoZoom", "Track", "Fill", "Reset",
                         "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition",

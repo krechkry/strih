@@ -220,7 +220,7 @@ enum HelperFlow {
             case "layer": return "Select a text, picture or video first: tap it above your clips."
             case "captions": return "Select the captions first: tap them on the timeline."
             case "sound": return "Select a sound first: tap it on the timeline."
-            case "stack": return "Select a Stack first: tap it on the timeline."
+            case "stack": return "Select a group first: tap it on the timeline."
             case "gap": return "Select an empty place first: tap it on the timeline."
             case "adjustment": return "Select an adjustment layer first: tap it on the timeline."
             default: return "I can't see this tool right now."

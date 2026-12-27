@@ -867,7 +867,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
             }
             // a Stack of layers only (iOS 1.5 24 layerStackTools): no tools that need clips
             stack != null && stack.isLayersOnly -> {
-                ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
+                ToolButton(Icons.Filled.UnfoldMore, "Open group") { model.toggleStackOpen(stack.id) }
                 ToolButton(Icons.Filled.Layers, "Layers", tint = Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
@@ -877,13 +877,13 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
-                ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+                ToolButton(Icons.Filled.LayersClear, "Ungroup") { model.unstackSelected() }
             }
             // a Stack (iOS stackTools)
             stack != null -> {
-                ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
+                ToolButton(Icons.Filled.UnfoldMore, "Open group") { model.toggleStackOpen(stack.id) }
                 ToolButton(Icons.Filled.ContentCut, "Split") {
-                    if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the stack."), android.widget.Toast.LENGTH_SHORT).show()
+                    if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the group."), android.widget.Toast.LENGTH_SHORT).show()
                 }
                 // captions right after Split, like iOS 1.4 (11)
                 ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(stack.id)?.let(open) }
@@ -911,7 +911,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                 ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { open("speech") }
                 ToolButton(Icons.Filled.Mic, "Autotune", tint = if (model.editedAutotune != null) Theme.accent else Color.White) { open("autotune") }
                 ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume", tint = if (kotlin.math.abs(stack.volume - 1) > 1e-6) Theme.accent else Color.White) { open("stackvolume") }
-                ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+                ToolButton(Icons.Filled.LayersClear, "Ungroup") { model.unstackSelected() }
             }
             // a sound (iOS soundTools)
             audio != null -> {
@@ -930,7 +930,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
             }
             // a text, a picture or a video layer (iOS overlay tools)
             overlay != null -> {
-                model.project.stack(ofLayer = overlay.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close stack", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
+                model.project.stack(ofLayer = overlay.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close group", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
                 if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (overlay.anim.isNone) Color.White else Theme.accent) { open("layeranim") }
@@ -999,7 +999,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
             i != null -> {
                 val clip = model.project.clips[i]
                 // a clip of an open Stack: Close stack first (iOS)
-                model.project.stack(clip.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close stack", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
+                model.project.stack(clip.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close group", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
                 // Captions on a clip: this clip only, onto a track you pick or a new one (iOS openClipCaptions), right after Split
                 if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
@@ -1007,7 +1007,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 // a clip holding an old-style Stack inside it: its clips back on the timeline (iOS)
-                if (!clip.stack.isNullOrEmpty()) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+                if (!clip.stack.isNullOrEmpty()) ToolButton(Icons.Filled.LayersClear, "Ungroup") { model.unstackSelected() }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { slip() }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null || clip.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
@@ -1050,7 +1050,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAll() }
                 if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.Exposure, "Adjustment") { model.addAdjustment(); open("adjust") }
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
-                if (model.project.stackableCount > 1) ToolButton(Icons.Filled.Layers, "Stack") {
+                if (model.project.stackableCount > 1) ToolButton(Icons.Filled.Layers, "Group") {
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }

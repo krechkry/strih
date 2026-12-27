@@ -1,25 +1,28 @@
 # Co testovat
 
-1.6 (beta), sedmý build. Nahoře novinky proti šestému. English below.
+1.6 (beta), osmý build. Nahoře novinky proti sedmému. English below.
 
-BARVY GIFŮ (NOVÉ)
+NOVÉ
+- Oříznout > Křivka nebo Elipsa: obtáhni věc přesně, přidej Měkký okraj a v Zúžit / rozšířit posuň hranu ven. Zůstala věc celá? Netrhá se náhled?
+- Křivka má šedé přepínače. Je panel klidnější?
+- Odstranit ticho: Auto a Ručně. Pamatuje si Ručně tvoje hodnoty?
+- Stack je Skupina. Narazil jsi někde ještě na Stack?
+
+BARVY GIFŮ
 - GIFy > ťukni na šipku: vyjede okno s barvami, vyber a je na videu. Podruhé už se neptá.
 - Podrž GIF a změň mu výchozí barvu. GIFy na videu zůstanou. Neplete se podržení s posouváním?
-- Duhové kolečko: namíchej vlastní barvu, potvrď fajfkou.
-- Zavři okno bez výběru: nic se nepřidá. Starý limetkový GIF zůstal limetkový?
 
 RYBÍ OKO A ZKRESLENÍ OBJEKTIVU
-- Efekty > Rybí oko a Zkreslení objektivu: klip, text, zmenšený Stack, export. Netrhá se náhled?
+- Efekty > Rybí oko a Zkreslení objektivu: klip, text, zmenšená skupina, export. Netrhá se náhled?
 
 MASKA: OŘÍZNOUT > KŘIVKA
-- NOVÉ, i u Elipsy: obtáhni věc přesně, přidej Měkký okraj a v Zúžit / rozšířit posuň hranu ven. Zůstala věc celá?
 - Kreslit: nakresli víc tvarů. Protnuté se spojí do jednoho čistého obrysu, Zpět je vrátí.
 - Body: ťuknutý bod zrůžoví, dalším ťuknutím zmizí. Trefíš se?
 - Maska s keyframy: přidej tvar, pohyb se nerozbije.
 
 KEYFRAMY PODLE FUNKCÍ
 - Rozhýbej klip dvěma keyframy, pak dej dva keyframy masce v Oříznout. Pohyb zůstal stejný? Totéž v Úpravách.
-- Starý projekt s keyframy vypadá stejně, i export. Zkus i text, GIF a Stack, Rozdělit a Zpět.
+- Starý projekt s keyframy vypadá stejně, i export. Zkus i text, GIF a skupinu, Rozdělit a Zpět.
 
 KOREKCE BLIKÁNÍ
 - Klip z ruky > Stabilizace > Korekce blikání. Bliká míň, i v exportu? Netrhá se náhled, nehřeje telefon?
@@ -30,14 +33,11 @@ BAREVNÁ VRSTVA
 NAHRADIT GIF
 - GIF na timeline > Nahradit: šipku za jinou, za tanec, za vlastní GIF. Všechno ostatní zůstane.
 
-TEXTURA PAPÍRU
-- Na světlý klip: papír má žít, ale neblikat.
-
 ZPĚT PO ZAVŘENÍ PROJEKTU
 - Smaž klip, zavři projekt, do 5 minut se vrať a dej Zpět: klip je zpátky.
 
 OPRAVENO
-- Klip s Wiggle nebo Rozmazáním objektivu ve zmenšeném Stacku, i v přechodu Pop: kolem jen pozadí.
+- Klip s Wiggle nebo Rozmazáním objektivu ve zmenšené skupině, i v přechodu Pop: kolem jen pozadí.
 - Stabilizace přiblíží nejvýš o 10 %. Stačí to?
 
 GYRO (JEN ZÁBĚRY ZE SONY)
@@ -56,14 +56,18 @@ JESTLI JSI NESTIHL DŘÍV
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta), seventh build. What is new since the sixth comes first.
+1.6 (beta), eighth build. What is new since the seventh comes first.
 
 NEW
-- GIFs: tap an arrow, pick its color, and it is on the video. The second time it doesn't ask. Hold a GIF to change its default color, GIFs on the video stay as they are.
 - Crop > Curve or Ellipse: outline a thing exactly, add Feather, push the edge out with Shrink / grow. Is the thing still whole?
+- Remove silence: Auto and Manual. Does Manual keep your settings?
+- Stack is now Group. Does it still say Stack anywhere?
+
+FROM THE SEVENTH BUILD
+- GIFs: tap an arrow, pick its color. The second time it doesn't ask. Hold a GIF to change its default color.
 
 FROM THE SIXTH BUILD
-- Effects > Fisheye and Lens distortion: on a clip, a text, a smaller Stack, and in the export.
+- Effects > Fisheye and Lens distortion: on a clip, a text, a smaller group, and in the export.
 - Crop > Curve: shapes that cross join into one. Points: tap a point to pick it, again to delete it.
 
 FROM THE FIFTH BUILD
@@ -77,11 +81,11 @@ FROM THE FOURTH BUILD
 - Delete a clip, close the project, reopen it within 5 minutes, Undo: the clip is back.
 
 FIXED
-- Wiggle or Lens Blur in a smaller Stack, also in a Pop transition: only the background around it.
+- Wiggle or Lens Blur in a smaller group, also in a Pop transition: only the background around it.
 - The stabilizer zooms in by 10 % at most. Is it enough?
 
 ALSO
 - Sony clips: Stabilize > Go by (Automatic, Gyro, Image).
 - Clip > Track: a face, a thing, a whole person, a dark shot. Do the points fit the picture?
-- Audio FX: Power cut, Robot, Panning. The bottom bar stays where you left it.
+- Audio FX: Power cut, Robot, Panning.
 - Older projects look and sound the same.

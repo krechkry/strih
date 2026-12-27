@@ -183,7 +183,7 @@ struct AdjustSheet: View {
 
     private var hint: String {
         if let k = model.selectedStackIndex {
-            if !model.project.stacks[k].keyframes.has(.adjust) { return "Whole stack" }
+            if !model.project.stacks[k].keyframes.has(.adjust) { return "Whole group" }
             if model.stackKeyAtPlayhead(k, .adjust) != nil { return String(format: loc("Editing keyframe at %@"), Fmt.time(model.currentTime)) }
             return String(format: loc("Change adds a keyframe at %@"), Fmt.time(model.currentTime))
         }

@@ -475,7 +475,7 @@ fun TransitionSheet(model: EditorModel) {
         val length = stack?.let { model.project.stackTime(it)?.let { t -> t.second - t.first } } ?: model.project.clips[r.first].duration
         if (stack != null) {
             if (k == null) Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
-            Text(loc("The stack's own way in and out").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(loc("The group's own way in and out").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         } else Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
         AnimEditor(anim, length, { model.setClipAnim(it) }, preview = { model.previewClipAnim() })
         if (stack == null) ApplyAllRow(model, ApplyKind.animation)

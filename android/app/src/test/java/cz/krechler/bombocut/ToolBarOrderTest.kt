@@ -9,18 +9,18 @@ import org.junit.Test
 /** iOS 28 (ToolBarOrderTests): the bar sorted by color group, the same order in every state. */
 class ToolBarOrderTest {
     @Test fun nothingPicked() {
-        val written = listOf("Split", "Adjustment", "Text", "Stack", "Overlay", "GIFs", "Add sound", "Voiceover", "Auto Mix", "BPM",
+        val written = listOf("Split", "Adjustment", "Text", "Group", "Overlay", "GIFs", "Add sound", "Voiceover", "Auto Mix", "BPM",
                              "Captions", "Remove silence", "Aspect", "Background")
-        assertEquals(listOf("Split", "Stack", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "GIFs", "Background",
+        assertEquals(listOf("Split", "Group", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "GIFs", "Background",
                             "Add sound", "Voiceover", "Auto Mix", "Remove silence"), ToolGroup.sorted(written))
     }
 
     @Test fun aClip() {
-        val written = listOf("Close stack", "Split", "Captions", "Adjust", "Filters", "Effects", "Unstack", "Speed", "Slip", "Crop",
+        val written = listOf("Close group", "Split", "Captions", "Adjust", "Filters", "Effects", "Ungroup", "Speed", "Slip", "Crop",
                              "Transform", "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
                              "Fill", "Reset", "Duplicate", "Copy as overlay", "Sound from video", "Speech", "Autotune", "Volume", "Remove silence", "Disable")
         // iOS 1.5 24: Freeze, Reverse and Copy as overlay at the end, Disable stays last
-        assertEquals(listOf("Close stack", "Split", "Unstack", "Speed", "Slip", "Duplicate", "Captions",
+        assertEquals(listOf("Close group", "Split", "Ungroup", "Speed", "Slip", "Duplicate", "Captions",
                             "Crop", "Transform", "AutoZoom", "Track", "Fill", "Reset", "Adjust", "Filters", "Effects", "Mask",
                             "Stabilize", "Motion blur", "Transition", "Sound from video", "Speech", "Autotune", "Volume",
                             "Remove silence", "Freeze", "Reverse", "Copy as overlay", "Disable"), ToolGroup.sorted(written))

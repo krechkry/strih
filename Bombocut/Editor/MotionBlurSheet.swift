@@ -39,7 +39,7 @@ struct MotionBlurSheet: View {
                     }
                 }
                 PanelBreak()
-                Text(loc(stack ? "Smears whatever moves in all the stack's clips, and the stack's own moves (keyframes, AutoZoom, way in and out), like a slow camera shutter."
+                Text(loc(stack ? "Smears whatever moves in all the group's clips, and the group's own moves (keyframes, AutoZoom, way in and out), like a slow camera shutter."
                      : "Smears whatever moves, like a slow camera shutter. Made on your iPhone by Apple's frame engine. The editor plays a lighter version so it keeps up; the export renders it in full quality."))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
@@ -89,7 +89,7 @@ struct ApplyRow: View {
         if kind.forSounds { return "All sounds" }
         if kind.textsOnly { return "All texts" }
         switch sourceRef {
-        case .stack?: return "All stacks"
+        case .stack?: return "All groups"
         case .overlay(let id)?:
             return model.project.overlays.first { $0.id == id }?.isAdjustment == true ? "All adjustment layers" : "All overlays"
         case .clip?: return "All clips"
@@ -189,7 +189,7 @@ struct ClipAnimSheet: View {
         }
         if !adjusting {
             let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
-            Text(loc("The stack's own way in and out"))
+            Text(loc("The group's own way in and out"))
                 .font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
             AnimEditor(anim: st.anim, maxLength: length,
                        set: { model.setClipAnim($0) },
@@ -712,7 +712,7 @@ struct SpeechSheet: View {
                     } else if model.selectedStackIndex == nil {
                         ApplyRow(model: model, kind: .speech)
                     } else {
-                        Text("Goes to every clip in the stack.")
+                        Text("Goes to every clip in the group.")
                             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     }
                 }

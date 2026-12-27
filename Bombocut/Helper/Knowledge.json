@@ -312,8 +312,8 @@
     "cs": "Efekty"
    },
    "text": {
-    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little, like a hand drawn animation (Amount, Size from a fine shimmer to big waves, Hold frames for how long one drawing stays before it jumps to the next, all the way left it flows smoothly at its own Speed); on a GIF, a cut-out or a text the edge wobbles too. Paper Texture lays the flaws of real paper over the picture: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains), Amount, Random rotation for how far each new sheet may turn, Hold frames for how long one sheet stays (all the way left always the same one); the flaws only darken, so they don't show on black. Fisheye is the round lens of skate videos: Distortion for how much it bulges, Circle size from a whole circle to a full frame, Soft edge, Dark edges and Color fringe; around a clip's circle it is black, around a layer's you see what is under it. Lens distortion bends the picture both ways, bulging to the right and drawn in to the left, Hide edges zooms in so no empty corner shows. Both work before the other effects, whatever the order. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
-    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní jako ručně kreslenou animaci (Síla, Velikost od jemného chvění po velké vlny, Držet snímky je, jak dlouho jedna kresba stojí, než skočí na další, úplně vlevo se vlní plynule vlastní Rychlostí); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Textura papíru položí přes obraz nedokonalosti skutečného papíru: Čistý (zrno a vlákna), Použitý (záhyby a ošoupání) nebo Špinavý (skvrny), Síla, Náhodné otočení je, jak moc se každý nový papír smí otočit, Držet snímky je, jak dlouho jeden papír zůstane (úplně vlevo pořád stejný); nedokonalosti jen ztmavují, takže na černé vidět nejsou. Rybí oko je kulatý objektiv ze skate videí: Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz, k tomu Měkký okraj, Tmavé okraje a Barevný lem; kolem kruhu je u klipu černo, u vrstvy je vidět, co je pod ní. Zkreslení objektivu ohne obraz na obě strany, doprava ven a doleva dovnitř, Schovat okraje ho přiblíží, aby nebyly vidět prázdné rohy. Obojí se počítá před ostatními efekty, ať je pořadí jakékoli. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
+    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little, like a hand drawn animation (Amount, Size from a fine shimmer to big waves, Hold frames for how long one drawing stays before it jumps to the next, all the way left it flows smoothly at its own Speed); on a GIF, a cut-out or a text the edge wobbles too. Paper Texture lays the flaws of real paper over the picture: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains), Amount, Random rotation for how far each new sheet may turn, Hold frames for how long one sheet stays (all the way left always the same one); the flaws only darken, so they don't show on black. Fisheye is the round lens of skate videos: Distortion for how much it bulges, Circle size from a whole circle to a full frame, Soft edge, Dark edges and Color fringe; around a clip's circle it is black, around a layer's you see what is under it. Lens distortion bends the picture both ways, bulging to the right and drawn in to the left, Hide edges zooms in so no empty corner shows. Both work before the other effects, whatever the order. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a group they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
+    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní jako ručně kreslenou animaci (Síla, Velikost od jemného chvění po velké vlny, Držet snímky je, jak dlouho jedna kresba stojí, než skočí na další, úplně vlevo se vlní plynule vlastní Rychlostí); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Textura papíru položí přes obraz nedokonalosti skutečného papíru: Čistý (zrno a vlákna), Použitý (záhyby a ošoupání) nebo Špinavý (skvrny), Síla, Náhodné otočení je, jak moc se každý nový papír smí otočit, Držet snímky je, jak dlouho jeden papír zůstane (úplně vlevo pořád stejný); nedokonalosti jen ztmavují, takže na černé vidět nejsou. Rybí oko je kulatý objektiv ze skate videí: Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz, k tomu Měkký okraj, Tmavé okraje a Barevný lem; kolem kruhu je u klipu černo, u vrstvy je vidět, co je pod ní. Zkreslení objektivu ohne obraz na obě strany, doprava ven a doleva dovnitř, Schovat okraje ho přiblíží, aby nebyly vidět prázdné rohy. Obojí se počítá před ostatními efekty, ať je pořadí jakékoli. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -388,8 +388,8 @@
     "cs": "AutoZoom"
    },
    "text": {
-    "en": "A slow move from one framing on the first frame to another on the last. On clips, Stacks and layers (not adjustment layers).",
-    "cs": "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, Stacků i vrstev (ne u vrstvy úprav)."
+    "en": "A slow move from one framing on the first frame to another on the last. On clips, groups and layers (not adjustment layers).",
+    "cs": "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, skupin i vrstev (ne u vrstvy úprav)."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -413,8 +413,8 @@
     "cs": "Maska"
    },
    "text": {
-    "en": "Cuts out a person or the main subject: blur or darken the rest, put text behind them, or save the cut-out. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vyřízne člověka nebo hlavní objekt: zbytek rozmaže nebo ztmaví, dá text za něj, nebo uloží výřez. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Cuts out a person or the main subject: blur or darken the rest, put text behind them, or save the cut-out. Select a few clips and Group them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vyřízne člověka nebo hlavní objekt: zbytek rozmaže nebo ztmaví, dá text za něj, nebo uloží výřez. Vyber pár klipů a ťukni na Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -463,8 +463,8 @@
     "cs": "Tracking"
    },
    "text": {
-    "en": "Follows something in the video so a text, a picture, a zoom or an adjustment layer's area moves with it. Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Sleduje něco ve videu, aby se s tím hýbal text, obrázek, zoom nebo oblast vrstvy úprav. Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Follows something in the video so a text, a picture, a zoom or an adjustment layer's area moves with it. Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Group them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Sleduje něco ve videu, aby se s tím hýbal text, obrázek, zoom nebo oblast vrstvy úprav. Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a ťukni na Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -756,12 +756,12 @@
    "id": "tool.Close stack",
    "kind": "tool",
    "title": {
-    "en": "Close stack",
+    "en": "Close group",
     "cs": "Zavřít skupinu"
    },
    "text": {
-    "en": "Closes the Stack this clip is in.",
-    "cs": "Zavře Stack, ve kterém tenhle klip je."
+    "en": "Closes the group this clip is in.",
+    "cs": "Zavře skupinu, ve které tenhle klip je."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -773,7 +773,8 @@
    "contexts": [
     "clip"
    ],
-   "pro": false
+   "pro": false,
+   "also": "Close stack"
   },
   {
    "id": "tool.Captions",
@@ -804,12 +805,12 @@
    "id": "tool.Unstack",
    "kind": "tool",
    "title": {
-    "en": "Unstack",
+    "en": "Ungroup",
     "cs": "Odskupit"
    },
    "text": {
-    "en": "Takes the clips out of the Stack again.",
-    "cs": "Vyndá klipy ze Stacku zpátky."
+    "en": "Takes the clips out of the group again.",
+    "cs": "Vyndá klipy ze skupiny zpátky."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -822,7 +823,8 @@
     "clip",
     "stack"
    ],
-   "pro": false
+   "pro": false,
+   "also": "Unstack"
   },
   {
    "id": "tool.Stabilize",
@@ -1024,8 +1026,8 @@
     "cs": "Odstranit ticho"
    },
    "text": {
-    "en": "Cuts the quiet parts out of talking clips. Auto needs no settings, Manual shows the wheels to fine-tune it. With Merge into Stack on, the pieces of each clip stay together as one Stack. Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
-    "cs": "Vystřihne tichá místa z mluvených klipů. Auto nic nenastavuješ, Ručně ukáže kolečka na doladění. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack. Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
+    "en": "Cuts the quiet parts out of talking clips. Auto needs no settings, Manual shows the wheels to fine-tune it. With Merge into Group on, the pieces of each clip stay together as one group. Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
+    "cs": "Vystřihne tichá místa z mluvených klipů. Auto nic nenastavuješ, Ručně ukáže kolečka na doladění. Se zapnutým Sloučit do skupiny zůstanou kousky každého klipu pohromadě jako jedna skupina. Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -1091,12 +1093,12 @@
    "id": "tool.Stack",
    "kind": "tool",
    "title": {
-    "en": "Stack",
+    "en": "Group",
     "cs": "Seskupit"
    },
    "text": {
-    "en": "Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Pick two or more things, clips, photos, videos, GIFs or texts, and group them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). It used to be called Stack. Select a few clips and Group them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Dřív se to jmenovalo Stack. Vyber pár klipů a ťukni na Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -1108,7 +1110,8 @@
    "contexts": [
     "none"
    ],
-   "pro": true
+   "pro": true,
+   "also": "Stack"
   },
   {
    "id": "tool.Overlay",
@@ -1438,16 +1441,16 @@
    "id": "tool.Open stack",
    "kind": "tool",
    "title": {
-    "en": "Open stack",
+    "en": "Open group",
     "cs": "Otevřít skupinu"
    },
    "text": {
-    "en": "Opens the Stack to change the clips inside.",
-    "cs": "Otevře Stack, abys mohl upravit klipy uvnitř."
+    "en": "Opens the group to change the clips inside.",
+    "cs": "Otevře skupinu, abys mohl upravit klipy uvnitř."
    },
    "where": {
-    "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."
+    "en": "Select a group on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber skupinu v timeline a najdeš ho v nástrojích dole."
    },
    "anchor": "tool.Open stack",
    "context": "stack",
@@ -1455,7 +1458,8 @@
    "contexts": [
     "stack"
    ],
-   "pro": false
+   "pro": false,
+   "also": "Open stack"
   },
   {
    "id": "tool.Layers",
@@ -1465,12 +1469,12 @@
     "cs": "Vrstvy"
    },
    "text": {
-    "en": "What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a Stack or take something out.",
+    "en": "What is in the group: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a group or take something out.",
     "cs": "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Když klip podržíš, až zavibruje, a přejedeš prstem, přidáš jich víc naráz. Jinak se do skupiny přidávat ani z ní ubírat nedá."
    },
    "where": {
-    "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."
+    "en": "Select a group on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber skupinu v timeline a najdeš ho v nástrojích dole."
    },
    "anchor": "tool.Layers",
    "context": "stack",
@@ -2354,12 +2358,12 @@
    "pro": false
   },
   {
-   "id": "tip.select-a-few-clips-and-stack-them-speed-mask-tra",
+   "id": "tip.select-a-few-clips-and-group-them-speed-mask-tra",
    "kind": "tip",
    "title": null,
    "text": {
-    "en": "Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Select a few clips and Group them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vyber pár klipů a ťukni na Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": null,
    "anchor": null,
@@ -3483,11 +3487,11 @@
    "pro": false
   },
   {
-   "id": "switch.merge-into-stack",
+   "id": "switch.merge-into-group",
    "kind": "switch",
    "title": {
-    "en": "Merge into Stack",
-    "cs": "Sloučit do Stacku"
+    "en": "Merge into Group",
+    "cs": "Sloučit do skupiny"
    },
    "text": {
     "en": "The pieces of each clip stay together as one",
@@ -3498,7 +3502,8 @@
    "context": null,
    "until": null,
    "contexts": [],
-   "pro": false
+   "pro": false,
+   "also": "Merge into Stack"
   },
   {
    "id": "switch.back-side",

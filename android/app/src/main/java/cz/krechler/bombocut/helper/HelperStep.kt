@@ -139,7 +139,7 @@ data class HelperStep(
                 until = until, missing = "No captions yet. Make them first with Captions.")
             "sound" -> HelperStep(HelperAnchor.editorSounds, "Tap a sound or song on the timeline to select it.", icon = "hand.tap",
                 until = until, missing = "No sound or song yet. Add one with the + left of your clips.")
-            "stack" -> HelperStep(HelperAnchor.editorClips, "Tap a Stack on the timeline to select it.", icon = "hand.tap", until = until)
+            "stack" -> HelperStep(HelperAnchor.editorClips, "Tap a group on the timeline to select it.", icon = "hand.tap", until = until)
             "gap" -> HelperStep(HelperAnchor.editorClips, "Tap an empty place on the timeline to select it.", icon = "hand.tap",
                 until = until, missing = "No empty place on the timeline now. One is there when a text or GIF starts the video or ends it.")
             "adjustment" -> HelperStep(HelperAnchor.editorLayers, "Tap an adjustment layer on the timeline to select it.", icon = "hand.tap",
@@ -294,7 +294,17 @@ object HelperAnchor {
     const val panelPinSelect = "panel.pinSelect"
     const val panelPinFollow = "panel.pinFollow"
 
-    fun tool(label: String) = "tool.$label"
+    fun tool(label: String) = "tool.${before[label] ?: label}"
+
+    /** The label of the tool an anchor marks. */
+    fun label(id: String): String? {
+        if (!id.startsWith("tool.")) return null
+        val name = id.drop(5)
+        return before.entries.firstOrNull { it.value == name }?.key ?: name
+    }
+
+    /** A Stack is called Group since 1.6. The tools' anchors keep their names, the ones in Knowledge.json too. */
+    private val before = mapOf("Group" to "Stack", "Open group" to "Open stack", "Close group" to "Close stack", "Ungroup" to "Unstack")
 
     private val buttons = setOf(homePhotos, homeFiles, homeSettings, homeStorage, editorExport, editorPlay, editorBack,
         editorCut, settingsDone, storageDone, exportStart)

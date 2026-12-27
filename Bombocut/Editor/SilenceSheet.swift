@@ -55,7 +55,7 @@ struct SilenceSheet: View {
                         }
                         .transition(.opacity)
                     }
-                    OnOffRow(title: "Merge into Stack", subtitle: "The pieces of each clip stay together as one",
+                    OnOffRow(title: "Merge into Group", subtitle: "The pieces of each clip stay together as one",
                              isOn: mergeStack) { mergeStack = $0 }
                     Text("Captions, texts and sounds move along with their footage. Undo brings everything back.")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)

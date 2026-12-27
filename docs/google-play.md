@@ -210,7 +210,7 @@ EDITING
 - Precise trim: type a clip's exact length
 - Beats: markers on the beats of your song, cuts snap to them
 - Remove silence: cut the pauses out of talking clips in one step
-- Stacks combine several clips into one
+- Groups combine several clips into one
 - Transitions: crossfade, slides, zooms, Flash Mask, Subject Slide In, Glitch and more
 - Speed curves from 0.05x to 15x and motion blur
 - Keyframes for position, scale, rotation, opacity and color, with easing

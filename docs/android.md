@@ -304,6 +304,10 @@ Do té doby Android projekt s nimi otevře jen k prohlížení nebo jako kopii (
 - [ ] **Bombo:** po přenesení smazat `beforeLenses` v `helper/HelperKnowledge.kt`.
 - Rychlá kontrola: stejné případy jako `Tests/LensFXTests.swift`.
 
+## Stack se jmenuje Group / Skupina (iOS 1.6 13, 2026-12-27): hotovo
+- [x] Texty, Helper, hledání podle starého slova a testy přejmenované zároveň s iPhonem. Kotvy (`HelperAnchor.tool`), soubory projektů a uložená nastavení mají stará jména.
+- Mac 2.0 to má převzít taky: texty z `Localizable.xcstrings`, `HelperAnchor.before`, pole `also` v `Knowledge.json`.
+
 ## Převzít z iOS 1.6: Odstranit ticho, Auto a Ručně (iOS 1.6 13, 2026-12-27)
 - [ ] Šedý přepínač Auto / Ručně pod obrázkem zvuku. Auto = výchozí nastavení bez koleček, Ručně = kolečka s vlastními uloženými hodnotami (ukládají se hned). Volba se pamatuje, kdo má vlastní hodnoty, začne v Ručně (`Engine/Silence.swift` `Settings.used`, `manual`, `Editor/SilenceSheet.swift`).
 - [ ] **Bombo:** po přenesení smazat `beforeSilenceModes` v `helper/HelperKnowledge.kt`.

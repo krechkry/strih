@@ -42,8 +42,8 @@ CONTEXTS = {
               "en": "Select a sound or song on the timeline, then find it in the tools at the bottom.",
               "cs": "Vyber zvuk nebo písničku v timeline a najdeš ho v nástrojích dole."},
     "stack": {"until": "Open stack",
-              "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
-              "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."},
+              "en": "Select a group on the timeline, then find it in the tools at the bottom.",
+              "cs": "Vyber skupinu v timeline a najdeš ho v nástrojích dole."},
     "gap": {"until": "Close gap",
             "en": "Select an empty place on the timeline, then find it in the tools at the bottom.",
             "cs": "Vyber prázdné místo v timeline a najdeš ho v nástrojích dole."},
@@ -51,6 +51,16 @@ CONTEXTS = {
                    "en": "Select an adjustment layer on the timeline, then find it in the tools at the bottom.",
                    "cs": "Vyber vrstvu úprav v timeline a najdeš ho v nástrojích dole."},
 }
+# A Stack is called Group since 1.6. Ids and anchors keep the old names (HelperAnchor.tool does the same), and the
+# search still knows them (`also`).
+BEFORE = {"Group": "Stack", "Open group": "Open stack", "Close group": "Close stack", "Ungroup": "Unstack"}
+ALSO = dict(BEFORE, **{"Merge into Group": "Merge into Stack"})
+
+
+def tool_id(label):
+    return "tool." + BEFORE.get(label, label)
+
+
 # When a tool is in several bars, the guide goes to the first of these.
 PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment", "gap"]
 # What each tool (and the panel it opens) does, in a sentence or two. Only what is really in the app (1.4.1):
@@ -74,8 +84,8 @@ TOOLS = {
                "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit."),
     "Filters": ("Ready-made looks, your favorites and your own .cube LUTs. Apply to puts the same look on other clips.",
                 "Hotové looky, oblíbené a vlastní .cube LUTy. Použít na dá stejný look dalším klipům."),
-    "Effects": ("The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little, like a hand drawn animation (Amount, Size from a fine shimmer to big waves, Hold frames for how long one drawing stays before it jumps to the next, all the way left it flows smoothly at its own Speed); on a GIF, a cut-out or a text the edge wobbles too. Paper Texture lays the flaws of real paper over the picture: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains), Amount, Random rotation for how far each new sheet may turn, Hold frames for how long one sheet stays (all the way left always the same one); the flaws only darken, so they don't show on black. Fisheye is the round lens of skate videos: Distortion for how much it bulges, Circle size from a whole circle to a full frame, Soft edge, Dark edges and Color fringe; around a clip's circle it is black, around a layer's you see what is under it. Lens distortion bends the picture both ways, bulging to the right and drawn in to the left, Hide edges zooms in so no empty corner shows. Both work before the other effects, whatever the order. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
-                "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní jako ručně kreslenou animaci (Síla, Velikost od jemného chvění po velké vlny, Držet snímky je, jak dlouho jedna kresba stojí, než skočí na další, úplně vlevo se vlní plynule vlastní Rychlostí); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Textura papíru položí přes obraz nedokonalosti skutečného papíru: Čistý (zrno a vlákna), Použitý (záhyby a ošoupání) nebo Špinavý (skvrny), Síla, Náhodné otočení je, jak moc se každý nový papír smí otočit, Držet snímky je, jak dlouho jeden papír zůstane (úplně vlevo pořád stejný); nedokonalosti jen ztmavují, takže na černé vidět nejsou. Rybí oko je kulatý objektiv ze skate videí: Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz, k tomu Měkký okraj, Tmavé okraje a Barevný lem; kolem kruhu je u klipu černo, u vrstvy je vidět, co je pod ní. Zkreslení objektivu ohne obraz na obě strany, doprava ven a doleva dovnitř, Schovat okraje ho přiblíží, aby nebyly vidět prázdné rohy. Obojí se počítá před ostatními efekty, ať je pořadí jakékoli. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."),
+    "Effects": ("The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little, like a hand drawn animation (Amount, Size from a fine shimmer to big waves, Hold frames for how long one drawing stays before it jumps to the next, all the way left it flows smoothly at its own Speed); on a GIF, a cut-out or a text the edge wobbles too. Paper Texture lays the flaws of real paper over the picture: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains), Amount, Random rotation for how far each new sheet may turn, Hold frames for how long one sheet stays (all the way left always the same one); the flaws only darken, so they don't show on black. Fisheye is the round lens of skate videos: Distortion for how much it bulges, Circle size from a whole circle to a full frame, Soft edge, Dark edges and Color fringe; around a clip's circle it is black, around a layer's you see what is under it. Lens distortion bends the picture both ways, bulging to the right and drawn in to the left, Hide edges zooms in so no empty corner shows. Both work before the other effects, whatever the order. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a group they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
+                "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní jako ručně kreslenou animaci (Síla, Velikost od jemného chvění po velké vlny, Držet snímky je, jak dlouho jedna kresba stojí, než skočí na další, úplně vlevo se vlní plynule vlastní Rychlostí); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Textura papíru položí přes obraz nedokonalosti skutečného papíru: Čistý (zrno a vlákna), Použitý (záhyby a ošoupání) nebo Špinavý (skvrny), Síla, Náhodné otočení je, jak moc se každý nový papír smí otočit, Držet snímky je, jak dlouho jeden papír zůstane (úplně vlevo pořád stejný); nedokonalosti jen ztmavují, takže na černé vidět nejsou. Rybí oko je kulatý objektiv ze skate videí: Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz, k tomu Měkký okraj, Tmavé okraje a Barevný lem; kolem kruhu je u klipu černo, u vrstvy je vidět, co je pod ní. Zkreslení objektivu ohne obraz na obě strany, doprava ven a doleva dovnitř, Schovat okraje ho přiblíží, aby nebyly vidět prázdné rohy. Obojí se počítá před ostatními efekty, ať je pořadí jakékoli. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."),
     "Crop": ("Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture. In Curve > Draw every shape you draw joins the mask, and shapes that cross become one. In Points tap a point to pick it, tap it again to delete it, tap the line to add one, or drag a point or a whole shape. Shrink / grow under Feather moves the edge of a curve or an ellipse out or in, so the soft edge can start past the line.",
              "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí. V Křivka > Kreslit se každý další tvar přidá do masky a tvary, které se protnou, se spojí v jeden. V Bodech ťuknutím bod vybereš, dalším ťuknutím ho smažeš, ťuknutím na čáru přidáš nový a tažením posuneš bod nebo celý tvar. Zúžit / rozšířit pod Měkkým okrajem posune hranu křivky nebo elipsy ven nebo dovnitř, takže přechod může začít až za čárou."),
     "Transform": ("Move, scale and turn the picture, in 2D or 3D, with keyframes.",
@@ -99,12 +109,12 @@ TOOLS = {
     "Presets": ("Ready-made caption styles, and your own saved ones.", "Hotové styly titulků a tvoje uložené."),
     "Regenerate": ("Makes the captions again from the sound.", "Vytvoří titulky znovu ze zvuku."),
     "Reset": ("Puts what you moved back where it was.", "Vrátí, co jsi posunul, zpátky na místo."),
-    "Close stack": ("Closes the Stack this clip is in.", "Zavře Stack, ve kterém tenhle klip je."),
+    "Close group": ("Closes the group this clip is in.", "Zavře skupinu, ve které tenhle klip je."),
     "Captions": ("BOMBOCUT listens to the video and writes captions, right on your phone. With a clip selected: captions for just that clip.",
                  "BOMBOCUT poslouchá video a napíše titulky, přímo v telefonu. S vybraným klipem: titulky jen pro ten klip."),
-    "Unstack": ("Takes the clips out of the Stack again.", "Vyndá klipy ze Stacku zpátky."),
-    "AutoZoom": ("A slow move from one framing on the first frame to another on the last. On clips, Stacks and layers (not adjustment layers).",
-                 "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, Stacků i vrstev (ne u vrstvy úprav)."),
+    "Ungroup": ("Takes the clips out of the group again.", "Vyndá klipy ze skupiny zpátky."),
+    "AutoZoom": ("A slow move from one framing on the first frame to another on the last. On clips, groups and layers (not adjustment layers).",
+                 "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, skupin i vrstev (ne u vrstvy úprav)."),
     "Stabilize": ("Makes shaky footage smooth.", "Uklidní roztřesený záběr."),
     "Motion blur": ("Blurs fast moves like a real camera would.", "Rozmaže rychlé pohyby jako opravdová kamera."),
     "Freeze": ("Holds the frame under the white line as a still picture.", "Zastaví snímek pod bílou čárou jako fotku."),
@@ -119,8 +129,8 @@ TOOLS = {
     "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
     "Audio FX": ("Effects on a sound: Autotune, echo, reverb, a phone line, a robot, 8D and more. Tap one and it plays right away, tap it again to take it off. More at once work too, Order says which goes first. The sliders are on top. The tool is lit while one is on.",
                  "Efekty na zvuk: Autotune, echo, reverb, telefon, robot, 8D a další. Ťukni na efekt a hned se přehraje, dalším ťuknutím ho vypneš. Můžeš jich dát víc naráz, Pořadí řekne, který jde první. Posuvníky jsou nahoře. Když je nějaký zapnutý, nástroj svítí."),
-    "Remove silence": ("Cuts the quiet parts out of talking clips. Auto needs no settings, Manual shows the wheels to fine-tune it. With Merge into Stack on, the pieces of each clip stay together as one Stack.",
-                       "Vystřihne tichá místa z mluvených klipů. Auto nic nenastavuješ, Ručně ukáže kolečka na doladění. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack."),
+    "Remove silence": ("Cuts the quiet parts out of talking clips. Auto needs no settings, Manual shows the wheels to fine-tune it. With Merge into Group on, the pieces of each clip stay together as one group.",
+                       "Vystřihne tichá místa z mluvených klipů. Auto nic nenastavuješ, Ručně ukáže kolečka na doladění. Se zapnutým Sloučit do skupiny zůstanou kousky každého klipu pohromadě jako jedna skupina."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
     "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "
@@ -143,8 +153,8 @@ TOOLS = {
               "Barva GIFu nebo barevné vrstvy. U GIFu jsou na výběr tlumené barvy, bílá a černá, jakoukoli jinou vybereš kapátkem nebo v nabídce barev. Změní se jen tenhle, výchozí barva GIFu zůstane."),
     "Text": ("Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
              "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."),
-    "Stack": ("Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",
-              "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na)."),
+    "Group": ("Pick two or more things, clips, photos, videos, GIFs or texts, and group them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). It used to be called Stack.",
+              "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Dřív se to jmenovalo Stack."),
     "Overlay": ("Puts a picture or video on a layer above your clips.", "Dá obrázek nebo video do vrstvy nad klipy."),
     "Add sound": ("A song or sound from Files, or the sound of a video from Photos.",
                   "Písnička nebo zvuk ze Souborů, nebo zvuk videa z Fotek."),
@@ -165,8 +175,8 @@ TOOLS = {
     "Opacity": ("How strong the adjustment layer is.", "Jak silná je vrstva úprav."),
     "Close gap": ("Closes the empty place in front of the first clip or after the last one. What comes after it moves up, the text or GIF over it stays.",
                   "Zavře prázdné místo před prvním klipem nebo za posledním. Co je za ním, se posune, text nebo GIF nad ním zůstane."),
-    "Open stack": ("Opens the Stack to change the clips inside.", "Otevře Stack, abys mohl upravit klipy uvnitř."),
-    "Layers": ("What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a Stack or take something out.",
+    "Open group": ("Opens the group to change the clips inside.", "Otevře skupinu, abys mohl upravit klipy uvnitř."),
+    "Layers": ("What is in the group: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a group or take something out.",
                "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Když klip podržíš, až zavibruje, a přejedeš prstem, přidáš jich víc naráz. Jinak se do skupiny přidávat ani z ní ubírat nedá."),
     "Disable": ("Turns it off: it keeps its place on the timeline but shows and plays nothing.",
                 "Vypne to: zůstane na místě v timeline, ale nic neukáže ani nepřehraje."),
@@ -412,12 +422,12 @@ def build():
         if pro:
             where = {k: where[k] + " " + PRO_NOTE[k] for k in where}
         entries.append({
-            "id": "tool." + lab,
+            "id": tool_id(lab),
             "kind": "tool",
             "title": both(lab),
             "text": {"en": en_text, "cs": cs_text},
             "where": where,
-            "anchor": "tool." + lab,
+            "anchor": tool_id(lab),
             "context": primary,
             "until": "tool." + CONTEXTS[primary]["until"],
             "contexts": ctxs,
@@ -483,6 +493,9 @@ def build():
         if e["id"] in seen:
             continue
         seen.add(e["id"])
+        en = (e["title"] or {}).get("en")
+        if en in ALSO:
+            e["also"] = ALSO[en]
         unique.append(e)
     return {"version": 1, "source": "tools/helper-kb.py", "entries": unique}
 
@@ -502,7 +515,7 @@ def anchors_in_app():
         for m in re.finditer(r"HelperButton\(anchor: HelperAnchor\.(\w+)", f.read_text(encoding="utf-8")):
             ids.add(consts[m.group(1)])
     for lab, _, _ in tool_occurrences():
-        ids.add("tool." + lab)
+        ids.add(tool_id(lab))
     return ids, consts, guides_src
 
 
@@ -515,7 +528,7 @@ def check_guides():
         if name in consts and consts[name] not in ids:
             problems.append("anchor %s (%s) is used by a guide but no view is marked with it" % (name, consts[name]))
     for m in re.finditer(r'HelperAnchor\.tool\("([^"]+)"\)', src):
-        if "tool." + m.group(1) not in ids:
+        if tool_id(m.group(1)) not in ids:
             problems.append('tool "%s" is used by a guide but there is no such tool in the editor' % m.group(1))
     for c in CONTEXTS.values():
         if "tool." + c["until"] not in ids:

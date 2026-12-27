@@ -370,12 +370,12 @@
         }
       }
     },
-    "Move the playhead inside the stack.": {
+    "Move the playhead inside the group.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posuň přehrávací hlavu dovnitř stacku."
+            "value": "Posuň přehrávací hlavu dovnitř skupiny."
           }
         }
       }

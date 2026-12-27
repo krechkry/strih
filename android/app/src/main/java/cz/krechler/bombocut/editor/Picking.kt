@@ -96,12 +96,12 @@ fun EditorModel.togglePick(id: UUID) {
 private fun EditorModel.toggleStackMember(id: UUID) {
     val (sid, picked) = stackLayersPick ?: return
     if (project.clips.any { it.id == id }) {
-        if (id in picked && !canLeaveStack(id, picked)) { refuse("Only a clip at either end can leave the Stack."); return }
+        if (id in picked && !canLeaveStack(id, picked)) { refuse("Only a clip at either end can leave the group."); return }
         stackLayersPick = sid to stackPickTidied(sid, if (id in picked) picked - id else picked + id)
     } else if (id in picked) {
         stackLayersPick = sid to picked - id
     } else {
-        if (stackAsPicked(sid, picked + id)?.second != 0) { refuse("Only a layer over the Stack's clips can join it."); return }
+        if (stackAsPicked(sid, picked + id)?.second != 0) { refuse("Only a layer over the group's clips can join it."); return }
         stackLayersPick = sid to picked + id
     }
     tick(Tick.select)
@@ -110,7 +110,7 @@ private fun EditorModel.toggleStackMember(id: UUID) {
 /** The clips between the picked ones picked too, the layers no longer over the clips let go (with a note). */
 private fun EditorModel.stackPickTidied(sid: UUID, ids: Set<UUID>, quiet: Boolean = false): Set<UUID> {
     val (st, dropped) = stackAsPicked(sid, ids) ?: return ids
-    if (dropped > 0 && !quiet) toast(loc("Only a layer over the Stack's clips can join it."))
+    if (dropped > 0 && !quiet) toast(loc("Only a layer over the group's clips can join it."))
     return (st.clipIDs + st.layerIDs).toSet()
 }
 
@@ -216,7 +216,7 @@ fun PickBar(model: EditorModel, cancel: () -> Unit, done: () -> Unit) {
         Text(loc(model.pickHint), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp,
              textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         BarPill(loc("All"), false) { model.pickAll() }
-        BarPill(if (model.pickKind == PickKind.stack) locf("Stack (%lld)", n) else locf("Apply (%lld)", n), true,
+        BarPill(if (model.pickKind == PickKind.stack) locf("Group (%lld)", n) else locf("Apply (%lld)", n), true,
                 Modifier.alpha(if (ok) 1f else 0.4f)) { if (ok) done() }
     }
 }

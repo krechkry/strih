@@ -31,6 +31,27 @@ final class HelperTests: XCTestCase {
         XCTAssertTrue(HelperKnowledge.search("pizza").isEmpty)
     }
 
+    /// A Stack is called Group since 1.6. People still type the old name.
+    func testGroupIsFoundByItsOldNameToo() throws {
+        for q in ["stack", "group", "seskupit", "Stacks"] {
+            XCTAssertTrue(HelperKnowledge.search(q).contains { $0.id == "tool.Stack" }, q)
+        }
+        XCTAssertEqual(HelperKnowledge.search("unstack").first?.id, "tool.Unstack")
+        XCTAssertTrue(HelperKnowledge.search("skupina").contains { $0.id == "tool.Open stack" })
+        let e = try XCTUnwrap(HelperKnowledge.entries.first { $0.id == "tool.Stack" })
+        XCTAssertEqual(e.title?.en, "Group")
+        XCTAssertEqual(e.title?.cs, "Seskupit")
+        XCTAssertEqual(e.anchor, HelperAnchor.tool("Group"), "the button marks itself with the old anchor")
+        XCTAssertEqual(e.guide?.steps.last?.arg, "Group", "and the guide says its new name")
+        XCTAssertEqual(HelperAnchor.label("tool.Speed"), "Speed")
+        // nothing calls it a Stack any more, but effects still stack
+        for e in HelperKnowledge.entries where !["tool.Effects", "tool.Stack"].contains(e.id) {
+            for t in [e.title?.en, e.title?.cs, e.text.en, e.text.cs, e.where?.en, e.where?.cs].compactMap({ $0 }) {
+                XCTAssertFalse(t.localizedCaseInsensitiveContains("stack") && !t.contains("Stacked words"), t)
+            }
+        }
+    }
+
     func testKnowledgeSearchFindsTools() {
         XCTAssertTrue(HelperKnowledge.search("stabilize").contains { $0.id == "tool.Stabilize" })
         XCTAssertTrue(HelperKnowledge.search("stabilizace").contains { $0.id == "tool.Stabilize" })

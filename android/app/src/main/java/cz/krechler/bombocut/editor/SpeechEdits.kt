@@ -106,7 +106,7 @@ fun SpeechSheet(model: EditorModel) {
          color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     when {
         audio != null -> SoundApplyRow(model, SoundApply.speech)
-        model.selectedStack != null -> Text(loc("Goes to every clip in the stack."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        model.selectedStack != null -> Text(loc("Goes to every clip in the group."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         else -> ApplyAllRow(model, ApplyKind.speech)
     }
 }

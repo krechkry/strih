@@ -29,6 +29,8 @@ data class HelperEntry(
     /** The tool that shows the user got to that bar. */
     val until: String? = null,
     val pro: Boolean = false,
+    /** Another name people know it by (a group was a Stack until 1.6): searched like the title, never shown. */
+    val also: String? = null,
 ) {
     @Serializable
     data class Words(val en: String, val cs: String) {
@@ -48,7 +50,7 @@ data class HelperEntry(
             val anchor = anchor ?: return null
             val steps = mutableListOf(HelperStep.openProject)
             context?.let { c -> HelperStep.select(c, until)?.let(steps::add) }
-            val label = if (anchor.startsWith("tool.")) anchor.drop(5) else "Export"
+            val label = HelperAnchor.label(anchor) ?: "Export"
             steps += if (kind == "switch") HelperStep(anchor, "Tap %@. The switch is in there.", icon = "switch.2", arg = label)
                      else HelperStep(anchor, "Here it is: %@.", icon = "hand.point.up.left", arg = label)
             return HelperGuide("kb.$id", title?.en ?: label, icon, steps = steps)
@@ -159,7 +161,7 @@ object HelperKnowledge {
         val q = HelperSearch.words(query)
         if (q.isEmpty()) return emptyList()
         return entries.mapNotNull { e ->
-            val title = listOfNotNull(e.title?.en, e.title?.cs).joinToString(" ")
+            val title = listOfNotNull(e.title?.en, e.title?.cs, e.also).joinToString(" ")
             val body = listOf(e.text.en, e.text.cs, e.where?.current ?: "").joinToString(" ")
             HelperSearch.score(q, title = title, body = body, loose = loose)?.let { e to it }
         }.sortedWith(compareByDescending<Pair<HelperEntry, Double>> { it.second }.thenBy { order[it.first.kind] ?: 9 })

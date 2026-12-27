@@ -16,23 +16,23 @@ NEW IN 1.6
 - On subject: tap a person or a thing and it stays in its place, the rest of the picture moves around it.
 - LOG footage is measured properly too.
 - Footage from Sony cameras that write their gyro into the file has one more choice, Go by: Automatic, Gyro or Image. Automatic follows the image and takes the gyro where the image gets lost. A label tells you whether the gyro can be used on this clip. When the lens doesn't say its focal length, you can type it in.
-- A Stack of several trimmed clips can always be stabilized and tracked. It used to end with an error now and then.
-- Effects stay inside the picture. A clip with Lens Blur, Helios or Wiggle in a Stack you made smaller used to spill over the whole canvas, and so it did in the Pop and slide transitions. Grain, Bloom and Halation have clean edges there too.
+- A group of several trimmed clips can always be stabilized and tracked. It used to end with an error now and then.
+- Effects stay inside the picture. A clip with Lens Blur, Helios or Wiggle in a group you made smaller used to spill over the whole canvas, and so it did in the Pop and slide transitions. Grain, Bloom and Halation have clean edges there too.
 - The panel shows how much it really zoomed in.
 - Flicker correction, a new switch in Stabilize. A shaky hand blurs some frames and leaves others sharp, and once the picture stands still, it flickers. The blurred frames get their fine detail back from the ones before them. It is off until you turn it on, and it can't help where every frame is blurred.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
-- Audio FX: one new button instead of Autotune, with 18 effects for the sound of a clip, a Stack, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, Panning, and Autotune the way you know it.
+- Audio FX: one new button instead of Autotune, with 18 effects for the sound of a clip, a group, a video layer or a song. Mosquito, Buzzer, Fried, Echo, Reverb, Pitch, Phone, Megaphone, Underwater, Next door, Robot, Cassette, 8D, Fan, Stutter, Power cut, Panning, and Autotune the way you know it.
 - Power cut works at the end, at the start (the sound gets up to speed from a stop) or at both. Panning moves the sound to the left or right ear, great together with Next door.
 - Tap an effect and it plays right away, tap it again to take it off. Use as many as you like, the numbers show their order and Order changes it. The sliders of the last one are always on top, and favorites are one tap away.
 - An effect never makes the sound louder, only different. Echo and reverb ring on after the end of the clip.
 - Effects stay with the clip when you cut, copy or duplicate it, and Apply to puts them on other clips or sounds.
 - Autotune works on video layers too.
 - The buttons that close panels and menus have one look: a dark glass circle with a lime icon, easy to see over any video. A cross closes and confirms nothing (Remove silence, Generate captions, GIFs, Sound library). A check means your changes already hold (Adjust, Speed, Volume, Crop and the rest). Once your captions are made or your clip is stabilized, the cross turns into a check.
-- A Stack's Open stack and Layers buttons are easy to tell apart: Open stack has its top layer ajar, Layers has a plus.
+- A group's Open group and Layers buttons are easy to tell apart: Open group has its top layer ajar, Layers has a plus.
 - Adjust on LOG footage works with everything your camera recorded, also under a LOG filter or your own LUT. Exposure is like the aperture on a lens: turn it down and the blown sky or window comes back, turn it up and a dark shot gets brighter instead of burning out. Temp and Tint work like the white balance in the camera.
 - Apple Log is read in full 10 bits, the same as S-Log3, so skies and skin stay smooth. The light preview copies of your Apple Log clips are made again in the background, you don't have to do anything.
 - Clips you have already adjusted look exactly the same. Reset all adjustments on a clip to use the new way.
-- Stack works with any two things: a clip and a text, a photo and a GIF, two texts. You don't need two main clips any more. When they are apart, the clips between them join too.
+- Group works with any two things: a clip and a text, a photo and a GIF, two texts. You don't need two main clips any more. When they are apart, the clips between them join too.
 - The video can start and end with anything. Drag a text, picture, video or GIF in front of your first clip or past the last one, and the video starts or ends with it, on the background color. The empty place shows as a faint outline on the timeline: tap it and Close gap.
 - Empty project on the home screen: start with a text or a GIF and add clips later.
 - With the playhead on the very end, a new text or GIF goes after the last clip.
@@ -59,6 +59,7 @@ NEW IN 1.6
 - Shrink / grow in Crop, for a curve and an ellipse: push the edge of the mask out or pull it in. Pick an object exactly, soften the edge, push it out, and the object stays whole while only what is around it fades. Your points stay where you drew them, and keyframes animate it.
 - Crop > Curve is calmer: Draw / Points and Choppy / Smooth are grey switches, lime is only the shape you picked.
 - Remove silence has Auto and Manual. Auto finds the pauses by itself, with nothing to set. Manual unfolds the wheels and remembers your own settings, also when you switch to Auto and back.
+- Stack is now called Group. It works the same, your older projects too: Group, Ungroup, Open group, Merge into Group. Bombo still understands Stack.
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
 - Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
 - The drawn GIFs come in muted colors: rust, sand, sage, dusk, mauve and rose, next to white and black. Any other color is one tap away.
@@ -67,12 +68,12 @@ NEW IN 1.6
 - Captions: Words at once, a second wheel next to Characters per line in Style > Layout. Set it to 1 and the captions go word by word, short words too. The words follow each other without blinking, only a real pause stays empty.
 - New features carry a small NEW label: Stabilize, Audio FX and Effects with Fisheye and Lens distortion in it, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
-- Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
+- Tracking decides by itself whether to follow the object or its points, on clips, groups, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
 - The Track panel shows your clip with the uncertain places marked. Tap one to check it. Projects you have already tracked stay as they are.
 - Paper Texture no longer flickers. Clean, Mid and Dirty each have five sheets of the same paper instead of three different ones: the big folds and stains stay where they are, only the grain and the small things change. For a wilder picture turn up Random rotation. Projects that already have Paper Texture look exactly the same, put the effect on again to get the new paper.
 - New effect: Fisheye. The round lens of skate videos: a big bulging middle, bent lines, a circle and black around it. Distortion sets how much it bulges, Circle size goes from a whole circle to a full picture without black corners, and the edge can be softer, darker and with a little color fringe. On a photo or a video in a layer you get a round picture with your video around it.
 - New effect: Lens distortion. One slider both ways, bulging out to the right, drawn in to the left. The picture zooms in by itself so no empty corners show, or switch Hide edges off and leave them. Color fringe lets the colors drift apart toward the edges.
-- Both work on clips, layers, texts, GIFs, Stacks and adjustment layers, and together with the other effects.
+- Both work on clips, layers, texts, GIFs, groups and adjustment layers, and together with the other effects.
 
 CS
 NOVINKY V 1.6
@@ -84,19 +85,19 @@ NOVINKY V 1.6
 - Na objekt: ťukni na člověka nebo věc a zůstane na místě, zbytek obrazu se hýbe kolem.
 - Pořádně se měří i LOG záběry.
 - Záběry z kamer Sony, které do souboru zapisují gyro, mají navíc volbu Podle čeho: Automaticky, Gyro nebo Obraz. Automaticky jede podle obrazu a gyro použije tam, kde se obraz ztratí. Štítek řekne, jestli gyro u tohohle klipu použít jde. Když objektiv nezapsal ohnisko, dá se napsat.
-- Stack z několika zkrácených klipů jde stabilizovat a sledovat vždycky. Dřív to občas skončilo chybou.
-- Efekty zůstanou uvnitř obrazu. Klip s Rozmazáním objektivu, Heliosem nebo Wiggle ve zmenšeném Stacku se dřív rozlil přes celé plátno a stejně tak v přechodech, které klipem hýbou (Pop, Doleva, Nahoru a další). Čisté okraje tam má i Grain, Záře a Halation.
+- Skupina z několika zkrácených klipů jde stabilizovat a sledovat vždycky. Dřív to občas skončilo chybou.
+- Efekty zůstanou uvnitř obrazu. Klip s Rozmazáním objektivu, Heliosem nebo Wiggle ve zmenšené skupině se dřív rozlil přes celé plátno a stejně tak v přechodech, které klipem hýbou (Pop, Doleva, Nahoru a další). Čisté okraje tam má i Grain, Záře a Halation.
 - Panel ukáže, o kolik obraz opravdu přiblížil.
 - Korekce blikání, nový přepínač ve Stabilizaci. Ruka, která se třese, některé snímky rozmaže a jiné nechá ostré, a jakmile obraz stojí, bliká to. Rozmazané snímky si vezmou jemné detaily zpátky z těch před nimi. Je vypnutý, dokud ho nezapneš, a nepomůže tam, kde je rozmazaný každý snímek.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
-- Audio FX: jedno nové tlačítko místo Autotune a v něm 18 efektů na zvuk klipu, Stacku, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu, Panning a Autotune, jak ho znáš.
+- Audio FX: jedno nové tlačítko místo Autotune a v něm 18 efektů na zvuk klipu, skupiny, videa ve vrstvě nebo písničky. Komár, Bzučák, Fried, Echo, Reverb, Výška hlasu, Telefon, Megafon, Pod vodou, Za zdí, Robot, Kazeta, 8D, Větrák, Koktání, Výpadek proudu, Panning a Autotune, jak ho znáš.
 - Výpadek proudu umí konec, začátek (zvuk se rozjede ze stání) nebo obojí. Panning přesune zvuk do levého nebo pravého ucha, výborný dohromady se Za zdí.
 - Ťukni na efekt a hned ho slyšíš, dalším ťuknutím ho vypneš. Můžeš jich dát víc, čísla ukazují pořadí a tlačítko Pořadí ho změní. Posuvníky posledního efektu jsou vždycky nahoře a oblíbené máš po ruce.
 - Efekt zvuk nikdy nezesílí, jen změní. Echo a reverb doznějí i po konci klipu.
 - Efekty zůstanou u klipu, když ho rozdělíš, zkopíruješ nebo zduplikuješ, a přes Použít na je dáš na další klipy a zvuky.
 - Autotune jde i na video ve vrstvě.
 - Tlačítka, která zavírají panely a menu, vypadají všude stejně: tmavé skleněné kolečko s limetkovou ikonou, dobře vidět na jakémkoli videu. Křížek jen zavře a nic nepotvrdí (Odstranit ticho, Vytvořit titulky, GIFy, Knihovna zvuků). Fajfka znamená, že změny už platí (Úpravy, Rychlost, Hlasitost, Oříznout a další). Jakmile jsou titulky hotové nebo klip stabilizovaný, křížek se změní na fajfku.
-- Tlačítka Otevřít skupinu a Vrstvy u Stacku od sebe hned poznáš: Otevřít skupinu má pootevřenou vrchní vrstvu, Vrstvy mají plus.
+- Tlačítka Otevřít skupinu a Vrstvy u skupiny od sebe hned poznáš: Otevřít skupinu má pootevřenou vrchní vrstvu, Vrstvy mají plus.
 - Úpravy na LOG záběrech pracují se vším, co kamera natočila, i pod LOG filtrem nebo tvým vlastním LUTem. Expozice je jako clona na objektivu: stáhni ji a přepálená obloha nebo okno se vrátí, přidej a tmavý záběr zesvětlá a nepřepálí se. Teplota a Odstín fungují jako vyvážení bílé v kameře.
 - Apple Log se čte v plných 10 bitech, stejně jako S-Log3, takže obloha a pleť zůstanou hladké. Lehké kopie Apple Log klipů pro náhled se udělají znovu samy na pozadí.
 - Klipy, které už máš upravené, vypadají pořád stejně. Nový způsob zapneš tak, že u klipu resetuješ všechny úpravy.
@@ -123,6 +124,7 @@ NOVINKY V 1.6
 - Zúžit / rozšířit v Oříznout, u křivky a elipsy: posune hranu masky ven nebo dovnitř. Vybereš objekt přesně, změkčíš hranu, posuneš ji ven a objekt zůstane celý, prolíná se až okolí za ním. Body zůstanou, kde jsi je nakreslil, a s keyframy se posun hýbe.
 - Oříznout > Křivka je klidnější: Kreslit / Body a Sekaně / Plynule jsou šedé přepínače, limetkový je jen vybraný tvar.
 - Odstranit ticho má Auto a Ručně. Auto najde pauzy samo a nic se nenastavuje. Ručně rozbalí kolečka a pamatuje si tvoje hodnoty, i když přepneš na Auto a zpátky.
+- Stack se teď všude jmenuje Skupina. Funguje stejně, i ve starších projektech. Bombo slovu Stack pořád rozumí.
 - Každý panel má vlastní keyframy. Rozhýbeš klip a pak animuješ jeho masku: maska dostane svoje keyframy a pohyb zůstane, jak jsi ho udělal. Stejně tak Úpravy. Kosočtverec, šipky i Plynulost patří k panelu, který máš otevřený, bez panelu k pohybu.
 - Na časové ose svítí keyframy, se kterými zrovna děláš, ostatní jsou malé a tlumené. Plynulost má nově tlačítko rovnou v panelu.
 - Starší projekty vypadají stejně. Keyframe, který v některém panelu nic neměnil, v něm už není.
@@ -135,12 +137,12 @@ NOVINKY V 1.6
 - Titulky: Slov najednou, druhé kolečko vedle Znaků na řádek ve Styl > Layout. Dej ho na 1 a titulky jdou slovo po slovu, i ta krátká. Slova se střídají bez blikání, prázdno zůstane jen v opravdové pauze.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX a Efekty, v nich Rybí oko a Zkreslení objektivu, u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
-- Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
+- Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, skupin, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
 - Panel Tracking ukáže klip s vyznačenými nejistými místy. Ťukni na ně a zkontroluj je. Co už máš otrackované, zůstane, jak je.
 - Textura papíru už nebliká. Čistý, Použitý i Špinavý mají každý pět listů stejného papíru místo tří úplně jiných: velké záhyby a skvrny zůstávají na místě, mění se jen zrno a drobnosti. Kdo chce divočejší obraz, přidá Náhodné otočení. Projekty, které Texturu papíru už mají, vypadají přesně stejně, nový papír dostaneš, když efekt přidáš znovu.
 - Nový efekt Rybí oko. Kulatý objektiv ze skate videí: vypouklý střed, ohnuté čáry, kruh a kolem něj černo. Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz bez černých rohů a okraj může být měkčí, tmavší a s jemným barevným lemem. Z fotky nebo videa ve vrstvě je kulatý obrázek a kolem něj tvoje video.
 - Nový efekt Zkreslení objektivu. Jeden posuvník na obě strany, doprava se obraz vyboulí, doleva se vtáhne dovnitř. Obraz se sám přiblíží, aby nebyly vidět prázdné rohy, nebo vypni Schovat okraje a nech je tam. Barevný lem nechá barvy ke krajům rozjet od sebe.
-- Obojí funguje na klipu, vrstvě, textu, GIFu, Stacku i vrstvě úprav a dohromady s ostatními efekty.
+- Obojí funguje na klipu, vrstvě, textu, GIFu, skupině i vrstvě úprav a dohromady s ostatními efekty.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

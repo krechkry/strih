@@ -270,7 +270,7 @@ struct FXSheet: View {
                                      : "On the layer's area (Area tool), for as long as it runs."))
                                 .font(.footnote).foregroundStyle(Theme.muted)
                         } else if model.fxOnStack {
-                            Text(loc("On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)."))
+                            Text(loc("On the whole group. Censor, Stop Motion and Slow Shutter go on the clips inside (Open group)."))
                                 .font(.footnote).foregroundStyle(Theme.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

@@ -15,7 +15,7 @@ object BasicMode {
     /** On a text, picture or video layer. Transition and Composite stay. */
     val layerTools = setOf("Adjust", "AutoZoom", "Mask", "Chroma Key", "Track")
     /** With nothing picked. */
-    val emptyTools = setOf("Adjustment", "Stack", "Overlay")
+    val emptyTools = setOf("Adjustment", "Group", "Overlay")
 
     enum class Picked { clip, layer, adjustment, nothing, other }
 

@@ -171,7 +171,7 @@ internal fun QuickMenuLayer(model: EditorModel, place: TimelinePlaces, zero: () 
     if (clip != null) {
         val c = p.clips[clip]
         from = place.starts[clip]; to = from + place.lengths[clip]
-        val old = if (c.stack.isNullOrEmpty()) emptyList() else listOf(QuickItem(Icons.Filled.LayersClear, "Unstack") { model.quickMenu = null; model.unstackSelected() })
+        val old = if (c.stack.isNullOrEmpty()) emptyList() else listOf(QuickItem(Icons.Filled.LayersClear, "Ungroup") { model.quickMenu = null; model.unstackSelected() })
         items = old + QuickAction.forClip(c, cz.krechler.bombocut.app.UIMode.isPro).map { a ->
             if (a == QuickAction.disable && c.isOff) QuickItem(Icons.Filled.Visibility, "Enable", Theme.accent) { quick(a) }
             else QuickItem(a.icon, a.title, if (a == QuickAction.delete) red else if (a == QuickAction.slip && !model.canSlip) Color.White.copy(alpha = 0.35f) else Color.White) { quick(a) }
@@ -182,13 +182,13 @@ internal fun QuickMenuLayer(model: EditorModel, place: TimelinePlaces, zero: () 
         from = place.starts[ix.first()]; to = place.starts[ix.last()] + place.lengths[ix.last()]
         fun run(f: () -> Unit): () -> Unit = { model.quickMenu = null; f() }
         items = listOf(
-            QuickItem(Icons.Filled.UnfoldMore, "Open stack", action = run { model.toggleStackOpen(stack.id) }),
+            QuickItem(Icons.Filled.UnfoldMore, "Open group", action = run { model.toggleStackOpen(stack.id) }),
             QuickItem(Icons.Filled.ContentCut, "Split", action = run {
-                if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the stack."), android.widget.Toast.LENGTH_SHORT).show()
+                if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the group."), android.widget.Toast.LENGTH_SHORT).show()
             }),
             QuickItem(Icons.Filled.Layers, "Layers", if (stack.layerIDs.isEmpty()) Color.White else Theme.accent, run { model.startStackLayersPick() }),
             QuickItem(Icons.Filled.ContentCopy, "Duplicate", action = run { model.duplicateStack() }),
-            QuickItem(Icons.Filled.LayersClear, "Unstack", action = run { model.unstackSelected() }),
+            QuickItem(Icons.Filled.LayersClear, "Ungroup", action = run { model.unstackSelected() }),
             QuickItem(Icons.Filled.Delete, "Delete", red, run { model.deleteSelectedStack() }))
     } else return
     if (items.isEmpty()) return

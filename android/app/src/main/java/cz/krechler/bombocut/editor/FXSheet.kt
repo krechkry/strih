@@ -254,7 +254,7 @@ fun FXSheet(model: EditorModel) {
     FXStack.warning(on)?.let { WarningNote(it) }
     if (model.fxOnAdjustment) FXNote(if (model.fxLayer?.area == null) "On everything under this layer, for as long as it runs."
                                      else "On the layer's area (Area tool), for as long as it runs.")
-    else if (model.fxStack != null) FXNote("On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack).")
+    else if (model.fxStack != null) FXNote("On the whole group. Censor, Stop Motion and Slow Shutter go on the clips inside (Open group).")
     // the effects with their settings on others: clips, layers that take them, Stacks (iOS ApplyRow .fx / .overlayFX)
     if (on.isNotEmpty()) AnyApplyRow(model, CopyProp.fx)
 }

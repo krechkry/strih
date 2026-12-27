@@ -37,7 +37,7 @@ enum Analyzer {
             ])
             orientation = FrameCompositor.orientation(for: pref)
         case .stack(let project, let id):
-            guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the stack.") }
+            guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the group.") }
             (reader, out) = try await stackReader(sub, maxSide: maxSide, fps: 30)
         }
         reader.timeRange = try await range(of: source, in: reader, from: t0, to: t1, scale: 600)
@@ -114,7 +114,7 @@ enum Analyzer {
             out = AVAssetReaderTrackOutput(track: track, outputSettings: SteadyReader.settings(deep: formats.contains(where: SteadyReader.isDeep)))
             orientation = FrameCompositor.orientation(for: pref)
         case .stack(let project, let id):
-            guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the stack.") }
+            guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the group.") }
             // as the preview and a usual export show it; twice as often when there is quicker footage in it
             var quick = false
             for file in Set(sub.footage.map(\.mediaFile)) where !quick {

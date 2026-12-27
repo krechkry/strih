@@ -27,15 +27,15 @@ fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
     if (new == null) {
         // a clip and a layer over no clip at all
         val said = ids.size > 1
-        if (said) note = cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it.")
+        if (said) note = cz.krechler.bombocut.app.loc("Only a layer over the group's clips can join it.")
         return said
     }
     // clips (and layers) that were in another Stack move over cleanly (iOS 1.5 24 putStack)
     mutate { p -> p.putStack(new.stack).syncStackSpeeds() }
     selectedClipID = null; selectedOverlayID = null
     selectedStackID = new.stack.id
-    if (new.dropped > 0) note = cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it.")
-    else if (new.reached) note = cz.krechler.bombocut.app.loc("The clips between joined the Stack too.")
+    if (new.dropped > 0) note = cz.krechler.bombocut.app.loc("Only a layer over the group's clips can join it.")
+    else if (new.reached) note = cz.krechler.bombocut.app.loc("The clips between joined the group too.")
     return true
 }
 
@@ -134,8 +134,8 @@ fun EditorModel.setStackMembers(stackID: UUID, ids: Set<UUID>) {
         val st = new.shiftTime(project.putStack(new).stackStartMoved(stackID, project))
         val picked = project.clips.count { it.id in ids }
         mutate { p -> p.putStack(st).syncStackSpeeds() }
-        if (dropped > 0) toast(cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it."))
-        else if (st.clipIDs.size > picked) toast(cz.krechler.bombocut.app.loc("The clips between joined the Stack too."))
+        if (dropped > 0) toast(cz.krechler.bombocut.app.loc("Only a layer over the group's clips can join it."))
+        else if (st.clipIDs.size > picked) toast(cz.krechler.bombocut.app.loc("The clips between joined the group too."))
         tick(Tick.success)
     }
     selectedOverlayID = null; selectedClipID = null

@@ -285,8 +285,8 @@ extension EditorModel {
         let sound = st.changesSound || leavesSound(st)
         if st.clipIDs != old.clipIDs && sound { mutate(change) } else { mutateLook(change) }
         selectStack(stackID)
-        if dropped > 0 { showNote(loc("Only a layer over the Stack's clips can join it.")) }
-        else if st.clipIDs.count > pickedClips { showNote(loc("The clips between joined the Stack too.")) }
+        if dropped > 0 { showNote(loc("Only a layer over the group's clips can join it.")) }
+        else if st.clipIDs.count > pickedClips { showNote(loc("The clips between joined the group too.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 

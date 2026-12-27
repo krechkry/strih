@@ -35,7 +35,7 @@ class BasicModeTest {
 
     @Test fun whatBasicLeavesOut() {
         for (p in BasicMode.Picked.entries) assertTrue(BasicMode.hidden(true, p).isEmpty())
-        assertEquals(setOf("Adjustment", "Stack", "Overlay"), BasicMode.hidden(false, BasicMode.Picked.nothing))
+        assertEquals(setOf("Adjustment", "Group", "Overlay"), BasicMode.hidden(false, BasicMode.Picked.nothing))
         val clip = BasicMode.hidden(false, BasicMode.Picked.clip)
         for (t in listOf("Mask", "Track", "Transition", "Copy as overlay")) assertTrue(t, t in clip)
         for (t in listOf("Split", "Captions", "Filters", "Effects", "Speed", "Crop", "Transform", "Volume", "Fill")) assertFalse(t, t in clip)

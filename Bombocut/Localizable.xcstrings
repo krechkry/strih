@@ -1012,12 +1012,12 @@
         }
       }
     },
-    "Merge into Stack" : {
+    "Merge into Group" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sloučit do Stacku"
+            "value" : "Sloučit do skupiny"
           }
         }
       }
@@ -1552,7 +1552,7 @@
         }
       }
     },
-    "The clips between joined the Stack too." : {
+    "The clips between joined the group too." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -1572,7 +1572,7 @@
         }
       }
     },
-    "All stacks" : {
+    "All groups" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -1602,7 +1602,7 @@
         }
       }
     },
-    "Applied to %lld stacks" : {
+    "Applied to %lld groups" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -1642,7 +1642,7 @@
         }
       }
     },
-    "On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)." : {
+    "On the whole group. Censor, Stop Motion and Slow Shutter go on the clips inside (Open group)." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -5730,7 +5730,7 @@
         }
       }
     },
-    "Close stack": {
+    "Close group": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -6040,7 +6040,7 @@
         }
       }
     },
-    "Could not read the stack.": {
+    "Could not read the group.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -7914,7 +7914,7 @@
         }
       }
     },
-    "Finds people or the main subject in the whole stack, on top of what its clips do. Then blur, darken or drain the color from everything else, or put text behind the subject.": {
+    "Finds people or the main subject in the whole group, on top of what its clips do. Then blur, darken or drain the color from everything else, or put text behind the subject.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -8428,7 +8428,7 @@
         }
       }
     },
-    "Goes to every clip in the stack.": {
+    "Goes to every clip in the group.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -10518,7 +10518,7 @@
         }
       }
     },
-    "Open stack": {
+    "Open group": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -12518,7 +12518,7 @@
         }
       }
     },
-    "Smears whatever moves in all the stack's clips, and the stack's own moves (keyframes, AutoZoom, way in and out), like a slow camera shutter.": {
+    "Smears whatever moves in all the group's clips, and the group's own moves (keyframes, AutoZoom, way in and out), like a slow camera shutter.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -12848,7 +12848,7 @@
         }
       }
     },
-    "Stack": {
+    "Group": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -12858,7 +12858,7 @@
         }
       }
     },
-    "Stack (%lld)": {
+    "Group (%lld)": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -12868,7 +12868,7 @@
         }
       }
     },
-    "Stack settings": {
+    "Group settings": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -12878,12 +12878,12 @@
         }
       }
     },
-    "Stacking": {
+    "Grouping": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dělám Stack"
+            "value": "Dělám skupinu"
           }
         }
       }
@@ -13847,7 +13847,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyber klipy, které chceš dát do Stacku"
+            "value": "Vyber klipy, které chceš dát do skupiny"
           }
         }
       }
@@ -14042,7 +14042,7 @@
         }
       }
     },
-    "The clips changed while stacking. Try again.": {
+    "The clips changed while grouping. Try again.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -14172,7 +14172,7 @@
         }
       }
     },
-    "The stack's own way in": {
+    "The group's own way in": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -14182,7 +14182,7 @@
         }
       }
     },
-    "The stack's own way out": {
+    "The group's own way out": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -15202,7 +15202,7 @@
         }
       }
     },
-    "Unstack": {
+    "Ungroup": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -15562,7 +15562,7 @@
         }
       }
     },
-    "Whole stack": {
+    "Whole group": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -16172,12 +16172,12 @@
         }
       }
     },
-    "Tip: select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.": {
+    "Tip: select a few clips and Group them. Speed, Mask, Track and keyframes then work on all of them at once.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tip: vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+            "value": "Tip: vyber pár klipů a ťukni na Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
           }
         }
       }
@@ -16702,7 +16702,7 @@
         }
       }
     },
-    "Stack layers": {
+    "Group layers": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -16742,7 +16742,7 @@
         }
       }
     },
-    "Only a clip at either end can leave the Stack.": {
+    "Only a clip at either end can leave the group.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -16752,7 +16752,7 @@
         }
       }
     },
-    "Only a layer over the Stack's clips can join it.": {
+    "Only a layer over the group's clips can join it.": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -17722,7 +17722,7 @@
         }
       }
     },
-    "The stack's own way in and out": {
+    "The group's own way in and out": {
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -18342,12 +18342,12 @@
         }
       }
     },
-    "Tap a Stack on the timeline to select it.": {
+    "Tap a group on the timeline to select it.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ťukni na Stack v timeline, ať je vybraný."
+            "value": "Ťukni na skupinu v timeline, ať je vybraná."
           }
         }
       }
@@ -18682,12 +18682,12 @@
         }
       }
     },
-    "Select a Stack first: tap it on the timeline.": {
+    "Select a group first: tap it on the timeline.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nejdřív vyber Stack: ťukni na něj na timeline."
+            "value": "Nejdřív vyber skupinu: ťukni na ni v timeline."
           }
         }
       }
@@ -23362,6 +23362,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ručně"
+          }
+        }
+      }
+    },
+    "A group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skupina"
           }
         }
       }

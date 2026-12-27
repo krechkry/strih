@@ -108,7 +108,7 @@ struct MaskSheet: View {
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            Text("Finds people or the main subject in the whole stack, on top of what its clips do. Then blur, darken or drain the color from everything else, or put text behind the subject.")
+            Text("Finds people or the main subject in the whole group, on top of what its clips do. Then blur, darken or drain the color from everything else, or put text behind the subject.")
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
