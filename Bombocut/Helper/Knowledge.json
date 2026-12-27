@@ -62,8 +62,8 @@
     "cs": "Upravit"
    },
    "text": {
-    "en": "Opens the text: change the words, the font, the color, the shadow and how it moves.",
-    "cs": "Otevře text: změníš slova, písmo, barvu, stín i to, jak se hýbe."
+    "en": "Opens the text: change the words, the font, the color, the shadow and how it moves. Style has the same sections as captions: Animation brings the words in one after another, Pace sets how fast, Words at once in Layout shows only a few of them. Presets are ready-made looks, hold one of your own to update, rename or delete it.",
+    "cs": "Otevře text: změníš slova, písmo, barvu, stín i to, jak se hýbe. Styl má stejné sekce jako titulky: v Animaci slova nabíhají jedno za druhým, Tempo nastaví, jak rychle, a Slov najednou v Layoutu jich ukáže jen pár. Presety jsou hotové vzhledy, svůj vlastní podržením upravíš, přejmenuješ nebo smažeš."
    },
    "where": {
     "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
@@ -2912,144 +2912,6 @@
    "pro": false
   },
   {
-   "id": "switch.two-fonts",
-   "kind": "switch",
-   "title": {
-    "en": "Two fonts",
-    "cs": "Dvě písma"
-   },
-   "text": {
-    "en": "The longest word of each caption in a second font",
-    "cs": "Nejdelší slovo každého titulku druhým písmem"
-   },
-   "where": {
-    "en": "In the Captions panel",
-    "cs": "V panelu Titulky"
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
-   "id": "switch.colorful-words",
-   "kind": "switch",
-   "title": {
-    "en": "Colorful words",
-    "cs": "Barevná slova"
-   },
-   "text": {
-    "en": "Every other word purple or yellow",
-    "cs": "Každé druhé slovo fialové nebo žluté"
-   },
-   "where": {
-    "en": "In the Captions panel",
-    "cs": "V panelu Titulky"
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
-   "id": "switch.spoken-word-in-color",
-   "kind": "switch",
-   "title": {
-    "en": "Spoken word in color",
-    "cs": "Mluvené slovo barevně"
-   },
-   "text": {
-    "en": "Each spoken word takes one of these colors",
-    "cs": "Každé mluvené slovo dostane jednu z těchto barev"
-   },
-   "where": {
-    "en": "In the Captions panel",
-    "cs": "V panelu Titulky"
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
-   "id": "switch.box-on-the-spoken-word",
-   "kind": "switch",
-   "title": {
-    "en": "Box on the spoken word",
-    "cs": "Pozadí za mluveným slovem"
-   },
-   "text": {
-    "en": "In the highlight color, with the Highlight animation",
-    "cs": "V barvě zvýraznění, s animací Zvýraznění"
-   },
-   "where": {
-    "en": "In the Captions panel",
-    "cs": "V panelu Titulky"
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
-   "id": "switch.box-slides-to-the-next-word",
-   "kind": "switch",
-   "title": {
-    "en": "Box slides to the next word",
-    "cs": "Pozadí se posouvá na další slovo"
-   },
-   "text": {
-    "en": "Off: it pops onto each word",
-    "cs": "Vypnuto: na každé slovo vyskočí"
-   },
-   "where": {
-    "en": "In the Captions panel",
-    "cs": "V panelu Titulky"
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
-   "id": "switch.vhs-look",
-   "kind": "switch",
-   "title": {
-    "en": "VHS look",
-    "cs": "Vzhled VHS"
-   },
-   "text": {
-    "en": "Color fringes, scanlines, noise and a little jitter",
-    "cs": "Barevné okraje, řádky obrazu, šum a lehké chvění"
-   },
-   "where": {
-    "en": "In the Captions panel",
-    "cs": "V panelu Titulky"
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
    "id": "switch.invert",
    "kind": "switch",
    "title": {
@@ -3498,6 +3360,144 @@
    "context": null,
    "until": null,
    "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.two-fonts",
+   "kind": "switch",
+   "title": {
+    "en": "Two fonts",
+    "cs": "Dvě písma"
+   },
+   "text": {
+    "en": "The longest word of each caption in a second font",
+    "cs": "Nejdelší slovo každého titulku druhým písmem"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.colorful-words",
+   "kind": "switch",
+   "title": {
+    "en": "Colorful words",
+    "cs": "Barevná slova"
+   },
+   "text": {
+    "en": "Every other word purple or yellow",
+    "cs": "Každé druhé slovo fialové nebo žluté"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.spoken-word-in-color",
+   "kind": "switch",
+   "title": {
+    "en": "Spoken word in color",
+    "cs": "Mluvené slovo barevně"
+   },
+   "text": {
+    "en": "Each spoken word takes one of these colors",
+    "cs": "Každé mluvené slovo dostane jednu z těchto barev"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.box-on-the-spoken-word",
+   "kind": "switch",
+   "title": {
+    "en": "Box on the spoken word",
+    "cs": "Pozadí za mluveným slovem"
+   },
+   "text": {
+    "en": "In the highlight color, with the Highlight animation",
+    "cs": "V barvě zvýraznění, s animací Zvýraznění"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.box-slides-to-the-next-word",
+   "kind": "switch",
+   "title": {
+    "en": "Box slides to the next word",
+    "cs": "Pozadí se posouvá na další slovo"
+   },
+   "text": {
+    "en": "Off: it pops onto each word",
+    "cs": "Vypnuto: na každé slovo vyskočí"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.vhs-look",
+   "kind": "switch",
+   "title": {
+    "en": "VHS look",
+    "cs": "Vzhled VHS"
+   },
+   "text": {
+    "en": "Color fringes, scanlines, noise and a little jitter",
+    "cs": "Barevné okraje, řádky obrazu, šum a lehké chvění"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
    "pro": false
   },
   {

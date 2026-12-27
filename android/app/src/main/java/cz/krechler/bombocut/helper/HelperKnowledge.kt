@@ -69,7 +69,7 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors).map(::beforeWordLimit).map(::beforeTextMotion)
             .filterNot(::ownKeyframes)
     }
 
@@ -116,6 +116,14 @@ object HelperKnowledge {
         if (e.id != "tool.Style") return e
         return e.copy(text = HelperEntry.Words(e.text.en.substringBefore(" Words at once in Layout"),
                                                e.text.cs.substringBefore(" Slov najednou v Layoutu")))
+    }
+
+    /** Texts with the captions' panel and animations (iPhone 1.6) aren't on Android yet: Edit doesn't mention them. Goes away
+     *  with the port (docs/android.md, Text jako Titulky). */
+    internal fun beforeTextMotion(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.Edit") return e
+        return e.copy(text = HelperEntry.Words(e.text.en.substringBefore(" Style has the same sections as captions"),
+                                               e.text.cs.substringBefore(" Styl má stejné sekce jako titulky")))
     }
 
     /** A default color for every drawn GIF (iPhone 1.6) isn't on Android yet: GIFs doesn't mention it. Goes away with the

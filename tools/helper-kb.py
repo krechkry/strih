@@ -58,8 +58,8 @@ PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment",
 TOOLS = {
     "Split": ("Cuts what's selected in two at the white line. With nothing selected it cuts everything under the line.",
               "Rozdělí vybranou věc na dvě v místě bílé čáry. Když není nic vybrané, rozdělí všechno pod čárou."),
-    "Edit": ("Opens the text: change the words, the font, the color, the shadow and how it moves.",
-             "Otevře text: změníš slova, písmo, barvu, stín i to, jak se hýbe."),
+    "Edit": ("Opens the text: change the words, the font, the color, the shadow and how it moves. Style has the same sections as captions: Animation brings the words in one after another, Pace sets how fast, Words at once in Layout shows only a few of them. Presets are ready-made looks, hold one of your own to update, rename or delete it.",
+             "Otevře text: změníš slova, písmo, barvu, stín i to, jak se hýbe. Styl má stejné sekce jako titulky: v Animaci slova nabíhají jedno za druhým, Tempo nastaví, jak rychle, a Slov najednou v Layoutu jich ukáže jen pár. Presety jsou hotové vzhledy, svůj vlastní podržením upravíš, přejmenuješ nebo smažeš."),
     "Transition": ("How things come in and go out. With nothing selected, a round button sits on every cut between two clips: tap it to pick a transition. The half buttons at the very start and end fade in from black and out to black. Favorites, categories, the length and Apply to are in the panel.",
                    "Jak věci přijdou a odejdou. Když není nic vybrané, na každém střihu mezi dvěma klipy je kulaté tlačítko: ťukni na něj a vyber přechod. Půlky tlačítka na úplném začátku a konci dělají nástup z černé a odchod do černé. V panelu jsou Oblíbené, kategorie, délka a Použít na."),
     "Composite": ("How the layer mixes with what's under it: blend mode and opacity.",
@@ -212,6 +212,7 @@ PRO_NOTE = {"en": "Only in Advanced mode (Settings > Interface).", "cs": "Jen v 
 # Panels that switches live in (file -> tool that opens it); settings files get "Settings > group".
 PANELS = {
     "CaptionsSheet.swift": "Captions",
+    "StyleSections.swift": "Captions",   # texts have the same controls
     "CropSheet.swift": "Crop",   # Invert lives in the crop (its own tool since 1.4 18)
     "FXSheet.swift": "Effects",
     "OverlaySheet.swift": "Edit",

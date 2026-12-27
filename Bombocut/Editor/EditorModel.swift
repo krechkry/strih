@@ -5022,7 +5022,9 @@ final class EditorModel: ObservableObject {
             st.x = o.style.x
             st.y = o.style.y
             st.rotation = o.style.rotation
+            let was = o.style.asText.motion
             o.style = st
+            o.restyled(from: was)
             return
         case .textFont:
             guard o.isText, s.isText else { return }
@@ -5033,6 +5035,10 @@ final class EditorModel: ObservableObject {
             o.style.size = s.style.size
             o.style.tracking = s.style.tracking
             o.style.lineSpacing = s.style.lineSpacing
+            // and the second font and capitals
+            o.style.mixFontName = s.style.mixFontName
+            o.style.mixFontWeight = s.style.mixFontWeight
+            o.style.caps = s.style.caps
             return
         case .overlayTransform:
             guard !o.isAdjustment else { return }
@@ -5054,7 +5060,9 @@ final class EditorModel: ObservableObject {
             st.x = o.style.x
             st.y = o.style.y
             st.rotation = o.style.rotation
+            let was = o.style.asText.motion
             o.style = st
+            o.restyled(from: was)
         }
         if !o.isAdjustment { o.blend = s.blend }
         o.hold(.adjust(AdjustLook(opacity: s.opacity)))
@@ -5832,6 +5840,11 @@ final class EditorModel: ObservableObject {
             let headTrim = abs(o.start - snap.start) > 1e-6 && abs(o.end - snap.end) < 0.02
             o.keyframes = headTrim ? snap.keyframes.shifted(snap.start - o.start) : snap.keyframes
         }
+        // and so do words with times of their own
+        if o.isText, let snap = overlayTimingSnapshot?.overlays.first(where: { $0.id == id }), snap.textWords != nil {
+            o.textWords = snap.textWords
+            if abs(o.start - snap.start) > 1e-6 && abs(o.end - snap.end) < 0.02 { o.moveWords(by: o.start - snap.start) }
+        }
         project.overlays[i] = o
         publishLook()
         if !done { showLayerEdge(o) }
@@ -5892,7 +5905,7 @@ final class EditorModel: ObservableObject {
     private func overlayTransformChanged(_ g: CGAffineTransform, canvas: CGSize) {
         guard let s0 = overlayStart, let i = selectedOverlayIndex, canvas.width > 0 else { return }
         let w = canvas.width, h = canvas.height
-        let b0 = OverlayRenderer.shared.baseSize(project.overlays[i], canvas: canvas, canvasAspect: project.canvas.aspect)
+        let b0 = OverlayRenderer.shared.baseSize(project.overlays[i], canvas: canvas, canvasAspect: project.canvas.aspect, at: currentTime)
         // the anchor follows the fingers; scale and turn go around it
         var t = s0.moved(by: g, b0.width, b0.height, canvas: canvas)
         var guides = Set<Guide>()
@@ -5902,7 +5915,7 @@ final class EditorModel: ObservableObject {
         if abs(t.x * w) < 7 { t.x = 0; guides.insert(.centerX) }
         if abs(t.y * h) < 7 { t.y = 0; guides.insert(.centerY) }
         if abs(t.scale - 1) < 0.035 { t.scale = 1; guides.insert(.scale) }
-        let base = OverlayRenderer.shared.baseSize(project.overlays[i], canvas: canvas, canvasAspect: project.canvas.aspect)
+        let base = OverlayRenderer.shared.baseSize(project.overlays[i], canvas: canvas, canvasAspect: project.canvas.aspect, at: currentTime)
         titleInDanger = Self.outsideSafeArea(center: CGPoint(x: w / 2 + t.x * w, y: h / 2 + t.y * h),
                                              size: CGSize(width: base.width * t.scale, height: base.height * t.scale),
                                              rotation: t.rotation, canvas: canvas)
@@ -5940,7 +5953,7 @@ final class EditorModel: ObservableObject {
     func hit(_ p: CGPoint, canvas: CGSize) -> PreviewHit? {
         guard canvas.width > 0, !project.clips.isEmpty else { return nil }
         for o in project.overlays.reversed() where currentTime >= o.start - 0.01 && currentTime < o.end + 0.01 && !o.isAdjustment {
-            let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: project.canvas.aspect)
+            let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: project.canvas.aspect, at: currentTime)
             let t = OverlayStore.shared.shown(o, at: currentTime)
             if ClipTransform.inside(p, t.corners(base.width, base.height, canvas: canvas), pad: 14) { return .overlay(o.id) }
         }
@@ -5989,7 +6002,7 @@ final class EditorModel: ObservableObject {
             let pose = o.pose(at: currentTime)
             guard pose.opacity > 0.02 else { continue }
             let t = OverlayStore.shared.shown(o, at: currentTime)
-            let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: project.canvas.aspect)
+            let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: project.canvas.aspect, at: currentTime)
             if ClipTransform.inside(p, t.corners(base.width, base.height, canvas: canvas), pad: 14) { return o.id }
         }
         return nil
@@ -6372,7 +6385,7 @@ extension EditorModel {
     func paintTransform(canvas: CGSize) -> CGAffineTransform? {
         if let oi = selectedOverlayIndex {
             let o = project.overlays[oi]
-            let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: project.canvas.aspect)
+            let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: project.canvas.aspect, at: currentTime)
             let t = OverlayStore.shared.shown(o, at: currentTime)
             let bw = base.width, bh = base.height
             guard bw * t.scale > 1, bh * t.scale > 1 else { return nil }
@@ -6712,8 +6725,11 @@ extension EditorModel {
         let len = cue.end - cue.start
         let s0 = onFrame(min(max(0, start), max(0, duration - 0.2)))
         var o = Overlay(kind: .text(cue.text), start: s0, duration: max(0.2, min(len, duration - s0)))
+        // it keeps its animation, with every word when it was said
         var style = st
+        style.motion = TextMotion(anim: st.anim)
         style.anim = .none
+        style.maxWords = nil
         style.punctuation = true
         style.lines = max(style.lines, cue.text.split(separator: "\n").count, 3)
         style.maxChars = max(style.maxChars, 60)
@@ -6721,6 +6737,13 @@ extension EditorModel {
         style.y = 0.5
         style.rotation = 0
         o.style = style
+        if cue.words.count == TextPlan.words(cue.text).count, !cue.words.isEmpty {
+            var own = TextWords()
+            own.starts = cue.words.map { max(0, $0.start - cue.start) }
+            own.length = len
+            if cue.words.contains(where: { $0.big != nil }) { own.big = cue.words.map(\.big) }
+            o.textWords = own
+        }
         o.transform.x = st.x
         o.transform.y = st.y - 0.5
         o.transform.rotation = st.rotation
@@ -7411,6 +7434,9 @@ extension EditorModel {
         b.keyframes = keys.second.shifted(-local)
         a.anim.outAnim = .none
         b.anim.inAnim = .none
+        // an animated text goes on over the cut
+        a.moveWords(by: 0, whole: o.duration)
+        b.moveWords(by: local, whole: o.duration)
         return (a, b)
     }
 }

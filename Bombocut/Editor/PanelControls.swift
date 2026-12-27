@@ -7,28 +7,40 @@ struct TwoSideToggle: View {
     let left: (title: String, icon: String)
     let right: (title: String, icon: String)
     @Binding var leftOn: Bool
+
+    var body: some View {
+        SidesToggle(sides: [left, right], picked: leftOn ? 0 : 1) { leftOn = $0 == 0 }
+    }
+}
+
+/// The same switch with any number of sides.
+struct SidesToggle: View {
+    let sides: [(title: String, icon: String)]
+    let picked: Int
+    let pick: (Int) -> Void
     private let inset: CGFloat = 4
     private let height: CGFloat = 42
 
     var body: some View {
         GeometryReader { g in
-            let half: CGFloat = (g.size.width - inset * 2) / 2
+            let one: CGFloat = (g.size.width - inset * 2) / CGFloat(max(sides.count, 1))
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 11)
                     .fill(Color.white.opacity(0.16))
-                    .frame(width: half, height: height)
-                    .offset(x: leftOn ? 0 : half)
+                    .frame(width: one, height: height)
+                    .offset(x: one * CGFloat(picked))
                 HStack(spacing: 0) {
-                    side(left, on: leftOn, width: half) { leftOn = true }
-                    side(right, on: !leftOn, width: half) { leftOn = false }
+                    ForEach(sides.indices, id: \.self) { i in
+                        side(sides[i], on: i == picked, width: one) { pick(i) }
+                    }
                 }
             }
             .padding(inset)
         }
         .frame(height: height + inset * 2)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 15))
-        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: leftOn)
-        .sensoryFeedback(.selection, trigger: leftOn)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: picked)
+        .sensoryFeedback(.selection, trigger: picked)
     }
 
     private func side(_ s: (title: String, icon: String), on: Bool, width: CGFloat,

@@ -1,85 +1,58 @@
 # Co testovat
 
-1.6 (beta), sedmý build. Nahoře novinky proti šestému. English below.
+1.6 (beta), osmý build. Nahoře novinky proti sedmému. English below.
 
-BARVY GIFŮ (NOVÉ)
-- GIFy > ťukni na šipku: vyjede okno s barvami, vyber a je na videu. Podruhé už se neptá.
-- Podrž GIF a změň mu výchozí barvu. GIFy na videu zůstanou. Neplete se podržení s posouváním?
-- Duhové kolečko: namíchej vlastní barvu, potvrď fajfkou.
-- Zavři okno bez výběru: nic se nepřidá. Starý limetkový GIF zůstal limetkový?
+TITULKY SLOVO PO SLOVU (NOVÉ)
+- Titulky > Styl > Layout: dvě kolečka, Znaků na řádek a Slov najednou. Dej slova na 1 a přehraj rychlou řeč. Nebliká to? Pauzy jsou prázdné?
+- Zkus 2 a 3, různé animace, vlastní preset, Zpět, překlad a export.
+
+TEXT JAKO TITULKY (NOVÉ)
+- Otevři starší projekt s texty: vypadají přesně stejně?
+- Text > Upravit: Text, Styl, Presety. Projdi sekce ve Stylu. Chybí ti něco proti titulkům?
+- Animace: zkus všechny. Posuvník Tempo, zkrať vrstvu, slova se mají vejít.
+- Slov najednou 1 a 2, Slova nad sebou (v záložce Text ťukni na slovo), Dvě písma, VHS.
+- Presety z titulků i tvoje uložené. Text má zůstat na místě.
+- Rozděl text uprostřed animace: má pokračovat. K tomu keyframy, Tracking, Přechod, Stack, Použít na všechny, export.
+- Přetáhni titulek z timeline nahoru do vrstev: slova chodí ve stejný čas jako řeč?
+
+BARVY GIFŮ
+- GIFy > ťukni na šipku, vyber barvu. Podržení mění výchozí. Neplete se s posouváním?
 
 RYBÍ OKO A ZKRESLENÍ OBJEKTIVU
-- Efekty > Rybí oko a Zkreslení objektivu: klip, text, zmenšený Stack, export. Netrhá se náhled?
+- Klip, text, zmenšený Stack, export. Netrhá se náhled?
 
-MASKA: OŘÍZNOUT > KŘIVKA
-- Kreslit: nakresli víc tvarů. Protnuté se spojí do jednoho čistého obrysu, Zpět je vrátí.
-- Body: ťuknutý bod zrůžoví, dalším ťuknutím zmizí. Trefíš se?
-- Maska s keyframy: přidej tvar, pohyb se nerozbije.
+MASKA A KEYFRAMY
+- Oříznout > Křivka > Kreslit: víc tvarů, protnuté se spojí. V Bodech další ťuknutí bod smaže. Trefíš se?
+- Pohyb, Oříznout a Úpravy mají každý svoje keyframy.
 
-KEYFRAMY PODLE FUNKCÍ
-- Rozhýbej klip dvěma keyframy, pak otevři Oříznout a dej dva keyframy masce. Maska má svoje a pohyb zůstal stejný. Totéž v Úpravách.
-- Starý projekt s keyframy vypadá stejně, i export. Zkus i text, GIF a Stack, Rozdělit a Zpět.
+STABILIZACE A TRACKING
+- Korekce blikání: bliká míň, i v exportu? Sony: Podle čeho (Automaticky, Gyro, Obraz).
+- Tracking obličeje, věci, postavy. Sedí body s obrazem?
 
-KOREKCE BLIKÁNÍ
-- Klip z ruky > Stabilizace > Korekce blikání. Bliká míň, i v exportu? Netrhá se náhled, nehřeje telefon?
-
-BAREVNÁ VRSTVA
-- Pozadí > Přidat barevnou vrstvu: barva, průhlednost, prolnutí, ořez, text pod ni i nad ni, export.
-
-NAHRADIT GIF
-- GIF na timeline > Nahradit: šipku za jinou, za tanec, za vlastní GIF. Všechno ostatní zůstane.
-
-TEXTURA PAPÍRU
-- Na světlý klip: papír má žít, ale neblikat.
-
-ZPĚT PO ZAVŘENÍ PROJEKTU
-- Smaž klip, zavři projekt, chvíli dělej na jiném, do 5 minut se vrať a dej Zpět: klip je zpátky a hraje.
-
-OPRAVENO
-- Klip s Wiggle nebo Rozmazáním objektivu ve zmenšeném Stacku, i v přechodu Pop: kolem jen pozadí.
-- Stabilizace přiblíží nejvýš o 10 %. Stačí to?
-
-GYRO (JEN ZÁBĚRY ZE SONY)
-- Stabilizace > Podle čeho (Automaticky, Gyro, Obraz). Porovnej, zkus i dlouhý záběr.
-
-TRACKING
-- Klip > Tracking, orámuj obličej, pak věc, celou postavu, hladkou zeď (varuje předem). Sedí body s obrazem?
-- Ruka přes obličej, profil, tma: najde ho zase?
-
-LIŠTA A AUDIO FX
-- Lišta si pamatuje místo. Výpadek proudu, Robot, Panning ve sluchátkách.
-
-JESTLI JSI NESTIHL DŘÍV
-- Starší projekty vypadají, zní a trvají stejně, i export.
+DALŠÍ
+- Barevná vrstva v Pozadí, Nahradit u GIFu, Textura papíru bez blikání.
+- Zpět do 5 minut po zavření projektu.
+- Audio FX: Výpadek proudu, Robot, Panning.
+- Starší projekty vypadají, zní a trvají stejně.
 
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta), seventh build. What is new since the sixth comes first.
+1.6 (beta), eighth build. What is new since the seventh comes first.
 
 NEW
-- GIFs: tap an arrow, pick its color, and it is on the video. The second time it doesn't ask. Hold a GIF to change its default color, GIFs on the video stay as they are.
+- Captions > Style > Layout: Words at once next to Characters per line. Set it to 1 and play fast speech: no blinking between words, real pauses stay empty.
+- Texts can do all that captions can. Edit a text: Text, Style with the same sections, Presets. Try the animations with the Pace slider, Words at once, Stacked words, Two fonts, VHS and the caption presets.
+- Split an animated text: it goes on over the cut. Shorten it: the words still fit.
+- Drag a caption up into the layers: it keeps its animation and the timing of its words.
+- Texts in older projects look exactly the same.
 
-FROM THE SIXTH BUILD
-- Effects > Fisheye and Lens distortion: on a clip, a text, a smaller Stack, and in the export.
-- Crop > Curve > Draw: draw more shapes, crossing ones join into one clean outline. Points: tap a point to pick it, tap it again to delete it.
-
-FROM THE FIFTH BUILD
-- Keyframes by function: Transform, Adjust and Crop each have their own keyframes and easing. Animate a move, then the mask: the move stays as it was.
-
-FROM THE FOURTH BUILD
-- Stabilize > Flicker correction: less flicker on handheld clips, also in the export?
-- Background > Add color layer: fade it, blend it, crop it, put it under a text.
-- A GIF > Replace: swap an arrow for another one, a dance or your own GIF. Everything else stays.
-- Paper Texture on a bright clip, Clean, Mid and Dirty: alive, but no flicker.
-- Delete a clip, close the project, open it again within 5 minutes and tap Undo: the clip is back.
-
-FIXED
-- Wiggle or Lens Blur in a smaller Stack, also in a Pop transition: only the background around it.
-- The stabilizer zooms in by 10 % at most. Is it enough?
-
-ALSO
-- Sony clips: Stabilize > Go by (Automatic, Gyro, Image).
-- Clip > Track: a face, a thing, a whole person, a dark shot. Do the points fit the picture?
-- Audio FX: Power cut, Robot, Panning. The bottom bar stays where you left it.
-- Older projects look and sound the same.
+FROM EARLIER BUILDS
+- GIFs: every drawn GIF has a default color, hold it to change it.
+- Fisheye and Lens distortion on a clip, a text and a smaller Stack.
+- Crop > Curve > Draw: more shapes, crossing ones join. Points: tap a picked point again to delete it.
+- Transform, Adjust and Crop each have their own keyframes.
+- Stabilize > Flicker correction. Sony clips: Go by. Track a face, a thing, a whole person.
+- Background > Add color layer, Replace on a GIF, Paper Texture without flicker.
+- Undo within 5 minutes after closing a project.
+- Audio FX: Power cut, Robot, Panning.

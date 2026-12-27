@@ -2145,6 +2145,20 @@ struct EditorView: View {
             model.scrub(to: 1.0)
             model.addText()
             model.editOverlay { $0.kind = .text("BIG UP!"); $0.blend = .normal }
+        case "textlayout", "textfont", "textcolor", "textbox", "textanim", "textpresets", "texttab", "textwords":
+            // the text panel, the same as the captions' one (iOS 1.6 15)
+            model.scrub(to: 0.5)
+            model.addText(AppLanguage.current == "cs" ? "Text umí všechno co titulky" : "Texts can do all that captions can")
+            let sections: [String: StyleSection] = ["textfont": .font, "textcolor": .color, "textbox": .box, "textanim": .animation]
+            UserDefaults.standard.set((sections[mode] ?? .layout).rawValue, forKey: "textStyleTab")
+            if mode == "textanim" || mode == "textwords" {
+                model.setOverlay { o in o.restyle { $0.anim = mode == "textanim" ? .wordRise : .popWords } }
+            }
+            if mode == "textwords" { model.setOverlay { o in o.restyle { $0.maxWords = 1 } } }
+            try? await Task.sleep(for: .seconds(0.6))
+            let tab: OverlaySheet.Tab = mode == "textpresets" ? .presets : mode == "texttab" ? .text : .style
+            model.overlayTab = tab.rawValue
+            sheet = .overlay
         case "mask":
             // the second clip: a figure standing, with big text behind it
             guard clips.count > 1 else { break }

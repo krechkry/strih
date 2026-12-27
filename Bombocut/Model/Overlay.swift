@@ -137,6 +137,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     var gifColor: RGBA?
     /// Adjustment layers (iOS 1.5.2 28): the part of the picture they work on (nil: the whole frame). See AdjustArea.
     var area: AdjustArea?
+    /// Texts: the words' own times and sizes, and which part of a cut text this piece is (iOS 1.6 15).
+    var textWords: TextWords?
     /// A video layer's sound (1.6): only its Autotune is set here; the effects of Audio FX go on after it.
     var speech: SpeechFX?
     var audioFX: [AudioFXItem]?
@@ -230,7 +232,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, volume, anim, track
         case keys, groupKeys
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, log, speech, audioFX, gif, gifColor
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, log, speech, audioFX, gif, gifColor, textWords
     }
 
     var isOff: Bool { disabled == true }
@@ -280,6 +282,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         gif = try? c.decodeIfPresent(String.self, forKey: .gif)
         gifColor = try? c.decodeIfPresent(RGBA.self, forKey: .gifColor)
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
+        textWords = try? c.decodeIfPresent(TextWords.self, forKey: .textWords)
         log = try? c.decodeIfPresent(LogCurve.self, forKey: .log)
         speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
         audioFX = try? c.decodeIfPresent([AudioFXItem].self, forKey: .audioFX)
@@ -341,6 +344,7 @@ struct Overlay: Codable, Hashable, Identifiable {
             case .audioFX: try c.encodeIfPresent(audioFX, forKey: k)
             case .gif: try c.encodeIfPresent(gif, forKey: k)
             case .gifColor: try c.encodeIfPresent(gifColor, forKey: k)
+            case .textWords: try c.encodeIfPresent(textWords, forKey: k)
             }
         }
     }
@@ -579,6 +583,10 @@ extension Overlay {
             // (its end as the uncut layer shows it there)
             m.keyframes = m.keyframes.filter { $0.t < local - 0.001 } + keyframes.held(at: h + local).shifted(-h)
             m.duration = local
+        }
+        // an animated text goes on where the cut left it, like after a split
+        if h > 0.0005 || t > 0.0005 {
+            m.moveWords(by: h, whole: duration)
         }
         return m
     }

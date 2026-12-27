@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A saved look for text layers: everything in Text, Font and Style (size, spacing, font, colors, outline, shadow,
-/// box, capitals). Where the text sits stays its own.
+/// A saved look for text layers: everything in Style (layout, font, colors, outline, shadow, box, animation). Where the
+/// text sits stays its own.
 struct TextPreset: Codable, Hashable, Identifiable {
     var extra = Extra()
     var id = UUID()
@@ -10,7 +10,7 @@ struct TextPreset: Codable, Hashable, Identifiable {
 
     /// The look without the placement, so two texts in different places can match.
     static func look(_ s: CaptionStyle) -> CaptionStyle {
-        var l = s
+        var l = s.asText
         l.x = 0
         l.y = 0
         l.rotation = 0
@@ -36,8 +36,8 @@ enum TextPresetStore {
     }
 }
 
-/// The Presets tab of a text layer: tap one to give the text its look, Save makes one from the text, hold one to
-/// update it with the text's look, rename it or delete it. Works like the caption presets.
+/// The Presets tab of a text layer: the looks captions come with, then yours. Tap one to give the text its look, Save
+/// makes one from the text, hold one of yours to update it with the text's look, rename it or delete it.
 struct TextPresetsTab: View {
     @ObservedObject var model: EditorModel
     let style: CaptionStyle
@@ -50,12 +50,10 @@ struct TextPresetsTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             LazyVGrid(columns: Device.grid(4, spacing: 10, padMin: 150), spacing: 10) {
+                ForEach(CaptionTemplate.builtIns) { t in ready(t) }
                 ForEach(presets) { p in card(p) }
-                saveTile
+                SavePresetTile { name = ""; saving = true }
             }
-            Text("A preset holds the whole look of the text: size, spacing, font, colors, outline, shadow and box. Save makes one from this text; hold a preset to update it with the current look, rename it or delete it.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .onReceive(NotificationCenter.default.publisher(for: CloudPrefs.presetsChanged)) { _ in presets = TextPresetStore.load() }
         .alert("Save preset", isPresented: $saving) {
@@ -70,18 +68,16 @@ struct TextPresetsTab: View {
         }
     }
 
-    private var saveTile: some View {
-        Button {
-            name = ""
-            saving = true
+    /// One of the looks captions come with.
+    private func ready(_ t: CaptionTemplate) -> some View {
+        var worn = style
+        worn.wear(t.style)
+        let on = TextPreset.look(worn) == TextPreset.look(style)
+        return Button {
+            model.setOverlay { $0.wear(t.style) }
+            UISelectionFeedbackGenerator().selectionChanged()
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 22, weight: .bold))
-                Text("Save").font(.caption2.weight(.bold)).lineLimit(1)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 84)
-            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+            PresetCard(name: t.name, style: t.style, selected: on)
         }
         .buttonStyle(.plain)
     }
@@ -90,15 +86,7 @@ struct TextPresetsTab: View {
         let st = p.style
         let on = TextPreset.look(st) == TextPreset.look(style)
         return Button { apply(p) } label: {
-            VStack(spacing: 6) {
-                sample(st)
-                Text(verbatim: p.name).font(.caption2.weight(.bold)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, 6)
-            }
-            .frame(maxWidth: .infinity, minHeight: 84)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.5 : 1))
+            PresetCard(name: p.name, style: st.asText, selected: on)
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -113,20 +101,6 @@ struct TextPresetsTab: View {
         }
     }
 
-    /// "Aa" in the preset's font and colors.
-    private func sample(_ st: CaptionStyle) -> some View {
-        let ink = Color(red: st.text.r, green: st.text.g, blue: st.text.b)
-        let edge = Color(red: st.stroke.r, green: st.stroke.g, blue: st.stroke.b)
-        let box = Color(red: st.boxColor.r, green: st.boxColor.g, blue: st.boxColor.b).opacity(st.boxOpacity)
-        return Text(verbatim: st.caps ? "AA" : "Aa")
-            .font(Font(CaptionRenderer.uiFont(st, size: 24) as CTFont))
-            .foregroundStyle(ink)
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(st.box ? box : .clear, in: RoundedRectangle(cornerRadius: 6))
-            .shadow(color: st.strokeWidth > 0 ? edge : .clear, radius: 0, x: 1, y: 1)
-            .shadow(color: st.shadow ? .black.opacity(st.shadowOpacity) : .clear, radius: 3, y: 2)
-    }
-
     // MARK: Actions
 
     /// The text takes the preset's look; it stays where it is.
@@ -137,7 +111,9 @@ struct TextPresetsTab: View {
             st.y = o.style.y
             st.rotation = o.style.rotation
             st.behindSubject = o.style.behindSubject
+            let was = o.style.asText.motion
             o.style = st
+            o.restyled(from: was)
         }
         UISelectionFeedbackGenerator().selectionChanged()
     }

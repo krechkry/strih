@@ -210,12 +210,13 @@ struct OnOffRow: View {
     var subtitle: String? = nil
     let isOn: Bool
     let set: (Bool) -> Void
+    @Environment(\.switchNotes) private var notes
 
     var body: some View {
         Toggle(isOn: Binding(get: { isOn }, set: set)) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc(title)).font(.body.weight(.semibold))
-                if let subtitle {
+                if notes, let subtitle {
                     Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
             }

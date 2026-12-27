@@ -161,6 +161,8 @@ struct CaptionStyle: Codable, Hashable {
     /// At most this many words on screen at once (the whole caption, not a line), together with the characters:
     /// whichever comes first ends the caption. Nil: no limit.
     var maxWords: Int?
+    /// Texts only: drawn with everything a caption can do, and how it moves (iOS 1.6 15, see TextMotion.swift).
+    var motion: TextMotion?
 
     init() {}
 
@@ -171,7 +173,7 @@ struct CaptionStyle: Codable, Hashable {
         case mixFontName, mixFontWeight, boxTight, activeColors
         case boxPadX, boxPadY
         case stacked, wordBoxSlide, vhs, rules
-        case maxWords
+        case maxWords, motion
     }
 
     init(from d: Decoder) throws {
@@ -222,6 +224,7 @@ struct CaptionStyle: Codable, Hashable {
         vhs = try? c.decodeIfPresent(Bool.self, forKey: .vhs)
         rules = try? c.decodeIfPresent(RGBA.self, forKey: .rules)
         maxWords = (try? c.decodeIfPresent(Int.self, forKey: .maxWords)).flatMap { $0 }.map { max(1, $0) }
+        motion = try? c.decodeIfPresent(TextMotion.self, forKey: .motion)
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 

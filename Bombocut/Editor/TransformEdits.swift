@@ -38,7 +38,7 @@ extension EditorModel {
     func transformBase(canvas: CGSize) -> CGSize {
         if selectedStackIndex != nil { return canvas }
         if let oi = selectedOverlayIndex {
-            return OverlayRenderer.shared.baseSize(project.overlays[oi], canvas: canvas, canvasAspect: project.canvas.aspect)
+            return OverlayRenderer.shared.baseSize(project.overlays[oi], canvas: canvas, canvasAspect: project.canvas.aspect, at: currentTime)
         }
         guard let i = selectedIndex else { return canvas }
         let b = project.clips[i].baseFraction(canvasAspect: project.canvas.aspect)

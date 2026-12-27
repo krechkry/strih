@@ -2,6 +2,20 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Text má stejné možnosti a panel jako Titulky (iOS 1.6 15)
+Krystof: "'Text' je teď hodně omezený, zatímco Captions jsme vypimpili. Pojďme přenést ty mechaniky z Captions na text - udělat presets a nový tab pro Animace. Přidat všechny ty tabs pro nastavení textu stejně jako u captions a zachovat stejný layout UI."
+- **Panel:** Text, Styl, Presety a ve Stylu stejných sedm sekcí. Ovládání je jedno pro oba panely (`Editor/StyleSections.swift`), takže se nerozejdou. Stejné v Jednoduchém i Pokročilém režimu, jako u titulků. Vysvětlující věty v panelu Textu nejsou, u titulků zůstaly.
+- **Layout textu:** Jak píšeš (výchozí, řádky podle Enteru a šířky obrazu), 1 řádek, 2 řádky. Kolečka jako u titulků, znaky jdou i bez omezení. Čárky a tečky a Přirozené konce řádků text nemá, je napsaný ručně.
+- **Tempo:** slova nabíhají rovnoměrně, výchozí 3 za vteřinu. Když se nevejdou, zrychlí se tak, aby poslední slovo přišlo nejpozději ve čtyřech pětinách délky a dalo se přečíst. Zvýraznění a Poskakování tempo nemají, projdou celý text za celou jeho délku. Posuvník se ukáže jen tam, kde něco dělá.
+- **Slov najednou:** části jdou za sebou ve stejném tempu bez mezery, poslední zůstane do konce. Enter v textu uvnitř části zůstane.
+- **Na začátku a na konci** se animace chová jako u titulků, Prolínačka, Zvýraznění, Psací stroj a Poskakování se tedy i stmívají. Přechod vrstvy se s tím násobí.
+- **Rozdělit** text s animací: pokračuje přes střih, jako by se nestříhalo. Jiná animace nebo jiná slova v kusu začnou od začátku.
+- **Presety:** dvanáct vzhledů z titulků v původní podobě a pak uložené presety textu. Preset z titulků nemění místo, natočení, délku, řádky, znaky, počet slov ani tempo. Vlastní preset textu si pamatuje i tohle, jen ne místo.
+- **Titulek přetažený do vrstev** si nechá animaci a skutečné časy slov. Kratší vrstva je zrychlí, aby se vešla. Změna Tempa je nahradí rovnoměrným.
+- **Staré projekty beze změny:** styl textu si nese i věci, které se u textu nikdy nekreslily (animaci, slova nad sebou, VHS). Naplno se kreslí jen styl s novým polem `motion`, bez něj text jede původní cestou. První změna v panelu pole přidá a neviditelné zbytky vymaže. `anim` ve stylu textu zůstává `none`, v 1.5.2 a na Androidu je proto text v klidu a nová nastavení se tam neztratí. K prohlížení se projekt nezamyká.
+- **Rychlost:** animovaný text stojí stejně jako animovaný titulek (8,5 ms na snímek u Slov nahoru v plném rozlišení, simulátor). Paměť hotových obrázků má nově strop 160 MB, platí i pro titulky.
+- Kód: `Model/TextMotion.swift` (`TextMotion`, `TextWords`, `TextPlan`), `CaptionRenderer.text`, testy `TextMotionTests`.
+
 ## 2026-12-27: Titulky, nejvyšší počet slov (iOS 1.6 15)
 Krystof: "U titulku chci mít kromě nastavení maximálního počtu characters i nastavení maximálního počtu slov, a to až na 1."
 - **Kde:** Titulky > Styl > Layout, dvě kolečka vedle sebe, nad každým název: Znaků na řádek a Slov najednou. Přepínač 1 řádek / 2 řádky je nad nimi. Bez omezení je znak nekonečna hned vedle jedničky, takže na slovo po slovu stačí jeden zub.

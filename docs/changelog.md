@@ -62,6 +62,13 @@ NEW IN 1.6
 - Every drawn GIF has a color of its own. Tap one for the first time, pick its color, and from then on it always comes in that one, in every project. Hold a GIF to change it. GIFs already in your videos stay as they are.
 - Dances and imported GIFs are added many times faster.
 - Captions: Words at once, a second wheel next to Characters per line in Style > Layout. Set it to 1 and the captions go word by word, short words too. The words follow each other without blinking, only a real pause stays empty.
+- Texts can do everything captions can. The text panel looks the same now, with Text, Style and Presets, and the same sections in Style: layout, font, color, outline, shadow, box and animation.
+- Animations for texts: Word rise, Pop words, Typewriter, Highlight and the rest. The words come in at a steady pace you set with one slider, and they always fit the length of the text. Your transitions in and out stay on top of that.
+- Show a text one word at a time, or a few, with Words at once.
+- Two fonts in one text, colorful words, stacked words with the important ones big, a box that follows the words, lines above and below, and the VHS look.
+- All the caption presets on a text in one tap, next to the ones you saved.
+- A caption dragged up into the layers keeps its animation and the timing of every word.
+- Texts in your older projects look exactly the same.
 - New features carry a small NEW label: Stabilize, Audio FX and Effects with Fisheye and Lens distortion in it, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
 - Tracking decides by itself whether to follow the object or its points, on clips, Stacks, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
@@ -127,6 +134,13 @@ NOVINKY V 1.6
 - Každý kreslený GIF má svoji barvu. Když na něj ťukneš poprvé, vybereš mu ji a od té chvíle se v ní vždycky přidá, v každém projektu. Podržením ji změníš. GIFy, které už ve videích máš, zůstanou, jak jsou.
 - Tance a importované GIFy se přidávají mnohem rychleji.
 - Titulky: Slov najednou, druhé kolečko vedle Znaků na řádek ve Styl > Layout. Dej ho na 1 a titulky jdou slovo po slovu, i ta krátká. Slova se střídají bez blikání, prázdno zůstane jen v opravdové pauze.
+- Text umí všechno co titulky. Panel textu vypadá stejně, má Text, Styl a Presety a ve Stylu stejné sekce: layout, písmo, barvu, obrys, stín, pozadí a animaci.
+- Animace pro texty: Slova nahoru, Vyskakující slova, Psací stroj, Zvýraznění a další. Slova nabíhají plynulým tempem, které nastavíš jedním posuvníkem, a vždycky se vejdou do délky textu. Přechody na začátku a na konci fungují dál a s animací se sečtou.
+- Text po jednom slově, nebo po pár slovech, přes Slov najednou.
+- Dvě písma v jednom textu, barevná slova, slova nad sebou s velkými důležitými slovy, pozadí, které jde za slovy, linky nad a pod textem a VHS vzhled.
+- Všechny presety z titulků na text jedním ťuknutím, vedle těch, které máš uložené.
+- Titulek přetažený nahoru do vrstev si nechá animaci i čas každého slova.
+- Texty ve starších projektech vypadají přesně stejně.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX a Efekty, v nich Rybí oko a Zkreslení objektivu, u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
 - Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, Stacků, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.

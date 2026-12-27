@@ -23355,6 +23355,36 @@
           }
         }
       }
+    },
+    "Pace": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo"
+          }
+        }
+      }
+    },
+    "As typed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak píšeš"
+          }
+        }
+      }
+    },
+    "Type your text. Style changes the look and the animation, Presets are ready-made looks. Tap the check when you're done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napiš svůj text. Styl mění vzhled a animaci, Presety jsou hotové vzhledy. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
     }
   }
 }
