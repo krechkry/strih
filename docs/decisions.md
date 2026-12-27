@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Šedé přepínače v Oříznout > Křivka (iOS 1.6 13)
+Krystof: "změn UI pro Draw / points a choppy / smooth na šedý, teď je tam zas moc lime políček a začíná to být matoucí".
+- **Limetkový je jen vybraný tvar** (Obdélník, Elipsa, Křivka). Kreslit / Body a Sekaně / Plynule jsou šedý `TwoSideToggle`, stejný jako u titulků, každý na celou šířku. Vedle sebe se na menším iPhonu oříznul text.
+- **Věta s nápovědou je pod nadpisem panelu** u všech tří tvarů a rozestupy jsou menší, takže oba posuvníky Křivky jsou na běžném iPhonu vidět bez rolování. Na iPhonu SE je první, na druhý se roluje.
+
 ## 2026-12-27: Posun hrany masky, Zúžit / rozšířit (iOS 1.6 13)
 Krystof: "přidej slider pro 'border offset' kterým budu moct ovládat offset hrany masky (protože easing teď jde od středu hrany ale někdy bych to chtěl offsetnout ven když mám třeba přesně vybraný objekt)".
 - **Kde:** Oříznout > Křivka a Elipsa, hned pod Měkkým okrajem. Jmenuje se Zúžit / rozšířit jako stejný posuvník v Masce a u Chroma Key. Obdélník ho nemá, jeho hrany se táhnou přímo.

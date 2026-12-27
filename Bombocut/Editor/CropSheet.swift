@@ -20,7 +20,9 @@ struct CropSheet: View {
     }
 
     @ViewBuilder private var timedBody: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        // Crop: a little tighter, so both sliders of a curve are in view without scrolling
+        let tight = model.editsCrop && model.transformTab == .crop
+        VStack(alignment: .leading, spacing: tight ? 12 : 18) {
             if model.editsTransform {
                 let c = model.editedCrop ?? CropRect()
                 // text layers have no picture to crop: Transform and 3D only
@@ -29,7 +31,10 @@ struct CropSheet: View {
                 HStack(spacing: 6) {
                     if tab == .crop {
                         // Crop is its own tool (its own toolbar button); Transform is just 2D and 3D
-                        Text("Crop").font(.title3.weight(.heavy))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Crop").font(.title3.weight(.heavy))
+                            hint(cropHint(c))
+                        }
                     } else {
                         panelTab("Transform", .transform, shown: tab)
                         panelTab("3D", .threeD, shown: tab)
@@ -55,6 +60,7 @@ struct CropSheet: View {
             }
         }
         .padding(20)
+        .padding(.top, tight ? -10 : 0)
         .frame(maxHeight: .infinity, alignment: .top)
         // a text layer opened while the Crop tab was the last one: it starts on Transform (texts have no crop)
         .onAppear { if !model.editsCrop && model.transformTab == .crop { model.transformTab = .transform } }
@@ -82,26 +88,25 @@ struct CropSheet: View {
         tabs(c)
         switch c.kind {
         case .rect:
-            hint("Drag the lime edges on the preview, or inside the frame to move it.")
             slider("Softness", c.softness) { v in model.editCrop { $0.softness = v } }
             slider("Rounded corners", c.radius) { v in model.editCrop { $0.radius = v } }
         case .ellipse:
-            hint("Drag the ellipse to move it, its lime handles or two fingers to size it.")
             shapeControls(c)
         case .curve:
-            // closer together, so both sliders are in view without scrolling
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    drawTab("Draw", "hand.draw", draws: true)
-                    drawTab("Points", "point.topleft.down.to.point.bottomright.curvepath", draws: false)
-                }
-                hint(curveHint(c))
-                HStack(spacing: 6) {
-                    lineTab("Choppy", "pentagon", choppy: true, c)
-                    lineTab("Smooth", "scribble", choppy: false, c)
-                }
-                shapeControls(c)
+            // grey switches: lime is only the picked shape
+            VStack(spacing: 8) {
+                // what one finger on the video does: draw the outline or move the shape
+                TwoSideToggle(left: ("Draw", "hand.draw"), right: ("Points", "point.topleft.down.to.point.bottomright.curvepath"),
+                              leftOn: $curveDraws)
+                // straight lines with sharp corners, or a rounded line through the points
+                TwoSideToggle(left: ("Choppy", "pentagon"), right: ("Smooth", "scribble"), leftOn: Binding(get: { c.choppy }, set: { on in
+                    guard c.choppy != on else { return }
+                    var n = c
+                    n.choppy = on
+                    model.setCropShape(n)
+                }))
             }
+            shapeControls(c)
         }
         // Apply to: other clips, or other pictures and videos (a layer's crop, iOS 1.4.1)
         if model.selectedStackIndex == nil {
@@ -117,24 +122,13 @@ struct CropSheet: View {
         }
     }
 
-    /// Curve (iOS 1.5.2 30): what one finger on the video does, draw the outline or move the shape.
-    private func drawTab(_ title: String, _ icon: String, draws: Bool) -> some View {
-        let on = curveDraws == draws
-        return Button {
-            guard !on else { return }
-            UISelectionFeedbackGenerator().selectionChanged()
-            curveDraws = draws
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 12, weight: .bold))
-                Text(loc(title)).font(.subheadline.weight(.bold))
-            }
-            .foregroundStyle(on ? .black : .white)
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+    /// One short sentence under the title: what the fingers do on the picture.
+    private func cropHint(_ c: CropRect) -> String {
+        switch c.kind {
+        case .rect: return "Drag the lime edges on the preview, or inside the frame to move it."
+        case .ellipse: return "Drag the ellipse to move it, its lime handles or two fingers to size it."
+        case .curve: return curveHint(c)
         }
-        .buttonStyle(.plain)
     }
 
     private func curveHint(_ c: CropRect) -> String {
@@ -145,27 +139,6 @@ struct CropSheet: View {
                               : "Tap around what you want to keep, then tap the first point."
         }
         return curveDraws ? "Draw another shape and it joins the mask." : "Tap a point to pick it, tap it again to delete it."
-    }
-
-    /// Curve: straight lines with sharp corners (Choppy) or a rounded line through the points (Smooth).
-    private func lineTab(_ title: String, _ icon: String, choppy: Bool, _ c: CropRect) -> some View {
-        let on = c.choppy == choppy
-        return Button {
-            guard !on else { return }
-            var n = c
-            n.choppy = choppy
-            model.setCropShape(n)
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 12, weight: .bold))
-                Text(loc(title)).font(.subheadline.weight(.bold))
-            }
-            .foregroundStyle(on ? .black : .white)
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, minHeight: 32)
-            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     private func tab(_ title: String, _ icon: String, _ kind: CropKind, _ c: CropRect) -> some View {

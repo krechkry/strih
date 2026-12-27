@@ -312,6 +312,7 @@ Do té doby Android projekt s více tvary (`crop.shapes`) nebo s posunutou hrano
 - [ ] **Přelévání** po tvarech, **přidání a smazání** na všech keyframech masky (`Bombocut/Model/CropShapes.swift`, `editCurve`, `clearCurve`).
 - [ ] **Dotyky** (`Bombocut/Model/CurveMask.swift`, `CurveFinger`): stejná pravidla ťuknutí, tažení a druhého prstu. Kreslení čáry a bodů je v `Bombocut/Editor/CurveEditor.swift`.
 - [ ] **Zúžit / rozšířit** (2026-12-27): pole `grow` v `CropRect` (-1...1, na nule chybí), `crop.grow` do `supported` a `needed` (`CropRect.needsGrow`), posuvník pod Měkkým okrajem u Křivky a Elipsy. Výpočet `Bombocut/Model/MaskGrow.swift` je čistá matematika nad polem pixelů, převzít řádek po řádku a pustit před rozmazáním okraje. Elipsa přes `CropEllipse.grown`. Resetovat vrátí i posun. Kontrola: `Tests/MaskGrowTests.swift`.
+- [ ] **Šedé přepínače:** Kreslit / Body a Sekaně / Plynule jako šedý dvoustranný přepínač pod sebou, věta s nápovědou pod nadpisem panelu (`CropSheet.swift`).
 - [ ] **Bombo:** po přenesení smazat `beforeMoreShapes` v `helper/HelperKnowledge.kt`.
 - Rychlá kontrola: stejné případy jako `Tests/CropShapesTests.swift`.
 
