@@ -10138,12 +10138,62 @@
         }
       }
     },
-    "No new fonts in those files.": {
+    "%@ is already here.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "V těch souborech nejsou žádná nová písma."
+            "value": "%@ už tu je."
+          }
+        }
+      }
+    },
+    "Already here: %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už tu jsou: %@."
+          }
+        }
+      }
+    },
+    "Can't read %@. Is it downloaded?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nejde přečíst. Máš ho stažený?"
+          }
+        }
+      }
+    },
+    "Not a working font: %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle není funkční písmo: %@."
+          }
+        }
+      }
+    },
+    "Only .ttf and .otf work: %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jdou jen .ttf a .otf: %@."
+          }
+        }
+      }
+    },
+    "iOS didn't accept %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS nepřijal %@."
           }
         }
       }

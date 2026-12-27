@@ -36,6 +36,7 @@ DALŠÍ
 - Stabilizace: Korekce blikání, u Sony Podle čeho. Tracking obličeje, věci, postavy.
 - Barevná vrstva v Pozadí, Textura papíru bez blikání, Audio FX.
 - Zpět do 5 minut po zavření projektu.
+- Přidej písmo, které už tu je (třeba Figtree). Vybere se samo?
 - Starší projekty vypadají, zní a trvají stejně.
 
 Něco nesedí? Pošli screenshot a typ iPhonu.
@@ -63,3 +64,4 @@ FROM EARLIER BUILDS
 - Transform, Adjust and Crop each have their own keyframes.
 - Stabilize > Flicker correction, tracking, Audio FX, Paper Texture.
 - Undo within 5 minutes after closing a project.
+- Add a font the app already has: does it get picked?

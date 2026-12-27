@@ -211,6 +211,8 @@ struct FontBrowser: View {
     @State private var lastTap: (key: String, time: Date)?
     @State private var importing = false
     @State private var importNote: String?
+    /// Files being read (one still in iCloud takes a moment).
+    @State private var bringing: [URL]?
 
     private var tab: FontTab { FontTab(key: tabRaw) }
     private var liked: [String] { FontPicking.liked(likedRaw) }
@@ -244,10 +246,25 @@ struct FontBrowser: View {
         // the picker's own keyboard (its search field) must not count as typing in the panel (FilesPicker)
         .onChange(of: importing) { _, on in FilesPicker.open = on }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.font], allowsMultipleSelection: true) { result in
-            guard case .success(let urls) = result else { return }
-            let n = library.add(urls)
-            importNote = n == 0 ? loc("No new fonts in those files.") : nil
-            UINotificationFeedbackGenerator().notificationOccurred(n == 0 ? .warning : .success)
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
+            importNote = nil
+            bringing = urls
+        }
+        .task(id: bringing) {
+            guard let urls = bringing else { return }
+            let got = await library.bring(urls)
+            // closed meanwhile: new fonts are in, but nothing gets picked behind your back
+            guard !Task.isCancelled else { return }
+            bringing = nil
+            importNote = got.note
+            if let k = got.only {
+                let r = k.family.resolve(weight: k.weight, italic: k.italic)
+                if style.fontName != r.face.ps || style.fontWeight != r.weight {
+                    pick(FontChoice(font: style.font, name: r.face.ps, weight: r.weight))
+                }
+            }
+            let good = !got.added.isEmpty || got.only != nil
+            UINotificationFeedbackGenerator().notificationOccurred(good ? .success : .warning)
         }
     }
 
@@ -343,7 +360,11 @@ struct FontBrowser: View {
     private var importTile: some View {
         Button { importing = true } label: {
             VStack(spacing: 4) {
-                Image(systemName: "plus").font(.system(size: 20, weight: .bold))
+                if bringing != nil {
+                    ProgressView().tint(.white).frame(height: 24)
+                } else {
+                    Image(systemName: "plus").font(.system(size: 20, weight: .bold))
+                }
                 Text("Add font").font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.7)
             }
             .foregroundStyle(.white)
@@ -351,6 +372,7 @@ struct FontBrowser: View {
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+        .disabled(bringing != nil)
     }
 
     private func builtInTile(_ f: CaptionFont, _ title: String) -> some View {

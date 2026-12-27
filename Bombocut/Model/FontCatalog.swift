@@ -1,4 +1,5 @@
 import CoreText
+import os
 import SwiftUI
 import UIKit
 
@@ -79,10 +80,74 @@ enum FontCatalog {
     private static let registered: Bool = {
         var urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
         urls += Bundle.main.urls(forResourcesWithExtension: "otf", subdirectory: nil) ?? []
-        urls += FontLibrary.storedFiles()
         for url in urls { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
+        // the imported ones always after the bundled ones, in the same order every launch
+        for url in FontLibrary.storedFiles().sorted(by: { $0.path < $1.path }) { take(url) }
         return true
     }()
+
+    /// A cut in an imported file that can't be reached by its name, because another font has it (a font of iOS, or one
+    /// that came with an update of the app). It is drawn straight from the file.
+    private struct Loose {
+        let url: URL
+        let cut: CTFontDescriptor
+        let axis: Bool
+        /// The name belongs to a font of iOS (or to nothing): the imported one goes first.
+        let first: Bool
+    }
+
+    private static let unreachable = OSAllocatedUnfairLock<[String: Loose]>(uncheckedState: [:])
+
+    /// Whether a registered font is from the app or from an imported file, not from iOS.
+    private static func isOurs(_ font: UIFont) -> Bool {
+        guard let name = file(of: font)?.lastPathComponent else { return false }
+        return Bundle.main.url(forResource: name, withExtension: nil) != nil
+            || FileManager.default.fileExists(atPath: FontLibrary.folder.appendingPathComponent(name).path)
+    }
+
+    /// Makes an imported file's fonts usable. False when iOS doesn't accept the file.
+    @discardableResult
+    static func take(_ url: URL) -> Bool {
+        var err: Unmanaged<CFError>?
+        if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &err) {
+            // a name that is taken is no reason to turn the file down
+            let code = err.map { CFErrorGetCode($0.takeRetainedValue()) }
+            guard code == CTFontManagerError.alreadyRegistered.rawValue
+                || code == CTFontManagerError.duplicatedName.rawValue else { return false }
+        }
+        // also when iOS says yes: it takes a variable font with some of its names taken, and says nothing
+        for d in (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]) ?? [] {
+            let f = CTFontCreateWithFontDescriptor(d, 20, nil) as UIFont
+            let there = UIFont(name: f.fontName, size: 20)
+            if let there, file(of: there)?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() { continue }
+            let loose = Loose(url: url, cut: d, axis: weightRange(f) != nil, first: there.map { !isOurs($0) } ?? true)
+            unreachable.withLockUnchecked { if $0[f.fontName] == nil { $0[f.fontName] = loose } }
+        }
+        return true
+    }
+
+    private static func file(of font: UIFont) -> URL? { CTFontCopyAttribute(font as CTFont, kCTFontURLAttribute) as? URL }
+
+    /// An imported file is going away.
+    static func drop(_ url: URL) {
+        CTFontManagerUnregisterFontsForURL(url as CFURL, .process, nil)
+        unreachable.withLockUnchecked { all in all = all.filter { $0.value.url != url } }
+    }
+
+    /// A font by its exact name, as it is in its file. `weighted`: a weight will be set on it, so a file with a weight
+    /// axis goes before a plain one that took its name.
+    private static func named(_ ps: String, weighted: Bool = false, size: CGFloat) -> UIFont? {
+        let has = UIFont(name: ps, size: size)
+        guard let own = unreachable.withLockUnchecked({ $0[ps] }) else { return has }
+        if let has, !own.first, !(weighted && own.axis && weightRange(has) == nil) { return has }
+        return CTFontCreateWithFontDescriptor(own.cut, size, nil) as UIFont
+    }
+
+    /// The weight a named cut of a variable font stands for (Figtree-ExtraBold: 800), nil for any other font.
+    private static func cutWeight(_ font: UIFont) -> Double? {
+        let set = CTFontCopyVariation(font as CTFont) as? [NSNumber: NSNumber]
+        return set?[weightAxis]?.doubleValue
+    }
 
     /// A font by PostScript name, at a weight on its weight axis when it has one (nil when it is missing).
     /// Names stored by older projects are found where they live now.
@@ -94,7 +159,7 @@ enum FontCatalog {
             ps = l.ps
             if w == nil { w = l.weight }
         }
-        guard let base = UIFont(name: ps, size: size) else { return nil }
+        guard let base = named(ps, weighted: w != nil, size: size) else { return nil }
         guard var w else { return base }
         // CoreText can drop a weight set exactly on the axis default (the font then draws in some other cut):
         // keep the value a hair off the default, inside the axis
@@ -121,7 +186,8 @@ enum FontCatalog {
     /// Every family to pick from: the bundled ones and the imported ones.
     @MainActor static var families: [FontFamily] { bundled + FontLibrary.shared.families }
 
-    /// The family a stored font belongs to, with the weight and slant it is set to.
+    /// The family a stored font belongs to, with the weight and slant it is set to. Also for the name of a cut inside
+    /// a variable font (Figtree-ExtraBold is Figtree at 800).
     @MainActor static func lookup(_ name: String?, weight: Double?) -> (family: FontFamily, weight: Double, italic: Bool)? {
         guard let name else { return nil }
         var ps = name
@@ -130,10 +196,71 @@ enum FontCatalog {
             ps = l.ps
             if w == nil { w = l.weight }
         }
-        for fam in families {
-            if let f = fam.faces.first(where: { $0.ps == ps }) { return (fam, w ?? f.weight, f.italic) }
+        register()
+        let all = families
+        for fam in all {
+            guard let f = fam.faces.first(where: { $0.ps == ps }) else { continue }
+            if w == nil, f.range != nil { w = named(ps, size: 20).flatMap(cutWeight) }
+            return (fam, w ?? f.weight, f.italic)
+        }
+        guard let font = named(ps, size: 20), let cut = cutWeight(font),
+              let url = file(of: font) else { return nil }
+        for (_, own) in FontLibrary.faces(in: url) {
+            for fam in all {
+                if let f = fam.faces.first(where: { $0.ps == own.ps }) { return (fam, w ?? cut, f.italic) }
+            }
         }
         return nil
+    }
+}
+
+/// What came out of adding font files.
+struct FontImport {
+    enum Why: CaseIterable { case unreadable, notFont, wrongKind, refused }
+    struct Failure { let file: String; let why: Why }
+
+    /// PostScript names of the new ones.
+    var added: [String] = []
+    /// The ones the app has already, each as its family at the weight and slant of the file.
+    var known: [(family: FontFamily, weight: Double, italic: Bool)] = []
+    var failed: [Failure] = []
+
+    /// The font to pick right away: the only one that was tried, and the app has it.
+    var only: (family: FontFamily, weight: Double, italic: Bool)? {
+        guard added.isEmpty, failed.isEmpty, let k = known.first,
+              known.allSatisfy({ $0.family.id == k.family.id && $0.weight == k.weight && $0.italic == k.italic }) else { return nil }
+        return k
+    }
+
+    /// What to say about it, nil when everything was simply added.
+    var note: String? {
+        var lines: [String] = []
+        let have = Self.list(known.map(\.family.title))
+        if have.count == 1 {
+            lines.append(String(format: loc("%@ is already here."), have.text))
+        } else if have.count > 1 {
+            lines.append(String(format: loc("Already here: %@."), have.text))
+        }
+        for why in Why.allCases {
+            let files = Self.list(failed.filter { $0.why == why }.map(\.file))
+            guard files.count > 0 else { continue }
+            let say: String
+            switch why {
+            case .unreadable: say = loc("Can't read %@. Is it downloaded?")
+            case .notFont: say = loc("Not a working font: %@.")
+            case .wrongKind: say = loc("Only .ttf and .otf work: %@.")
+            case .refused: say = loc("iOS didn't accept %@.")
+            }
+            lines.append(String(format: say, files.text))
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    /// Names in a row, each once, the first three.
+    private static func list(_ names: [String]) -> (text: String, count: Int) {
+        var out: [String] = []
+        for n in names where !out.contains(n) { out.append(n) }
+        return (out.prefix(3).joined(separator: ", ") + (out.count > 3 ? "…" : ""), out.count)
     }
 }
 
@@ -156,38 +283,85 @@ final class FontLibrary: ObservableObject {
         return all.filter { ["ttf", "otf"].contains($0.pathExtension.lowercased()) }
     }
 
-    /// Copies the picked files in and registers them. Returns how many fonts were added.
+    /// Takes in files picked in Files. Reading them can mean waiting for iCloud, so that part is off the main thread.
+    func bring(_ urls: [URL]) async -> FontImport {
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("Fonts-" + UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let got = await Task.detached(priority: .userInitiated) { Self.read(urls, into: temp) }.value
+        var out = add(got.files)
+        out.failed = got.failed + out.failed
+        return out
+    }
+
+    /// Copies of the picked files, each in a folder of its own (two can have the same name).
+    nonisolated private static func read(_ urls: [URL], into temp: URL) -> (files: [URL], failed: [FontImport.Failure]) {
+        let fm = FileManager.default
+        var files: [URL] = [], failed: [FontImport.Failure] = []
+        for (i, url) in urls.enumerated() {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let folder = temp.appendingPathComponent("\(i)", isDirectory: true)
+            let copy = folder.appendingPathComponent(url.lastPathComponent)
+            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            var err: NSError?, ok = false
+            // a file that is still in iCloud is downloaded here
+            NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &err) { src in
+                ok = (try? fm.copyItem(at: src, to: copy)) != nil
+            }
+            if ok { files.append(copy) } else { failed.append(.init(file: url.lastPathComponent, why: .unreadable)) }
+        }
+        return (files, failed)
+    }
+
+    /// Copies font files in and registers them. A font the app already has (bundled or imported, by PostScript name)
+    /// is not added again, the result says which one it is.
     @discardableResult
-    func add(_ urls: [URL]) -> Int {
-        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-        var added = 0
+    func add(_ urls: [URL]) -> FontImport {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        FontCatalog.register()
+        var out = FontImport()
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard ["ttf", "otf"].contains(url.pathExtension.lowercased()) else { continue }
-            let dst = Self.folder.appendingPathComponent(url.lastPathComponent)
-            if FileManager.default.fileExists(atPath: dst.path) { continue }
-            do {
-                try FileManager.default.copyItem(at: url, to: dst)
-                var err: Unmanaged<CFError>?
-                if CTFontManagerRegisterFontsForURL(dst as CFURL, .process, &err) {
-                    added += 1
-                } else {
-                    try? FileManager.default.removeItem(at: dst)
-                }
-            } catch {
+            let file = url.lastPathComponent
+            func fail(_ why: FontImport.Why) { out.failed.append(.init(file: file, why: why)) }
+            guard ["ttf", "otf"].contains(url.pathExtension.lowercased()) else { fail(.wrongKind); continue }
+            guard fm.isReadableFile(atPath: url.path) else { fail(.unreadable); continue }
+            guard let ps = Self.faces(in: url).first?.face.ps else { fail(.notFont); continue }
+            if out.added.contains(ps) { continue }   // the same font twice in one go (.ttf and .otf)
+            if let have = FontCatalog.lookup(ps, weight: nil) { out.known.append(have); continue }
+            let dst = Self.place(file, ps: ps)
+            guard (try? fm.copyItem(at: url, to: dst)) != nil else { fail(.unreadable); continue }
+            guard FontCatalog.take(dst) else {
+                try? fm.removeItem(at: dst)
+                fail(.refused)
                 continue
             }
+            out.added.append(ps)
+            reload()
         }
-        reload()
-        if added > 0 { CloudFiles.shared.sync() }
-        return added
+        if !out.added.isEmpty { CloudFiles.shared.sync() }
+        return out
+    }
+
+    /// Where a new font goes: under its own file name, or its PostScript name when another font has that file name.
+    private static func place(_ file: String, ps: String) -> URL {
+        let ext = (file as NSString).pathExtension
+        let ps = ps.replacingOccurrences(of: "/", with: "-")
+        var url = folder.appendingPathComponent(file)
+        var n = 1
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appendingPathComponent(n == 1 ? "\(ps).\(ext)" : "\(ps) \(n).\(ext)")
+            n += 1
+        }
+        return url
     }
 
     /// Removes an imported family's files (videos that used it fall back to the default font).
     func remove(_ family: FontFamily) {
         for url in Self.storedFiles() where Self.faces(in: url).contains(where: { f in family.faces.contains { $0.ps == f.face.ps } }) {
-            CTFontManagerUnregisterFontsForURL(url as CFURL, .process, nil)
+            FontCatalog.drop(url)
             try? FileManager.default.removeItem(at: url)
             CloudFiles.removed("Fonts", url.lastPathComponent)
         }

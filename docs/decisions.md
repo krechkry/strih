@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Import písma, které už v appce je (iOS 1.6 18)
+Uživatel 1.5.2 přidával Figtree ExtraBold a appka tvrdila, že v souboru nic nového není. Figtree je přibalené a iOS druhé písmo se stejným vnitřním jménem nepustí. Krystof opravu schválil 27. 12.
+- **Známé písmo se vybere,** se správnou tloušťkou a kurzívou, jedním krokem Zpět, a appka řekne "Figtree už tu je." Pozná se podle vnitřního (PostScript) jména: přibalená i importovaná písma, řezy uvnitř jednoho souboru (Figtree-ExtraBold = Figtree na 800) a tabulka starých jmen. Nic se nekopíruje ani neregistruje podruhé.
+- **Víc písem naráz:** nová se přidají, o známých to řekne jedna věta, nic se samo nevybere. TTF a OTF téhož písma se počítají jako jedno. Nové písmo se samo nevybírá ani teď, jen se objeví v Importovaných.
+- **Hlášky:** nejde přečíst, není funkční písmo, jdou jen .ttf a .otf, iOS nepřijal. Soubor, který je zatím jen v iCloudu, se nejdřív stáhne a na tlačítku se točí kolečko.
+- **Stejné jméno souboru, jiné písmo uvnitř:** druhé se uloží pod svým vnitřním jménem.
+- **Písmo se jménem, které má iOS (třeba Futura),** se dá přidat taky, dřív ho appka odmítla. Kreslí se z tvého souboru.
+- **Po aktualizaci appky:** když nové přibalené písmo obsadí jméno importovaného variabilního písma, iOS pod tím jménem dává to přibalené a tloušťky by zmizely. Teď se kreslí rovnou ze souboru, takže projekt vypadá stejně. Přibalená písma se registrují vždy první, importovaná podle abecedy.
+- **Beze změny:** statické písmo, jehož jméno žádný řez nemá (DM Sans Bold), se přidá mezi Importovaná vedle přibaleného.
+
 ## 2026-12-27: Plus pro prázdný titulek (iOS 1.6 17)
 Krystof: "nejde teď přidat nový prázdný Caption, když ho appka sama nevygeneruje, to je blbý. Přidej obyčejný Plus když je captions track selected, který na dané místo přidá prázdný titulek v nějaké Basic length nebo tak aby vyplnil prázdný prostor když je min místa."
 - **Tlačítko Přidat** s ikonou plus je v liště vybraných titulků hned za Rozdělit, bílé jako ostatní nástroje na stříhání.
