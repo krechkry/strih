@@ -123,20 +123,23 @@ TOOLS = {
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
     "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "
-             "from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green "
+             "from a video with its subject cut out), Favorites (tap the heart on a GIF), Bombo (the green "
              "guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or "
              "your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, "
              "marks like a check, a cross, ! and ?, a heart, a speech bubble and speed lines: they draw "
-             "themselves on, then wiggle, in any color).",
+             "themselves on, then wiggle, in any color). The first tap on a drawn GIF asks for its color and it comes in that one "
+             "from then on, hold it to pick another.",
              "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho "
-             "vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo "
+             "vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu), Bombo "
              "(zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM "
              "nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, "
              "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
-             "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
+             "nakreslí a pak se jemně vlní, v jakékoli barvě). První ťuknutí na kreslený GIF se zeptá na barvu a od té "
+             "chvíle se v ní vždycky přidá, podržením vybereš jinou."),
     "Replace": ("Swaps the GIF for another one. Its place, length, keyframes, effects, color and everything else you set stay, so you can try one GIF after another.",
                 "Vymění GIF za jiný. Místo, délka, keyframy, efekty, barva i všechno ostatní, co jsi nastavil, zůstane, takže můžeš zkoušet jeden GIF po druhém."),
-    "Color": ("The color of the GIF or the color layer: lime, or any color you pick.", "Barva GIFu nebo barevné vrstvy: limetková nebo jakákoli, kterou vybereš."),
+    "Color": ("The color of the GIF or the color layer. A GIF offers muted colors, white and black, and any other one with the eyedropper or the color menu. It changes only this one, the GIF's default color stays.",
+              "Barva GIFu nebo barevné vrstvy. U GIFu jsou na výběr tlumené barvy, bílá a černá, jakoukoli jinou vybereš kapátkem nebo v nabídce barev. Změní se jen tenhle, výchozí barva GIFu zůstane."),
     "Text": ("Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
              "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."),
     "Stack": ("Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",

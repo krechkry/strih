@@ -2,6 +2,106 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Rust": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezavá"
+          }
+        }
+      }
+    },
+    "Sand": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písková"
+          }
+        }
+      }
+    },
+    "Sage": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šalvějová"
+          }
+        }
+      }
+    },
+    "Dusk": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šedomodrá"
+          }
+        }
+      }
+    },
+    "Mauve": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šedofialová"
+          }
+        }
+      }
+    },
+    "Rose": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starorůžová"
+          }
+        }
+      }
+    },
+    "Pure white": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bílá"
+          }
+        }
+      }
+    },
+    "Pure black": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Černá"
+          }
+        }
+      }
+    },
+    "Another color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jiná barva"
+          }
+        }
+      }
+    },
+    "Change color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změnit barvu"
+          }
+        }
+      }
+    },
     "Lens distortion": {
       "localizations": {
         "cs": {
@@ -1198,6 +1298,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zatím žádný oblíbený GIF. Ťukni na srdíčko u GIFu (nebo ho podrž) a bude tady, v každým projektu."
+          }
+        }
+      }
+    },
+    "No favorite GIFs yet. Tap the heart on a GIF to keep it here, in every project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím žádný oblíbený GIF. Ťukni na srdíčko u GIFu a bude tady, v každým projektu."
           }
         }
       }

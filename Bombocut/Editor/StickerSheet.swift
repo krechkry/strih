@@ -6,9 +6,11 @@ import UniformTypeIdentifiers
 /// GIFs (1.5, called Stickers until iOS 1.5 26): moving pictures in a grid, a tap puts one on the video at the
 /// playhead. In categories since iOS 1.5.2 34 (GifLibrary.swift), a row of chips on top like Effects:
 /// Mine: your own GIFs, imported from Photos or Files (MyGifs.swift) or made from a video with its subject cut out
-/// (Create your own, GifMakerSheet.swift), kept for every project; Favorites (the heart, or hold a GIF);
+/// (Create your own, GifMakerSheet.swift), kept for every project; Favorites (the heart);
 /// Bombo: the green guy dancing on the beat (BomboDance.swift, iOS 1.5 06) and our own drawings (Stickers.swift);
 /// Basic: circles, arrows, rays, underlines and marks drawn on, then wiggling (BasicGifs.swift).
+/// A drawing asks for its color the first time it is tapped and keeps it as its default, hold it to change that
+/// (iOS 1.6 14, GifColors.swift, GifColorSheet.swift).
 /// `replacing` (iOS 1.6 10): the same library as a panel under the video, a tap puts the GIF on the selected layer instead
 /// of its own (GifReplaceEdits.swift). The panel stays open, the GIF on the layer has a lime frame.
 struct StickerSheet: View {
@@ -25,6 +27,10 @@ struct StickerSheet: View {
     @State private var forMaker = false
     /// The video Create your own works on (copied into Media, gone when it closes).
     @State private var makerVideo: URL?
+    /// The default color of every drawing (GifColors).
+    @AppStorage(GifColors.key) private var colorsRaw = ""
+    /// The window with the colors, and the GIF it is for.
+    @State private var coloring: GifColorAsk?
 
     var body: some View {
         pickers(Group { if replacing { panel } else { library } })
@@ -33,7 +39,7 @@ struct StickerSheet: View {
     /// Mine, Favorites and the categories on top, like Effects (iOS 1.5.2 34, Krystof 2026-12-22)
     private var shelves: some View {
         LibraryShelfView(library: .gifs, categories: GifLibrary.categories,
-                         emptyHint: "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project.",
+                         emptyHint: "No favorite GIFs yet. Tap the heart on a GIF to keep it here, in every project.",
                          leading: [GifLibrary.mine], showsAll: false, fallback: GifLibrary.fallback,
                          opensAt: replacing ? currentShelf : nil, scrollsFrom: replacing ? .some(current) : nil) { shelf, favorites, toggle in
             shelfView(shelf, favorites: favorites, toggle: toggle)
@@ -131,6 +137,13 @@ struct StickerSheet: View {
         } message: {
             Text(loc("It goes from Mine. Projects that use it keep it."))
         }
+        .sheet(item: $coloring) { ask in
+            GifColorSheet(sticker: ask.sticker, current: GifColors.decode(colorsRaw)[ask.sticker.id]) { c in
+                model.gifColorPicked(c, ask)
+                // the library goes with the window on it, in one move
+                if ask.adds { dismiss() } else { coloring = nil }
+            }
+        }
     }
 
     // MARK: Shelves (iOS 1.5.2 34)
@@ -188,16 +201,51 @@ struct StickerSheet: View {
         .accessibilityLabel(loc("Create your own"))
     }
 
-    /// A GIF: playing, its name under it, the heart in the corner. Tap puts it on the video; hold: Favorites (and
-    /// Delete for your own).
+    /// A GIF: playing, its name under it, the heart in the corner. Tap puts it on the video; hold: the default color of a
+    /// drawing, Favorites for the others (and Delete for your own).
+    @ViewBuilder
     private func tile(_ item: GifItem, liked: Bool, toggle: @escaping () -> Void) -> some View {
+        if case .sticker(let s) = item {
+            tileButton(item)
+                .gesture(HoldTile {
+                    guard coloring == nil else { return }
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    changeColor(s)
+                })
+                .accessibilityAction(named: loc("Change color")) { changeColor(s) }
+                .overlay(alignment: .topTrailing) { LikeHeart(liked: liked, toggle: toggle) }
+        } else {
+            tileButton(item)
+                .overlay(alignment: .topTrailing) { LikeHeart(liked: liked, toggle: toggle) }
+                .contextMenu {
+                    Button(action: toggle) {
+                        Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
+                    }
+                    if case .mine(let file) = item, let m = mine.items.first(where: { $0.id == file }) {
+                        Button(role: .destructive) { deleting = m } label: { Label(loc("Delete"), systemImage: "trash") }
+                    }
+                }
+        }
+    }
+
+    private func changeColor(_ s: Sticker) { coloring = GifColorAsk(sticker: s, adds: false) }
+
+    private func color(of s: Sticker) -> RGBA { GifColors.decode(colorsRaw)[s.id] ?? GifColors.unpicked(s) }
+
+    /// Behind the GIF: lighter under a dark drawing, so it can be seen.
+    private func ground(_ item: GifItem) -> Color {
+        if case .sticker(let s) = item, color(of: s).isDark { return Color(white: 0.62) }
+        return Theme.panel2
+    }
+
+    private func tileButton(_ item: GifItem) -> some View {
         let name = title(item)
         let on = current == item.id
         return Button { add(item) } label: {
             VStack(spacing: 6) {
                 picture(item)
                     .frame(maxWidth: .infinity)
-                    .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+                    .background(ground(item), in: RoundedRectangle(cornerRadius: 14))
                     .overlay {
                         if on { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.accent, lineWidth: 2.5) }
                         if replacing, model.gifLoading == item.id {
@@ -214,15 +262,6 @@ struct StickerSheet: View {
             }
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .topTrailing) { LikeHeart(liked: liked, toggle: toggle) }
-        .contextMenu {
-            Button(action: toggle) {
-                Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
-            }
-            if case .mine(let file) = item, let m = mine.items.first(where: { $0.id == file }) {
-                Button(role: .destructive) { deleting = m } label: { Label(loc("Delete"), systemImage: "trash") }
-            }
-        }
         .accessibilityLabel(name)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -245,11 +284,13 @@ struct StickerSheet: View {
         case .dance(let d):
             BomboDanceTile(dance: d).aspectRatio(1, contentMode: .fit).padding(6)
         case .sticker(let s):
-            StickerPreview(sticker: s).padding(10)
+            StickerPreview(sticker: s, color: color(of: s)).padding(10)
         }
     }
 
     private func add(_ item: GifItem) {
+        // the finger that held the tile let go
+        guard coloring == nil else { return }
         if replacing { model.replaceGif(with: item); return }
         switch item {
         case .mine(let file):
@@ -260,8 +301,7 @@ struct StickerSheet: View {
             dismiss()
             Task { await model.addBomboDance(d) }
         case .sticker(let s):
-            model.addSticker(s)
-            dismiss()
+            if let ask = model.gifTapped(s) { coloring = ask } else { dismiss() }
         }
     }
 
@@ -297,6 +337,22 @@ struct StickerSheet: View {
         if replacing { model.replaceGif(with: .mine(item.id)); return }
         dismiss()
         Task { await model.addMyGif(item) }
+    }
+}
+
+/// A finger resting on a tile. Moving it still scrolls the library, a quick tap is the tile's own.
+private struct HoldTile: UIGestureRecognizerRepresentable {
+    let held: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let g = UILongPressGestureRecognizer()
+        g.minimumPressDuration = 0.4
+        g.allowableMovement = 10
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
+        if g.state == .began { held() }
     }
 }
 

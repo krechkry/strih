@@ -6,7 +6,7 @@ import UIKit
 /// Bombo stickers (1.5): our own art as layers, offline and bundled. The meme cast (drawn and moving, see
 /// MemeView / MemeArt), Bombo's face (the Helper's mark), the Absolute Cinema sticker and the basic circles and
 /// arrows (BasicGifs.swift, iOS 1.5.2 34). All are one color
-/// (lime unless picked otherwise) on a see-through background. Never anything from `assets/memes` (real memes).
+/// (GifColors.swift; a color layer starts lime) on a see-through background. Never anything from `assets/memes` (real memes).
 enum Sticker: Hashable, Identifiable {
     case meme(Meme)
     case bombo          // the white bubble with Bombo's face in it (the Helper's button)
@@ -253,7 +253,7 @@ enum StickerRenderer {
 /// A sticker in the picker: moving (the memes and Bombo, held still with Reduce Motion), in its color.
 struct StickerPreview: View {
     let sticker: Sticker
-    var color: RGBA = .lime
+    let color: RGBA
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()

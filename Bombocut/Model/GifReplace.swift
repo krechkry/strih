@@ -66,7 +66,7 @@ extension Overlay {
         var shape = 1.0, curve = false
         switch new {
         case .drawing(let s):
-            o.kind = .sticker(s.id, color: o.gifColor ?? .lime)
+            o.kind = .sticker(s.id, color: o.gifColor ?? GifColors.color(of: s))
             o.gifColor = nil
         case .still(let file, let aspect):
             o.kind = .image(file: file)

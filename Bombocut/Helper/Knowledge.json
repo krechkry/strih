@@ -85,8 +85,8 @@
     "cs": "Barva"
    },
    "text": {
-    "en": "The color of the GIF or the color layer: lime, or any color you pick.",
-    "cs": "Barva GIFu nebo barevné vrstvy: limetková nebo jakákoli, kterou vybereš."
+    "en": "The color of the GIF or the color layer. A GIF offers muted colors, white and black, and any other one with the eyedropper or the color menu. It changes only this one, the GIF's default color stays.",
+    "cs": "Barva GIFu nebo barevné vrstvy. U GIFu jsou na výběr tlumené barvy, bílá a černá, jakoukoli jinou vybereš kapátkem nebo v nabídce barev. Změní se jen tenhle, výchozí barva GIFu zůstane."
    },
    "where": {
     "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
@@ -1142,8 +1142,8 @@
     "cs": "GIFy"
    },
    "text": {
-    "en": "Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, marks like a check, a cross, ! and ?, a heart, a speech bubble and speed lines: they draw themselves on, then wiggle, in any color).",
-    "cs": "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo (zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se nakreslí a pak se jemně vlní, v jakékoli barvě)."
+    "en": "Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one from a video with its subject cut out), Favorites (tap the heart on a GIF), Bombo (the green guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, marks like a check, a cross, ! and ?, a heart, a speech bubble and speed lines: they draw themselves on, then wiggle, in any color). The first tap on a drawn GIF asks for its color and it comes in that one from then on, hold it to pick another.",
+    "cs": "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu), Bombo (zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se nakreslí a pak se jemně vlní, v jakékoli barvě). První ťuknutí na kreslený GIF se zeptá na barvu a od té chvíle se v ní vždycky přidá, podržením vybereš jinou."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",

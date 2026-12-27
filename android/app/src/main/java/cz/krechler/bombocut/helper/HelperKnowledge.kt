@@ -69,7 +69,7 @@ object HelperKnowledge {
 
     /** Everything Bombo knows on Android. */
     val entries: List<HelperEntry> by lazy {
-        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes)
+        runCatching { source()?.let(::parse) }.getOrNull().orEmpty().filterNot { it.appleOnly }.let(::beforeAudioFX).let(::beforeColorLayer).map(::beforeLenses).map(::beforeMoreShapes).map(::beforeGifColors)
             .filterNot(::ownKeyframes)
     }
 
@@ -108,6 +108,14 @@ object HelperKnowledge {
         }
         return e.copy(text = HelperEntry.Words(cut(e.text.en, " In Curve > Draw", "or a whole shape."),
                                                cut(e.text.cs, " V Křivka > Kreslit", "nebo celý tvar.")))
+    }
+
+    /** A default color for every drawn GIF (iPhone 1.6) isn't on Android yet: GIFs doesn't mention it. Goes away with the
+     *  port (docs/android.md, barvy GIFů). */
+    internal fun beforeGifColors(e: HelperEntry): HelperEntry {
+        if (e.id != "tool.GIFs") return e
+        return e.copy(text = HelperEntry.Words(e.text.en.substringBefore(" The first tap on a drawn GIF"),
+                                               e.text.cs.substringBefore(" První ťuknutí na kreslený GIF")))
     }
 
     /** Keyframes of their own for Transform, Adjust and Crop (iPhone 1.6): here one keyframe still holds all of it. Goes away
