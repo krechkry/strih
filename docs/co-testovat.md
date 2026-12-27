@@ -18,7 +18,7 @@ TEXT JAKO TITULKY (NOVÉ)
 MASKA, TICHO A SKUPINY (NOVÉ)
 - Oříznout > Křivka i Elipsa, Zúžit / rozšířit: obtáhni věc přesně, přidej Měkký okraj a posuň hranu ven. Zůstala věc celá? Netrhá se náhled?
 - Křivka má šedé přepínače. Je panel klidnější?
-- Odstranit ticho: Auto a Ručně. Pamatuje si Ručně tvoje hodnoty?
+- Odstranit ticho: Auto a Ručně. V Ručně táhni Ticho pod, jdou červená místa za prstem? Pamatuje si tvoje hodnoty?
 - Stack je Skupina. Našel jsi ještě někde Stack?
 
 BARVY GIFŮ
@@ -53,7 +53,7 @@ NEW
 - Drag a caption up into the layers: it keeps its animation and the timing of its words.
 - Texts in older projects look exactly the same.
 - Crop > Curve or Ellipse: outline a thing exactly, add Feather, push the edge out with Shrink / grow. Is it still whole?
-- Remove silence: Auto and Manual. Does Manual keep your settings?
+- Remove silence: Auto and Manual. In Manual drag Silence below: do the red parts follow? Does it keep your settings?
 - Stack is now Group. Does it still say Stack anywhere?
 
 FROM EARLIER BUILDS

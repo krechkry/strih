@@ -129,8 +129,8 @@ TOOLS = {
     "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
     "Audio FX": ("Effects on a sound: Autotune, echo, reverb, a phone line, a robot, 8D and more. Tap one and it plays right away, tap it again to take it off. More at once work too, Order says which goes first. The sliders are on top. The tool is lit while one is on.",
                  "Efekty na zvuk: Autotune, echo, reverb, telefon, robot, 8D a další. Ťukni na efekt a hned se přehraje, dalším ťuknutím ho vypneš. Můžeš jich dát víc naráz, Pořadí řekne, který jde první. Posuvníky jsou nahoře. Když je nějaký zapnutý, nástroj svítí."),
-    "Remove silence": ("Cuts the quiet parts out of talking clips. Auto needs no settings, Manual shows the wheels to fine-tune it. With Merge into Group on, the pieces of each clip stay together as one group.",
-                       "Vystřihne tichá místa z mluvených klipů. Auto nic nenastavuješ, Ručně ukáže kolečka na doladění. Se zapnutým Sloučit do skupiny zůstanou kousky každého klipu pohromadě jako jedna skupina."),
+    "Remove silence": ("Cuts the quiet parts out of talking clips. Auto needs no settings, Manual shows the settings to fine-tune it. With Merge into Group on, the pieces of each clip stay together as one group.",
+                       "Vystřihne tichá místa z mluvených klipů. Auto nic nenastavuješ, Ručně ukáže nastavení na doladění. Se zapnutým Sloučit do skupiny zůstanou kousky každého klipu pohromadě jako jedna skupina."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
     "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "

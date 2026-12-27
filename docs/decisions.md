@@ -13,10 +13,11 @@ Krystof: "název Stack měníme na Group (v češtině zůstává Skupina) a vš
 
 ## 2026-12-27: Odstranit ticho, Auto a Ručně (iOS 1.6 13)
 Krystof: "Pro Silence removal přidej taky šedý přepínač 'Auto' a 'Manual' s tím že auto bude mít default nastavení a žádný sliders, a manual rozbalí ty sliders na nastavení detailů."
-- **Auto** má vždy výchozí hodnoty a hranici ticha počítá pro každý klip zvlášť. **Ručně** rozbalí kolečka s vlastními hodnotami. Obrázek, tlačítko i Všechny klipy jedou podle zvoleného režimu.
+- **Auto** má vždy výchozí hodnoty a hranici ticha počítá pro každý klip zvlášť. **Ručně** rozbalí nastavení s vlastními hodnotami. Obrázek, tlačítko i Všechny klipy jedou podle zvoleného režimu.
 - **Vlastní hodnoty se ukládají hned při točení,** dřív až po odstranění ticha. Přepnutí na Auto je nesmaže.
 - **Volba se pamatuje** (`silenceManual`). Kdo už měl vlastní hodnoty, začne v Ručně, ostatní v Auto.
 - **Sloučení kousků** je vidět v obou režimech, mění výsledek. Malé Auto u Ticho pod je šedé.
+- **Ticho pod je posuvník** přes celou šířku (-70 až -10 dB po 1 dB), ne kolečko. Krystof: "Silence Below jako slider, ne wheel." Malé Auto je vedle názvu, dvojité ťuknutí na posuvník nebo číslo vrátí Auto.
 - **Nechat před řečí a Nechat po řeči jsou vedle sebe,** název nad kolečkem jako u titulků (společný `TitledWheel`), vteřiny jsou v názvu. Krystof: "použij ten layout wheels vedle sebe pro before/after pause. Silence below nech jako slider."
 - **Panel má v obou režimech stejnou výšku.** Auto se do ní vejde celé, nižší panel by při přepnutí poskočil.
 

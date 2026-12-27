@@ -140,8 +140,8 @@ object HelperKnowledge {
      *  (docs/android.md, Odstranit ticho). */
     internal fun beforeSilenceModes(e: HelperEntry): HelperEntry {
         if (e.id != "tool.Remove silence") return e
-        return e.copy(text = HelperEntry.Words(e.text.en.replace(" Auto needs no settings, Manual shows the wheels to fine-tune it.", ""),
-                                               e.text.cs.replace(" Auto nic nenastavuješ, Ručně ukáže kolečka na doladění.", "")))
+        return e.copy(text = HelperEntry.Words(e.text.en.replace(" Auto needs no settings, Manual shows the settings to fine-tune it.", ""),
+                                               e.text.cs.replace(" Auto nic nenastavuješ, Ručně ukáže nastavení na doladění.", "")))
     }
 
     /** Keyframes of their own for Transform, Adjust and Crop (iPhone 1.6): here one keyframe still holds all of it. Goes away

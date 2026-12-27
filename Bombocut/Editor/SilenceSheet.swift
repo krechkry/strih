@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Remove silence: the pauses in the selected clip (or all clips) are found from its sound and cut out in one
 /// step. The picture shows the clip's loudness, the silence line and, in red, what goes. Auto needs no settings, Manual
-/// unfolds the wheels.
+/// unfolds them.
 struct SilenceSheet: View {
     @ObservedObject var model: EditorModel
     /// Manual's settings, kept while Auto is on.
@@ -185,15 +185,15 @@ struct SilenceSheet: View {
 
     // MARK: Settings
 
-    /// The silence line: Auto (from each clip's own noise and voice) or a level of its own, in one row.
-    /// Spinning the wheel sets a level of its own, Auto goes back.
+    /// The silence line: Auto (from each clip's own noise and voice) or a level of its own. A slider, like the other
+    /// ones in the app: dragging it sets a level of its own, a double tap or Auto goes back.
     private var thresholdRow: some View {
         let auto = own.threshold == nil
         let shown = own.threshold ?? autoShown
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
                 Text("Silence below").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 Button { own.threshold = auto ? autoShown.rounded() : nil } label: {
                     Text("Auto").font(.caption.weight(.heavy))
                         .foregroundStyle(.white.opacity(auto ? 1 : 0.4))
@@ -203,12 +203,16 @@ struct SilenceSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(auto ? .isSelected : [])
+                Spacer(minLength: 4)
+                Text(verbatim: "\(Int(shown.rounded())) dB").font(.subheadline.weight(.bold).monospacedDigit())
+                    .doubleTapNumberReset { own.threshold = nil }
             }
-            .frame(width: Self.labelW, alignment: .leading)
-            NumberWheel(values: Array(-70...(-10)), value: Int(shown.rounded()), live: { own.threshold = Double($0) },
-                        itemW: 52) { own.threshold = Double($0) }
+            BSlider(value: Binding(get: { shown }, set: { v in
+                if own.threshold != v.rounded() { own.threshold = v.rounded() }
+            }), in: -70...(-10))
+                .doubleTapReset { own.threshold = nil }
                 .accessibilityLabel(loc("Silence below"))
-                .accessibilityValue(String(format: "%.0f dB", shown))
+                .accessibilityValue(Text(verbatim: "\(Int(shown.rounded())) dB"))
         }
     }
 
