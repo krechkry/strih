@@ -1,33 +1,36 @@
 # Co testovat
 
-1.6 (beta), šestý build. Nahoře novinky proti pátému. English below.
+1.6 (beta), sedmý build. Nahoře novinky proti šestému. English below.
 
-RYBÍ OKO A ZKRESLENÍ OBJEKTIVU (NOVÉ)
-- Efekty > Rybí oko: kruh, síla, okraj, ztmavení, i přes celý obraz. Zkreslení objektivu: posuvník na obě strany.
-- Zkus klip, text, zmenšený Stack a export. Netrhá se náhled?
+BARVY GIFŮ (NOVÉ)
+- GIFy > ťukni na šipku: vyjede okno s barvami, vyber a je na videu. Podruhé už se neptá.
+- Podrž GIF a změň mu výchozí barvu. GIFy na videu zůstanou. Neplete se podržení s posouváním?
+- Duhové kolečko: namíchej vlastní barvu, potvrď fajfkou.
+- Zavři okno bez výběru: nic se nepřidá. Starý limetkový GIF zůstal limetkový?
 
-MASKA: OŘÍZNOUT > KŘIVKA (NOVÉ)
+RYBÍ OKO A ZKRESLENÍ OBJEKTIVU
+- Efekty > Rybí oko a Zkreslení objektivu: klip, text, zmenšený Stack, export. Netrhá se náhled?
+
+MASKA: OŘÍZNOUT > KŘIVKA
 - Kreslit: nakresli víc tvarů. Protnuté se spojí do jednoho čistého obrysu, Zpět je vrátí.
 - Body: ťuknutý bod zrůžoví, dalším ťuknutím zmizí. Trefíš se?
 - Maska s keyframy: přidej tvar, pohyb se nerozbije.
 
 KEYFRAMY PODLE FUNKCÍ
 - Rozhýbej klip dvěma keyframy, pak otevři Oříznout a dej dva keyframy masce. Maska má svoje a pohyb zůstal stejný. Totéž v Úpravách.
-- Kosočtverec, šipky a Plynulost patří k otevřenému panelu, bez panelu k pohybu. Na timeline svítí jen ty, se kterými děláš.
 - Starý projekt s keyframy vypadá stejně, i export. Zkus i text, GIF a Stack, Rozdělit a Zpět.
 
 KOREKCE BLIKÁNÍ
-- Klip z ruky > Stabilizace > zapni Korekci blikání (silnice, voda). Bliká míň? Porovnej přehrávání, zastavený obraz a export.
-- Netrhá se náhled, nehřeje telefon? Je kraj člověka před pozadím čistý?
+- Klip z ruky > Stabilizace > Korekce blikání. Bliká míň, i v exportu? Netrhá se náhled, nehřeje telefon?
 
 BAREVNÁ VRSTVA
-- Pozadí > Přidat barevnou vrstvu: změň barvu, průhlednost, prolnutí, ořež ji do tvaru, dej pod ni i nad ni text. Zkus i export.
+- Pozadí > Přidat barevnou vrstvu: barva, průhlednost, prolnutí, ořez, text pod ni i nad ni, export.
 
 NAHRADIT GIF
-- GIF na timeline > Nahradit: šipku za jinou, za tanec, za vlastní GIF. Místo, délka, keyframy, efekty a barva zůstanou. Zpět vrátí původní.
+- GIF na timeline > Nahradit: šipku za jinou, za tanec, za vlastní GIF. Všechno ostatní zůstane.
 
 TEXTURA PAPÍRU
-- Na světlý klip, projdi Čistý, Použitý a Špinavý: papír má žít, ale neblikat. Náhodné otočení doprava je divočejší.
+- Na světlý klip: papír má žít, ale neblikat.
 
 ZPĚT PO ZAVŘENÍ PROJEKTU
 - Smaž klip, zavři projekt, chvíli dělej na jiném, do 5 minut se vrať a dej Zpět: klip je zpátky a hraje.
@@ -44,7 +47,7 @@ TRACKING
 - Ruka přes obličej, profil, tma: najde ho zase?
 
 LIŠTA A AUDIO FX
-- Rozdělit zůstává vlevo a lišta si pamatuje místo. Výpadek proudu, Robot, Panning ve sluchátkách.
+- Lišta si pamatuje místo. Výpadek proudu, Robot, Panning ve sluchátkách.
 
 JESTLI JSI NESTIHL DŘÍV
 - Starší projekty vypadají, zní a trvají stejně, i export.
@@ -52,19 +55,22 @@ JESTLI JSI NESTIHL DŘÍV
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta), sixth build. What is new since the fifth comes first.
+1.6 (beta), seventh build. What is new since the sixth comes first.
 
 NEW
+- GIFs: tap an arrow, pick its color, and it is on the video. The second time it doesn't ask. Hold a GIF to change its default color, GIFs on the video stay as they are.
+
+FROM THE SIXTH BUILD
 - Effects > Fisheye and Lens distortion: on a clip, a text, a smaller Stack, and in the export.
 - Crop > Curve > Draw: draw more shapes, crossing ones join into one clean outline. Points: tap a point to pick it, tap it again to delete it.
 
 FROM THE FIFTH BUILD
-- Keyframes by function: Transform, Adjust and Crop each have their own keyframes and easing. Animate a move, then the mask: the move stays as it was. The diamond works with the open panel. Older projects look the same.
+- Keyframes by function: Transform, Adjust and Crop each have their own keyframes and easing. Animate a move, then the mask: the move stays as it was.
 
 FROM THE FOURTH BUILD
-- Stabilize > Flicker correction (off by default): less flicker on handheld clips? Compare playback, a paused frame and the export.
-- Background > Add color layer: change its color, fade it, blend it, crop it to a shape, put it under a text.
-- A GIF > Replace: swap an arrow for another one, a dance or your own GIF. Its place, length, keyframes, effects and color stay.
+- Stabilize > Flicker correction: less flicker on handheld clips, also in the export?
+- Background > Add color layer: fade it, blend it, crop it, put it under a text.
+- A GIF > Replace: swap an arrow for another one, a dance or your own GIF. Everything else stays.
 - Paper Texture on a bright clip, Clean, Mid and Dirty: alive, but no flicker.
 - Delete a clip, close the project, open it again within 5 minutes and tap Undo: the clip is back.
 

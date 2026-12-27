@@ -277,6 +277,9 @@ Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té do
 - [ ] **Nová pole vrstvy** `gif` (id dlaždice z knihovny) a `gifColor` (barva kresleného GIFu, než ho nahradil GIF bez barvy).
 - Rychlá kontrola: stejné případy jako `Tests/GifReplaceTests.swift` a `Tests/SolidLayerTests.swift`.
 
+## Převzít z iOS 1.6: barvy GIFů (iOS 1.6 14, 2026-12-27)
+- [ ] **Tlumené barvy a výchozí barva kresleného GIFu:** šest barev, bílá a černá místo limetkové, první ťuknutí se zeptá, podržení mění výchozí (místo nabídky s Oblíbenými), dlaždice ve své barvě, Nahradit podle ní. Barvy, klíč `gifColors` a barva dlaždice bez výchozí (FNV-1a z id) jsou v `Bombocut/Model/GifColors.swift`, chování v [decisions.md](decisions.md), kontrola podle `Tests/GifColorTests.swift`. Po přenesení smazat `beforeGifColors` v `helper/HelperKnowledge.kt` a z katalogu starý text "No favorite GIFs yet. Tap the heart on a GIF (or hold it)...".
+
 ## Převzít z iOS 1.6: Textura papíru (iOS 1.6 09, 2026-12-26)
 Android efekt zatím nemá vůbec (viz roadmap, `fx.paper`), projekt s ním otevře jen k prohlížení. Až se bude stavět, rovnou obojí:
 - [ ] **Dvě sady fotek:** pole `family` v efektu chybí = tři listy z 1.5.2 (`clean-1.jpg`, 2048 bodů, posun, zrcadlení, otočení 45°), `2` = pět podobných (`clean-b1.jpg`, 1536 bodů). Který list kde leží, je v `Bombocut/Model/PaperFX.swift` (`sheet`), čísla ke kontrole v `Tests/PaperFXTests.swift`.

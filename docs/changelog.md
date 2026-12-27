@@ -58,6 +58,8 @@ NEW IN 1.6
 - Points and shapes added or deleted on a keyframed mask change on all its keyframes, so the mask keeps moving.
 - Color layer: in Background, Add color layer puts one color over the whole picture, as a layer. Pick its color like on a GIF, then fade it, blend it, crop it to a shape, animate it or put it under a text. It always fills the frame, whatever shape your video has, and a video can be made of nothing but a color and a text.
 - Replace on a GIF: swap an arrow for another arrow, a circle, the green guy dancing or a GIF of your own. Its place, length, keyframes, effects and color stay. Try one after another right on the video, all of it is one step back.
+- The drawn GIFs come in muted colors: rust, sand, sage, dusk, mauve and rose, next to white and black. Any other color is one tap away.
+- Every drawn GIF has a color of its own. Tap one for the first time, pick its color, and from then on it always comes in that one, in every project. Hold a GIF to change it. GIFs already in your videos stay as they are.
 - Dances and imported GIFs are added many times faster.
 - New features carry a small NEW label: Stabilize, Audio FX and Effects with Fisheye and Lens distortion in it, on a selected clip.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
@@ -120,6 +122,8 @@ NOVINKY V 1.6
 - Zrcadlit otočí celý klip, i když má ořez keyframy.
 - Barevná vrstva: v Pozadí dá Přidat barevnou vrstvu jednu barvu přes celý obraz jako vrstvu. Barvu vybereš stejně jako u GIFu a pak ji můžeš prolnout, oříznout do tvaru, animovat nebo dát pod text. Vyplní obraz při každém poměru stran a video může být klidně jen z barvy a textu.
 - Nahradit u GIFu: vyměň šipku za jinou šipku, za kruh, za tančícího zelenýho týpka nebo za vlastní GIF. Místo, délka, keyframy, efekty i barva zůstanou. Zkoušíš jeden po druhém rovnou ve videu a celé je to jeden krok Zpět.
+- Kreslené GIFy mají tlumené barvy: rezavou, pískovou, šalvějovou, šedomodrou, šedofialovou a starorůžovou, k tomu bílou a černou. Jakákoli jiná je na jedno ťuknutí.
+- Každý kreslený GIF má svoji barvu. Když na něj ťukneš poprvé, vybereš mu ji a od té chvíle se v ní vždycky přidá, v každém projektu. Podržením ji změníš. GIFy, které už ve videích máš, zůstanou, jak jsou.
 - Tance a importované GIFy se přidávají mnohem rychleji.
 - Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX a Efekty, v nich Rybí oko a Zkreslení objektivu, u vybraného klipu.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
