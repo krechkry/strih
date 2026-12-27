@@ -72,6 +72,7 @@ struct CaptionsSheet: View {
         .onAppear {
             if Demo.mode == "captionstyle" { tab = 1 }
             if Demo.mode == "captionanim" { tab = 1; styleSection = Self.animationSection }
+            if Demo.mode?.hasPrefix("fonts") == true { tab = 1; styleSection = StyleSection.font.rawValue }
             if let t = model.captionTab { tab = t; model.captionTab = nil }
             if model.captionFocus != nil { tab = 0 }
             model.dismissCaptionJob()

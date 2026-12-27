@@ -98,21 +98,24 @@ struct FontMenu: View {
 
     @ObservedObject private var library = FontLibrary.shared
     @State private var browsing = false
+    /// All the fonts pulled up to nearly the whole screen. They always open small, with the video in view.
+    @State private var tall = false
     @Environment(\.panelHeight) private var panelHeight
 
     var body: some View {
         let cur = FontCatalog.lookup(style.fontName, weight: style.fontWeight)
         // one row: the font bubble, its thickness next to it, an italic button when the font has italics
         HStack(spacing: 12) {
-            Button { browsing = true } label: { bubble(cur) }
+            Button { tall = false; browsing = true } label: { bubble(cur) }
                 .buttonStyle(.plain)
                 .frame(width: 158)
             thickness(cur)
             if let cur, cur.family.hasItalic { italicButton(cur) }
         }
-        .panelMenu(isPresented: $browsing, height: panelHeight) {
-            FontBrowser(style: style, sample: sample, pick: pick)
+        .panelMenu(isPresented: $browsing, height: panelHeight, tall: $tall) {
+            FontBrowser(style: style, sample: sample, tall: $tall, pick: pick)
         }
+        .onAppear { if Demo.mode?.hasPrefix("fonts") == true { browsing = true } }
     }
 
     private func italicButton(_ cur: (family: FontFamily, weight: Double, italic: Bool)) -> some View {
@@ -201,6 +204,8 @@ struct FontMenu: View {
 struct FontBrowser: View {
     let style: CaptionStyle
     let sample: String
+    /// Pulled up to nearly the whole screen (`panelMenu`).
+    @Binding var tall: Bool
     let pick: (FontChoice) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -208,9 +213,17 @@ struct FontBrowser: View {
     @ObservedObject private var library = FontLibrary.shared
     @AppStorage(FontPicking.likedKey) private var likedRaw = ""
     @AppStorage(FontPicking.tabKey) private var tabRaw = "clean"
+    /// The search field is open, and what is written in it.
+    @State private var searching = false
+    @State private var search = ""
+    @FocusState private var typing: Bool
+    @State private var keyboard: CGFloat = 0
     @State private var lastTap: (key: String, time: Date)?
+    @State private var shrinking: Task<Void, Never>?
     @State private var importing = false
     @State private var importNote: String?
+    /// Files being read (one still in iCloud takes a moment).
+    @State private var bringing: [URL]?
 
     private var tab: FontTab { FontTab(key: tabRaw) }
     private var liked: [String] { FontPicking.liked(likedRaw) }
@@ -226,33 +239,69 @@ struct FontBrowser: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Text("Fonts").font(.title3.weight(.heavy))
-                Spacer()
+                if searching {
+                    searchField
+                } else {
+                    Text("Fonts").font(.title3.weight(.heavy))
+                    searchButton
+                    Spacer()
+                }
                 EndButton(end: .done) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
+            .pullsMenu()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(FontTab.all, id: \.self) { t in tabButton(t, on: tab == t) }
+                    ForEach(FontTab.all, id: \.self) { t in tabButton(t, on: tab == t && !finding) }
                 }
             }
             ScrollView {
-                content.padding(.bottom, 30)
+                Group { if finding { results } else { content } }.padding(.bottom, 30 + keyboard)
             }
+            .scrollDismissesKeyboard(.immediately)
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
-        // the picker's own keyboard (its search field) must not count as typing in the panel (FilesPicker)
-        .onChange(of: importing) { _, on in FilesPicker.open = on }
+        // the search field's keyboard and the one in Files must not count as typing in the panel (FilesPicker)
+        .onChange(of: importing || searching) { _, on in FilesPicker.open = on }
+        .onDisappear { FilesPicker.open = false }
+        .task { await demo() }
+        // small, there is no room for the fonts and the keyboard
+        .onChange(of: tall) { _, on in if !on { typing = false } }
+        .onChange(of: typing) { _, on in if on { grow(true) } }
+        // iPad: the panel doesn't move for the keyboard, the last fonts scroll above it
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
+            guard Device.pad, let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            keyboard = Device.keyboardOverlap(f)
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.font], allowsMultipleSelection: true) { result in
-            guard case .success(let urls) = result else { return }
-            let n = library.add(urls)
-            importNote = n == 0 ? loc("No new fonts in those files.") : nil
-            UINotificationFeedbackGenerator().notificationOccurred(n == 0 ? .warning : .success)
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
+            importNote = nil
+            bringing = urls
+        }
+        .task(id: bringing) {
+            guard let urls = bringing else { return }
+            let got = await library.bring(urls)
+            // closed meanwhile: new fonts are in, but nothing gets picked behind your back
+            guard !Task.isCancelled else { return }
+            bringing = nil
+            importNote = got.note
+            if let k = got.only {
+                let r = k.family.resolve(weight: k.weight, italic: k.italic)
+                if style.fontName != r.face.ps || style.fontWeight != r.weight {
+                    pick(FontChoice(font: style.font, name: r.face.ps, weight: r.weight))
+                }
+                grow(false)
+            }
+            let good = !got.added.isEmpty || got.only != nil
+            UINotificationFeedbackGenerator().notificationOccurred(good ? .success : .warning)
         }
     }
 
     private func tabButton(_ t: FontTab, on: Bool) -> some View {
-        Button { tabRaw = t.key } label: {
+        Button {
+            if searching { endSearch() }
+            tabRaw = t.key
+        } label: {
             Group {
                 switch t {
                 case .liked: Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
@@ -266,6 +315,90 @@ struct FontBrowser: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(loc(Self.title(t)))
+    }
+
+    // MARK: Search (iOS 1.6 18)
+
+    /// Something is written in the search field: the fonts with that name show instead of the tab.
+    private var finding: Bool { searching && !FontSearch.plain(search).isEmpty }
+
+    private var searchButton: some View {
+        Button {
+            // before the keyboard comes, so the panel under this one stays as it is
+            FilesPicker.open = true
+            searching = true
+        } label: {
+            Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Theme.panel2, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .padding(-6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc("Search fonts"))
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
+            TextField(loc("Search fonts"), text: $search)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($typing)
+                .onAppear { typing = true }
+            Button { endSearch() } label: {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted)
+                    .frame(width: 40, height: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("Close search"))
+        }
+        .padding(.leading, 12).frame(height: 40)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+        // as tall as the title row, so nothing under it moves
+        .padding(.vertical, -4)
+    }
+
+    private func grow(_ on: Bool) {
+        guard tall != on else { return }
+        withAnimation(.spring(duration: 0.32, bounce: 0.08)) { tall = on }
+    }
+
+    /// A font tapped in the large window: small again, to see it on the video. A moment later, so a double tap can
+    /// still like it (and then the window stays, to go on looking).
+    private func shrinkSoon() {
+        guard tall else { return }
+        shrinking = Task {
+            try? await Task.sleep(for: .seconds(0.4))
+            if !Task.isCancelled { grow(false) }
+        }
+    }
+
+    private func endSearch() {
+        typing = false
+        searching = false
+        search = ""
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        let hits = FontSearch.find(search, in: FontCatalog.families)
+        VStack(alignment: .leading, spacing: 12) {
+            if hits.isEmpty { note("No font with that name here. Add your own:") }
+            grid {
+                ForEach(hits) { hit in
+                    switch hit {
+                    case .builtIn(let f, let title): builtInTile(f, title)
+                    case .family(let fam, let cut): familyTile(fam, weight: nil, cut: cut)
+                    }
+                }
+                if hits.isEmpty { importTile }
+            }
+            if let importNote { note(importNote) }
+        }
     }
 
     static func title(_ t: FontTab) -> String {
@@ -343,7 +476,11 @@ struct FontBrowser: View {
     private var importTile: some View {
         Button { importing = true } label: {
             VStack(spacing: 4) {
-                Image(systemName: "plus").font(.system(size: 20, weight: .bold))
+                if bringing != nil {
+                    ProgressView().tint(.white).frame(height: 24)
+                } else {
+                    Image(systemName: "plus").font(.system(size: 20, weight: .bold))
+                }
                 Text("Add font").font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.7)
             }
             .foregroundStyle(.white)
@@ -351,6 +488,7 @@ struct FontBrowser: View {
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+        .disabled(bringing != nil)
     }
 
     private func builtInTile(_ f: CaptionFont, _ title: String) -> some View {
@@ -360,20 +498,47 @@ struct FontBrowser: View {
         }
     }
 
-    /// A family's tile, in the weight this tab shows (or the one it is set to when it is the font you have).
-    private func familyTile(_ fam: FontFamily, weight: Double?) -> some View {
-        let cur = current
-        let on = cur?.family.id == fam.id
-        let w = on ? cur!.weight : (weight ?? fam.defaultWeight)
-        let italic = on ? cur!.italic : false
-        let r = fam.resolve(weight: w, italic: italic)
-        let ui = FontCatalog.font(r.face.ps, weight: r.weight, size: 22) ?? .systemFont(ofSize: 22, weight: .bold)
-        return tile(font: ui, title: fam.title, key: fam.id, on: on) {
-            // picked from a look tab: the weight that tab shows; the italic stays when the family has one
-            let keepItalic = (cur?.italic ?? false) && fam.hasItalic
-            let target = weight ?? (cur?.family.id == fam.id ? cur!.weight : fam.defaultWeight)
-            let p = fam.resolve(weight: target, italic: keepItalic)
-            pick(FontChoice(font: style.font, name: p.face.ps, weight: p.weight))
+    /// A family's tile, in the weight this tab shows (or the one it is set to when it is the font you have). `cut`: the
+    /// weight and slant written in the search, the tile shows and picks exactly that one.
+    private func familyTile(_ fam: FontFamily, weight: Double?, cut: FontSearch.Cut? = nil) -> some View {
+        let cur = current?.family.id == fam.id ? current : nil
+        // picked from a look tab: the weight that tab shows; the italic stays when the family has one
+        let keepItalic = (current?.italic ?? false) && fam.hasItalic
+        let target = fam.resolve(weight: cut?.weight ?? weight ?? cur?.weight ?? fam.defaultWeight,
+                                 italic: cut.map { $0.italic && fam.hasItalic } ?? keepItalic)
+        let on: Bool
+        if let cur, cut != nil {
+            let has = fam.resolve(weight: cur.weight, italic: cur.italic)
+            on = has.face.ps == target.face.ps && has.weight == target.weight
+        } else {
+            on = cur != nil
+        }
+        let shows = on ? fam.resolve(weight: cur!.weight, italic: cur!.italic)
+            : cut != nil ? target : fam.resolve(weight: weight ?? fam.defaultWeight, italic: false)
+        let ui = FontCatalog.font(shows.face.ps, weight: shows.weight, size: 22) ?? .systemFont(ofSize: 22, weight: .bold)
+        var title = fam.title
+        if cut != nil {
+            title += " " + loc(FontPicking.weightName(((target.weight ?? target.face.weight) / 100).rounded() * 100))
+            if target.face.italic { title += " " + loc("Italic") }
+        }
+        return tile(font: ui, title: title, key: fam.id, on: on) {
+            pick(FontChoice(font: style.font, name: target.face.ps, weight: target.weight))
+        }
+    }
+
+    /// The screenshots' demo modes: large, searching, a cut found and picked, nothing found.
+    private func demo() async {
+        guard let mode = Demo.mode, mode.hasPrefix("fonts"), mode != "fonts" else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        guard mode != "fontstall" else { return grow(true) }
+        FilesPicker.open = true
+        searching = true
+        search = mode == "fontsnone" ? "moje firemni" : "figtree extrabold"
+        guard mode == "fontspicked" else { return }
+        try? await Task.sleep(for: .seconds(2))
+        if case .family(let f, let c)? = FontSearch.find(search, in: FontCatalog.families).first {
+            let r = f.resolve(weight: c?.weight ?? f.defaultWeight, italic: false)
+            tapped(f.id, on: false) { pick(FontChoice(font: style.font, name: r.face.ps, weight: r.weight)) }
         }
     }
 
@@ -407,6 +572,7 @@ struct FontBrowser: View {
 
     private func tapped(_ key: String, on: Bool, select: () -> Void) {
         let now = Date()
+        shrinking?.cancel()
         if on, let l = lastTap, l.key == key, now.timeIntervalSince(l.time) < 0.4 {
             toggleLike(key)
             lastTap = nil
@@ -414,6 +580,7 @@ struct FontBrowser: View {
         }
         if !on { select() }
         lastTap = (key, now)
+        shrinkSoon()
     }
 
     private func toggleLike(_ key: String) {
