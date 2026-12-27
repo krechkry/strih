@@ -54,7 +54,7 @@ Poslední aktualizace: 2026-12-27 (1.6: Přidat prázdný titulek, iOS 1.6 17. 1
 
 - [x] Přidat u titulků: prázdný titulek na bílé čáře, 2 s nebo volné místo (iOS 1.6 17, 2026-12-27, `AddCaptionTests`). Půjde do devátého buildu. [decisions.md](decisions.md)
 - [ ] Vyzkoušet na iPhonu (Krystof): ťuknutí na Přidat, psaní, posun a zkrácení prázdného titulku
-- [ ] Android a Mac: převzít Přidat u titulků
+- [ ] Android a Mac: převzít Přidat u titulků ([android.md](android.md)). Do té doby ho Bombo na Androidu nenabízí
 - [ ] Nápad k rozhodnutí: ručně založit prázdnou stopu titulků v projektu, který žádné titulky nemá (teď jde jen Vytvořit titulky nebo Import SRT)
 - [x] Barevná kolečka v Úpravy > Pokročilý: Stíny, Střední tóny, Světla, třetí krok po křivkách a HSL (iOS 1.6 16, 2026-12-27, `ColorWheelsTests`). Půjde do devátého buildu. [decisions.md](decisions.md)
 - [ ] Vyzkoušet na iPhonu (Krystof): tažení prstem v kolečkách, přichycení u středu, jestli tempo tečky sedí, plynulost u 4K a LOG

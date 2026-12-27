@@ -224,6 +224,12 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
 - [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
+## Převzít z iOS 1.6: Přidat u titulků (iOS 1.6 17, 2026-12-27)
+Tlačítko Přidat hned za Rozdělit vloží na bílou čáru prázdný titulek a otevře psaní. Pravidla jsou v [decisions.md](decisions.md).
+- [ ] Výpočet podle `Model/Captions.swift`: `freePlace`, `addBlank`, `keep` (nové nařezání a překlad nesmí prázdný titulek smazat) a `isBlank` (nekreslí se, není v SRT). Testy podle `AddCaptionTests`
+- [ ] Tlačítko v liště titulků, šedé, když není místo. "Add" patří v `ToolGroups.kt` k `cut`
+- [ ] Bombo ho zatím na Androidu nenabízí, po převzetí smazat `addsCaption` v `HelperKnowledge.kt` a jeho řádek v `HelperTest`
+
 ## Převzít z iOS 1.6: barevná kolečka (iOS 1.6 16, 2026-12-27)
 Do té doby Android projekt s kolečky (`adjust.wheels`) otevře jen k prohlížení nebo jako kopii a kolečka nenakreslí.
 - [ ] **Pole** `wheels` v Úpravách: devět čísel, x, y a jas Stínů, pak Středních tónů, pak Světel. Barva je bod v kruhu o poloměru 1, úhel je odstín (0 červená, 60 žlutá, 120 zelená). Samé nuly = pole chybí. Mezi keyframy se míchá číslo po čísle. `adjust.wheels` do `ProjectFormat.supported` a do `needed` (klip, vrstva, skupina, keyframe i uložený look ve filtru).
