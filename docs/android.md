@@ -277,6 +277,15 @@ Až po přepsání nového stabilizátoru, bez něj není podle čeho. Do té do
 - [ ] **Nová pole vrstvy** `gif` (id dlaždice z knihovny) a `gifColor` (barva kresleného GIFu, než ho nahradil GIF bez barvy).
 - Rychlá kontrola: stejné případy jako `Tests/GifReplaceTests.swift` a `Tests/SolidLayerTests.swift`.
 
+## Převzít z iOS 1.6: titulky, nejvyšší počet slov (iOS 1.6 15, 2026-12-27)
+Pole se na Androidu neztratí (`KeepUnknown`), titulky z iPhonu ukáže nařezané správně. Dokud ho nezná, nový řez na Androidu limit nedodrží a mezi navazujícími titulky stmívá.
+- [ ] **Pole** `maxWords` ve stylu titulků (1 až 10, chybí = bez omezení). Řez v `Bombocut/Model/Captions.swift`: `Limits.words`, `counts` (co je slovo), `hold` (časy bez blikání), `limited` (řádek ze SRT nebo poslechnutý znovu), `cutAgain` (vypnuté a zapnuté řádky se nespojí), `remapped` a `joins`.
+- [ ] **Kreslení:** kde titulky navazují (`joins`), nestmívat. Psací stroj s limitem ukáže první písmeno hned, Slova nahoru začnou o 1/60 s dál.
+- [ ] **Překlad** s limitem nařezat znovu, ne po řádcích (`CaptionTranslate.captions(timedBy:)`).
+- [ ] **Panel:** dvě kolečka s názvem v Layoutu, bez omezení je ∞.
+- [ ] **Bombo:** po přenesení smazat `beforeWordLimit` v `helper/HelperKnowledge.kt`.
+- Rychlá kontrola: stejné případy jako `Tests/CaptionWordLimitTests.swift`.
+
 ## Převzít z iOS 1.6: barvy GIFů (iOS 1.6 14, 2026-12-27)
 - [ ] **Tlumené barvy a výchozí barva kresleného GIFu:** šest barev, bílá a černá místo limetkové, první ťuknutí se zeptá, podržení mění výchozí (místo nabídky s Oblíbenými), dlaždice ve své barvě, Nahradit podle ní. Barvy, klíč `gifColors` a barva dlaždice bez výchozí (FNV-1a z id) jsou v `Bombocut/Model/GifColors.swift`, chování v [decisions.md](decisions.md), kontrola podle `Tests/GifColorTests.swift`. Po přenesení smazat `beforeGifColors` v `helper/HelperKnowledge.kt` a z katalogu starý text "No favorite GIFs yet. Tap the heart on a GIF (or hold it)...".
 

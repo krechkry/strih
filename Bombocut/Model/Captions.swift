@@ -158,6 +158,9 @@ struct CaptionStyle: Codable, Hashable {
     var vhs: Bool?
     /// Thin lines above and below the caption in this color (VHS retro). Nil: none.
     var rules: RGBA?
+    /// At most this many words on screen at once (the whole caption, not a line), together with the characters:
+    /// whichever comes first ends the caption. Nil: no limit.
+    var maxWords: Int?
 
     init() {}
 
@@ -168,6 +171,7 @@ struct CaptionStyle: Codable, Hashable {
         case mixFontName, mixFontWeight, boxTight, activeColors
         case boxPadX, boxPadY
         case stacked, wordBoxSlide, vhs, rules
+        case maxWords
     }
 
     init(from d: Decoder) throws {
@@ -217,6 +221,7 @@ struct CaptionStyle: Codable, Hashable {
         wordBoxSlide = try? c.decodeIfPresent(Bool.self, forKey: .wordBoxSlide)
         vhs = try? c.decodeIfPresent(Bool.self, forKey: .vhs)
         rules = try? c.decodeIfPresent(RGBA.self, forKey: .rules)
+        maxWords = (try? c.decodeIfPresent(Int.self, forKey: .maxWords)).flatMap { $0 }.map { max(1, $0) }
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 
@@ -229,6 +234,8 @@ struct CaptionStyle: Codable, Hashable {
     /// Yellow Box's room around each line, fractions of the font size (about 0.25 to 0.3 em sideways, 0.15 to 0.2 em
     /// above and below).
     static let yellowBoxPad = (x: 0.28, y: 0.17)
+    /// The most words a caption can be limited to (the wheel goes 1 to this, or no limit).
+    static let mostWords = 10
     /// At most this many spoken word colors.
     static let maxActiveColors = 6
 
@@ -613,23 +620,50 @@ struct Captions: Codable, Hashable {
     var disabled: Bool? = nil
     var isOff: Bool { disabled == true }
 
-    func cue(at t: Double) -> CaptionCue? {
+    func cue(at t: Double) -> CaptionCue? { cueIndex(at: t).map { cues[$0] } }
+
+    func cueIndex(at t: Double) -> Int? {
         var lo = 0, hi = cues.count - 1
         while lo <= hi {
             let mid = (lo + hi) / 2
             let c = cues[mid]
-            if t < c.start { hi = mid - 1 } else if t >= c.end { lo = mid + 1 } else { return c }
+            if t < c.start { hi = mid - 1 } else if t >= c.end { lo = mid + 1 } else { return mid }
         }
         return nil
+    }
+
+    /// Few words at a time (`maxWords`): whether the caption takes over right from the one before it, and hands over
+    /// right to the next one. No fading there, or fast speech would blink between the words.
+    func joins(_ i: Int) -> (before: Bool, after: Bool) {
+        guard style.maxWords != nil, cues.indices.contains(i) else { return (false, false) }
+        func meet(_ a: Int, _ b: Int) -> Bool {
+            cues.indices.contains(a) && cues.indices.contains(b) && cues[a].disabled != true && cues[b].disabled != true
+                && cues[b].start - cues[a].end < 0.001
+        }
+        return (meet(i - 1, i), meet(i, i + 1))
+    }
+
+    /// Lines that came from elsewhere (a file, a line heard again, a translation) with more words than the style
+    /// allows are cut into shorter ones in the same time.
+    mutating func limitWords() {
+        guard style.maxWords != nil else { return }
+        cues = cues.flatMap { CaptionCutter.limited($0, style: style) }
     }
 
     /// A new cut (other line count or length, punctuation on / off). Edits made to the lines stay: they are written
     /// back into the words first, so the new cues are cut from what you corrected.
     mutating func recut() {
         absorbEdits()
-        // disabled lines stay disabled: a new line whose middle falls inside one is off too
+        cutAgain()
+    }
+
+    private mutating func cutAgain() {
+        // disabled lines stay disabled: a new line whose middle falls inside one is off too. Words that show and words
+        // that don't never share a line, so neither takes the other along.
         let off = cues.filter { $0.disabled == true }.map { ($0.start, $0.end) }
-        cues = CaptionCutter.cues(from: words, style: style, cuts: cuts ?? [])
+        let sorted = off.isEmpty ? [] : cues.sorted { $0.start < $1.start }
+        let borders = zip(sorted, sorted.dropFirst()).filter { ($0.disabled == true) != ($1.disabled == true) }.map(\.1.start)
+        cues = CaptionCutter.cues(from: words, style: style, cuts: (cuts ?? []) + borders)
         guard !off.isEmpty else { return }
         for i in cues.indices {
             let m = (cues[i].start + cues[i].end) / 2
@@ -719,7 +753,7 @@ struct Captions: Codable, Hashable {
     mutating func restyle(_ change: (inout CaptionStyle) -> Void) {
         absorbEdits()
         change(&style)
-        cues = CaptionCutter.cues(from: words, style: style, cuts: cuts ?? [])
+        cutAgain()
     }
 
     /// One line heard again: the words under it are swapped for the new ones that fall inside it, and its text is
@@ -741,6 +775,8 @@ struct Captions: Codable, Hashable {
         cues[i].words = shown
         cues[i].text = CaptionCutter.wrap(shown.map(\.text).joined(separator: " "),
                                           maxChars: style.maxChars, lines: max(1, style.lines))
+        // more words heard than fit at once: the line becomes several
+        if style.maxWords != nil { cues.replaceSubrange(i...i, with: CaptionCutter.limited(cues[i], style: style)) }
         return true
     }
 
@@ -793,10 +829,16 @@ enum CaptionCutter {
 
     private struct Limits {
         let chars: Int, maxDur: Double, gap: Double, minDur: Double, oneRow: Bool
+        /// At most this many words (nil: no limit), and what a full line is then (with few words allowed, a line is
+        /// full long before its characters are).
+        let words: Int?
+        let full: Double
         init(_ style: CaptionStyle) {
             let lines = max(1, style.lines)
             oneRow = lines == 1
             chars = style.maxChars * lines
+            words = style.maxWords.map { max(1, $0) }
+            full = Double(min(chars, words.map { $0 * 6 } ?? chars))
             maxDur = lines == 1 ? 2.4 : 6.0
             gap = lines == 1 ? 0.5 : 0.8
             minDur = lines == 1 ? 0.4 : 1.0
@@ -830,6 +872,9 @@ enum CaptionCutter {
         return out
     }
 
+    /// Whether it counts as a word: a dash or a percent sign on its own stays with the word beside it.
+    static func counts(_ w: String) -> Bool { w.contains { $0.isLetter || $0.isNumber } }
+
     private static func length(_ ws: ArraySlice<CaptionWord>) -> Int {
         ws.reduce(0) { $0 + $1.text.count } + max(0, ws.count - 1)
     }
@@ -859,7 +904,10 @@ enum CaptionCutter {
         var from = [Int](repeating: 0, count: n + 1)
         best[0] = 0
         for j in 1...n {
+            var count = 0
             for i in stride(from: j - 1, through: 0, by: -1) {
+                if lim.words != nil, counts(ws[i].text) { count += 1 }
+                if let most = lim.words, count > most { break }
                 guard best[i] < .infinity else { continue }
                 let piece = ws[i..<j]
                 if j - i > 1 && length(piece) > lim.chars { break }   // longer starts only get longer
@@ -875,7 +923,7 @@ enum CaptionCutter {
 
     private static func lineCost(_ piece: ArraySlice<CaptionWord>, all: Int, _ lim: Limits) -> Double {
         let len = Double(length(piece))
-        let limit = Double(lim.chars)
+        let limit = lim.full
         let fill = (len - limit * 0.8) / limit
         var cost = 3 * fill * fill
         if piece.count == 1 && all > 1 && len < limit * 0.5 { cost += 3 }   // a lonely word
@@ -883,6 +931,7 @@ enum CaptionCutter {
         let dur = piece.last!.end - piece.first!.start
         if piece.count > 1 && dur > lim.maxDur { cost += 8 + 10 * (dur - lim.maxDur) }
         if dur < lim.minDur * 0.6 { cost += 1 }
+        if lim.words != nil, !piece.contains(where: { counts($0.text) }) { cost += 50 }   // a dash is no caption
         for k in piece.indices.dropLast() where endsSentence(piece[k].text) {   // a new sentence starts mid-line
             cost += lim.oneRow && staysToRead(piece, after: k) ? 9 : 2.5
         }
@@ -914,6 +963,10 @@ enum CaptionCutter {
         var out: [[CaptionWord]] = []
         var cur: [CaptionWord] = []
         var len = 0
+        func full(with w: CaptionWord) -> Bool {
+            guard let most = lim.words, counts(w.text) else { return false }
+            return cur.filter { counts($0.text) }.count >= most
+        }
 
         func flush() {
             if !cur.isEmpty { out.append(cur) }
@@ -924,7 +977,7 @@ enum CaptionCutter {
         for w in words {
             if let last = cur.last, let first = cur.first {
                 let nextLen = len + 1 + w.text.count
-                if nextLen > limit || w.end - first.start > maxDur {
+                if nextLen > limit || full(with: w) || w.end - first.start > maxDur {
                     // forced cut: carry a dangling preposition over to the next cue
                     var carry: [CaptionWord] = []
                     while cur.count > 1, let l = cur.last, noEnd.contains(l.text.lowercased()) {
@@ -960,6 +1013,10 @@ enum CaptionCutter {
                               text: wrap(ws.map(\.text).joined(separator: " "), maxChars: style.maxChars, lines: lines),
                               words: ws)
         }
+        if lim.words != nil {
+            hold(&cues)
+            return cues
+        }
         // readable timing: a little tail, minimum length, never overlapping the next cue
         for i in cues.indices {
             var end = cues[i].end + 0.15
@@ -968,6 +1025,48 @@ enum CaptionCutter {
             cues[i].end = max(end, cues[i].start + 0.1)
         }
         return cues
+    }
+
+    /// Few words at a time: up to this long a gap, a caption stays until the next one (fast speech must not blink).
+    static let holdGap = 0.5
+    /// Every caption gets at least this long, a frame of any video.
+    private static let leastShown = 0.05
+
+    /// The timing with a word limit: each caption lasts until the next one, only a real pause stays empty.
+    private static func hold(_ cues: inout [CaptionCue]) {
+        for i in cues.indices.dropFirst() {
+            // words the speech model stamped at the same moment: one after another, none is skipped
+            cues[i].start = max(cues[i].start, cues[i - 1].start + leastShown)
+        }
+        for i in cues.indices {
+            let end = max(cues[i].end + 0.15, cues[i].start + 0.4)
+            guard i + 1 < cues.count else { cues[i].end = end; continue }
+            let next = cues[i + 1].start
+            cues[i].end = next - cues[i].end < holdGap ? next : min(end, next)
+        }
+    }
+
+    /// A line with more words than the style allows, cut into shorter ones that follow each other with no gap, in the
+    /// line's own time. The first keeps its id. A line that fits comes back as it is.
+    static func limited(_ cue: CaptionCue, style: CaptionStyle) -> [CaptionCue] {
+        guard let most = style.maxWords, cue.words.filter({ counts($0.text) }).count > most else { return [cue] }
+        let lim = Limits(style)
+        let groups = greedyGroups(cue.words, lim)
+        guard groups.count > 1 else { return [cue] }
+        var out: [CaptionCue] = []
+        for (k, ws) in groups.enumerated() {
+            var c = cue
+            if k > 0 {
+                c.id = UUID()
+                c.start = max(ws[0].start, out[k - 1].start + leastShown)
+                out[k - 1].end = c.start
+            }
+            c.words = ws
+            c.text = wrap(ws.map(\.text).joined(separator: " "), maxChars: style.maxChars, lines: max(1, style.lines))
+            c.end = max(cue.end, c.start + leastShown)
+            out.append(c)
+        }
+        return out
     }
 
     /// Commas and full stops at word ends go (decimal numbers like 2.5 stay).
@@ -1269,8 +1368,13 @@ extension Captions {
             cues.append(n)
         }
         cues.sort { $0.start < $1.start }
-        for i in cues.indices.dropLast() where cues[i].end > cues[i + 1].start - 0.02 {
-            cues[i].end = max(cues[i].start + 0.1, cues[i + 1].start - 0.02)
+        // (few words at a time: they still follow each other with no gap)
+        let room = style.maxWords == nil ? 0.02 : 0
+        for i in cues.indices.dropLast() where cues[i].end > cues[i + 1].start - room {
+            cues[i].end = max(cues[i].start + (room > 0 ? 0.1 : 0.001), cues[i + 1].start - room)
+        }
+        if style.maxWords != nil {
+            for i in cues.indices.dropLast() where cues[i + 1].start - cues[i].end < 0.01 { cues[i].end = cues[i + 1].start }
         }
         c.cues = cues
         c.cuts = cuts?.compactMap { t in map(t - 0.01, t + 0.01).map { $0.0 + 0.01 } }

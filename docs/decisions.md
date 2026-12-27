@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Titulky, nejvyšší počet slov (iOS 1.6 15)
+Krystof: "U titulku chci mít kromě nastavení maximálního počtu characters i nastavení maximálního počtu slov, a to až na 1."
+- **Kde:** Titulky > Styl > Layout, dvě kolečka vedle sebe, nad každým název: Znaků na řádek a Slov najednou. Přepínač 1 řádek / 2 řádky je nad nimi. Bez omezení je znak nekonečna hned vedle jedničky, takže na slovo po slovu stačí jeden zub.
+- **Platí na celý titulek,** ne na řádek, a naráz se znaky: titulek končí tím limitem, který přijde dřív. Přirozené konce řádků limit nikdy nepřekročí.
+- **Co je slovo:** pomlčka nebo % samy o sobě slovo nejsou, drží se toho vedle ("50 %"). Jinak by na obrazovce chvíli svítila jen pomlčka.
+- **Neblikat:** s limitem titulek drží až do dalšího, když je mezera kratší než půl vteřiny. Delší pauza zůstane prázdná. Kde titulky navazují, nic se nestmívá, Posun nahoru a Pop se jen hýbou. Slova nahoru začínají o jeden snímek dál, ať není ani jeden prázdný.
+- **Titulky, které vznikly jinde:** řádek poslechnutý znovu a řádky ze SRT se rozdělí na víc titulků ve svém čase. Překlad se s limitem nařeže sám ve stejném čase vět, protože má jiný počet slov.
+- **Vypnuté titulky** se při novém nařezání nespojí se zapnutými. Dřív mohl zapnutý kus zmizet s vypnutým nebo se vypnutý vrátit, i při změně znaků.
+- **Soubor:** nové nepovinné pole `maxWords` ve stylu, bez omezení chybí. Starší verze a Android ho přenesou a titulky ukážou nařezané, jen je při novém řezu nařežou po svém.
+
 ## 2026-12-27: Tlumené barvy GIFů a výchozí barva pro každý GIF (iOS 1.6 14)
 Krystof: "Hele jak jsme měli ty muted barvy, chtěl bych je mít jako preset colors u GIF COLORS ... tu LIME barvu lidi používat nebudou" a "když na GIF kliknu poprvé, nabídne se mi vyjíždějící okno s těmi muted barvami a zvolím si jakou barvu chci - ta zůstane jako default od té chvíle u daného gif. Když chci default změnit, podržel bych click na daném gifu".
 - **Barvy:** rezavá, písková, šalvějová, šedomodrá, šedofialová a starorůžová z carouselu 1.5.2, k tomu bílá a černá. Limetková se u GIFů nenabízí, ani v Moje barvy v nabídce barev (z Moje barvy se nemaže, jinde zůstala). Platí jen pro kreslené GIFy, titulky, texty, pozadí, efekty i barevná vrstva mají rychlé barvy jako dřív.

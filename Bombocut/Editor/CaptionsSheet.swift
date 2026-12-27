@@ -16,6 +16,8 @@ struct CaptionsSheet: View {
     @State private var savingTemplate = false
     /// The captions before the characters wheel started spinning (nil when it rests).
     @State private var wheelBase: Captions?
+    /// What the wheels show since then.
+    @State private var spun = CaptionCut()
     @State private var templateName = ""
     @State private var askCellular = false
     @State private var askedCellular = false
@@ -678,17 +680,23 @@ struct CaptionsSheet: View {
 
     // MARK: Style sections
 
-    /// How the words are cut into lines: 1 or 2 lines, characters per line, punctuation, natural breaks, behind
-    /// the subject. Where they sit: drag them in the preview (pinch to size them).
+    /// How the words are cut into lines: 1 or 2 lines, characters per line, words at once, punctuation, natural
+    /// breaks, behind the subject. Where they sit: drag them in the preview (pinch to size them).
     @ViewBuilder
     private func layoutSection(_ s: CaptionStyle) -> some View {
-        // lines and characters per line side by side (one row, the wheel shows the line length as you spin it)
-        HStack(spacing: 8) {
-            TwoSideToggle(left: ("1 line", "minus"), right: ("2 lines", "equal"),
-                          leftOn: Binding(get: { s.lines == 1 }, set: { one in setLines(one ? 1 : 2, s.maxChars) }))
-            NumberWheel(values: Array(stride(from: 8, through: 48, by: 2)), value: s.maxChars,
-                        live: { v in liveChars(v) }) { v in setLines(s.lines, v) }
-                .accessibilityLabel(loc("Characters per line"))
+        TwoSideToggle(left: ("1 line", "minus"), right: ("2 lines", "equal"),
+                      leftOn: Binding(get: { s.lines == 1 }, set: { one in setCut(CaptionCut(lines: one ? 1 : 2)) }))
+        // characters and words side by side, each wheel under its name; the preview follows as you spin
+        HStack(alignment: .top, spacing: 8) {
+            wheel("Characters per line") {
+                NumberWheel(values: Array(stride(from: 8, through: 48, by: 2)), value: s.maxChars,
+                            live: { v in liveCut(CaptionCut(chars: v)) }) { v in setCut(CaptionCut(chars: v)) }
+            }
+            wheel("Words at once") {
+                NumberWheel(values: Array(0...CaptionStyle.mostWords), value: s.maxWords ?? 0,
+                            live: { v in liveCut(CaptionCut(words: v)) },
+                            text: { $0 == 0 ? "∞" : "\($0)" }) { v in setCut(CaptionCut(words: v)) }
+            }
         }
         PanelBreak()
         OnOffRow(title: "Commas and full stops", isOn: s.punctuation) { v in
@@ -704,6 +712,16 @@ struct CaptionsSheet: View {
                  isOn: s.behindSubject) { v in setStyle { $0.behindSubject = v } }
         OnOffRow(title: "Stacked words", subtitle: "Key words big on their own rows, the rest small. Tap words in Text to change them.",
                  isOn: s.stacked == true) { v in setStyle { $0.stacked = v ? true : nil } }
+    }
+
+    private func wheel<W: View>(_ title: String, @ViewBuilder _ content: () -> W) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc(title)).font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.leading, 4)
+                .accessibilityHidden(true)
+            content().accessibilityLabel(loc(title))
+        }
     }
 
     /// The font and how the letters sit: size, spacing, capitals.
@@ -862,7 +880,7 @@ struct CaptionsSheet: View {
         return Button {
             model.setCaptions({
                 var c = model.project.captions!
-                let needsRecut = c.style.lines != st.lines || c.style.maxChars != st.maxChars
+                let needsRecut = c.style.lines != st.lines || c.style.maxChars != st.maxChars || c.style.maxWords != st.maxWords
                 let behind = c.style.behindSubject
                 let punctuation = c.style.punctuation, natural = c.style.naturalBreaks
                 // text settings (commas, natural breaks) are yours, not the template's
@@ -934,42 +952,47 @@ struct CaptionsSheet: View {
 
     // MARK: Small building blocks
 
-    /// The characters wheel while it spins: the lines are cut again from the captions as they were when it started,
-    /// shown at once; one undo step when it rests (setLines).
-    private func liveChars(_ chars: Int) {
+    /// A wheel (characters, words) while it spins: the lines are cut again from the captions as they were when it
+    /// started, shown at once; one undo step when it rests (setCut).
+    private func liveCut(_ cut: CaptionCut) {
         if wheelBase == nil {
             wheelBase = model.project.captions
+            spun = CaptionCut()
             model.liveEditBegan()
         }
         guard let base = wheelBase else { return }
+        spun.take(cut)
         var c = base
-        c.restyle { $0.maxChars = chars }
+        c.restyle(spun.apply)
         model.editCaptions { $0 = c }
     }
 
-    /// Lines and length don't make it another look: the template stays picked, and your own template remembers them.
-    private func setLines(_ lines: Int, _ chars: Int) {
+    /// Lines, characters and words don't make it another look: the template stays picked, and your own template
+    /// remembers them.
+    private func setCut(_ cut: CaptionCut) {
         if let base = wheelBase {
             // the wheel came to rest: one undo step back to before it spun
             wheelBase = nil
+            spun.take(cut)
             var c = base
-            c.restyle { $0.lines = lines; $0.maxChars = chars }
-            remember(lines, chars, template: c.templateID)
+            c.restyle(spun.apply)
+            remember(c.style, template: c.templateID)
             model.editCaptions { $0 = c }
             model.liveEditEnded()
             return
         }
         guard var c = model.project.captions else { return }
-        c.restyle { $0.lines = lines; $0.maxChars = chars }
-        remember(lines, chars, template: c.templateID)
+        c.restyle(cut.apply)
+        remember(c.style, template: c.templateID)
         model.setCaptions(c)
     }
 
-    /// Your own template picked: it keeps the lines and length too.
-    private func remember(_ lines: Int, _ chars: Int, template tid: UUID?) {
+    /// Your own template picked: it keeps the lines, characters and words too.
+    private func remember(_ s: CaptionStyle, template tid: UUID?) {
         if let tid, let i = templates.firstIndex(where: { $0.id == tid }) {
-            templates[i].style.lines = lines
-            templates[i].style.maxChars = chars
+            templates[i].style.lines = s.lines
+            templates[i].style.maxChars = s.maxChars
+            templates[i].style.maxWords = s.maxWords
             TemplateStore.save(templates)
         }
     }
@@ -1040,6 +1063,25 @@ struct CaptionsSheet: View {
                          live: { c in model.editCaptions { cap in make(c)(&cap.style); cap.templateID = nil } },
                          ended: { model.liveEditEnded() })
         }
+    }
+}
+
+/// What decides how captions are cut, the parts that change: lines, characters per line, words at once (0: no limit).
+struct CaptionCut {
+    var lines: Int?
+    var chars: Int?
+    var words: Int?
+
+    mutating func take(_ o: CaptionCut) {
+        lines = o.lines ?? lines
+        chars = o.chars ?? chars
+        words = o.words ?? words
+    }
+
+    func apply(_ s: inout CaptionStyle) {
+        if let lines { s.lines = lines }
+        if let chars { s.maxChars = chars }
+        if let words { s.maxWords = words == 0 ? nil : words }
     }
 }
 

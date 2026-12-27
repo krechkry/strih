@@ -23345,6 +23345,16 @@
           }
         }
       }
+    },
+    "Words at once": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slov najednou"
+          }
+        }
+      }
     }
   }
 }
