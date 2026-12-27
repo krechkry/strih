@@ -365,6 +365,21 @@ final class BackdropTests: XCTestCase {
         }
     }
 
+    /// Log footage is adjusted in the light of the scene, and what is around it goes along. A photo has one picture only.
+    func testLogAndPhotos() async throws {
+        let file = try await video { _, _, _ in (0.5, 0.45, 0.4) }
+        for kind in [Backdrop.Kind.blur, .glow] {
+            for change: (inout Clip) -> Void in [{ $0.log = .sLog3; $0.effects.exposure = 0.4 }, { $0.log = .appleLog; $0.effects.exposure = -0.4 }, { $0.still = true }] {
+                for preview in [false, true] {
+                    let p = project(file, kind, change)
+                    if preview { _ = try await frames(p, [1]) }
+                    let f = try await frames(p, [1], preview: preview)[0]
+                    XCTAssertLessThan(far(f.at(0.5, 0.338), f.at(0.5, 0.5)), kind == .blur ? 3 : 8, "\(kind): \(f.at(0.5, 0.338)) \(f.at(0.5, 0.5))")
+                }
+            }
+        }
+    }
+
     /// Crops, a turned card, a Stack, a held picture, a cut between two clips: something sensible comes out of all of them.
     func testAllKindsOfClips() async throws {
         let file = try await video(Self.corners)

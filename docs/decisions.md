@@ -2,6 +2,22 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-27: Rozmazané video a Záře v Pozadí (iOS 1.6 19)
+Krystof: "u toho pozadí udělej dvě možnosti - rozmazané video (se sliderem množství rozmazání a zoom. A ještě takovej ten gradient co umí YouTube když máš cinema mode. Že to dělá gradient do Barvy a blízko u videa to bere nějakou střední barvu z okrajů videa a mixuje to do gradientu." Nejčastější použití je video 16:9 v 9:16.
+- **Volba ze tří** v panelu Pozadí: Barva, Rozmazané video, Záře (Color, Blurred video, Ambient). Šedý přepínač jako jinde, bez vysvětlujících textů, panel je u všech tří stejně vysoký. Platí pro celý projekt, výchozí je Barva. Posuvníky ostatních voleb si projekt pamatuje.
+- **Rozmazané video** stojí a vždy vyplní plátno. Bere se z klipu po klíči, Úpravách, filtru a cenzuře, z toho, co nechal ořez (u elipsy a křivky z obdélníku kolem tvaru), zrcadlené jako klip a otočené o nejbližší čtvrt otáčky, jakou má klip na začátku. Přiblížení 100 až 300 %.
+- **Záře** jde s obrazem (posun, zmenšení, keyframy, AutoZoom, 3D, animace). Těsně u okraje je barva přesně toho místa, dál se barvy slévají a přibývá světlo z větší hloubky obrazu, jinak by video s tmavým lemem nesvítilo. Síla záleží jen na vzdálenosti od obrazu, takže při pohybu neposkočí. Oproti YouTube je u okraje výraznější, YouTube ji má tlumenou, aby nerušila stránku.
+- **Klid v čase:** barvy se míchají z okolí 0,6 s na obě strany, vždy ze stejných okamžiků souboru (15 malých obrázků za vteřinu). Nic se nepamatuje z předchozího snímku, proto to vyjde stejně při přehrávání, po skoku i v exportu. Export na ně počká, náhled do té doby ukáže barvy snímku, který je vidět.
+- **Střih:** záře se změní spolu s obrazem, nikdy nesvítí odstřižená část ani sousední klip. **Přechody** jedou s celým obrazem klipu i s tím, co je kolem něj.
+- **Skupina** se chová jako jeden klip z hotového obrazu: zmenšená má kolem sebe svoje rozmazané video nebo záři. Skupina jen z vrstev pozadí nemá, stejně jako dřív.
+- **Maska klipu** hledá postavu v obraze bez rozmazaného pozadí, jinak by našla i tu rozmazanou. U masky celé skupiny to zatím neplatí.
+- **Prázdná místa, vypnutý klip a závěrečná karta** ukazují jen barvu. **Fotky** svítí stejně jako video. **Zrychlený, zpomalený a obrácený klip** má klid počítaný v čase timeline, ne záznamu.
+- **Průhlednost a roztmívání** berou klip i s pozadím dohromady, až do barvy. Jinak by při zatmívačce zůstalo svítit rozmazané video.
+- **Při úpravě ořezu** je kolem klipu jen barva, ať je vidět rám.
+- **Rybí oko** má kolem kruhu černo, takže skoro nesvítí.
+- **Výkon:** klip, který plátno zakrývá, se kreslí přesně jako dřív, bit po bitu. Jinak se počítá v malém obrázku a jemný šum schová pruhy v přechodu.
+- **Soubor:** `backdrop` jen když je něco změněné. `needs` říká `background.blur` nebo `background.glow`, takže 1.5.2 a Android projekt otevřou k prohlížení nebo jako kopii. Zpátky na Barvě zase nepotřebuje nic.
+
 ## 2026-12-27: Hledání písem a velká knihovna písem (iOS 1.6 18)
 Krystof: "ještě měl být u písem vyhledávač. Takhle to musí člověk hledat podle popisu a to je blbý." A: "chci aby šla knihovna fontu zvětšit slide up aby byla přehledná."
 - **Lupa vedle nadpisu Písma,** pole vypadá jako v Knihovně zvuků. Hledá ve všech písmech naráz bez ohledu na záložku: přibalená, z iPhonu i importovaná. Velikost písmen, diakritika, mezery a pomlčky nevadí, stačí část názvu. Pořadí: název tak začíná, začíná tak některé slovo, je to někde uvnitř.

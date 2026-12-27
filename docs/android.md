@@ -224,6 +224,14 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
 - [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
+## Převzít z iOS 1.6: rozmazané video a Záře v Pozadí (iOS 1.6 19, 2026-12-27)
+Do té doby Android projekt s nimi (`background.blur`, `background.glow`) otevře jen k prohlížení nebo jako kopii. Pravidla jsou v [decisions.md](decisions.md).
+- [ ] **Pole** `backdrop` v projektu: `kind` (`color`, `blur`, `glow`), `blur` 0 až 1, `zoom` 1 až 3, `reach` 0 až 1, výchozí 0,5, 1 a 0,5. Samé výchozí = pole chybí. Obě jména do `ProjectFormat.supported` a `needed`
+- [ ] **Čísla** v `Model/Backdrop.swift`: rozmazání, dosah, zhasínání (`strength`) a okamžiky, ze kterých se míchá klid v čase (`moments`)
+- [ ] **Kreslení** podle `Engine/BackdropRenderer.swift`, malé obrázky barev podle `Engine/GlowSamples.swift`, zapojení ve `FrameCompositor.clipImage` a `stackLayer`. Testy podle `BackdropTests`
+- [ ] Panel: šedý přepínač Barva, Rozmazané video, Záře
+- [ ] Bombo je zatím na Androidu nenabízí, po převzetí upravit `beforeColorLayer` v `HelperKnowledge.kt` a řádek v `HelperTest`
+
 ## Převzít z iOS 1.6: písma (iOS 1.6 18, 2026-12-27)
 Pravidla jsou v [decisions.md](decisions.md), iOS kód v `Model/FontCatalog.swift`, `Editor/FontSearch.swift` a `Editor/FontPicker.swift`.
 - [ ] Import: známé písmo vybrat (PostScript jméno, řez ve `fvar`, tabulka `legacy`), stejné jméno souboru s jiným písmem nepřeskočit potichu, krátké hlášky. Testy podle `FontImportTests`

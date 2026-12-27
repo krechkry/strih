@@ -7,13 +7,17 @@ PÍSMA (NOVÉ)
 - Vytáhni okno za hlavičku nahoru, dolů zmenši a zavři. Po ťuknutí na písmo se zmenší, po dvojitém ne.
 - Přidej písmo, které už tu je (Figtree). Vybere se samo?
 
+POZADÍ (NOVÉ)
+- Video na šířku v 9:16, Pozadí > Rozmazané video a Záře. Líbí se ti výchozí? Táhni posuvníky, dvojité ťuknutí je vrátí.
+- Se září posuň a zmenši klip prsty. Jde s ním plynule, i u 4K?
+- Pusť blikavé video, střih, přechod, HDR nebo LOG záběr a export. Je záře klidná a bez pruhů?
+
 BAREVNÁ KOLEČKA (NOVÉ)
 - Úpravy > Pokročilý > Kolečka: Stíny, Střední tóny, Světla. Táhni prstem kdekoliv v kolečku. Jde tečka tak akorát pomalu? Trefíš malý posun? Chytne se u středu?
 - Nehýbe se při tažení panel? Je obraz plynulý i u 4K?
-- Posuvník pod kolečkem mění jas. Je plný rozsah moc, nebo málo?
-- Dvojité ťuknutí vrátí kolečko, na posuvníku jen jas. Zpět vrátí celé tažení.
+- Posuvník pod kolečkem mění jas. Dvojité ťuknutí vrátí kolečko.
 - LOG záběr s LOG filtrem, HDR záběr, obloha: nejsou v přechodu pruhy?
-- Keyframy v Úpravách, vrstva úprav, skupina, Použít na, Uložit jako filtr, export.
+- Keyframy, vrstva úprav, skupina, Uložit jako filtr, export.
 
 PŘIDAT TITULEK (NOVÉ)
 - Vyber titulky v timeline a ťukni na Přidat (plus vedle Rozdělit). Na bílé čáře je prázdný titulek a jde rovnou psát?
@@ -47,11 +51,13 @@ ENGLISH
 NEW: FONTS
 - Magnifying glass in Fonts: try "figtree extrabold". Pull the window up by its title. Add a font the app already has: it gets picked.
 
+NEW: BACKGROUND
+- A wide video in 9:16, Background > Blurred video and Ambient. Try the sliders, move and shrink the clip, a flickering video, HDR or LOG, an export. Calm, no bands?
+
 NEW: COLOR WHEELS
 - Adjust > Advanced > Wheels: Shadows, Midtones, Highlights. Drag anywhere in a wheel. Is the dot slow enough for small changes? Does it catch in the middle? Does the panel stay still?
-- The slider under a wheel sets the brightness.
-- Double tap resets a wheel. Undo takes back a whole drag.
-- Try it with curves and HSL, on LOG and HDR footage, on a sky (any bands?), with keyframes, on an adjustment layer, a group, Apply to, Save as filter and in an export.
+- The slider under a wheel sets the brightness, a double tap resets it.
+- Try it on LOG and HDR footage, on a sky (any bands?), with keyframes and in an export.
 
 NEW: ADD A CAPTION
 - Select the captions and tap Add, next to Split. An empty line comes in at the white line, ready to write: 2 seconds, or the free place when there is less. On a caption it goes right after it. No room: greyed out.
@@ -65,4 +71,4 @@ FROM EARLIER BUILDS
 - GIFs: a default color for each, Replace.
 - Transform, Adjust and Crop each have their own keyframes.
 - Stabilize > Flicker correction, tracking, Audio FX, Paper Texture.
-- Undo within 5 minutes after closing a project.
+- Undo after closing a project.

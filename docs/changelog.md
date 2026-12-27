@@ -87,6 +87,8 @@ NEW IN 1.6
 - New effect: Fisheye. The round lens of skate videos: a big bulging middle, bent lines, a circle and black around it. Distortion sets how much it bulges, Circle size goes from a whole circle to a full picture without black corners, and the edge can be softer, darker and with a little color fringe. On a photo or a video in a layer you get a round picture with your video around it.
 - New effect: Lens distortion. One slider both ways, bulging out to the right, drawn in to the left. The picture zooms in by itself so no empty corners show, or switch Hide edges off and leave them. Color fringe lets the colors drift apart toward the edges.
 - Both work on clips, layers, texts, GIFs, groups and adjustment layers, and together with the other effects.
+- Background can fill itself. Next to one color there are two new choices for a wide video in a tall one: Blurred video puts the same picture behind it, blurred, with its own Blur and Zoom. Ambient lets the colors along the edges of the video glow into the empty space, like Ambient mode on YouTube. Reach sets how far, and you pick the color it fades into.
+- The glow goes along when you move, shrink or animate the clip, and it stays calm even when the video flickers. Both work with photos, crops, groups, LOG and HDR.
 
 CS
 NOVINKY V 1.6
@@ -169,6 +171,8 @@ NOVINKY V 1.6
 - Nový efekt Rybí oko. Kulatý objektiv ze skate videí: vypouklý střed, ohnuté čáry, kruh a kolem něj černo. Zkreslení je, jak moc se obraz vyboulí, Velikost kruhu jde od celého kruhu po plný obraz bez černých rohů a okraj může být měkčí, tmavší a s jemným barevným lemem. Z fotky nebo videa ve vrstvě je kulatý obrázek a kolem něj tvoje video.
 - Nový efekt Zkreslení objektivu. Jeden posuvník na obě strany, doprava se obraz vyboulí, doleva se vtáhne dovnitř. Obraz se sám přiblíží, aby nebyly vidět prázdné rohy, nebo vypni Schovat okraje a nech je tam. Barevný lem nechá barvy ke krajům rozjet od sebe.
 - Obojí funguje na klipu, vrstvě, textu, GIFu, skupině i vrstvě úprav a dohromady s ostatními efekty.
+- Pozadí se vyplní samo. Vedle jedné barvy jsou dvě nové volby, když dáváš video na šířku do videa na výšku: Rozmazané video dá za klip ten samý obraz, rozmazaný, s vlastním Rozmazáním a Přiblížením. Záře nechá barvy z okrajů videa svítit do prázdného místa, jako Ambient mode na YouTube. Dosah říká, jak daleko, a vybereš si barvu, do které zhasíná.
+- Záře jde s klipem, když ho posuneš, zmenšíš nebo rozhýbeš, a zůstává klidná, i když video bliká. Obojí funguje s fotkami, ořezem, skupinami, LOG i HDR.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
