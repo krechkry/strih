@@ -11,6 +11,8 @@ enum NewThing: Hashable, Sendable {
     case effect(FXKind)
     /// A category in GIFs, by its id.
     case gifs(String)
+    /// A tab or a choice inside Adjust, by its English name.
+    case adjust(String)
 
     /// Kept in the list of what was tapped.
     var id: String {
@@ -18,6 +20,7 @@ enum NewThing: Hashable, Sendable {
         case .tool(let label): return "tool." + label
         case .effect(let kind): return "fx." + kind.rawValue
         case .gifs(let shelf): return "gifs." + shelf
+        case .adjust(let name): return "adjust." + name
         }
     }
 }
@@ -36,8 +39,12 @@ final class WhatsNew: ObservableObject {
     /// interface or fixes. Keep it short, when everything is new nothing is. Something inside a panel also needs the
     /// tool that opens the panel. A version without a row shows no labels at all.
     nonisolated static let releases: [Release] = [
-        // (all three are tools of a selected clip)
-        Release(version: "1.6", things: [.tool("Stabilize"), .tool("Audio FX"), .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion)]),
+        // (all four are tools of a selected clip; in Adjust it is the color wheels, Krystof 2026-12-28)
+        Release(version: "1.6", things: [
+            .tool("Stabilize"), .tool("Audio FX"),
+            .tool("Adjust"), .adjust("Advanced"), .adjust("Wheels"),
+            .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion),
+        ]),
         Release(version: "1.5.2", things: [
             .tool("Effects"), .effect(.wiggle), .effect(.paper), .effect(.gaussianBlur), .effect(.invertColor),
             .tool("GIFs"), .gifs(GifLibrary.basics),

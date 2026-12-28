@@ -11,6 +11,7 @@ struct AdjustSheet: View {
     @State private var snapped = false
     @State private var savingFilter = false
     @Environment(\.panelHeight) private var panelHeight
+    var news = NewLabels()
 
     var body: some View {
         // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
@@ -47,10 +48,12 @@ struct AdjustSheet: View {
                 ApplyRow(model: model, kind: model.adjustsOverlay ? .overlayAdjust : .adjust)
             }
         }
-        .padding(.horizontal, 20).padding(.top, low ? 0 : 20).padding(.bottom, 20)
+        .padding(.horizontal, 20).padding(.top, low ? (isNew("Advanced", 1) ? 7 : 0) : 20).padding(.bottom, 20)
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationBackground(Theme.panel)
         .onChange(of: tab) { fixParam() }
+        // tapped, or the panel opened right there
+        .onChange(of: tab, initial: true) { if tab == 1 { news.tapped(.adjust("Advanced")) } }
         .onAppear { fixParam() }
         .panelMenu(isPresented: $savingFilter, height: panelHeight) {
             SaveFilterMenu(model: model, look: MyFilter.look(model.adjustLook().effects))
@@ -102,15 +105,21 @@ struct AdjustSheet: View {
         if tab == 2 && !LookParam.effects.contains(param) { param = LookParam.effects[0] }
     }
 
+    /// The tab that is open needs no label. (On an iPhone SE the row moves down for it, the panel would cut it off.)
+    private func isNew(_ title: String, _ i: Int) -> Bool { tab != i && news.shows(.adjust(title)) }
+
     private func tabButton(_ title: String, _ i: Int) -> some View {
-        Button { tab = i } label: {
+        let new = isNew(title, i)
+        return Button { tab = i } label: {
             Text(loc(title)).font(.subheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
+                .newInCorner(new)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(NewLabel.spoken(title, new: new))
         // Bombo walks through the tabs: each tab, and which one is open
         .helperAnchor(HelperAnchor.panelAdjustTab(i))
         .helperAnchor(HelperAnchor.panelAdjustIn(i), if: tab == i)
@@ -234,6 +243,7 @@ private struct AdvancedAdjust: View {
     @AppStorage("adjustAdvanced") private var mode = 0     // 0 curves, 1 HSL, 2 color wheels
     @State private var channel = 0                          // 0 all, 1 red, 2 green, 3 blue
     @State private var band = HSLBand.red
+    var news = NewLabels()
 
     private var effects: Effects { model.adjustLook().effects }
 
@@ -257,11 +267,14 @@ private struct AdvancedAdjust: View {
             default: curves
             }
         }
+        .onChange(of: mode, initial: true) { if mode == 2 { news.tapped(.adjust("Wheels")) } }
     }
 
-    /// `changed`: a lime dot on the ones that aren't open says something is set there.
+    /// `changed`: a lime dot on the ones that aren't open says something is set there. It goes before the NEW label,
+    /// they share the corner.
     private func pill(_ title: String, _ on: Bool, changed: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let new = !on && !changed && news.shows(.adjust(title))
+        return Button(action: action) {
             Text(loc(title)).font(.footnote.weight(.bold))
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(on ? .black : .white.opacity(0.85))
@@ -270,8 +283,10 @@ private struct AdvancedAdjust: View {
                 .overlay(alignment: .topTrailing) {
                     if changed && !on { Circle().fill(Theme.accent).frame(width: 8, height: 8) }
                 }
+                .newInCorner(new)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(NewLabel.spoken(title, new: new))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

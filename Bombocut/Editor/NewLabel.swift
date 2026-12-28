@@ -14,6 +14,18 @@ struct NewLabel: View {
             // a word, not letters one by one
             .accessibilityLabel(loc("NEW").lowercased())
     }
+
+    /// What VoiceOver says for a button that can carry the label.
+    static func spoken(_ title: String, new: Bool) -> String {
+        loc(title) + (new ? ", " + loc("NEW").lowercased() : "")
+    }
+}
+
+extension View {
+    /// The label over the top right corner of a small button in a panel, so the button stays as wide as it was.
+    func newInCorner(_ new: Bool) -> some View {
+        overlay(alignment: .topTrailing) { if new { NewLabel().offset(x: 4, y: -7) } }
+    }
 }
 
 /// What a view asks about the labels: none in Bombo's practice project and none while a guide runs.

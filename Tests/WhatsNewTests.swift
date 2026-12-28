@@ -147,7 +147,7 @@ final class WhatsNewTests: XCTestCase {
         let bar: Set = ["Split", "Adjustment", "Text", "Group", "Overlay", "GIFs", "Add sound", "Sound library", "Voiceover",
                         "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background", "Effects",
                         // of a selected clip
-                        "Stabilize", "Audio FX"]
+                        "Stabilize", "Audio FX", "Adjust"]
         XCTAssertEqual(Set(WhatsNew.releases.map(\.version)).count, WhatsNew.releases.count)
         for r in WhatsNew.releases {
             XCTAssertFalse(r.things.isEmpty, r.version)
@@ -158,14 +158,42 @@ final class WhatsNewTests: XCTestCase {
                 case .tool(let label): XCTAssertTrue(bar.contains(label), label)
                 case .effect(let kind): XCTAssertTrue(FXKind.library.contains(kind), kind.rawValue)
                 case .gifs(let shelf): XCTAssertTrue(GifLibrary.categories.contains { $0.id == shelf }, shelf)
+                // these are inside the panel, so the tool that opens it needs the label too
+                case .adjust(let name):
+                    XCTAssertTrue(["Basic", "Advanced", "Effects", "Curves", "HSL", "Wheels"].contains(name), name)
+                    XCTAssertTrue(r.things.contains(.tool("Adjust")), r.version)
                 }
             }
         }
         XCTAssertEqual(WhatsNew.things("1.5.2", newcomer: false, in: WhatsNew.releases).count, 7)
         XCTAssertEqual(WhatsNew.things("1.5.2", newcomer: true, in: WhatsNew.releases).count, 12)
-        XCTAssertEqual(WhatsNew.things("1.6", newcomer: false, in: WhatsNew.releases), [.tool("Stabilize"), .tool("Audio FX"), .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion)])
-        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 12)
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: false, in: WhatsNew.releases), [
+            .tool("Stabilize"), .tool("Audio FX"),
+            .tool("Adjust"), .adjust("Advanced"), .adjust("Wheels"),
+            .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion),
+        ])
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 15)
         XCTAssertTrue(WhatsNew.things("1.5.1", newcomer: true, in: WhatsNew.releases).isEmpty)
+    }
+
+    /// The color wheels are two taps deep: each step has a label of its own and loses it with its own tap.
+    func testTheWayToTheColorWheels() {
+        let w = WhatsNew(version: "1.6", defaults: defaults)
+        w.editorOpened()
+        let way: [NewThing] = [.tool("Adjust"), .adjust("Advanced"), .adjust("Wheels")]
+        for (i, step) in way.enumerated() {
+            XCTAssertEqual(way.filter { w.showing.contains($0) }, Array(way[i...]))
+            w.tapped(step)
+        }
+        XCTAssertTrue(w.showing.contains(.tool("Stabilize")))
+        // the tab in Adjust is not the tool of the same name
+        XCTAssertNotEqual(NewThing.adjust("Effects").id, NewThing.tool("Effects").id)
+        XCTAssertEqual(Set(defaults.stringArray(forKey: WhatsNew.tappedKey) ?? []), ["tool.Adjust", "adjust.Advanced", "adjust.Wheels"])
+    }
+
+    func testWhatVoiceOverSays() {
+        XCTAssertEqual(NewLabel.spoken("Wheels", new: false), loc("Wheels"))
+        XCTAssertEqual(NewLabel.spoken("Wheels", new: true), loc("Wheels") + ", " + loc("NEW").lowercased())
     }
 
     /// The label fits next to the icon and in a tile, in both languages.

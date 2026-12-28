@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-28: Štítek NOVÉ na Úpravách (iOS 1.6 16)
+Krystof na otázku, jestli mají Úpravy v 1.6 dostat štítek NOVÉ kvůli barevným kolečkům: "Jo".
+- **Tři štítky za sebou:** Úpravy v dolní liště, záložka Pokročilý a volba Kolečka. Kolečka jsou schovaná dvě ťuknutí hluboko, samotný štítek na Úpravách by k nim nedovedl. Každý zmizí svým ťuknutím, jinak platí všechno jako u ostatních (tři spuštění, nic v cvičném projektu a v průvodci).
+- **Kdo má Pokročilý nebo Kolečka otevřené z minula,** štítek na nich neuvidí, stejně jako u otevřené kategorie GIFů.
+- **Limetková tečka má na volbě Kolečka přednost před štítkem,** sedí ve stejném rohu a říká, že je tam něco nastavené.
+- **iPhone SE:** dokud je štítek na Pokročilém vidět, je řada záložek o 7 bodů níž, jinak by ho panel uřízl.
+- V 1.6 je tím osm štítků, což je strop, který hlídá test. Další novinka v 1.6 by musela některý nahradit.
+
 ## 2026-12-27: Rozmazané video a Záře v Pozadí (iOS 1.6 19)
 Krystof: "u toho pozadí udělej dvě možnosti - rozmazané video (se sliderem množství rozmazání a zoom. A ještě takovej ten gradient co umí YouTube když máš cinema mode. Že to dělá gradient do Barvy a blízko u videa to bere nějakou střední barvu z okrajů videa a mixuje to do gradientu." Nejčastější použití je video 16:9 v 9:16.
 - **Volba ze tří** v panelu Pozadí: Barva, Rozmazané video, Záře (Color, Blurred video, Ambient). Šedý přepínač jako jinde, bez vysvětlujících textů, panel je u všech tří stejně vysoký. Platí pro celý projekt, výchozí je Barva. Posuvníky ostatních voleb si projekt pamatuje.
