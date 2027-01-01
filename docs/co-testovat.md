@@ -1,13 +1,16 @@
 # Co testovat
 
-1.6 (beta), desátý build. Nové proti devátému: písma a pozadí. English below.
+1.6 (beta), jedenáctý build. Nové proti desátému: štítky NOVÉ. English below.
 
-PÍSMA (NOVÉ)
+ŠTÍTKY NOVÉ (NOVÉ)
+- Úpravy, Pokročilý, Kolečka a Pozadí, Rozmazané video, Záře mají štítek NOVÉ. Zmizí po ťuknutí, nebo po třech spuštěních s editorem. Kdo už 1.6 otevřel třikrát, neuvidí je.
+
+PÍSMA
 - Lupa vedle nadpisu Písma: zkus "dmsans" nebo "figtree extrabold".
 - Vytáhni okno za hlavičku nahoru, dolů zmenši a zavři. Po ťuknutí na písmo se zmenší, po dvojitém ne.
 - Přidej písmo, které už tu je (Figtree). Vybere se samo?
 
-POZADÍ (NOVÉ)
+POZADÍ
 - Video na šířku v 9:16, Pozadí > Rozmazané video a Záře. Líbí se ti výchozí? Táhni posuvníky, dvojité ťuknutí je vrátí.
 - Se září posuň a zmenši klip prsty. Jde s ním plynule, i u 4K?
 - Pusť blikavé video, střih, přechod, HDR nebo LOG záběr a export. Je záře klidná a bez pruhů?
@@ -39,17 +42,20 @@ DALŠÍ
 - Pohyb, Oříznout a Úpravy mají každý svoje keyframy.
 - Stabilizace: Korekce blikání, u Sony Podle čeho. Tracking obličeje, věci, postavy.
 - Barevná vrstva v Pozadí, Textura papíru bez blikání, Audio FX.
-- Starší projekty vypadají, zní a trvají stejně.
+- Starší projekty vypadají a zní stejně.
 
 Něco nesedí? Pošli screenshot a typ iPhonu.
 
 ENGLISH
-1.6 (beta), tenth build. New since the ninth: fonts and background.
+1.6 (beta), eleventh build. New since the tenth: NEW labels.
 
-NEW: FONTS
+NEW: LABELS
+- Adjust and Background carry a NEW label, also inside. It goes away with a tap, or after three launches.
+
+FONTS
 - Magnifying glass in Fonts: try "figtree extrabold". Pull the window up by its title. Add a font the app already has: it gets picked.
 
-NEW: BACKGROUND
+BACKGROUND
 - A wide video in 9:16, Background > Blurred video and Ambient. Try the sliders, move and shrink the clip, a flickering video, HDR or LOG, an export. Calm, no bands?
 
 COLOR WHEELS
