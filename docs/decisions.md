@@ -2,6 +2,12 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2027-01-01: Štítek NOVÉ na Pozadí (iOS 1.6 16)
+Krystof na otázku, jestli má štítek dostat i Pozadí kvůli Rozmazanému videu a Záři: "Ano."
+- **Tři štítky:** Pozadí v dolní liště a uvnitř panelu volby Rozmazané video a Záře. Barva tu byla vždycky, štítek nemá. Každý zmizí svým ťuknutím, zapnutá volba ho neukazuje.
+- **Pozadí je v liště, jen když není nic vybrané,** v režimu Základní i Pokročilý. Dokud je dál v liště, vede k němu šipka NOVÉ. Ostatní štítky 1.6 jsou u vybraného klipu, takže se v jedné liště nepotkají.
+- **Strop v testu je 11 položek místo 8,** přesně tolik, kolik 1.6 má. Přidat u titulků štítek nedostalo.
+
 ## 2026-12-28: Štítek NOVÉ na Úpravách (iOS 1.6 16)
 Krystof na otázku, jestli mají Úpravy v 1.6 dostat štítek NOVÉ kvůli barevným kolečkům: "Jo".
 - **Tři štítky za sebou:** Úpravy v dolní liště, záložka Pokročilý a volba Kolečka. Kolečka jsou schovaná dvě ťuknutí hluboko, samotný štítek na Úpravách by k nim nedovedl. Každý zmizí svým ťuknutím, jinak platí všechno jako u ostatních (tři spuštění, nic v cvičném projektu a v průvodci).

@@ -23,8 +23,8 @@ struct NewLabel: View {
 
 extension View {
     /// The label over the top right corner of a small button in a panel, so the button stays as wide as it was.
-    func newInCorner(_ new: Bool) -> some View {
-        overlay(alignment: .topTrailing) { if new { NewLabel().offset(x: 4, y: -7) } }
+    func newInCorner(_ new: Bool, x: CGFloat = 4) -> some View {
+        overlay(alignment: .topTrailing) { if new { NewLabel().offset(x: x, y: -7) } }
     }
 }
 

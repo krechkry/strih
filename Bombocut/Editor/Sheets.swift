@@ -55,6 +55,7 @@ struct CanvasSheet: View {
 /// The empty space around and behind the clips (`Backdrop`): one color, the clip's own picture blurred, or its glow.
 struct BackgroundSheet: View {
     @ObservedObject var model: EditorModel
+    var news = NewLabels()
 
     var body: some View {
         // its own scroll view, like the caption and text panels: the color menu opens from the bubble the same way
@@ -67,9 +68,15 @@ struct BackgroundSheet: View {
 
     private var content: some View {
         let kinds = Backdrop.Kind.allCases, drop = model.project.backdrop
+        // the one that is on needs no label
+        let new = kinds.indices.filter { kinds[$0] != drop.kind && news.shows(.background(kinds[$0])) }
         return VStack(alignment: .leading, spacing: 16) {
             Text("Background").font(.title3.weight(.heavy))
-            SidesToggle(sides: kinds.map { ($0.title, "") }, picked: kinds.firstIndex(of: drop.kind) ?? 0) { model.setBackdrop(kinds[$0]) }
+            SidesToggle(sides: kinds.map { ($0.title, "") }, picked: kinds.firstIndex(of: drop.kind) ?? 0, new: Set(new)) {
+                model.setBackdrop(kinds[$0])
+            }
+            // tapped, or the project has had it on already
+            .onChange(of: drop.kind, initial: true) { _, kind in news.tapped(.background(kind)) }
             switch drop.kind {
             case .color:
                 color

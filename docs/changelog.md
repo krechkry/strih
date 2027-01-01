@@ -79,7 +79,7 @@ NEW IN 1.6
 - Pull the window with the fonts up and see many more of them. Tap one and it gets small again, so you see it on your video.
 - Color wheels: a third choice in Adjust > Advanced, next to Curves and HSL. Three wheels side by side, for shadows, midtones and highlights. Drag in one to tint that part of the picture, the slider under it makes it darker or brighter. The dot moves slower than your finger, so small changes are easy.
 - The wheels work on what curves and HSL made, and on LOG footage on the finished colors after the LOG filter. They go with keyframes, groups, layers, Apply to and your saved filters. Double tap a wheel to reset it.
-- New features carry a small NEW label: Stabilize, Audio FX, Adjust and Effects, on a selected clip. In Adjust it leads you to Advanced and the color wheels, in Effects to Fisheye and Lens distortion.
+- New features carry a small NEW label: Stabilize, Audio FX, Adjust and Effects, on a selected clip. In Adjust it leads you to Advanced and the color wheels, in Effects to Fisheye and Lens distortion. With nothing selected it is on Background, and in it on Blurred video and Ambient.
 - Tracking shows what it really does. The points it holds on to are right on the picture, each with the path it took, and the ones it let go are crossed out. Before you start, it tells you what it found in your box (a face, a person, a thing or just a spot) and warns you when the place is too smooth to follow.
 - Tracking decides by itself whether to follow the object or its points, on clips, groups, layers and Censor. When something passes in front, it waits and finds your subject again. Dark shots work much better.
 - The Track panel shows your clip with the uncertain places marked. Tap one to check it. Projects you have already tracked stay as they are.
@@ -163,7 +163,7 @@ NOVINKY V 1.6
 - Vytáhni okno s písmy nahoru a uvidíš jich mnohem víc. Po ťuknutí na písmo se zase zmenší, ať ho vidíš na videu.
 - Barevná kolečka: třetí volba v Úpravy > Pokročilý, vedle Křivek a HSL. Tři kolečka vedle sebe na stíny, střední tóny a světla. Táhni v kolečku a obarvíš tu část obrazu, posuvník pod ním ji ztmaví nebo zesvětlí. Tečka se hýbe pomaleji než prst, takže i malý posun trefíš.
 - Kolečka pracují s tím, co udělaly křivky a HSL, a u LOG záběrů s hotovými barvami po LOG filtru. Jdou s keyframy, skupinami, vrstvami, Použít na i tvými uloženými filtry. Dvojité ťuknutí kolečko vrátí.
-- Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX, Úpravy a Efekty, u vybraného klipu. V Úpravách tě dovede na Pokročilý a Kolečka, v Efektech na Rybí oko a Zkreslení objektivu.
+- Nové funkce mají malý štítek NOVÉ: Stabilizace, Audio FX, Úpravy a Efekty, u vybraného klipu. V Úpravách tě dovede na Pokročilý a Kolečka, v Efektech na Rybí oko a Zkreslení objektivu. Když není vybrané nic, je na Pozadí a uvnitř na Rozmazaném videu a Záři.
 - Tracking ukazuje, co opravdu dělá. Body, kterých se drží, vidíš přímo v obraze i s cestou, kudy šly, a ty, které pustil, jsou přeškrtnuté. Ještě než začneš, řekne ti, co v rámečku našel (obličej, postavu, věc nebo jen místo), a varuje tě, když je to místo moc hladké.
 - Tracking si sám vybere, jestli pojede podle objektu, nebo podle bodů, u klipů, skupin, vrstev i Cenzury. Když před objektem něco projde, počká a zase ho najde. Mnohem líp funguje ve tmě.
 - Panel Tracking ukáže klip s vyznačenými nejistými místy. Ťukni na ně a zkontroluj je. Co už máš otrackované, zůstane, jak je.

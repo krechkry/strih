@@ -13,6 +13,8 @@ enum NewThing: Hashable, Sendable {
     case gifs(String)
     /// A tab or a choice inside Adjust, by its English name.
     case adjust(String)
+    /// A choice inside Background.
+    case background(Backdrop.Kind)
 
     /// Kept in the list of what was tapped.
     var id: String {
@@ -21,6 +23,7 @@ enum NewThing: Hashable, Sendable {
         case .effect(let kind): return "fx." + kind.rawValue
         case .gifs(let shelf): return "gifs." + shelf
         case .adjust(let name): return "adjust." + name
+        case .background(let kind): return "background." + kind.rawValue
         }
     }
 }
@@ -39,11 +42,13 @@ final class WhatsNew: ObservableObject {
     /// interface or fixes. Keep it short, when everything is new nothing is. Something inside a panel also needs the
     /// tool that opens the panel. A version without a row shows no labels at all.
     nonisolated static let releases: [Release] = [
-        // (all four are tools of a selected clip; in Adjust it is the color wheels, Krystof 2026-12-28)
+        // (the first four are tools of a selected clip, in Adjust it is the color wheels, Krystof 2026-12-28;
+        // Background is in the bar when nothing is selected, Krystof 2027-01-01)
         Release(version: "1.6", things: [
             .tool("Stabilize"), .tool("Audio FX"),
             .tool("Adjust"), .adjust("Advanced"), .adjust("Wheels"),
             .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion),
+            .tool("Background"), .background(.blur), .background(.glow),
         ]),
         Release(version: "1.5.2", things: [
             .tool("Effects"), .effect(.wiggle), .effect(.paper), .effect(.gaussianBlur), .effect(.invertColor),

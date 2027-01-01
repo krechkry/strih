@@ -17,6 +17,8 @@ struct TwoSideToggle: View {
 struct SidesToggle: View {
     let sides: [(title: String, icon: String)]
     let picked: Int
+    /// The sides with the NEW label (`WhatsNew`).
+    var new: Set<Int> = []
     let pick: (Int) -> Void
     private let inset: CGFloat = 4
     private let height: CGFloat = 42
@@ -31,7 +33,7 @@ struct SidesToggle: View {
                     .offset(x: one * CGFloat(picked))
                 HStack(spacing: 0) {
                     ForEach(sides.indices, id: \.self) { i in
-                        side(sides[i], on: i == picked, width: one) { pick(i) }
+                        side(sides[i], on: i == picked, new: new.contains(i), width: one) { pick(i) }
                     }
                 }
             }
@@ -43,7 +45,7 @@ struct SidesToggle: View {
         .sensoryFeedback(.selection, trigger: picked)
     }
 
-    private func side(_ s: (title: String, icon: String), on: Bool, width: CGFloat,
+    private func side(_ s: (title: String, icon: String), on: Bool, new: Bool, width: CGFloat,
                       _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Group {
@@ -55,8 +57,10 @@ struct SidesToggle: View {
                 .padding(.horizontal, 6)
                 .frame(width: width, height: height)
                 .contentShape(Rectangle())
+                .newInCorner(new, x: -2)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(NewLabel.spoken(s.title, new: new))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

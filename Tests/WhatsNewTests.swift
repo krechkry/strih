@@ -151,7 +151,7 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertEqual(Set(WhatsNew.releases.map(\.version)).count, WhatsNew.releases.count)
         for r in WhatsNew.releases {
             XCTAssertFalse(r.things.isEmpty, r.version)
-            XCTAssertLessThanOrEqual(r.things.count, 8, "\(r.version): too much news at once")
+            XCTAssertLessThanOrEqual(r.things.count, 11, "\(r.version): too much news at once")
             XCTAssertEqual(Set(r.things.map(\.id)).count, r.things.count, r.version)
             for t in r.things {
                 switch t {
@@ -162,6 +162,9 @@ final class WhatsNewTests: XCTestCase {
                 case .adjust(let name):
                     XCTAssertTrue(["Basic", "Advanced", "Effects", "Curves", "HSL", "Wheels"].contains(name), name)
                     XCTAssertTrue(r.things.contains(.tool("Adjust")), r.version)
+                case .background(let kind):
+                    XCTAssertNotEqual(kind, .color, "a plain color has always been there")
+                    XCTAssertTrue(r.things.contains(.tool("Background")), r.version)
                 }
             }
         }
@@ -171,8 +174,9 @@ final class WhatsNewTests: XCTestCase {
             .tool("Stabilize"), .tool("Audio FX"),
             .tool("Adjust"), .adjust("Advanced"), .adjust("Wheels"),
             .tool("Effects"), .effect(.fisheye), .effect(.lensDistortion),
+            .tool("Background"), .background(.blur), .background(.glow),
         ])
-        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 15)
+        XCTAssertEqual(WhatsNew.things("1.6", newcomer: true, in: WhatsNew.releases).count, 18)
         XCTAssertTrue(WhatsNew.things("1.5.1", newcomer: true, in: WhatsNew.releases).isEmpty)
     }
 
@@ -189,6 +193,19 @@ final class WhatsNewTests: XCTestCase {
         // the tab in Adjust is not the tool of the same name
         XCTAssertNotEqual(NewThing.adjust("Effects").id, NewThing.tool("Effects").id)
         XCTAssertEqual(Set(defaults.stringArray(forKey: WhatsNew.tappedKey) ?? []), ["tool.Adjust", "adjust.Advanced", "adjust.Wheels"])
+    }
+
+    /// Background: each of the two new kinds loses its label on its own, a plain color has none.
+    func testTheNewBackgrounds() {
+        let w = WhatsNew(version: "1.6", defaults: defaults)
+        w.editorOpened()
+        w.tapped(.tool("Background"))
+        w.tapped(.background(.color))
+        XCTAssertTrue(w.showing.isSuperset(of: [.background(.blur), .background(.glow)]))
+        w.tapped(.background(.glow))
+        XCTAssertTrue(w.showing.contains(.background(.blur)))
+        XCTAssertFalse(w.showing.contains(.background(.glow)))
+        XCTAssertEqual(defaults.stringArray(forKey: WhatsNew.tappedKey), ["tool.Background", "background.glow"])
     }
 
     func testWhatVoiceOverSays() {
