@@ -52,7 +52,11 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("upload")
-            isMinifyEnabled = false
+            // R8: smaller, and Google Play asks for it. What it must leave alone: proguard-rules.pro. The names it changed
+            // are in build/outputs/mapping/release/mapping.txt: keep it with every uploaded build, crashes are unreadable without it
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {

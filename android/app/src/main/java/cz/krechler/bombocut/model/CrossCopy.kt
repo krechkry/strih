@@ -18,7 +18,8 @@ sealed class ItemRef(val id: UUID) {
     class OfClip(id: UUID) : ItemRef(id)
     class OfOverlay(id: UUID) : ItemRef(id)
     class OfStack(id: UUID) : ItemRef(id)
-    fun sameType(o: ItemRef) = this::class == o::class
+    /** Said out loud, not by comparing classes: R8 may put small classes together in the release build. */
+    fun sameType(o: ItemRef) = when (this) { is OfClip -> o is OfClip; is OfOverlay -> o is OfOverlay; is OfStack -> o is OfStack }
 }
 
 /** What a source gives: its property as it is at the playhead (a keyframed look gives what you see now). */
