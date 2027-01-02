@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2027-01-02: Podmínky používání pro Android na webu
+Krystof: "Ano, dej je tam." Platí pro appku z Google Play, iPhone má dál podmínky od Applu. Jedna koupě, updaty v ceně, peníze zpět přes Google. Odstavec o záloze v zásadách soukromí říká totéž, co build 27010214. Právník je ještě neviděl, má být před ostrým vydáním.
+
 ## 2027-01-02: Android připravený na první test v Google Play (Android 1.5.2 03)
 Krystof: "a ano, připrav appku na první test."
 - **Android zálohuje jen začátek zkušebního týdne a nákup**, nikdy projekty, média ani nastavení. Slibujeme, že nic neopouští telefon, a záloha nad 25 MB stejně neuložila nic. Platí i pro přenos na nový telefon: projekty se přenáší jako `.bbc`.

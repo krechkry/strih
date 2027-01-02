@@ -28,7 +28,7 @@ Poslední aktualizace: 2027-01-01 (jedenáctý build 1.6 v TestFlightu, 27010119
 - [ ] Firemní účet: založený a web ověřený (2027-01-02), čeká se na kontrolu dokladů od Googlu, pak telefony (Krystof)
 - [x] Build pro první interní test (Android 1.5.2 03, 2027-01-02): číslo 27010214, `backups/Bombocut-Android-1.5.2-27010214.aab`. Ikona, stavový řádek, číslo buildu, záloha týdne, vrácené peníze, zmenšení kódu (DEX z 58,4 na 7,3 MB), obrázky přechodů. Prošel na emulátoru, na skutečném telefonu nezkoušené
 - [ ] Nahrát ho do interního testu, aktivovat produkt, testery přidat i do License testing (Krystof)
-- [ ] Schválit podmínky používání pro Android: [podminky-android.md](podminky-android.md) (Krystof), pak je dát na web
+- [x] Podmínky používání pro Android schválené a na webu: https://krechkry.github.io/strih/terms.html (2027-01-02)
 - [ ] Vyměnit na webu odstavec o záloze v zásadách soukromí, nový text je v [google-play.md](google-play.md) (schvaluje Krystof)
 - [ ] Do 31. 8. 2027 přejít na Play Billing 9
 - [x] Ostrý Android build projde kontrolou a je podepsaný nahrávacím klíčem (2026-12-24)

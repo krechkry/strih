@@ -11,6 +11,7 @@ Repo je veřejné: žádné adresy, IČO, D-U-N-S, telefony, e-maily testerů an
 - [x] Web https://krechkry.github.io/strih/ ověřený (2027-01-02). Soubor `docs/google44b327e1c07f24b9.html` na `main` nikdy nemazat, jinak ověření přestane platit
 - [ ] Doklady: nahrané 2027-01-02, Google je kontroluje, výsledek přijde e-mailem, může to trvat několik dní
 - [ ] Telefonní čísla: jdou ověřit až po schválení dokladů
+- [x] Podmínky používání schválené a na webu (2027-01-02): https://krechkry.github.io/strih/terms.html
 - [ ] Po založení appky potvrdit status obchodníka i u ní a dát odkaz na podmínky používání
 - [ ] Appka založená v Play Console
 - [ ] První podepsaný build v interním testu
@@ -86,7 +87,7 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 | Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | hotovo, 6 EN a 6 CS, 1080 x 1920, schválené 2026-12-24: `assets/google-play/`. Zdroje a skripty v `_work` |
 | Kategorie Video Players & Editors, e-mail a web podpory | Krystof | web dnes mluví jen o iPhonu |
 | Zásady soukromí (adresa) | Claude | hotovo, schválené a na webu: https://krechkry.github.io/strih/privacy.html |
-| Podmínky používání (odkaz pro obchodníka) | Claude návrh, Krystof schválí | návrh EN a CS v [podminky-android.md](podminky-android.md), na web až po schválení |
+| Podmínky používání (odkaz pro obchodníka) | Claude | hotovo, schválené a na webu: https://krechkry.github.io/strih/terms.html |
 | Reklamy: ne | Krystof | připraveno |
 | Přístup pro recenzenta: bez přihlášení, poznámka o 7 dnech | Claude text | návrh níže |
 | Hodnocení obsahu (dotazník IARC) | Krystof | střihač bez sdílení obsahu a chatu, na iPhonu 4+ |
@@ -191,7 +192,7 @@ iPhone od 1.5.2 spouští 7 dní až po prvním hotovém videu. Android to zatí
 ## Zásady soukromí pro Android
 Schválené Krystofem 2026-12-24 a venku na https://krechkry.github.io/strih/privacy.html (oddíl Android česky i anglicky, galerie a iCloud jsou označené jako iPhone a iPad). Adresa pro Play Console je tahle.
 
-**Čeká na Krystofa:** odstavec o záloze (Backup / Záloha) je tady níž přepsaný podle nového buildu (jen začátek týdne a nákup). Na webu je zatím starý text, který mluví i o projektech. Appka teď zálohuje míň, než text říká, takže nic neporušuje, ale vyměnit ho je dobré před prvním testem.
+Odstavec o záloze (Backup / Záloha) podle nového buildu schválil Krystof 2027-01-02, na webu je od téhož dne.
 
 ```privacy-en
 Android

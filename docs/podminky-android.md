@@ -1,11 +1,6 @@
-# Podmínky používání pro Android (návrh)
+# Podmínky používání pro Android
 
-**Jen koncept, nikde nevisí. Schvaluje Krystof.** Napsal Claude 2027-01-02, není to právní rada: před vydáním je dobré dát text na chvíli právníkovi. Google chce odkaz na podmínky u obchodníka (trader) v EU, pro interní test nejsou potřeba.
-
-Co má Krystof rozhodnout:
-1. Souhlasí text s tím, jak chce prodávat (jedna koupě, updaty v ceně, peníze zpět přes Google)?
-2. Kdo prodává: dnes je v textu jméno Kryštof Krechler a e-mail podpory. Když prodává firma nebo živnost, patří sem její název. Adresa je vidět u appky v Google Play, do repa nepatří.
-3. Kam text dát: návrh je `https://krechkry.github.io/strih/terms.html`, stejný vzhled jako zásady soukromí. iPhone má podmínky od Applu (standardní EULA), tenhle text je jen pro Android.
+**Schválené Krystofem 2027-01-02 a venku na https://krechkry.github.io/strih/terms.html** (`docs/terms.html`). Napsal Claude, není to právní rada: před ostrým vydáním je dobré dát text na chvíli právníkovi. Google chce odkaz na podmínky u obchodníka (trader) v EU, pro interní test nejsou potřeba.
 
 Co v textu je a proč: kupující je spotřebitel v EU, takže práva ze zákona (reklamace, 14 dní na odstoupení) se v podmínkách nedají vyloučit a text to říká. Kód je GPLv3, podmínky proto neomezují, co smí kdo dělat s kódem, jen jméno a art.
 
