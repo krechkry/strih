@@ -10,6 +10,9 @@ import org.objectweb.asm.Opcodes
 import java.util.zip.ZipFile
 import java.net.URI
 import java.security.MessageDigest
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.android.application)
@@ -26,7 +29,7 @@ android {
         applicationId = "cz.krechler.bombocut"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
+        versionCode = 1   // the release build has its own, see buildNumber
         versionName = "1.5.2"
         // phones (64 and 32 bit ARM) and the x86_64 emulator; the old 32-bit x86 emulator is left out
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -122,7 +125,15 @@ abstract class Media3Patch : AsmClassVisitorFactory<InstrumentationParameters.No
         val classes = setOf(EXPORTER, ROWS, PROCESSOR, SHADER)
     }
 }
+/** The number of a build for Google Play: year, month, day and hour in Prague (27010214), so it grows by itself and stays
+ *  under Google's limit of 2100000000 until the year 2100. Google takes each number once: a second upload within the hour
+ *  needs `-PbuildNumber=`. Only the release build has it: debug builds and CI keep 1, so nothing is built again because an
+ *  hour passed. */
+val buildNumber: Provider<Int> = providers.gradleProperty("buildNumber").map { it.toInt() }.orElse(provider {
+    ZonedDateTime.now(ZoneId.of("Europe/Prague")).format(DateTimeFormatter.ofPattern("yyMMddHH")).toInt()
+})
 androidComponents {
+    onVariants(selector().withBuildType("release")) { v -> v.outputs.forEach { it.versionCode.set(buildNumber) } }
     onVariants { v ->
         v.instrumentation.transformClassesWith(Media3Patch::class.java, InstrumentationScope.ALL) {}
         v.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
