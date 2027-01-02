@@ -112,6 +112,7 @@ fun GifMakerView(video: File, close: () -> Unit, done: (MyGifs.Item) -> Unit) {
     }
 
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+        cz.krechler.bombocut.app.LightBarIcons()
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, loc("Back"), tint = Color.White) }

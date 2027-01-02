@@ -59,7 +59,8 @@ class MainActivity : ComponentActivity() {
             newcomer = store.projects.value.isEmpty())
         // .bbc files this start brought along (not again when the system builds the screen anew)
         if (savedInstanceState == null) cz.krechler.bombocut.home.ProjectInbox.receive(intent)
-        enableEdgeToEdge()
+        // the app is always dark: white clock and battery, also on a phone in light mode
+        androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT).let { enableEdgeToEdge(it, it) }
         setContent {
             BombocutTheme {
                 var open by rememberSaveable { mutableStateOf<String?>(null) }

@@ -400,6 +400,7 @@ fun TrialPill() {
             }
             if (show) androidx.compose.ui.window.Dialog({ show = false },
                 androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                cz.krechler.bombocut.app.LightBarIcons()
                 cz.krechler.bombocut.home.Paywall(PaywallMode.buy, close = { show = false })
             }
         }

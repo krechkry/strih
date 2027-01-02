@@ -39,7 +39,7 @@ import cz.krechler.bombocut.helper.helperAnchor
 /** A whole page over Home: its title in the middle, Done on the right, the rest scrolls. */
 @Composable
 fun FullPage(title: String, done: () -> Unit, doneAnchor: String? = null, content: @Composable ColumnScope.() -> Unit) =
-    Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { cz.krechler.bombocut.helper.HelperHost(dialog = true, close = done) {
+    Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { cz.krechler.bombocut.app.LightBarIcons(); cz.krechler.bombocut.helper.HelperHost(dialog = true, close = done) {
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Text(loc(title), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))

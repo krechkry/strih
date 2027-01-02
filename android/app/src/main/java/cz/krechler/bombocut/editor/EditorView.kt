@@ -210,6 +210,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     var showLibrary by remember { mutableStateOf(false) }
     if (showLibrary) androidx.compose.ui.window.Dialog({ showLibrary = false },
         androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        cz.krechler.bombocut.app.LightBarIcons()
         SoundLibrarySheet(model) { showLibrary = false }
     }
     // Add sound > From a video: the video's sound as a sound of its own (iOS showAudioVideo)
