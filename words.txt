@@ -1,0 +1,16 @@
+Ahoj, tohle jsou automatické titulky z Androidu. Bombo sud posloucha a píše, co slyší.
+0.00-0.40 Ahoj,
+1.12-1.44 tohle
+1.68-2.00 jsou
+2.00-2.64 automatické
+2.80-3.52 titulky
+3.52-3.68 z
+3.68-4.16 Androidu.
+4.56-5.04 Bombo
+5.20-5.36 sud
+5.52-6.16 posloucha
+6.40-6.64 a
+6.64-7.12 píše,
+7.36-7.60 co
+7.60-8.08 slyší.
+lines: ['Ahoj', 'tohle jsou', 'automatické', 'titulky', 'z Androidu', 'Bombo sud', 'posloucha a píše', 'co slyší']
