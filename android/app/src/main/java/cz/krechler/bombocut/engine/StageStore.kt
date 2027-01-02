@@ -154,20 +154,23 @@ class GlBitmaps(private val gl: GlPasses, private val deep: Boolean, private val
     private class Entry(val t: GlPasses.Target, var last: Long)
     private val map = HashMap<Any, Entry>()
     private var frame = 0L
-    private var up = -1
+    /** Where pictures [0] and masks [1] go up. Never one for both: a graphics driver (the emulator's does) can go on reading
+     *  a texture that held a mask as grey and solid, and texts and GIFs came out grey on a black box. */
+    private val ups = intArrayOf(-1, -1)
 
-    private fun upload(set: () -> Unit): Int {
-        if (up < 0) {
-            val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); up = ids[0]
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, up)
+    private fun upload(mask: Boolean = false, set: () -> Unit): Int {
+        val k = if (mask) 1 else 0
+        if (ups[k] < 0) {
+            GLES20.glGenTextures(1, ups, k)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ups[k])
             for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
         }
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, up)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ups[k])
         set()
-        return up
+        return ups[k]
     }
 
     /** The texture of the bitmap `make` gives, kept under `key` (the bitmap isn't asked for again while it is kept). */
@@ -186,7 +189,7 @@ class GlBitmaps(private val gl: GlPasses, private val deep: Boolean, private val
         val b = java.nio.ByteBuffer.allocateDirect(w * h)
         for (v in m) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
         b.position(0)
-        val src = upload {
+        val src = upload(mask = true) {
             GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
             GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, w, h, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, b)
         }
@@ -210,8 +213,7 @@ class GlBitmaps(private val gl: GlPasses, private val deep: Boolean, private val
     fun release() {
         for (e in map.values) GlPasses.drop(e.t)
         map.clear()
-        if (up >= 0) GLES20.glDeleteTextures(1, intArrayOf(up), 0)
-        up = -1
+        for (k in ups.indices) { if (ups[k] >= 0) GLES20.glDeleteTextures(1, ups, k); ups[k] = -1 }
     }
 }
 
