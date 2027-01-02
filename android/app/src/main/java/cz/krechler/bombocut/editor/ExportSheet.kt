@@ -267,7 +267,7 @@ private fun ExportSetup(project: Project, shown: Boolean, start: (ExportSettings
         if (cardForgotten) Note(loc("You can turn it off for this export. The full version remembers your choice."))
         // bought from here to lose the card: it goes off right away, and stays off (iOS endCardGroup)
         if (EndCardBuy.showBuy(access)) {
-            val activity = LocalContext.current as? android.app.Activity
+            val activity = androidx.activity.compose.LocalActivity.current
             val busy by cz.krechler.bombocut.app.Purchases.busy.collectAsState()
             val price by cz.krechler.bombocut.app.Purchases.price.collectAsState()
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(40.dp)
