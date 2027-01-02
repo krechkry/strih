@@ -2,7 +2,6 @@
 // after the week: buy, or export the projects as they are. The points name only what the Android app does today.
 package cz.krechler.bombocut.home
 
-import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,7 +53,8 @@ enum class PaywallMode { start, buy, expired }
 
 @Composable
 fun Paywall(mode: PaywallMode, close: (() -> Unit)? = null, exportOnly: (() -> Unit)? = null) {
-    val activity = LocalContext.current as? Activity
+    // not LocalContext: inside a dialog (opened from Home) that is no activity, and Buy did nothing
+    val activity = androidx.activity.compose.LocalActivity.current
     val access by Purchases.access.collectAsState()
     val price by Purchases.price.collectAsState()
     val busy by Purchases.busy.collectAsState()

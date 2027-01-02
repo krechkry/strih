@@ -397,7 +397,7 @@ fun TrialPill() {
             }
         }
         cz.krechler.bombocut.app.Purchases.Access.Expired -> {
-            val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+            val activity = androidx.activity.compose.LocalActivity.current
             Column(
                 Modifier.fillMaxWidth().background(Theme.panel, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

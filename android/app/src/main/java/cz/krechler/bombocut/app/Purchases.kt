@@ -112,6 +112,7 @@ object Purchases {
      *  money went back). Without a real answer nothing changes. */
     fun refresh() {
         val c = client ?: return
+        if (full == null) loadProduct()   // the store wasn't reachable when the app started
         val asked = bought.get()
         c.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, list ->
             val ok = r.responseCode == BillingClient.BillingResponseCode.OK
@@ -123,7 +124,7 @@ object Purchases {
 
     fun buy(activity: Activity) {
         val c = client; val p = full
-        if (c == null || p == null) { error.value = loc("The store isn't reachable right now. Try again in a moment."); return }
+        if (c == null || p == null) { loadProduct(); error.value = loc("The store isn't reachable right now. Try again in a moment."); return }
         busy.value = true
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(
             BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(p).build()
