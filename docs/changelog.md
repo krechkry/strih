@@ -338,6 +338,30 @@ CS
 - Když appku otevřeš bez internetu, už na stránce Export nevyskočí "Nedá se spojit s App Storem".
 - Cena na úvodní obrazovce je vždycky celá, i na malém iPhonu.
 
+## Android 1.5.2: první test v Google Play (Android 1.5.2 03, build 27010214, `v1.5`)
+
+EN
+- New icon on the home screen: the green guy fills it, in every shape, and it can take the colors of your wallpaper.
+- The clock and the battery are easy to read on a phone in light mode too.
+- The app takes less room and downloads faster.
+- Transitions show what they do: every tile plays its transition.
+- Reinstalling the app keeps your free week where it was. Your projects are never part of Android's backup.
+- Buying from the home screen works, and a refunded purchase locks the app again. Without internet a bought app stays bought.
+- Texts, captions and GIFs keep their colors on clips with a subject mask.
+- Lighter on memory after captions are made.
+- All caption presets show their whole name.
+
+CS
+- Nová ikona na ploše: zelený týpek ji vyplní v každém tvaru a umí vzít barvy tapety.
+- Hodiny a baterie jsou čitelné i na telefonu ve světlém režimu.
+- Appka zabere míň místa a rychleji se stáhne.
+- Přechody ukazují, co dělají: každá dlaždice ten svůj přehrává.
+- Po přeinstalaci pokračuje týden zdarma tam, kde byl. Projekty do zálohy Androidu nikdy nejdou.
+- Koupě z domovské obrazovky funguje a vrácené peníze appku zase zamknou. Bez internetu zůstane koupená appka koupená.
+- Texty, titulky a GIFy si drží barvy i na klipu s maskou postavy.
+- Po titulcích bere appka míň paměti.
+- Presety titulků ukazují celé jméno.
+
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 
 EN

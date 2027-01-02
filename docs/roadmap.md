@@ -25,12 +25,16 @@ Poslední aktualizace: 2027-01-01 (1.6: štítek NOVÉ na Úpravách a na Pozad�
 
 **Google Play** (Android 1.5.2 02, 2026-12-24, [google-play.md](google-play.md)):
 - [x] Pravidla Googlu ověřená z oficiálních stránek, checklist k prvnímu testu, texty EN + CS, pozvánka testerům, technická kontrola
-- [ ] Firemní účet: nejdřív číslo D-U-N-S, pak založení a ověření (Krystof)
+- [ ] Firemní účet: založený a web ověřený (2027-01-02), čeká se na kontrolu dokladů od Googlu, pak telefony (Krystof)
+- [x] Build pro první interní test (Android 1.5.2 03, 2027-01-02): číslo 27010214, `backups/Bombocut-Android-1.5.2-27010214.aab`. Ikona, stavový řádek, číslo buildu, záloha týdne, vrácené peníze, zmenšení kódu (DEX z 58,4 na 7,3 MB), obrázky přechodů. Prošel na emulátoru, na skutečném telefonu nezkoušené
+- [ ] Nahrát ho do interního testu, aktivovat produkt, testery přidat i do License testing (Krystof)
+- [ ] Schválit podmínky používání pro Android: [podminky-android.md](podminky-android.md) (Krystof), pak je dát na web
+- [ ] Vyměnit na webu odstavec o záloze v zásadách soukromí, nový text je v [google-play.md](google-play.md) (schvaluje Krystof)
+- [ ] Do 31. 8. 2027 přejít na Play Billing 9
 - [x] Ostrý Android build projde kontrolou a je podepsaný nahrávacím klíčem (2026-12-24)
 - [ ] Kopie podpisového klíče a hesla do správce hesel (Krystof)
 - [x] Ikona, úvodní grafika a 6 screenshotů EN a CS (`assets/google-play/`), schválené 2026-12-24
 - [x] Zásady soukromí pro Android schválené a na webu (2026-12-24)
-- [ ] Ostrý build Androidu neprojde kontrolou lint, chybí podpis, zmenšení kódu (R8) povinné od 2027-02-15. Seznam je v google-play.md, opravy čekají na domluvu
 - [ ] 7 dní až po prvním videu jako na iPhonu (nestavět, dokud o to Krystof nepožádá)
 
 **1.5.2, vydání** (2026-12-24, [release-1.5.2.md](release-1.5.2.md)):

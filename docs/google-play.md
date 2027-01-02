@@ -6,8 +6,12 @@ Repo je veřejné: žádné adresy, IČO, D-U-N-S, telefony, e-maily testerů an
 
 ## Stav
 - [x] Typ účtu: směr firemní (2026-12-24), záloha je osobní
-- [ ] D-U-N-S číslo: žádost odeslaná 2026-12-24 přes formulář Dun & Bradstreet, odpověď do 2 pracovních dnů (po svátcích, kolem 29. 12.). Do té doby se nic neplatí
-- [ ] Účet založený, zaplacený a ověřený
+- [x] D-U-N-S číslo: přišlo (Krystof 2027-01-02). Samotné číslo do repa nepatří
+- [x] Firemní účet založený a zaplacený (Krystof 2027-01-02), status obchodníka odeslaný
+- [x] Web https://krechkry.github.io/strih/ ověřený (2027-01-02). Soubor `docs/google44b327e1c07f24b9.html` na `main` nikdy nemazat, jinak ověření přestane platit
+- [ ] Doklady: nahrané 2027-01-02, Google je kontroluje, výsledek přijde e-mailem, může to trvat několik dní
+- [ ] Telefonní čísla: jdou ověřit až po schválení dokladů
+- [ ] Po založení appky potvrdit status obchodníka i u ní a dát odkaz na podmínky používání
 - [ ] Appka založená v Play Console
 - [ ] První podepsaný build v interním testu
 - [ ] Uzavřený test
@@ -70,7 +74,7 @@ Jak dlouho trvá ověření, Google u nových účtů neuvádí. Výsledek přij
 
 ## Checklist před uzavřeným testem
 
-Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového nastavení. Uzavřený test až po splnění všeho níže. U firemního účtu je uzavřený test dobrovolný, ale doporučený: appka na skutečném telefonu ještě neběžela.
+Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového nastavení. Build k němu je připravený, viz Build pro první test. Uzavřený test až po splnění všeho níže. U firemního účtu je uzavřený test dobrovolný, ale doporučený: appka na skutečném telefonu ještě neběžela.
 
 | Co | Kdo | Stav |
 |---|---|---|
@@ -82,7 +86,7 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 | Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | hotovo, 6 EN a 6 CS, 1080 x 1920, schválené 2026-12-24: `assets/google-play/`. Zdroje a skripty v `_work` |
 | Kategorie Video Players & Editors, e-mail a web podpory | Krystof | web dnes mluví jen o iPhonu |
 | Zásady soukromí (adresa) | Claude | hotovo, schválené a na webu: https://krechkry.github.io/strih/privacy.html |
-| Podmínky používání (odkaz pro obchodníka) | Claude návrh, Krystof schválí | chybí |
+| Podmínky používání (odkaz pro obchodníka) | Claude návrh, Krystof schválí | návrh EN a CS v [podminky-android.md](podminky-android.md), na web až po schválení |
 | Reklamy: ne | Krystof | připraveno |
 | Přístup pro recenzenta: bez přihlášení, poznámka o 7 dnech | Claude text | návrh níže |
 | Hodnocení obsahu (dotazník IARC) | Krystof | střihač bez sdílení obsahu a chatu, na iPhonu 4+ |
@@ -99,7 +103,25 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 - Platby řeší Google Play, údaje o kartě se neuvádějí.
 - Otázka nahlas Bombovi: jen rozpoznávání řeči v telefonu (on-device), jinak se tlačítko mikrofonu neukáže.
 - Žádné statistiky, reklamy, účty.
+- Záloha Androidu: jen začátek zkušebního týdne a nákup, do Google účtu uživatele. My to nedostaneme, neuvádí se.
 - Oprávnění v ostrém buildu: internet, stav sítě, mikrofon (komentář), nákupy, a WAKE_LOCK z knihovny. Videa jdou přes systémový výběr, takže formulář pro fotky a videa odpadá.
+
+## Pravidla pro rok 2027 (ověřeno 2027-01-02 z oficiálních stránek Googlu)
+
+| Od kdy | Co | Bombocut |
+|---|---|---|
+| 15. 2. 2027 | Kód: appka s víc než 10 MB DEX musí mít aspoň 25 % v každém z údajů zmenšení, optimalizace a zamaskování (měří App bundle explorer v Play Console) | **splňuje** od 2027-01-02: DEX 7,3 MB (dřív 58,4 MB), tedy pod hranicí, a údaje asi 98 %. Konečné číslo ukáže App bundle explorer po nahrání |
+| 15. 2. 2027 | Paměť: 90. percentil za 7 dní u skutečných uživatelů. Popředí: telefon 4 GB 2 GB, 6 a 8 GB 2,25 GB, 12 GB 3,25 GB, 16 GB 4,25 GB. Pozadí 1 až 2 GB, obrázky v pozadí 200 MB | na emulátoru nejvýš 1,3 GB (titulky), dřív 2,0 GB. Skutečné telefony neznámé, čísla jsou v části Paměť |
+| 31. 8. 2027 | Play Billing 8 končí pro nové appky a aktualizace | dnes 8.3.0, do té doby přejít na 9 |
+| 2027, pro Evropu bez data | Ověření vývojářů Androidu na všech telefonech | u appek z Google Play je registrace většinou automatická, po založení zkontrolovat v Play Console |
+| 27. 1., 14. 4. a 25. 8. 2027 | Nová pravidla pro kontakty, polohu, SMS, AppFunctions a místní síť | netýká se, appka tahle oprávnění nemá |
+
+- Co hrozí u kódu a paměti: Google píše varování, menší viditelnost, omezení aktualizací, odmítnutí nebo stažení. Neříká, čím začne, ani jestli to platí pro interní a uzavřený test.
+- Cílová verze Androidu 36 platí, vyšší na rok 2027 zatím oznámená není.
+- Poplatky v EHP, Británii a USA od 30. 6. 2026: z prvního milionu USD ročně 10 % plus 5 % za platbu přes Google, tedy 15 %. Zbytek světa podle staré tabulky (15 % z prvního milionu po přihlášení) do 30. 9. 2027. Jestli se k nižší sazbě v EHP musí přihlásit, stránka neříká, ověřit v Play Console.
+- Firemní účet: pravidlo 12 testerů na 14 dní je dál jen u osobních účtů. Veřejně je vidět jméno, D-U-N-S, adresa, e-mail a telefon. Web firmy je povinný údaj, profil na sociální síti neprojde. Poplatek 25 USD se při špatných údajích nevrací.
+
+Zdroje: [termíny](https://support.google.com/googleplay/android-developer/table/12921780), [kód a paměť](https://support.google.com/googleplay/android-developer/answer/18852573), [co hrozí](https://support.google.com/googleplay/android-developer/answer/18948494), [Billing](https://developer.android.com/google/play/billing/deprecation-faq), [poplatky](https://support.google.com/googleplay/android-developer/answer/16954621), [ověření vývojářů](https://developer.android.com/developer-verification), [údaje k účtu](https://support.google.com/googleplay/android-developer/answer/13628312).
 
 ## Technická kontrola (2026-12-24, `v1.5` na 021f3150)
 
@@ -108,18 +130,53 @@ V pořádku:
 - Velikost: balík AAB 136 MB pro všechny telefony dohromady, do běžného telefonu (arm64) odhadem 111 MB. Limit je 500 MB. Model titulků (650 MB) se stahuje zvlášť.
 - Nativní knihovny jsou zarovnané na 16 KB (povinné).
 
-Chybí nebo vadí (body 1 a 2 jsou hotové, zbytek čeká na domluvu):
-1. ~~Ostrý build neprojde~~ **Opraveno 2026-12-24** (novější knihovna Fragment). `gradle bundleRelease` projde i s kontrolou, 909 testů v pořádku, CI zelené. CI pořád staví jen debug, takže před každým nahráním pustit `gradle bundleRelease` tady.
+Nálezy a co je s nimi (opravy 2027-01-02, Android 1.5.2 03):
+1. ~~Ostrý build neprojde~~ **Opraveno 2026-12-24** (novější knihovna Fragment). CI pořád staví jen debug, takže před každým nahráním pustit `gradle bundleRelease` tady a projít ho na emulátoru.
 2. ~~Podpis~~ **Hotovo 2026-12-24.** Ostrý build se na Mac Studiu podepíše sám, viz Podpis.
-3. **Zmenšení kódu (R8) je vypnuté.** Appka má 58 MB kódu DEX. Od 15. 2. 2027 musí appky nad 10 MB splnit aspoň 25 % zmenšení, jinak to může omezit vydávání. Zapnutí potřebuje pořádné otestování (modely, ukládání projektů).
-4. **Zkušebních 7 dní je kratší než 14denní test.** Testerům se osmý den zavře střih. Řešení bez zásahu do kódu: přidat je do License testing, koupí pak zadarmo. Napsat jim to do pozvánky.
-5. **Záloha zkušební doby nejspíš nefunguje.** Kód počítá s tím, že začátek týdne obnoví Android Backup. Ten má limit 25 MB a při překročení nezálohuje nic, a projekty s videi leží ve stejné složce. Přeinstalace tak u většiny lidí dá nový týden. Menší projekty se naopak zálohují do Google účtu uživatele, což text "nikdy neopustí telefon" neříká. Zálohovat jen záznam o nákupu.
-6. **Vrácené peníze.** Appka si zapamatuje koupi napořád, i když Google nákup později vrátí.
-7. **Ikona v telefonu** není adaptivní. Ověřeno na emulátoru 2026-12-24: launcher ji zmenší na malý čtvereček v bílém kolečku. Dodělat před testem.
-8. **Číslo buildu.** `versionCode` je 1 a musí s každým nahráním růst. Číslování z iPhonu (2612232116) je nad limitem 2100000000. Návrh: rok, měsíc, den, hodina, třeba 26122416.
-9. **Limity paměti** od 15. 2. 2027 (u telefonu s 8 GB nejvýš 2,25 GB v popředí). Jde změřit až na skutečných telefonech.
-10. **Stavový řádek ve světlém režimu telefonu.** Hodiny a baterie jsou tmavé na tmavém pozadí appky, skoro nejsou vidět (emulátor, Android 16). V tmavém režimu v pořádku. Malá oprava.
-11. **Drobnosti v editoru** viděné při focení: dlaždice přechodů nemají obrázky jako na iPhonu, v titulcích je v angličtině uříznutý okraj tlačítka Presets a popisek Stacked emphasis.
+3. ~~Zmenšení kódu (R8)~~ **Hotovo**, viz Zmenšení kódu.
+4. **Zkušebních 7 dní je kratší než delší test.** Testerům se osmý den zavře střih. Řešení bez zásahu do kódu: přidat je do License testing, koupí pak zadarmo. Je to v pozvánce.
+5. ~~Záloha zkušební doby~~ **Opraveno.** Android zálohuje jediný soubor (asi 1 kB): začátek týdne a nákup. Projekty, média ani nastavení telefon neopustí. Na emulátoru (Android 16): s 813 MB projektů se zazálohoval jen ten jeden soubor a po odinstalaci a nové instalaci týden pokračoval. Pravidla pro Android 10 a 11 (`backup_rules.xml`) jsou stejná, na nich ale nezkoušená.
+6. ~~Vrácené peníze~~ **Opraveno.** Když Google Play při spojení řekne, že koupě už není, appka se zamkne. Bez internetu, při chybě služby nebo během exportu koupě zůstává. Čekající platba není koupě. Pravidla jsou v `app/PurchaseRules.kt`, testy v `PurchaseRulesTest`. Se skutečným Google Play to zatím nezkoušel nikdo.
+7. ~~Ikona v telefonu~~ **Opraveno.** Adaptivní ikona ze stejného artu jako iPhone, i jednobarevná pro Material You. Obrázky dělá `art/icon/android_icon.swift`.
+8. ~~Číslo buildu~~ **Opraveno.** Ostrý build si dá číslo sám: rok, měsíc, den, hodina v Praze (27010214). Druhý build ve stejné hodině: `gradle bundleRelease -PbuildNumber=27010215`. Debug a CI mají dál 1.
+9. **Limity paměti**, viz Paměť.
+10. ~~Stavový řádek ve světlém režimu telefonu~~ **Opraveno** všude, i v celoobrazovkových panelech.
+11. ~~Drobnosti v editoru~~ **Opraveno:** dlaždice přechodů přehrávají, co přechod dělá, jako na iPhonu. Presety v titulcích nejsou uříznuté.
+
+Nalezeno při zkoušce ostrého buildu a opraveno:
+- **Koupit na domovské obrazovce nic nedělalo** (okno s koupí nenašlo obrazovku, ke které patří). Šlo to jen z úvodu a po konci týdne. Když obchod při startu nebyl dostupný, appka se na cenu už znovu nezeptala.
+- **Text, titulky a GIFy vedle masky postavy dostaly na emulátoru šedou barvu a černý box**, v náhledu i v exportu. Bylo to i v předchozí verzi. Podle normy je kód v pořádku, chybu dělal převod grafiky v emulátoru, na některém telefonu by se ale mohla objevit taky. Teď má maska vlastní texturu.
+- **Hlasový model zůstával po titulcích v paměti** (asi 1 GB) až do zavření appky. Teď po minutě zmizí.
+
+### Zmenšení kódu (R8)
+- Zapnuté pro ostrý build (kód i zdroje). Pravidla v `android/app/proguard-rules.pro` jsou jen pro knihovny, do kterých sahá C++ (sherpa-onnx, ONNX Runtime). Nikdy nepřidávat široké pravidlo typu `-keep class cz.krechler.** { *; }`.
+- DEX: 58 350 884 bajtů před, 7,3 MB po. Nainstalované soubory pro běžný telefon (arm64) ze 181 MB na 130 MB.
+- Google vzorec pro svá tři procenta nezveřejňuje, píše jen "coverage". Změřeno dvěma způsoby: z údajů, které R8 ukládá přímo do AAB (`BUNDLE-METADATA/com.android.tools/r8.json`, údaj je, kolik procent R8 **nesmí**), vychází zmenšení 97,8 %, optimalizace 97,4 %, zamaskování 97,7 %. Nástroj Googlu R8 Configuration Analyzer: 99,1 %, 98,9 % a 99,0 %. **Konečné číslo ukáže až Play Console**, App bundle explorer.
+- `mapping.txt` (překlad zamaskovaných jmen) je uvnitř AAB, Google ho použije u hlášení o pádech sám. Kopie patří vedle AAB do `backups/`.
+- Chyba nalezená při zkoušce: R8 vyhodilo z ONNX Runtime pole `OnnxTensor.buffer`, které nikdo nečte, ale drží v paměti obrázek, ze kterého model zrovna počítá. Masky pak vycházely pokaždé jinak nebo prázdné, bez jediné chyby v logu. Pravidlo přidané, masky jsou teď pětkrát po sobě na byte stejné jako v nezmenšené verzi, stejně tak zvuk z Autotune. Po každé aktualizaci ONNX Runtime nebo sherpa-onnx tohle srovnání zopakovat (dvakrát za sebou smazat `cache/masks`, otevřít projekt s maskou, porovnat soubory).
+- Nový typ, který vytváří nebo čte C++ kód podle jména, potřebuje vlastní úzké pravidlo a zkoušku ostrého buildu. Debug build tuhle chybu neukáže.
+
+### Paměť
+Špička na emulátoru (Android 16, 4 GB), RSS celé appky. **Nejsou to čísla z telefonu**, skutečný telefon může mít jiná kvůli grafice a dekodérům.
+
+| Co | Špička |
+|---|---|
+| Editor, tři klipy včetně 4K, efekty, přehrávání, dopočítání masek | asi 300 až 800 MB |
+| Dělání titulků (hlasový model v paměti) | 1,3 GB, při druhém běhu i s překladem 1,5 GB |
+| Maska hlavního objektu a Pozpátku, model ještě v paměti (před opravou) | 2,0 GB |
+| Minutu po titulcích (po opravě) | 360 MB |
+| Export 1080p, 43 s, efekty, masky, titulky, GIF | asi 400 MB |
+
+Když někdo spustí těžkou analýzu do minuty po titulcích, můžou se obě špičky dál sečíst.
+
+### Build pro první test
+- Číslo buildu **27010214**, verze 1.5.2, podepsaný nahrávacím klíčem, kód `v1.5` 5d07f93b, postavený 2027-01-02.
+- Soubory mimo git: `backups/Bombocut-Android-1.5.2-27010214.aab` (129 MB) a `backups/Bombocut-Android-1.5.2-27010214-mapping.txt`.
+- Nahrání dělá Krystof: Play Console, appka, Testing, Internal testing, Create new release, nahrát AAB.
+
+Co v tom ostrém buildu prošlo na emulátoru (Android 16, světlý režim): první spuštění, import tří videí, titulky česky (stažení modelu i přepis), překlad do angličtiny, maska Lidé i Hlavní objekt s rozmazaným pozadím, cenzura obličejů, odstranění šumu, Autotune, stabilizace, Pozpátku, Dadcam a VHS, přechod Glitch, text s jiným písmem, GIF, zavření a otevření, export 1080p (43,4 s, 1303 snímků, 30 za sekundu, zvuk sedí délkou), `.bbc` ven a dovnitř do čisté appky. 88 zkušebních projektů otevřených a uložených starou nezmenšenou verzí dala nová verze do `.bbc` bajt po bajtu stejně. V logu žádná chyba o chybějící třídě, metodě nebo knihovně.
+
+Co neprošlo nikde: skutečný nákup a vrácení peněz (potřebuje Play Console), skutečný telefon, 4K export (emulátor umí jen 1080p a appka to správně napíše), HDR, Android 10 a 11.
 
 ### Podpis
 - Play App Signing: hlavní klíč vytvoří a drží Google.
@@ -134,7 +191,7 @@ iPhone od 1.5.2 spouští 7 dní až po prvním hotovém videu. Android to zatí
 ## Zásady soukromí pro Android
 Schválené Krystofem 2026-12-24 a venku na https://krechkry.github.io/strih/privacy.html (oddíl Android česky i anglicky, galerie a iCloud jsou označené jako iPhone a iPad). Adresa pro Play Console je tahle.
 
-Text odpovídá kódu ve `v1.5` k tomuto dni, včetně zálohy (bod 5 výše). Když se záloha omezí jen na záznam o nákupu, odstavec o záloze přepsat.
+**Čeká na Krystofa:** odstavec o záloze (Backup / Záloha) je tady níž přepsaný podle nového buildu (jen začátek týdne a nákup). Na webu je zatím starý text, který mluví i o projektech. Appka teď zálohuje míň, než text říká, takže nic neporušuje, ale vyměnit ho je dobré před prvním testem.
 
 ```privacy-en
 Android
@@ -149,7 +206,7 @@ Internet: the speech model is downloaded once from GitHub (Hugging Face is the b
 
 Purchases: the one-time purchase is handled by Google Play. We never see your payment details. The free trial is counted by the app on your phone.
 
-Backup: if you have Android's backup turned on, Android may save the app's settings and smaller projects to your own Google account, so you can restore them on a new phone. We can't see it. You can turn it off in your phone's settings.
+Backup: if you have Android's backup turned on, Android saves one small note to your own Google account: when your free week started and whether you bought the app. Your projects, videos and settings are never part of it. We can't see it. You can turn it off in your phone's settings.
 
 Feedback emails: the Send feedback button adds the app version, Android version and phone model to your email. You can delete them before sending.
 ```
@@ -166,12 +223,14 @@ Internet: model řeči se stáhne jednou z GitHubu (záloha je Hugging Face), mo
 
 Nákupy: jednorázovou koupi vyřizuje Google Play. Tvoje platební údaje nevidíme. Zkušební dobu počítá appka v telefonu.
 
-Záloha: když máš v Androidu zapnuté zálohování, může Android uložit nastavení appky a menší projekty do tvého vlastního Google účtu, aby šly obnovit na novém telefonu. My do nich nevidíme. Vypnout to jde v nastavení telefonu.
+Záloha: když máš v Androidu zapnuté zálohování, uloží Android do tvého vlastního Google účtu jeden malý záznam: kdy ti začal týden zdarma a jestli máš appku koupenou. Projekty, videa ani nastavení v něm nikdy nejsou. My do něj nevidíme. Vypnout to jde v nastavení telefonu.
 
 E-maily: tlačítko pro zpětnou vazbu přidá do e-mailu verzi appky, verzi Androidu a model telefonu. Před odesláním je můžeš smazat.
 ```
 
 ## Texty do obchodu
+
+Zkontrolováno 2027-01-02 proti kódu a ostrému buildu: všechno, co text slibuje, v appce je (rozsah rychlosti, snímky až 120, 25 jazyků, efekty, cenzura, `.bbc`). Týden zdarma začíná v úvodu, text tak platí. Beze změny.
 
 Jen funkce, které Android má podle [android.md](android.md). Vynecháno proti iPhonu: iCloud, iPad, staré formáty kamer, vylepšení hlasu (Enhance), Textura papíru, plynulé zpomalení s dopočítanými snímky.
 
@@ -210,7 +269,7 @@ EDITING
 - Precise trim: type a clip's exact length
 - Beats: markers on the beats of your song, cuts snap to them
 - Remove silence: cut the pauses out of talking clips in one step
-- Groups combine several clips into one
+- Stacks combine several clips into one
 - Transitions: crossfade, slides, zooms, Flash Mask, Subject Slide In, Glitch and more
 - Speed curves from 0.05x to 15x and motion blur
 - Keyframes for position, scale, rotation, opacity and color, with easing
@@ -311,13 +370,19 @@ No account or sign-in. On first launch start the free 7 days, every feature is t
 
 ## Testeři
 
-Potřeba 12 lidí v kuse 14 dní (osobní účet), proto pozvat 18 až 20, někdo vždy odpadne. Musí mít Android a Google účet, a appku opravdu používat: malá aktivita je podle Googlu důvod, proč žádost vrátit.
+Firemní účet nemá povinných 12 lidí na 14 dní (to platí jen pro osobní). Interní test stačí pro první kolo: do 100 lidí, jde spustit i bez hotového nastavení. Build je u testerů během minut, úplně první odkaz může trvat několik hodin. Testeři musí mít Android a Google účet a něco v appce opravdu sestříhat.
 
-Stav 2026-12-24: Krystof je už sbírá ve skupinovém chatu na Instagramu, zatím asi 8 lidí (jestli mají všichni Android, není ověřené). Odkazy na skupinu a test jim pošle, až bude build na Google Play. Jména ani e-maily sem nepatří.
+Stav 2026-12-24: Krystof je už sbírá ve skupinovém chatu na Instagramu, zatím asi 8 lidí (jestli mají všichni Android, není ověřené). Odkazy jim pošle, až bude build na Google Play. Jména ani e-maily sem nepatří.
 
-Kde je vzít: kamarádi filmaři a BMX, Instagram story s otázkou "Kdo má Android?", lidé, kteří si o Android verzi psali v komentářích a na podporu, české a slovenské skupiny tvůrců a střihačů. Skupiny typu "otestuj mi a já tobě" jen jako záloha, lidé tam appku skoro nepoužívají. Placené testery nebrat.
+Kde vzít další: kamarádi filmaři a BMX, Instagram story s otázkou "Kdo má Android?", lidé, kteří si o Android verzi psali v komentářích a na podporu, české a slovenské skupiny tvůrců a střihačů. Placené testery nebrat.
 
-Jak je přidat: Google skupina (Google Groups), do které se přihlásí sami. Zadá se v uzavřeném testu i v License testing. Nikdo pak nemusí posílat e-mail a appku si "koupí" bez placení.
+Jak je přidat:
+1. Interní test bere seznam e-mailů v Play Console (Testing, Internal testing, Testers). Google skupina jde použít až v uzavřeném testu.
+2. **Stejné účty přidat i do License testing** (Play apps settings, Monetization settings, License testing, bere i Google skupinu). Nákup je pak zkušební a nic se nestrhne. Bez toho by testeři platili doopravdy, a osmý den by se jim zavřel střih.
+3. Produkt `cz.krechler.bombocut.full` musí být v Play Console aktivní, jinak appka napíše, že obchod není dostupný.
+4. Kdo se přihlásí do interního testu, nedostane uzavřený ani otevřený test, dokud se z interního neodhlásí.
+
+Zkouška nákupu (Krystof, než pošle pozvánku): v okně Google Play je u testera napsané, že jde o test, a dá se vybrat testovací platba, která projde, neprojde, nebo se schválí až za pár minut (čekající platba). Je tam i karta, která platbu později vrátí: na ní jde vyzkoušet, že se appka zase zamkne. Ověřeno v nápovědě Googlu 2027-01-02: [interní test](https://support.google.com/googleplay/android-developer/answer/9845334), [License testing](https://support.google.com/googleplay/android-developer/answer/6062777), [zkouška nákupu](https://developer.android.com/google/play/billing/test).
 
 Pozvánka EN:
 ```invite-en
@@ -325,12 +390,14 @@ Got an Android phone? Help me test BOMBOCUT before it comes out.
 
 It's a video editor I make as a filmmaker: offline captions, speed curves, effects, no subscription. I need people who will really cut a video in it.
 
-1. Join the group: LINK
-2. Open the test and tap Become a tester: LINK
-3. Install BOMBOCUT from Google Play and keep it for at least 14 days. Please don't leave the test earlier, the 14 days have to be in one go.
-4. Cut something, export it, and write me what broke or felt slow: bombocut.support@gmail.com
+1. Send me the Google email you use in Google Play.
+2. Open this link on your phone and accept the invite: LINK
+3. Install BOMBOCUT from Google Play.
+4. Cut something, export it, and write me what broke or felt slow, and which phone you have: bombocut.support@gmail.com
 
-If it asks you to buy the app, go ahead: for testers it's a test purchase and costs nothing.
+The app is free for 7 days. When it asks you to buy it, go ahead: Google Play will say it's a test purchase and it costs nothing. If it doesn't say test, don't buy and write me.
+
+Big projects you care about: share them as a .bbc file now and then, it's still a test version.
 ```
 
 Pozvánka CS:
@@ -339,14 +406,16 @@ Máš Android? Pomoz mi otestovat BOMBOCUT, než vyjde.
 
 Je to střih videa, který dělám jako filmař: offline titulky, křivky rychlosti, efekty, žádné předplatné. Hledám lidi, kteří v něm fakt něco sestříhají.
 
-1. Přidej se do skupiny: ODKAZ
-2. Otevři test a ťukni na Stát se testerem: ODKAZ
-3. Nainstaluj BOMBOCUT z Google Play a nech si ho aspoň 14 dní. Prosím, neodhlašuj se dřív, těch 14 dní musí být v kuse.
-4. Něco sestříhej, vyexportuj a napiš mi, co se rozbilo nebo bylo pomalé: bombocut.support@gmail.com
+1. Pošli mi Google e-mail, který máš v Google Play.
+2. Otevři v telefonu tenhle odkaz a přijmi pozvánku: ODKAZ
+3. Nainstaluj BOMBOCUT z Google Play.
+4. Něco sestříhej, vyexportuj a napiš mi, co se rozbilo nebo bylo pomalé, a jaký máš telefon: bombocut.support@gmail.com
 
-Kdyby appka chtěla koupit, klidně ťukni na koupit: pro testery je to zkušební nákup a nic nestojí.
+Appka je 7 dní zdarma. Až bude chtít koupit, klidně ťukni na koupit: Google Play napíše, že je to zkušební nákup, a nic to nestojí. Kdyby tam zkušební nestálo, nekupuj a napiš mi.
+
+Projekty, na kterých ti záleží, si občas ulož jako soubor .bbc, pořád je to testovací verze.
 ```
-Větu o nákupu poslat, až bude skupina v License testing a ověříme, že se opravdu nic nestrhne.
+Pozvánku poslat, až Krystof sám vyzkouší, že se u nákupu opravdu ukáže zkušební platba.
 
 ## Zdroje (přečteno 2026-12-24)
 - Typy účtu: https://support.google.com/googleplay/android-developer/answer/13634885
