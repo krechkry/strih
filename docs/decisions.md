@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2027-01-02: Android připravený na první test v Google Play (Android 1.5.2 03)
+Krystof: "a ano, připrav appku na první test."
+- **Android zálohuje jen začátek zkušebního týdne a nákup**, nikdy projekty, média ani nastavení. Slibujeme, že nic neopouští telefon, a záloha nad 25 MB stejně neuložila nic. Platí i pro přenos na nový telefon: projekty se přenáší jako `.bbc`.
+- **Vrácené peníze appku zamknou**, ale jen když to Google Play řekne při spojení. Výpadek, chyba služby nebo letadlo koupi nikdy nevezmou. Čekající platba není koupě. Během exportu se nezamyká.
+- **Po vrácení peněz pokračuje původní týden**, nový se nerozdá.
+- **Ostrý build je zmenšený (R8) s úzkými pravidly.** Široké pravidlo pro celou appku by zmenšení zrušilo. Cena: ostrý build se chová jinak než debug, takže se před každým nahráním zkouší na emulátoru on, ne debug.
+- **Číslo buildu je datum a hodina v Praze** (27010214), debug a CI mají dál 1, aby se nic nestavělo znovu jen kvůli hodině.
+- **Ikona v Androidu je o 14 % menší než na iPhonu**, aby kulatý tvar neuřízl zelenému týpkovi ruce. Stojí na spodní hraně stejně jako na iPhonu.
+- **Hlasový model jde z paměti minutu po titulcích.** Další titulky ho načtou znovu (pár vteřin), ale appka zůstane pod hranicí Googlu pro telefony se 4 GB.
+
 ## 2026-12-24: Štítek NEW u nových funkcí (iOS 1.5.2 48)
 - **Krystof vybral variantu A, malou limetkovou kapsli** ("je to clean"). Má lákat k vyzkoušení a nesmí připomínat placenou funkci: žádná zlatá, korunka, hvězdička ani zámek, nic nebliká.
 - **Štítek dostanou jen funkce, které jde vyzkoušet.** Nikdy logo, vzhled, drobná úprava UI ani oprava. Seznam se drží krátký, je na jednom místě (`WhatsNew.releases`) a další verze v něm jen přidá řádek.

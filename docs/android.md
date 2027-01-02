@@ -253,11 +253,18 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 - [ ] 26. Projekt .bbc poslaný z iPhonu (vrstvy, přechod, efekty, titulky): otevře se ťuknutím, vypadá stejně, nic nechybí. Sdílení .bbc zpátky. Projekt z novější verze appky (až nějaká bude): jen k prohlížení, Upravit kopii, originál beze změny.
 - [ ] 27. Malý displej: panely Rychlost, Ořez, Titulky a Text, psaní do titulku. Video zůstane celé nad panelem, nic není useknuté. Bombovi průvodci.
 - [ ] 28. Vložit obrázek z Fotek a z jiné appky, Spotify na pozadí při otevření appky.
-- [ ] 29. Nákup a zkušební doba přes Google Play (až bude appka v testu na Play).
+- [ ] 29. Nákup a zkušební doba přes Google Play (až bude appka v testu na Play): koupit z domovské obrazovky, z úvodu i ze stránky exportu. Vrátit peníze v Play Console: po otevření s internetem se appka zamkne, bez internetu ne. Čekající platba nic neodemkne. Odinstalovat a nainstalovat znovu se stejným Google účtem: týden nezačne od začátku.
 
 **Starší nálezy z emulátoru, kde náhled stál (dnešní vykreslovač je nový, potvrdit)**
 - [ ] 30. Obraz po rozdělení klipu a po smazání kousku ukazuje čas přehrávací hlavy, i u zrychlených a zpomalených klipů a u 24, 25 a 60 snímků (příčina opravena 2026-12-23, na emulátoru 9 z 9). Play přes takový střih: zvuk nepraskne a sedí. Dadcam jen na druhém klipu skupiny je jen na něm. Video vrstva zčásti mimo obraz má správnou velikost.
 - [ ] 31. V náhledu: presety a animace titulků, přechod Maska osoby, zrcadlená skupina s textem a video vrstvou, ořez skupiny při pohybu, průhlednost textu a klipu.
+
+**Ostrý build z Google Play (Android 1.5.2 03, 2027-01-02)**
+Zmenšený kód (R8) je jiný build než dosavadní APK. Na emulátoru prošel, seznam je v [google-play.md](google-play.md), část Build pro první test.
+- [ ] 32. Celá cesta v buildu z Google Play: import, titulky, překlad, maska, čištění řeči, GIF, písmo, efekt, přechod, export, `.bbc`. Hlavně na starším telefonu (Android 10 nebo 11), tam zmenšený build neběžel vůbec.
+- [ ] 33. Paměť na telefonu se 4 až 8 GB: titulky a hned po nich maska na 4K klipu, appka nespadne. Hranice Googlu jsou 2 a 2,25 GB.
+- [ ] 34. Ikona na ploše: kulatá, hranatá (Samsung) i jednobarevná (Material You). Hodiny a baterie jsou čitelné ve světlém i tmavém režimu.
+- [ ] 35. Text, titulky a GIF na klipu s maskou postavy: správné barvy, žádný černý box, v náhledu i v exportu.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
 Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.
