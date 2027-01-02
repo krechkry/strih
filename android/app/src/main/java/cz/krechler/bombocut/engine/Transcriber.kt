@@ -88,7 +88,7 @@ object Transcriber {
         val samples = padded(heard, (pad * RATE).toInt())
         val hi = samples.size
         phase(Phase.LoadingModel)
-        Engine.busy.incrementAndGet()
+        Engine.begin()
         val tokens = try {
         val recognizer = withContext(Dispatchers.IO) { Engine.recognizer() }
         val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -106,7 +106,7 @@ object Transcriber {
         }
         phase(Phase.Listening(1.0))
         heardTokens
-        } finally { Engine.busy.decrementAndGet() }
+        } finally { Engine.end() }
         var words = words(tokens, duration = hi.toDouble() / RATE)
         if (range != null) {
             val shift = range.start - pad
@@ -723,5 +723,17 @@ object Transcriber {
         /** The phone runs short of memory: the model goes (about 650 MB), unless captions are being made; it loads
          *  again next time (iOS SpeechMemory: a message, not a closed app, on 4 GB iPhones). */
         @Synchronized fun unloadIfIdle(): Boolean { if (busy.get() > 0 || loaded == null) return false; unload(); return true }
+
+        private val runs = java.util.concurrent.atomic.AtomicInteger(0)
+        fun begin() { runs.incrementAndGet(); busy.incrementAndGet() }
+
+        /** A run is over. A minute without another one and the model goes: it holds about 1 GB, and with a mask being made
+         *  or a 4K clip playing next to it the app came to 2 GB, the most Google Play allows on a 4 GB phone. */
+        fun end() {
+            busy.decrementAndGet()
+            val run = runs.get()
+            kotlin.concurrent.thread(isDaemon = true, name = "speech-idle") { Thread.sleep(IDLE_MS); if (run == runs.get()) unloadIfIdle() }
+        }
+        private const val IDLE_MS = 60_000L
     }
 }
