@@ -127,7 +127,7 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
                     Modifier.border(2.dp, Theme.accent.copy(alpha = glow.value), RoundedCornerShape(50)) else Modifier
                 Text(loc(title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
                      modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).then(ring)
-                         .clickable { tab = i }.padding(horizontal = 14.dp, vertical = 8.dp))
+                         .clickable { tab = i }.padding(horizontal = 10.dp, vertical = 8.dp))
             }
         }
         // far right: the generate page again (language, names, all or picked clips)
@@ -328,7 +328,7 @@ private fun CaptionPresets(model: EditorModel, k: Int, caps: Captions) {
                             PresetSample.image(t.style)?.let { bmp ->
                                 Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 40.dp), contentScale = ContentScale.Fit)
                             }
-                            Text(loc(t.name), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            FitText(loc(t.name), Color.White, 11.sp)
                         }
                     }
                     if (t != null) DropdownMenu(menu == t.id, { menu = null }) {
