@@ -19,3 +19,8 @@
     <init>(...);
 }
 -keepnames class ai.onnxruntime.OnnxValue
+# A tensor made from a picture doesn't copy it: C++ reads the memory of this buffer while the model runs. Nobody reads the
+# field, so R8 threw it away, the memory was freed in the middle and masks came out different every time, or empty
+-keepclassmembers class ai.onnxruntime.OnnxTensor {
+    java.nio.Buffer buffer;
+}
