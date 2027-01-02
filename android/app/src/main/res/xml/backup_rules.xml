@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 10 and 11. Android's own backup gets one small file: when the free week started and that the app is bought
+     (app/Purchases.kt). Naming one file leaves everything else out: projects, videos and settings never leave the phone.
+     Android 12 and newer read data_extraction_rules.xml, keep the two the same. -->
+<full-backup-content>
+    <include domain="sharedpref" path="purchases.xml" />
+</full-backup-content>
