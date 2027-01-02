@@ -807,6 +807,7 @@ fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = 
     }
     if (browsing) androidx.compose.ui.window.Dialog({ browsing = false },
         androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        cz.krechler.bombocut.app.LightBarIcons()
         FontBrowser(style, sample, pick) { browsing = false }
     }
 }

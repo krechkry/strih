@@ -54,7 +54,7 @@ import cz.krechler.bombocut.model.Defaults
 
 /** The page from Settings. */
 @Composable
-fun LanguageSetupPage(done: () -> Unit) = Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { LanguageSetupView(firstLaunch = false, done) }
+fun LanguageSetupPage(done: () -> Unit) = Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { cz.krechler.bombocut.app.LightBarIcons(); LanguageSetupView(firstLaunch = false, done) }
 
 @Composable
 fun LanguageSetupView(firstLaunch: Boolean, done: () -> Unit) {

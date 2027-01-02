@@ -99,7 +99,7 @@ fun StorageView(store: ProjectStore, onDone: () -> Unit) {
     // a download starting while a delete question is open: the question goes
     LaunchedEffect(running) { if (running) confirm = null }
 
-    Dialog(onDone, DialogProperties(usePlatformDefaultWidth = false)) { cz.krechler.bombocut.helper.HelperHost(dialog = true, close = onDone) {
+    Dialog(onDone, DialogProperties(usePlatformDefaultWidth = false)) { cz.krechler.bombocut.app.LightBarIcons(); cz.krechler.bombocut.helper.HelperHost(dialog = true, close = onDone) {
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(88.dp))
