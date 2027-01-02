@@ -6,7 +6,7 @@ Repo je veřejné: žádné adresy, IČO, D-U-N-S, telefony, e-maily testerů an
 
 ## Stav
 - [x] Typ účtu: směr firemní (2026-12-24), záloha je osobní
-- [ ] D-U-N-S číslo: žádost odeslaná 2026-12-24 přes formulář Dun & Bradstreet, odpověď do 2 pracovních dnů (po svátcích, kolem 29. 12.). Do té doby se nic neplatí
+- [x] D-U-N-S číslo: přišlo (Krystof 2027-01-02). Samotné číslo do repa nepatří
 - [ ] Účet založený, zaplacený a ověřený
 - [ ] Appka založená v Play Console
 - [ ] První podepsaný build v interním testu
@@ -100,6 +100,23 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 - Otázka nahlas Bombovi: jen rozpoznávání řeči v telefonu (on-device), jinak se tlačítko mikrofonu neukáže.
 - Žádné statistiky, reklamy, účty.
 - Oprávnění v ostrém buildu: internet, stav sítě, mikrofon (komentář), nákupy, a WAKE_LOCK z knihovny. Videa jdou přes systémový výběr, takže formulář pro fotky a videa odpadá.
+
+## Pravidla pro rok 2027 (ověřeno 2027-01-02 z oficiálních stránek Googlu)
+
+| Od kdy | Co | Bombocut |
+|---|---|---|
+| 15. 2. 2027 | Kód: appka s víc než 10 MB DEX musí mít aspoň 25 % v každém z údajů zmenšení, optimalizace a zamaskování (měří App bundle explorer v Play Console) | **nesplňuje**: 58 MB a R8 vypnuté. Zapnout R8 a znovu projít modely, ukládání projektů a nákup |
+| 15. 2. 2027 | Paměť: 90. percentil za 7 dní u skutečných uživatelů. Popředí: telefon 4 GB 2 GB, 6 a 8 GB 2,25 GB, 12 GB 3,25 GB, 16 GB 4,25 GB. Pozadí 1 až 2 GB, obrázky v pozadí 200 MB | neznámé, změří se až na skutečných telefonech |
+| 31. 8. 2027 | Play Billing 8 končí pro nové appky a aktualizace | dnes 8.3.0, do té doby přejít na 9 |
+| 2027, pro Evropu bez data | Ověření vývojářů Androidu na všech telefonech | u appek z Google Play je registrace většinou automatická, po založení zkontrolovat v Play Console |
+| 27. 1., 14. 4. a 25. 8. 2027 | Nová pravidla pro kontakty, polohu, SMS, AppFunctions a místní síť | netýká se, appka tahle oprávnění nemá |
+
+- Co hrozí u kódu a paměti: Google píše varování, menší viditelnost, omezení aktualizací, odmítnutí nebo stažení. Neříká, čím začne, ani jestli to platí pro interní a uzavřený test.
+- Cílová verze Androidu 36 platí, vyšší na rok 2027 zatím oznámená není.
+- Poplatky v EHP, Británii a USA od 30. 6. 2026: z prvního milionu USD ročně 10 % plus 5 % za platbu přes Google, tedy 15 %. Zbytek světa podle staré tabulky (15 % z prvního milionu po přihlášení) do 30. 9. 2027. Jestli se k nižší sazbě v EHP musí přihlásit, stránka neříká, ověřit v Play Console.
+- Firemní účet: pravidlo 12 testerů na 14 dní je dál jen u osobních účtů. Veřejně je vidět jméno, D-U-N-S, adresa, e-mail a telefon. Web firmy je povinný údaj, profil na sociální síti neprojde. Poplatek 25 USD se při špatných údajích nevrací.
+
+Zdroje: [termíny](https://support.google.com/googleplay/android-developer/table/12921780), [kód a paměť](https://support.google.com/googleplay/android-developer/answer/18852573), [co hrozí](https://support.google.com/googleplay/android-developer/answer/18948494), [Billing](https://developer.android.com/google/play/billing/deprecation-faq), [poplatky](https://support.google.com/googleplay/android-developer/answer/16954621), [ověření vývojářů](https://developer.android.com/developer-verification), [údaje k účtu](https://support.google.com/googleplay/android-developer/answer/13628312).
 
 ## Technická kontrola (2026-12-24, `v1.5` na 021f3150)
 

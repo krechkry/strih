@@ -25,7 +25,8 @@ Poslední aktualizace: 2027-01-01 (jedenáctý build 1.6 v TestFlightu, 27010119
 
 **Google Play** (Android 1.5.2 02, 2026-12-24, [google-play.md](google-play.md)):
 - [x] Pravidla Googlu ověřená z oficiálních stránek, checklist k prvnímu testu, texty EN + CS, pozvánka testerům, technická kontrola
-- [ ] Firemní účet: nejdřív číslo D-U-N-S, pak založení a ověření (Krystof)
+- [ ] Firemní účet: číslo D-U-N-S přišlo (2027-01-02), teď založení a ověření (Krystof)
+- [ ] Do 15. 2. 2027 zapnout zmenšení kódu (R8), jinak může Google omezit vydávání. Pravidla pro rok 2027: [google-play.md](google-play.md)
 - [x] Ostrý Android build projde kontrolou a je podepsaný nahrávacím klíčem (2026-12-24)
 - [ ] Kopie podpisového klíče a hesla do správce hesel (Krystof)
 - [x] Ikona, úvodní grafika a 6 screenshotů EN a CS (`assets/google-play/`), schválené 2026-12-24
