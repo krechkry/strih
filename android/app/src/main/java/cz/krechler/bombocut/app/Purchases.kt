@@ -1,7 +1,8 @@
 // Ported from Bombocut/App/Purchases.swift (iOS ad3827a) on Google Play Billing. Same deal: 7 days with every
 // tool, then one purchase (cz.krechler.bombocut.full, a one-time product) or the projects can still be exported
-// as they are. Play has free trials only for subscriptions, so the trial start is kept on the phone (in the
-// preferences Android Backup restores, so a reinstall on the same Google account doesn't start a new week).
+// as they are. Play has free trials only for subscriptions, so the trial start is kept on the phone, in the
+// preferences "purchases": the only file Android Backup saves (res/xml/backup_rules.xml), so a reinstall on the same
+// Google account doesn't start a new week. What counts as bought is decided in PurchaseRules.
 package cz.krechler.bombocut.app
 
 import android.app.Activity
@@ -43,6 +44,9 @@ object Purchases {
     val error = MutableStateFlow<String?>(null)
 
     private lateinit var prefs: SharedPreferences
+    private var online: () -> Boolean = { false }
+    /** How many times something was bought here: an answer asked for before that doesn't count against it. */
+    private val bought = java.util.concurrent.atomic.AtomicInteger()
     private var client: BillingClient? = null
     private var full: ProductDetails? = null
     /** CI and debug builds: the paywall stays out of the way unless asked for (iOS: Skip in Xcode builds). */
@@ -62,7 +66,9 @@ object Purchases {
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("purchases", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("owned", false) || debugUnlocked) _access.value = Access.Owned else fromTrial()
+        val cm = context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java)
+        online = { runCatching { cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true }.getOrDefault(false) }
+        reload()
         val c = BillingClient.newBuilder(context.applicationContext)
             .setListener(PurchasesUpdatedListener { r, list -> updated(r, list) })
             .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
@@ -77,24 +83,19 @@ object Purchases {
         })
     }
 
-    private fun fromTrial() {
-        if (debugUnlocked) { _access.value = Access.Owned; return }
-        val start = prefs.getLong("trialStart", 0L)
-        _access.value = when {
-            start == 0L -> Access.New
-            System.currentTimeMillis() < start + trialDays * dayMs -> Access.Trial(start + trialDays * dayMs)
-            else -> Access.Expired
-        }
+    /** From what the phone remembers. */
+    private fun reload() {
+        _access.value = PurchaseRules.access(debugUnlocked || prefs.getBoolean("owned", false), prefs.getLong("trialStart", 0L), System.currentTimeMillis())
     }
 
     /** The trial week starts now (nothing is bought). */
     fun startTrial() {
         if (prefs.getLong("trialStart", 0L) == 0L) prefs.edit().putLong("trialStart", System.currentTimeMillis()).apply()
-        fromTrial()
+        reload()
     }
 
     /** A day passed while the app was open. */
-    fun recheck() { if (_access.value is Access.Trial || _access.value == Access.Expired) fromTrial() }
+    fun recheck() { if (_access.value is Access.Trial || _access.value == Access.Expired) reload() }
 
     private fun loadProduct() {
         val c = client ?: return
@@ -107,11 +108,16 @@ object Purchases {
         }
     }
 
-    /** Owned on Google Play (a purchase on this account, also after a reinstall or on another phone). */
+    /** Owned on Google Play (a purchase on this account, also after a reinstall or on another phone), or not any more (the
+     *  money went back). Without a real answer nothing changes. */
     fun refresh() {
         val c = client ?: return
+        val asked = bought.get()
         c.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, list ->
-            if (r.responseCode == BillingClient.BillingResponseCode.OK) handle(list)
+            val ok = r.responseCode == BillingClient.BillingResponseCode.OK
+            if (ok) acknowledge(list)
+            // never in the middle of an export: it is asked again next time
+            set(PurchaseRules.owned(prefs.getBoolean("owned", false), ok, items(list), online(), current = asked == bought.get() && !Exporting.on))
         }
     }
 
@@ -131,19 +137,29 @@ object Purchases {
     private fun updated(r: BillingResult, list: List<Purchase>?) {
         busy.value = false
         when (r.responseCode) {
-            BillingClient.BillingResponseCode.OK -> handle(list ?: emptyList())
+            BillingClient.BillingResponseCode.OK -> {
+                acknowledge(list ?: emptyList())
+                // a payment that is still pending isn't here yet: Play tells when it is
+                if (PurchaseRules.paid(items(list ?: emptyList()))) { bought.incrementAndGet(); set(true) }
+            }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
             BillingClient.BillingResponseCode.USER_CANCELED -> {}
             else -> error.value = r.debugMessage.ifEmpty { loc("The purchase didn't go through.") }
         }
     }
 
-    private fun handle(list: List<Purchase>) {
-        val p = list.firstOrNull { fullID in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED } ?: return
-        if (!p.isAcknowledged) {
-            client?.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
+    private fun items(list: List<Purchase>) = list.map { StoreItem(it.products, it.purchaseState == Purchase.PurchaseState.PURCHASED) }
+
+    /** Tells Play the purchase arrived (without it the money goes back after three days). */
+    private fun acknowledge(list: List<Purchase>) {
+        list.filter { fullID in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged }.forEach {
+            client?.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(it.purchaseToken).build()) {}
         }
-        prefs.edit().putBoolean("owned", true).apply()
-        _access.value = Access.Owned
+    }
+
+    private fun set(owned: Boolean) {
+        if (owned == prefs.getBoolean("owned", false)) return
+        prefs.edit().putBoolean("owned", owned).apply()
+        reload()
     }
 }
