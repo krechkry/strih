@@ -7,7 +7,11 @@ Repo je veřejné: žádné adresy, IČO, D-U-N-S, telefony, e-maily testerů an
 ## Stav
 - [x] Typ účtu: směr firemní (2026-12-24), záloha je osobní
 - [x] D-U-N-S číslo: přišlo (Krystof 2027-01-02). Samotné číslo do repa nepatří
-- [ ] Účet založený, zaplacený a ověřený
+- [x] Firemní účet založený a zaplacený (Krystof 2027-01-02), status obchodníka odeslaný
+- [x] Web https://krechkry.github.io/strih/ ověřený (2027-01-02). Soubor `docs/google44b327e1c07f24b9.html` na `main` nikdy nemazat, jinak ověření přestane platit
+- [ ] Doklady: nahrané 2027-01-02, Google je kontroluje, výsledek přijde e-mailem, může to trvat několik dní
+- [ ] Telefonní čísla: jdou ověřit až po schválení dokladů
+- [ ] Po založení appky potvrdit status obchodníka i u ní a dát odkaz na podmínky používání
 - [ ] Appka založená v Play Console
 - [ ] První podepsaný build v interním testu
 - [ ] Uzavřený test
