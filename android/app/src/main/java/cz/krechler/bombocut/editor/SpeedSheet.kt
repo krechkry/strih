@@ -615,10 +615,10 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
                             mod, pick = { model.setCutTransition(k, t); if (t != cz.krechler.bombocut.model.MotionAnim.none) model.previewCut(k) },
                             adjust = if (cz.krechler.bombocut.model.CutTransition(kind = t).moves) {
                                 { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true); model.previewCut(k) }
-                            } else null, liked = like, toggleLike = heart)
+                            } else null, liked = like, toggleLike = heart) { TransitionPreview(t, modifier = it) }
             is cz.krechler.bombocut.model.CutStyleKind ->
                 LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t); model.previewCut(k) },
-                            adjust = { model.setCutStyle(k, t); setAdjusting(true); model.previewCut(k) }, liked = like, toggleLike = heart)
+                            adjust = { model.setCutStyle(k, t); setAdjusting(true); model.previewCut(k) }, liked = like, toggleLike = heart) { TransitionPreview(style = t, modifier = it) }
         }
     } }
     }

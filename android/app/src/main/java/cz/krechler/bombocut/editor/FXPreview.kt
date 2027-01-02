@@ -114,10 +114,15 @@ class LoopClock(private val period: Double) {
 
 /** An effect on a little picture, playing on a loop. `still`: a still picture at this moment of the loop (0...1). */
 @Composable
-fun FXPreview(kind: FXKind, modifier: Modifier = Modifier, still: Double? = null) {
+fun FXPreview(kind: FXKind, modifier: Modifier = Modifier, still: Double? = null) =
+    LoopPicture(kind, if (kind == FXKind.censor || kind == FXKind.censorBar) 2.4 else 1.6, modifier, still) { area, t -> FXPictures.draw(this, kind, area, t) }
+
+/** A little picture on a loop of `period` seconds, drawn in points: `draw` gets its area and the moment 0...1. */
+@Composable
+internal fun LoopPicture(key: Any, period: Double, modifier: Modifier = Modifier, still: Double? = null, draw: DrawScope.(Rect, Double) -> Unit) {
     val context = LocalContext.current
     val calm = remember { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    val clock = remember(kind) { LoopClock(if (kind == FXKind.censor || kind == FXKind.censorBar) 2.4 else 1.6) }
+    val clock = remember(key) { LoopClock(period) }
     if (still == null && !calm) LaunchedEffect(clock, clock.seen) { if (clock.seen) clock.run() }
     Canvas(modifier.onGloballyPositioned { val b = it.boundsInWindow(); clock.seen = b.width > 0 && b.height > 0 }) {
         val t = still ?: if (calm) 0.5 else clock.at
@@ -125,7 +130,7 @@ fun FXPreview(kind: FXKind, modifier: Modifier = Modifier, still: Double? = null
         val pt = this.density
         val area = Rect(0f, 0f, size.width / pt, size.height / pt)
         withTransform({ scale(pt, pt, Offset.Zero) }) {
-            clipRect(0f, 0f, area.width, area.height) { FXPictures.draw(this, kind, area, t) }
+            clipRect(0f, 0f, area.width, area.height) { draw(area, t) }
         }
     }
 }
